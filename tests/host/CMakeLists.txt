@@ -53,3 +53,6 @@ aurore_host_test(build_label build_label_tests.cpp)
 # core/hooks.hpp: the event and the decision shapes, the token, a hook nobody subscribed to
 aurore_host_test(hooks hooks_tests.cpp)
 target_link_libraries(aurore_host_hooks PRIVATE Threads::Threads)
+
+# core/inflate.hpp: zlib streams (the compressed catalogs), against Python's zlib
+aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/inflate.cpp)

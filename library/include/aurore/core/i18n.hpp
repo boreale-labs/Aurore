@@ -51,6 +51,12 @@ std::string localeFromSystem(std::string system);
 namespace internal
 {
     std::string getRawStr(std::string stringName);
+
+    /// The catalogs of a folder, `<name>.json` and `<name>.json.z`, as a JSON
+    /// object of catalog name to strings, as loadTranslations() reads them (a
+    /// catalog that cannot be read is an empty value, with an error in the
+    /// log). For the tests.
+    std::string catalogsOfDirectory(const std::string& directory);
 } // namespace internal
 
 /**

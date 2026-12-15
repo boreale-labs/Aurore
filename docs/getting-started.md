@@ -108,7 +108,7 @@ class HelloActivity : public aurore::Activity
 </aurore:AppletFrame>
 ```
 
-Every XML tag is a view (`aurore:Box`, `aurore:Label`, `aurore:Button`, `aurore:Image`, `aurore:ScrollingFrame`, `aurore:TabFrame`…); its attributes are the yoga layout (`width`, `height`, `grow`, `margin`, `padding`, `gap`, `axis`, `alignItems`…) and the view's own (`text`, `fontSize`, `backgroundColor`, `cornerRadius`…). `@i18n/…` reads a translation, `@theme/…` a theme colour, `@style/…` a metric, `@res/…` a resource. `AURORE_BIND` finds a view by its `id` the first time it is used. A second screen is pushed with `aurore::Application::pushActivity(new OtherActivity())`, and B takes it off.
+Every XML tag is a view (`aurore:Box`, `aurore:Label`, `aurore:Button`, `aurore:Image`, `aurore:ScrollingFrame`, `aurore:TabFrame`…); its attributes are the yoga layout (`width`, `height`, `grow`, `margin`, `padding`, `gap`, `axis`, `alignItems`…) and the view's own (`text`, `fontSize`, `backgroundColor`, `cornerRadius`…). `@i18n/…` reads a translation (catalogs live in `resources/i18n/<language>/<name>.json`; an app may ship one as `<name>.json.z`, the same text as a zlib stream, to save space: the plain file wins when both exist), `@theme/…` a theme colour, `@style/…` a metric, `@res/…` a resource. `AURORE_BIND` finds a view by its `id` the first time it is used. A second screen is pushed with `aurore::Application::pushActivity(new OtherActivity())`, and B takes it off.
 
 While you work on the XML, start the app with `AURORE_HOT_RELOAD=$PWD/resources ./build/my_app`: each save builds the screen again, the focus where it was ([hot reload](hot_reload.md)).
 
