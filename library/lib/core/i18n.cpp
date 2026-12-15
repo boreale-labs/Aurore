@@ -5,6 +5,7 @@
 #include <aurore/core/assets.hpp>
 #include <aurore/core/hooks.hpp>
 #include <aurore/core/i18n.hpp>
+#include <aurore/core/inflate.hpp>
 #include <aurore/core/util.hpp>
 #ifdef USE_BOOST_FILESYSTEM
 #include <boost/filesystem.hpp>
@@ -20,11 +21,13 @@ namespace fs = std::experimental::filesystem;
 #endif
 #include <cctype>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifndef AURORE_I18N_PREFIX
@@ -78,6 +81,102 @@ static bool isLocaleName(const std::string& locale)
     return true;
 }
 
+// A catalog is `<name>.json`, or `<name>.json.z` (the same text as a zlib
+// stream, what the apps ship: the catalogs are a large part of a build). When
+// a folder has both, the plain one wins and the compressed one is only the
+// fallback when the plain one cannot be read, so a hand-edited catalog
+// overrides the shipped one.
+static const std::string PLAIN_SUFFIX      = ".json";
+static const std::string COMPRESSED_SUFFIX = ".json.z";
+
+// The catalog name ("playguard") of a file name, or "" when it is not a catalog
+static std::string catalogName(const std::string& file, bool* compressed)
+{
+    if (endsWith(file, COMPRESSED_SUFFIX))
+    {
+        *compressed = true;
+        return file.substr(0, file.length() - COMPRESSED_SUFFIX.length());
+    }
+    if (endsWith(file, PLAIN_SUFFIX))
+    {
+        *compressed = false;
+        return file.substr(0, file.length() - PLAIN_SUFFIX.length());
+    }
+    return "";
+}
+
+// The JSON of a catalog from its bytes, inflated first when compressed
+static nlohmann::json parseCatalog(const std::string& bytes, bool compressed)
+{
+    if (!compressed)
+        return nlohmann::json::parse(bytes);
+    std::string text, error;
+    if (!zlibDecompress((const uint8_t*)bytes.data(), bytes.size(), MAX_CATALOG_BYTES, &text, &error))
+        throw std::runtime_error("cannot inflate: " + error);
+    return nlohmann::json::parse(text);
+}
+
+using CatalogPaths = std::map<std::string, std::vector<std::pair<std::string, bool>>>;
+
+// Adds a file to the catalogs by name, the plain one first
+static void addCatalogFile(CatalogPaths* catalogs, const std::string& path, const std::string& file)
+{
+    bool compressed;
+    std::string name = catalogName(file, &compressed);
+    if (name.empty())
+        return;
+    auto& paths = (*catalogs)[name];
+    if (compressed)
+        paths.emplace_back(path, true);
+    else
+        paths.insert(paths.begin(), { path, false });
+}
+
+// Reads each catalog with `readBytes(path)` (which throws for a file it cannot
+// read), the first of its files that reads. A catalog that cannot be read is
+// left out (null), the app's text falling back to en-US.
+template <typename Reader>
+static void readCatalogs(const CatalogPaths& catalogs, Reader readBytes, nlohmann::json* target)
+{
+    for (auto& [name, paths] : catalogs)
+    {
+        nlohmann::json strings;
+        for (auto& [path, compressed] : paths)
+        {
+            try
+            {
+                strings = parseCatalog(readBytes(path), compressed);
+                break;
+            }
+            catch (const std::exception& e)
+            {
+                Logger::error("Error while loading \"{}\": {}", path, e.what());
+            }
+        }
+        (*target)[name] = strings;
+    }
+}
+
+// The catalogs of a folder into `target`, by catalog name
+static void loadLocaleDirectory(const std::string& localePath, nlohmann::json* target)
+{
+    CatalogPaths catalogs;
+    for (const fs::directory_entry& entry : fs::directory_iterator(localePath))
+        if (!fs::is_directory(entry))
+            addCatalogFile(&catalogs, entry.path().string(), entry.path().filename().string());
+
+    readCatalogs(
+        catalogs,
+        [](const std::string& path)
+        {
+            std::string bytes;
+            if (!readSmallFile(path, MAX_CATALOG_BYTES, &bytes))
+                throw std::runtime_error("not a file, or larger than 4 MB");
+            return bytes;
+        },
+        target);
+}
+
 static void loadLocale(std::string locale, nlohmann::json* target)
 {
     if (locale.empty())
@@ -94,28 +193,20 @@ static void loadLocale(std::string locale, nlohmann::json* target)
         Logger::error("Cannot load locale {}: directory i18n/{} doesn't exist", locale, locale);
         return;
     }
+    CatalogPaths catalogs;
     for (auto& entry : localePath)
-    {
-        std::string path = entry.string();
-        std::string name = entry.filename().string();
-        if (!endsWith(name, ".json"))
-            continue;
+        addCatalogFile(&catalogs, entry.string(), entry.filename().string());
 
-        // A catalog that cannot be read is left out, as from a folder
-        nlohmann::json strings;
-        try
+    readCatalogs(
+        catalogs,
+        [](const std::string& path)
         {
             auto resource = romfs::get(path);
             if (resource.size() > MAX_CATALOG_BYTES)
                 throw std::runtime_error("larger than 4 MB");
-            strings = nlohmann::json::parse(resource.string());
-        }
-        catch (const std::exception& e)
-        {
-            Logger::error("Error while loading \"{}\": {}", path, e.what());
-        }
-        (*target)[name.substr(0, name.length() - 5)] = strings;
-    }
+            return std::string(resource.string());
+        },
+        target);
 #else
     std::string localePath = AURORE_ASSET("i18n/" + locale);
 
@@ -130,35 +221,7 @@ static void loadLocale(std::string locale, nlohmann::json* target)
         return;
     }
 
-    // Iterate over all JSON files in the directory
-    for (const fs::directory_entry& entry : fs::directory_iterator(localePath))
-    {
-        if (fs::is_directory(entry))
-            continue;
-
-        std::string name = entry.path().filename().string();
-
-        if (!endsWith(name, ".json"))
-            continue;
-
-        std::string path = entry.path().string();
-
-        nlohmann::json strings;
-        std::string text;
-
-        try
-        {
-            if (!readSmallFile(path, MAX_CATALOG_BYTES, &text))
-                throw std::runtime_error("not a file, or larger than 4 MB");
-            strings = nlohmann::json::parse(text);
-        }
-        catch (const std::exception& e)
-        {
-            Logger::error("Error while loading \"{}\": {}", path, e.what());
-        }
-
-        (*target)[name.substr(0, name.length() - 5)] = strings;
-    }
+    loadLocaleDirectory(localePath, target);
 #endif /* USE_LIBROMFS */
 }
 
@@ -245,6 +308,13 @@ void loadTranslations(const std::string& locale)
 
 namespace internal
 {
+    std::string catalogsOfDirectory(const std::string& directory)
+    {
+        nlohmann::json target = nlohmann::json::object();
+        loadLocaleDirectory(directory, &target);
+        return target.dump();
+    }
+
     std::string getRawStr(std::string stringName)
     {
         // The app's own text first: one atomic load when nobody subscribed
