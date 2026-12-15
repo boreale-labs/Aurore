@@ -107,6 +107,91 @@ AURORE_TEST(every_catalog_is_valid_and_loaded)
     aurore::loadTranslations(aurore::LOCALE_DEFAULT);
 }
 
+namespace
+{
+
+// A zlib stream made of stored blocks (no compression, but a stream like any
+// other: the catalogs are shipped deflated by the apps' build)
+std::string zlibStored(const std::string& text)
+{
+    std::string out = "\x78\x01";
+    size_t pos      = 0;
+    do
+    {
+        size_t n  = std::min<size_t>(text.size() - pos, 65535);
+        bool last = pos + n == text.size();
+        out += (char)(last ? 1 : 0);
+        out += (char)(n & 0xFF);
+        out += (char)(n >> 8);
+        out += (char)(~n & 0xFF);
+        out += (char)((~n >> 8) & 0xFF);
+        out.append(text, pos, n);
+        pos += n;
+    } while (pos < text.size());
+    uint32_t a = 1, b = 0;
+    for (unsigned char c : text)
+    {
+        a = (a + c) % 65521;
+        b = (b + a) % 65521;
+    }
+    for (int shift = 24; shift >= 0; shift -= 8)
+        out += (char)((((b << 16) | a) >> shift) & 0xFF);
+    return out;
+}
+
+void write(const std::filesystem::path& file, const std::string& bytes)
+{
+    std::ofstream(file, std::ios::binary) << bytes;
+}
+
+std::string slurp(const std::filesystem::path& file)
+{
+    std::ifstream in(file, std::ios::binary);
+    std::stringstream text;
+    text << in.rdbuf();
+    return text.str();
+}
+
+} // namespace
+
+// <name>.json.z is read as <name>.json; the plain file wins when both exist
+// and the other is the fallback when it cannot be read
+AURORE_TEST(compressed_catalogs_are_read)
+{
+    Harness harness;
+    namespace fs = std::filesystem;
+    fs::path dir = fs::temp_directory_path() / "aurore_i18n_compressed_test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    write(dir / "only_z.json.z", zlibStored(R"({"k":"from z"})"));
+    write(dir / "both.json", R"({"k":"plain"})");
+    write(dir / "both.json.z", zlibStored(R"({"k":"compressed"})"));
+    write(dir / "broken_plain.json", "{ not json");
+    write(dir / "broken_plain.json.z", zlibStored(R"({"k":"fallback"})"));
+    write(dir / "broken_z.json.z", "not a zlib stream at all");
+    write(dir / "ignored.txt", "x");
+
+    auto catalogs = nlohmann::json::parse(aurore::internal::catalogsOfDirectory(dir.string()));
+    AURORE_CHECK_EQ(catalogs["only_z"]["k"].get<std::string>(), std::string("from z"));
+    AURORE_CHECK_EQ(catalogs["both"]["k"].get<std::string>(), std::string("plain"));
+    AURORE_CHECK_EQ(catalogs["broken_plain"]["k"].get<std::string>(), std::string("fallback"));
+    AURORE_CHECK(catalogs["broken_z"].is_null());
+    AURORE_CHECK(!catalogs.contains("ignored"));
+
+    // Every shipped catalog, wrapped, reads as itself
+    for (const auto& file : fs::directory_iterator(I18N / aurore::LOCALE_DEFAULT))
+    {
+        std::string name = file.path().stem().string();
+        fs::remove_all(dir);
+        fs::create_directories(dir);
+        write(dir / (name + ".json.z"), zlibStored(slurp(file.path())));
+        auto wrapped = nlohmann::json::parse(aurore::internal::catalogsOfDirectory(dir.string()));
+        AURORE_CHECK(wrapped[name] == nlohmann::json::parse(slurp(file.path())));
+    }
+    fs::remove_all(dir);
+}
+
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);

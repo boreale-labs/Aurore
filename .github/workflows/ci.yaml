@@ -53,8 +53,9 @@ jobs:
           "$RUNNER_TEMP/reuse/bin/pip" install -q "reuse==$REUSE_VERSION"
           "$RUNNER_TEMP/reuse/bin/reuse" lint
   ios:
-    # macOS 27 and Xcode 27 (the SDKs for iOS 27 and macOS 27), a preview image
-    runs-on: xcode-27
+    # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
+    # given a machine. The build still targets 26.0 here; the code defaults to 27.
+    runs-on: macos-26
     # Not required: GitHub's macOS runners sometimes leave the job without a
     # machine until it is cancelled. A failure here is still shown, and
     # looked at, but does not make the run fail (CONTRIBUTING.md).
@@ -83,7 +84,7 @@ jobs:
       - name: Build
         run: |
           ./build_libromfs_generator.sh
-          cmake -B build -G Xcode -DAURORE_PLATFORM=IOS -DAURORE_WINDOW=${{ matrix.window }} -DPLATFORM=OS64 -DDEPLOYMENT_TARGET=27.0
+          cmake -B build -G Xcode -DAURORE_PLATFORM=IOS -DAURORE_WINDOW=${{ matrix.window }} -DPLATFORM=OS64 -DDEPLOYMENT_TARGET=26.0
           cmake --build build
           ditto -ck --rsrc --sequesterRsrc --keepParent build/Debug-iphoneos/aurore_demo.app aurore_demo.zip
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -416,8 +417,9 @@ jobs:
           path: android-project/app/build/outputs/apk/debug/*.apk
 
   macos:
-    # macOS 27 and Xcode 27 (the SDKs for iOS 27 and macOS 27), a preview image
-    runs-on: xcode-27
+    # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
+    # given a machine. The build still targets 26.0 here; the code defaults to 27.
+    runs-on: macos-26
     # Not required: GitHub's macOS runners sometimes leave the job without a
     # machine until it is cancelled. A failure here is still shown, and
     # looked at, but does not make the run fail (CONTRIBUTING.md).
@@ -447,7 +449,7 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=DESKTOP -DBUNDLE_MACOS_APP=ON ${{ matrix.window.cmake }}
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=DESKTOP -DBUNDLE_MACOS_APP=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 ${{ matrix.window.cmake }}
           make -C build -j$(sysctl -n hw.ncpu)
           mkdir aurore-macos-${{ matrix.window.name }}
           mv build/aurore_demo.app aurore-macos-${{ matrix.window.name }}/
