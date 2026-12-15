@@ -1,5 +1,48 @@
 # Changelog
 
+## [1.4.0](https://github.com/boreale-labs/Aurore/compare/v1.3.1...v1.4.0) (2026-12-15)
+
+
+### Features
+
+* **app:** draw under the screens and give the hints a backdrop ([#203](https://github.com/boreale-labs/Aurore/issues/203)) ([6cf7470](https://github.com/boreale-labs/Aurore/commit/6cf7470162a479bab74749bc35ab50da05af162f))
+* **cache:** count textures kept and glyph atlas resets ([#206](https://github.com/boreale-labs/Aurore/issues/206)) ([3e4c562](https://github.com/boreale-labs/Aurore/commit/3e4c562c1a60a89f44607ad86fbc59c3ec4b3bf7))
+* **cadran:** add header painter, screen rows, picker factory and prefs extra ([#214](https://github.com/boreale-labs/Aurore/issues/214)) ([270ebc1](https://github.com/boreale-labs/Aurore/commit/270ebc17f839deb03a6f938352812a521c23f62a))
+* **cadran:** declutter the main header ([#222](https://github.com/boreale-labs/Aurore/issues/222)) ([354e8dc](https://github.com/boreale-labs/Aurore/commit/354e8dc62964be91cabe5debb4db954fd8a11797))
+* **cadran:** let an app add lines to the quick settings ([#199](https://github.com/boreale-labs/Aurore/issues/199)) ([78f8b5b](https://github.com/boreale-labs/Aurore/commit/78f8b5b58d326e4a671a914d4425acdd9fe23b2e))
+* **cadran:** show a native chevron on lines that open a screen ([#202](https://github.com/boreale-labs/Aurore/issues/202)) ([ca48caf](https://github.com/boreale-labs/Aurore/commit/ca48caf02c2cccf034a7e2c081311dfc6a481c85))
+* **core:** add inspector panels and profiler counters ([#215](https://github.com/boreale-labs/Aurore/issues/215)) ([41c4265](https://github.com/boreale-labs/Aurore/commit/41c426503e3d2372b6fbadf843ddec978c1c961a))
+* **hooks:** add resource, cache and translation hooks ([#212](https://github.com/boreale-labs/Aurore/issues/212)) ([785cb28](https://github.com/boreale-labs/Aurore/commit/785cb28dd4ab551eaa96e4c41e10dff82cee714f))
+* **hooks:** add the core hooks base ([#207](https://github.com/boreale-labs/Aurore/issues/207)) ([2c2da5a](https://github.com/boreale-labs/Aurore/commit/2c2da5ac4b93841b97161177dfa85f910ebbcd80))
+* **hooks:** add the input, navigation and focus hooks ([#209](https://github.com/boreale-labs/Aurore/issues/209)) ([c1852cf](https://github.com/boreale-labs/Aurore/commit/c1852cf4bed5fc0980d3e655bd7428554d00621d))
+* **hooks:** add the journal sinks, the notice sink and the sound hook ([#210](https://github.com/boreale-labs/Aurore/issues/210)) ([e82e47a](https://github.com/boreale-labs/Aurore/commit/e82e47ac56315f339c735b2f2f80f4babbe64986))
+* **hooks:** add the lifecycle and system hooks ([#208](https://github.com/boreale-labs/Aurore/issues/208)) ([3e051cd](https://github.com/boreale-labs/Aurore/commit/3e051cd34ff392b264c2f300d347b7b33c119689))
+* **hooks:** add view and dialog factories ([#213](https://github.com/boreale-labs/Aurore/issues/213)) ([1496d07](https://github.com/boreale-labs/Aurore/commit/1496d0752cb18e78bbfc5361ee3f91d2d505b669))
+* **hooks:** add view decorators and per-subtree metric overrides ([#211](https://github.com/boreale-labs/Aurore/issues/211)) ([877f29c](https://github.com/boreale-labs/Aurore/commit/877f29c48e3afae2a55560cb1fbd88ca0fadcc64))
+* **site:** bump boreale-site for the menu's status badges ([#220](https://github.com/boreale-labs/Aurore/issues/220)) ([6e4af61](https://github.com/boreale-labs/Aurore/commit/6e4af61dc7810ca5f7196edddbf513d22a1441e1))
+
+
+### Bug Fixes
+
+* **cadran:** show the app's title on the main screen header ([#225](https://github.com/boreale-labs/Aurore/issues/225)) ([2d0ebc6](https://github.com/boreale-labs/Aurore/commit/2d0ebc696dcde9d075b5a4a95eda23a64e96db4e))
+* **log:** log battery and network only on change ([#223](https://github.com/boreale-labs/Aurore/issues/223)) ([5aab585](https://github.com/boreale-labs/Aurore/commit/5aab58523634a87694d8b1a970526cedcb5b3965))
+* **log:** tell cells, freed and made views once a pass; no icon error ([#221](https://github.com/boreale-labs/Aurore/issues/221)) ([4029855](https://github.com/boreale-labs/Aurore/commit/40298555df0b544244b0f07e57853f489bc2f1f6))
+* **recycler:** rebuild from the visible row after a jump ([#224](https://github.com/boreale-labs/Aurore/issues/224)) ([77328a4](https://github.com/boreale-labs/Aurore/commit/77328a4f98b8861f8cfd2a03a0a9f0882b02efd3))
+* **site:** bump boreale-site to v1.2.0 ([#201](https://github.com/boreale-labs/Aurore/issues/201)) ([cd62ef1](https://github.com/boreale-labs/Aurore/commit/cd62ef12b2627bab4889967e3062c3733bb98357))
+* **site:** say the Switch 2 is a beta, stop linking a dead profile ([#198](https://github.com/boreale-labs/Aurore/issues/198)) ([9f88129](https://github.com/boreale-labs/Aurore/commit/9f8812978ad3bcce325b9073a776d049452dcfed))
+
+
+### Documentation
+
+* **readme:** align the tagline with the site, add ROADMAP and CODE_OF_CONDUCT ([#227](https://github.com/boreale-labs/Aurore/issues/227)) ([d8c4cee](https://github.com/boreale-labs/Aurore/commit/d8c4cee76329120f95e94276e93329616c4f7316))
+
+
+### Build System
+
+* **ci:** pin the web tools' versions in one file ([#219](https://github.com/boreale-labs/Aurore/issues/219)) ([724b83a](https://github.com/boreale-labs/Aurore/commit/724b83a5bd5a010ab89da6f9c664dd99c48acd88))
+* **deps:** bring Gradle, AGP and the pinned actions up to date ([#217](https://github.com/boreale-labs/Aurore/issues/217)) ([52d3ad3](https://github.com/boreale-labs/Aurore/commit/52d3ad34e385f720e2ee2d114566b609f0c8cdea))
+* **deps:** bring SDL3, Yoga, Emscripten and CI tools up to date ([#216](https://github.com/boreale-labs/Aurore/issues/216)) ([257ed50](https://github.com/boreale-labs/Aurore/commit/257ed5050bf0042516070481295c3682a81c8891))
+
 ## [1.3.1](https://github.com/JigSawFr/Aurore/compare/v1.3.0...v1.3.1) (2026-12-01)
 
 
