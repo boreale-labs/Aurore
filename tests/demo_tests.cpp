@@ -3094,9 +3094,9 @@ class TwoTabs : public aurore::Activity
 AURORE_TEST(a_view_removed_and_freed_forgets_its_box)
 {
     Harness h;
-    auto* box   = new aurore::Box();
-    auto* one   = new aurore::Button();
-    auto* two   = new aurore::Button();
+    auto* box = new aurore::Box();
+    auto* one = new aurore::Button();
+    auto* two = new aurore::Button();
     box->addView(one);
     box->addView(two);
     box->removeView(one, true);
