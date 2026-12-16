@@ -117,9 +117,10 @@ namespace
             freed.swap(tally.freed);
             made.swap(tally.made);
         }
-        if (!made.empty())
+        // The text is built only when a line would go somewhere (Logger::isEnabled)
+        if (!made.empty() && Logger::isEnabled(LogLevel::LOG_VERBOSE, "view"))
             Logger::verbose("view: made by the register: {}", tallyText(made));
-        if (!freed.empty())
+        if (!freed.empty() && Logger::isEnabled(LogLevel::LOG_VERBOSE))
             Logger::verbose("Application: freed this frame: {}", tallyText(freed));
     }
 } // namespace
@@ -553,7 +554,8 @@ bool Application::internalMainLoop()
             else
             {
                 undeletedViews.push_back(view);
-                aurore::Logger::verbose("Application: will delete view: {}", view->describe());
+                if (Logger::isEnabled(LogLevel::LOG_VERBOSE))
+                    aurore::Logger::verbose("Application: will delete view: {}", view->describe());
             }
         }
 
@@ -1913,7 +1915,8 @@ void Application::giveFocus(View* view)
         if (newFocus)
         {
             newFocus->onFocusGained();
-            Logger::debug("Giving focus to {}", newFocus->describe());
+            if (Logger::isEnabled(LogLevel::LOG_DEBUG))
+                Logger::debug("Giving focus to {}", newFocus->describe());
 
             Application::announceFocus(oldFocus, newFocus);
         }
@@ -2131,8 +2134,9 @@ static TransitionAnimation resolveTransition(const Navigation& navigation)
     auto answer = Application::hooks().transition.decide(navigation);
     if (!answer || *answer == navigation.animation)
         return navigation.animation;
-    Logger::debug("{} {} -> {}: the app replaces animation {} by {}", toString(navigation.kind), describeActivity(navigation.from), describeActivity(navigation.to),
-        std::to_underlying(navigation.animation), std::to_underlying(*answer));
+    if (Logger::isEnabled(LogLevel::LOG_DEBUG))
+        Logger::debug("{} {} -> {}: the app replaces animation {} by {}", toString(navigation.kind), describeActivity(navigation.from), describeActivity(navigation.to),
+            std::to_underlying(navigation.animation), std::to_underlying(*answer));
     return *answer;
 }
 
@@ -2148,7 +2152,8 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
         Navigation navigation { NavigationKind::POP, last, Application::activitiesStack[Application::activitiesStack.size() - 2], animation };
         if (auto answer = Application::hooks().can_leave.decide(navigation); answer && !*answer)
         {
-            Logger::debug("Pop refused by the app: {} stays on the stack", describeActivity(last));
+            if (Logger::isEnabled(LogLevel::LOG_DEBUG))
+                Logger::debug("Pop refused by the app: {} stays on the stack", describeActivity(last));
             return false;
         }
         animation = resolveTransition(navigation);
@@ -2184,7 +2189,8 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
 
         if (newFocus && (!toShow || newFocus->getParentActivity() == toShow))
         {
-            Logger::debug("Giving focus to {}, and removing it from the focus stack", newFocus->describe());
+            if (Logger::isEnabled(LogLevel::LOG_DEBUG))
+                Logger::debug("Giving focus to {}, and removing it from the focus stack", newFocus->describe());
             Application::giveFocus(newFocus);
         }
         else if (toShow)
@@ -2243,7 +2249,8 @@ void Application::pushResolved(Activity* activity, TransitionAnimation animation
     // Focus
     if (!Application::activitiesStack.empty() && Application::currentFocus != nullptr)
     {
-        Logger::debug("Pushing {} to the focus stack", Application::currentFocus->describe());
+        if (Logger::isEnabled(LogLevel::LOG_DEBUG))
+            Logger::debug("Pushing {} to the focus stack", Application::currentFocus->describe());
         Application::focusStack.push_back(Application::currentFocus);
     }
 

@@ -1688,7 +1688,8 @@ void View::show(std::function<void(void)> cb, bool animate, float animationDurat
         return;
     }
 
-    aurore::Logger::debug("Showing {}", this->describe());
+    if (Logger::isEnabled(LogLevel::LOG_DEBUG))
+        aurore::Logger::debug("Showing {}", this->describe());
 
     this->hidden = false;
 
@@ -1733,7 +1734,8 @@ void View::hide(std::function<void(void)> cb, bool animated, float animationDura
         return;
     }
 
-    aurore::Logger::debug("Hiding {}", this->describe());
+    if (Logger::isEnabled(LogLevel::LOG_DEBUG))
+        aurore::Logger::debug("Hiding {}", this->describe());
 
     this->hidden = true;
     this->fadeIn = false;
@@ -1782,13 +1784,14 @@ void View::setStyleOverride(const std::unordered_map<std::string, float>& metric
 {
     if (metrics.empty())
     {
-        if (this->styleOverride)
+        if (this->styleOverride && Logger::isEnabled(LogLevel::LOG_DEBUG, "style"))
             Logger::debug("style: override taken off {}", this->describe());
         this->styleOverride.reset();
     }
     else
     {
-        Logger::debug("style: {} metric(s) overridden on {}", metrics.size(), this->describe());
+        if (Logger::isEnabled(LogLevel::LOG_DEBUG, "style"))
+            Logger::debug("style: {} metric(s) overridden on {}", metrics.size(), this->describe());
         this->styleOverride = std::make_unique<StyleOverride>(metrics);
     }
     this->invalidate();
