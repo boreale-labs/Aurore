@@ -868,6 +868,9 @@ jobs:
       - name: Platform members initialised
         # A number, a bool or a pointer of a platform class has an initial value (Aurore#145)
         run: python3 tools/check_member_init.py
+      - name: Pins published
+        # Each Playwright and Pillow pin of tools/versions.env exists in the registries that install it (PyPI, and npm for the apps)
+        run: python3 tools/check_pins.py
       - name: Kept deko3d shaders
         # Each compiled shader kept in shaders/prebuilt/ is of the GLSL next to it
         run: python3 tools/dksh.py
