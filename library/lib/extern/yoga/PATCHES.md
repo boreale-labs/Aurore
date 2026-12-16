@@ -1,0 +1,30 @@
+# Local patches to Yoga
+
+Upstream: [facebook/yoga](https://github.com/facebook/yoga), tag `v3.2.2`
+(commit `8e31207cf`). Vendored: `yoga/` (the sources), `cmake/`, `LICENSE`
+and `README.md` of this folder.
+
+## Local patches
+
+None. The `yoga/` source tree is identical to the upstream tag: a
+`diff -r` against `yoga/yoga` in `v3.2.2` shows no difference (checked on
+2026-12-16).
+
+Not copied from upstream: `cmake/yoga-config.cmake.in`, and everything
+outside the sources (JavaScript and Java bindings, tests, `gentest`,
+fixtures).
+
+## History
+
+- `257ed50` (2026-12-03): 3.2.1 to 3.2.2, a clean copy of the tag.
+- `d41632a` (2026-10-26): move to 3.2.1, with the Yoga 2 layout errata
+  dropped (see `plans/aurore/borealis-comparison.md`). Not a patch to
+  `yoga/`: the tree no longer differs from upstream.
+- `5474dbf` (2023-12-01): first import, in the commit "Add set logger
+  output".
+
+## Updating
+
+Copy `yoga/` from the new tag, then run `diff -r` against it. Any
+difference is a local patch: list it here, with the reason and the upstream
+PR when there is one. `upstream.yml` tells when a newer tag exists.
