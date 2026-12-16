@@ -143,7 +143,7 @@ struct Run
 // idle ones after it, until the next) added up, not averaged
 Metrics perPress(const Run& run, int presses)
 {
-    double n = presses > 0 ? presses : 1;
+    double n      = presses > 0 ? presses : 1;
     double allocs = 0, layouts = 0, laidOut = 0, calls = 0, total = 0;
     for (auto& f : run.frames)
     {
@@ -154,11 +154,11 @@ Metrics perPress(const Run& run, int presses)
         total += (double)f.total;
     }
     Metrics m;
-    m["allocations_per_press"]      = allocs / n;
-    m["layouts_per_press"]          = layouts / n;
-    m["views_laid_out_per_press"]   = laidOut / n;
-    m["draw_calls_per_press"]       = calls / n;
-    m["us_total_per_press"]         = total / n;
+    m["allocations_per_press"]    = allocs / n;
+    m["layouts_per_press"]        = layouts / n;
+    m["views_laid_out_per_press"] = laidOut / n;
+    m["draw_calls_per_press"]     = calls / n;
+    m["us_total_per_press"]       = total / n;
     return m;
 }
 
@@ -175,10 +175,10 @@ Metrics construct(int count, const std::function<aurore::View*()>& build)
     double us       = 0;
     for (int i = 0; i < count; i++)
     {
-        uint64_t before = allocations.load(std::memory_order_relaxed);
-        auto start      = std::chrono::steady_clock::now();
+        uint64_t before    = allocations.load(std::memory_order_relaxed);
+        auto start         = std::chrono::steady_clock::now();
         aurore::View* view = build();
-        auto end        = std::chrono::steady_clock::now();
+        auto end           = std::chrono::steady_clock::now();
         allocs += allocations.load(std::memory_order_relaxed) - before;
         us += std::chrono::duration<double, std::micro>(end - start).count();
         delete view;
@@ -327,15 +327,14 @@ int main(int argc, char** argv)
         results["idle"] = measure(h, frames, [](int) {}).metrics();
 
         // Down and up through the rail: focus, highlight and scroll moving
-        Run navigateRun = measure(h, frames * 2, [&](int i)
-            {
+        Run navigateRun     = measure(h, frames * 2, [&](int i)
+                {
             int phase = i % 40;
             aurore::ControllerButton button = (i / 40) % 6 < 3 ? aurore::BUTTON_DOWN : aurore::BUTTON_UP;
             if (phase == 0)
                 h.press(button);
             else if (phase == 1)
-                h.release(button); })
-            ;
+                h.release(button); });
         results["navigate"] = navigateRun.metrics();
         h.settle();
 
@@ -352,17 +351,17 @@ int main(int argc, char** argv)
         aurore::Profiler::setEnabled(false);
 
         // Building views, one kind at a time (Profiler off: not a frame)
-        const int count = std::max(20, frames / 3);
-        results["construct_button"] = construct(count, []() -> aurore::View*
-            { return new aurore::Button(); });
-        results["construct_detail_cell"] = construct(count, []() -> aurore::View*
-            { return new aurore::DetailCell(); });
+        const int count                   = std::max(20, frames / 3);
+        results["construct_button"]       = construct(count, []() -> aurore::View*
+                  { return new aurore::Button(); });
+        results["construct_detail_cell"]  = construct(count, []() -> aurore::View*
+             { return new aurore::DetailCell(); });
         results["construct_boolean_cell"] = construct(count, []() -> aurore::View*
             { return new aurore::BooleanCell(); });
-        results["construct_radio_cell"] = construct(count, []() -> aurore::View*
-            { return new aurore::RadioCell(); });
-        results["construct_header"] = construct(count, []() -> aurore::View*
-            { return new aurore::Header(); });
+        results["construct_radio_cell"]   = construct(count, []() -> aurore::View*
+              { return new aurore::RadioCell(); });
+        results["construct_header"]       = construct(count, []() -> aurore::View*
+                  { return new aurore::Header(); });
     }
 
     std::printf("%-16s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s\n", "scenario", "drawn", "layouts", "laid out", "allocs",
