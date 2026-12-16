@@ -1,4 +1,24 @@
 {
+  "construct_boolean_cell": {
+    "allocations_per_view": 1166.00,
+    "us_per_view": 101.30
+  },
+  "construct_button": {
+    "allocations_per_view": 623.00,
+    "us_per_view": 48.87
+  },
+  "construct_detail_cell": {
+    "allocations_per_view": 1156.00,
+    "us_per_view": 98.45
+  },
+  "construct_header": {
+    "allocations_per_view": 1347.00,
+    "us_per_view": 116.29
+  },
+  "construct_radio_cell": {
+    "allocations_per_view": 825.00,
+    "us_per_view": 66.88
+  },
   "idle": {
     "allocations_per_frame": 102.00,
     "draw_calls_per_frame": 441.00,
@@ -43,5 +63,12 @@
     "us_total_p95": 21240.00,
     "us_update": 45.67,
     "views_laid_out_per_frame": 126.87
+  },
+  "navigate_press": {
+    "allocations_per_press": 23795.00,
+    "draw_calls_per_press": 12054.00,
+    "layouts_per_press": 1207.93,
+    "us_total_per_press": 342163.60,
+    "views_laid_out_per_press": 5116.87
   }
 }
