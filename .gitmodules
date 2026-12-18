@@ -11,3 +11,7 @@
 [submodule "library/boreale-site"]
 	path = library/boreale-site
 	url = https://github.com/boreale-labs/boreale-site.git
+[submodule "library/lib/extern/libromfs"]
+	path = library/lib/extern/libromfs
+	url = https://github.com/boreale-labs/libromfs.git
+	branch = aurore

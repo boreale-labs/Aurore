@@ -146,12 +146,6 @@ SPDX-FileCopyrightText = "2016-2021 Leonardo Guilherme Lucena de Freitas"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = ["library/lib/extern/libromfs/**"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = "2022 WerWolv"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
 path = ["library/lib/extern/libretro-common/**", "library/include/aurore/extern/libretro-common/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2010-2020 The RetroArch team"
