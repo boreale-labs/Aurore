@@ -597,6 +597,12 @@ class Application
     static bool getFPSStatus();
     /// The frames per second over the last second.
     static size_t getFPS();
+    /**
+     * The measured time between the last two main-loop iterations, in seconds
+     * (0 on the first, and at most 0.1). Use it for continuous movement
+     * (a held button moving a slider or a list) rather than the averaged FPS.
+     */
+    static float getFrameTime();
 
     /**
      * Set the FPS limit
@@ -964,6 +970,7 @@ class Application
     inline static size_t globalFPS                      = 60;
     inline static Time limitedFrameTime                 = 0;
     inline static Time frameStartTime                   = 0;
+    inline static Time frameDeltaTime                   = 0;
     inline static bool hintsLiteMode                    = false;
 
     inline static bool deactivatedBehavior = false;

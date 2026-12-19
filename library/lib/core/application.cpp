@@ -444,7 +444,11 @@ bool Application::mainLoop()
 bool Application::internalMainLoop()
 {
     Application::updateFPS();
-    Application::frameStartTime = getCPUTimeUsec();
+    Time currentTime            = getCPUTimeUsec();
+    Application::frameDeltaTime = Application::frameStartTime == 0 || currentTime < Application::frameStartTime
+        ? 0
+        : currentTime - Application::frameStartTime;
+    Application::frameStartTime = currentTime;
     Application::setActiveEvent(false);
     Profiler::beginFrame();
 
@@ -1866,6 +1870,14 @@ bool Application::getFPSStatus()
 size_t Application::getFPS()
 {
     return Application::globalFPS;
+}
+
+float Application::getFrameTime()
+{
+    // A hitch (a load, a breakpoint) must not make a held button jump a whole
+    // screen: cap what one iteration may count for.
+    constexpr Time maxFrameTime = 100000;
+    return std::min(Application::frameDeltaTime, maxFrameTime) / 1000000.0f;
 }
 
 void Application::setLimitedFPS(size_t fps)
