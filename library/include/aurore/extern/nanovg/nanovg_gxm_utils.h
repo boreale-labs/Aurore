@@ -819,7 +819,7 @@ NVGXMframebuffer *gxmCreateFramebuffer(const NVGXMframebufferInitOptions *opts) 
             sceGxmSyncObjectCreate(&fb->gxm_color_surfaces[i].sync_object);
         }
 
-        memset(fb->gxm_color_surfaces[i].surface_addr, 0, 4 * opts->display_stride * opts->display_height);
+        memset(fb->gxm_color_surfaces[i].surface_addr, 0, (size_t)4 * opts->display_stride * opts->display_height);
 
         sceGxmColorSurfaceInit(&fb->gxm_color_surfaces[i].surface,
                                opts->color_format,

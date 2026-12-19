@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <fcntl.h>
+#include <unistd.h>
 #include <exception>
 #include <vector>
 
@@ -217,6 +219,18 @@ void CtrFontLoader::loadFonts()
         Logger::warning("3DS: no Material icons font in the resources");
 }
 
+// The log file, writable only by its owner
+static std::FILE* openLogFile(const char* path)
+{
+    int fd = ::open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0)
+        return nullptr;
+    std::FILE* file = ::fdopen(fd, "w");
+    if (!file)
+        ::close(fd);
+    return file;
+}
+
 CtrPlatform::CtrPlatform()
 {
     // 804 MHz and the L2 cache
@@ -237,7 +251,7 @@ CtrPlatform::CtrPlatform()
     // a file on the SD card (the top screen is the app's)
     if (this->socReady && __3dslink_host.s_addr != 0)
         link3dsStdio();
-    else if (std::FILE* log = std::fopen("sdmc:/3ds/aurore.log", "w"))
+    else if (std::FILE* log = openLogFile("sdmc:/3ds/aurore.log"))
         Logger::setLogOutput(log);
 
     // The three New models have the same CPU, memory and screens; the New

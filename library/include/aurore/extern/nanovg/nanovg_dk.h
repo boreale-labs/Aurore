@@ -263,7 +263,7 @@ static int dknvg__allocFragUniforms(DKNVGcontext* dk, int n)
     if (dk->nuniforms+n > dk->cuniforms) {
         unsigned char* uniforms;
         int cuniforms = dknvg__maxi(dk->nuniforms+n, 128) + dk->cuniforms/2; // 1.5x Overallocate
-        uniforms = (unsigned char*)realloc(dk->uniforms, structSize * cuniforms);
+        uniforms = (unsigned char*)realloc(dk->uniforms, (size_t)structSize * (size_t)cuniforms);
         if (uniforms == NULL) return -1;
         dk->uniforms = uniforms;
         dk->cuniforms = cuniforms;
