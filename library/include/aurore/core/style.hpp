@@ -10,8 +10,10 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <aurore/core/string_map.hpp>
 
 namespace aurore
 {
@@ -82,13 +84,13 @@ class StyleValues
     void addLength(const std::string& name, float value);
     /// A metric, a length at the density in use; an unknown name is logged as
     /// an error and gives 0.
-    float getMetric(const std::string& name);
+    float getMetric(std::string_view name);
     /// The metric as written, before the density.
-    float getRawMetric(const std::string& name);
+    float getRawMetric(std::string_view name);
     /// The kind of a metric (OTHER when unknown).
-    MetricKind getKind(const std::string& name) const;
+    MetricKind getKind(std::string_view name) const;
     /// Whether the metric exists.
-    bool hasMetric(const std::string& name) const;
+    bool hasMetric(std::string_view name) const;
 
     /// The theme file's metrics, over the base (empty: the base alone).
     void setOverlay(const std::unordered_map<std::string, float>& overlay);
@@ -100,10 +102,10 @@ class StyleValues
     std::uint32_t getRevision() const { return this->revision; }
 
   private:
-    std::unordered_map<std::string, float> base;
-    std::unordered_map<std::string, float> overlay;
-    std::unordered_map<std::string, float> values; ///< base, then overlay
-    std::unordered_map<std::string, MetricKind> kinds; ///< the lengths only
+    StringMap<float> base;
+    StringMap<float> overlay;
+    StringMap<float> values; ///< base, then overlay
+    StringMap<MetricKind> kinds; ///< the lengths only
     std::uint32_t revision = 0;
 };
 
@@ -138,16 +140,16 @@ class Style
     /// A handle on `values` (not owned).
     Style(StyleValues* values);
     /// The metric `name` (getMetric()).
-    float operator[](const std::string& name);
+    float operator[](std::string_view name);
 
     /// Adds or changes a metric of the base (StyleValues::addMetric).
     void addMetric(const std::string& name, float value);
     /// Adds or changes a length of the base (StyleValues::addLength).
     void addLength(const std::string& name, float value);
     /// A metric; an unknown name is logged as an error and gives 0.
-    float getMetric(const std::string& name);
+    float getMetric(std::string_view name);
     /// Whether the metric exists.
-    bool hasMetric(const std::string& name);
+    bool hasMetric(std::string_view name);
     /// The metrics behind the handle.
     StyleValues* getValues() { return this->values; }
 
