@@ -20,10 +20,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <new>
 #include <sstream>
@@ -136,6 +138,56 @@ struct Run
         return m;
     }
 };
+
+// What one press of the navigation costs: the frames of a press (and the
+// idle ones after it, until the next) added up, not averaged
+Metrics perPress(const Run& run, int presses)
+{
+    double n      = presses > 0 ? presses : 1;
+    double allocs = 0, layouts = 0, laidOut = 0, calls = 0, total = 0;
+    for (auto& f : run.frames)
+    {
+        allocs += (double)f.allocations;
+        layouts += (double)f.layouts;
+        laidOut += (double)f.viewsLaidOut;
+        calls += (double)f.drawCalls;
+        total += (double)f.total;
+    }
+    Metrics m;
+    m["allocations_per_press"]    = allocs / n;
+    m["layouts_per_press"]        = layouts / n;
+    m["views_laid_out_per_press"] = laidOut / n;
+    m["draw_calls_per_press"]     = calls / n;
+    m["us_total_per_press"]       = total / n;
+    return m;
+}
+
+// What building one view costs, with no screen around it: allocations (a
+// replaced `operator new`) and microseconds per view, over `count` views
+// built one after the other, then deleted (outside the measure). A few views
+// are built first, for what is made once per process (the registry of
+// attributes, fonts, XML parsed once)
+Metrics construct(int count, const std::function<aurore::View*()>& build)
+{
+    for (int i = 0; i < 5; i++)
+        delete build();
+    uint64_t allocs = 0;
+    double us       = 0;
+    for (int i = 0; i < count; i++)
+    {
+        uint64_t before    = allocations.load(std::memory_order_relaxed);
+        auto start         = std::chrono::steady_clock::now();
+        aurore::View* view = build();
+        auto end           = std::chrono::steady_clock::now();
+        allocs += allocations.load(std::memory_order_relaxed) - before;
+        us += std::chrono::duration<double, std::micro>(end - start).count();
+        delete view;
+    }
+    Metrics m;
+    m["allocations_per_view"] = (double)allocs / count;
+    m["us_per_view"]          = us / count;
+    return m;
+}
 
 bool isTime(const std::string& metric)
 {
@@ -275,16 +327,20 @@ int main(int argc, char** argv)
         results["idle"] = measure(h, frames, [](int) {}).metrics();
 
         // Down and up through the rail: focus, highlight and scroll moving
-        results["navigate"] = measure(h, frames * 2, [&](int i)
-            {
+        Run navigateRun     = measure(h, frames * 2, [&](int i)
+                {
             int phase = i % 40;
             aurore::ControllerButton button = (i / 40) % 6 < 3 ? aurore::BUTTON_DOWN : aurore::BUTTON_UP;
             if (phase == 0)
                 h.press(button);
             else if (phase == 1)
-                h.release(button); })
-                                  .metrics();
+                h.release(button); });
+        results["navigate"] = navigateRun.metrics();
         h.settle();
+
+        // The same moves, added up per press (a press, its release, the frames
+        // until the next press)
+        results["navigate_press"] = perPress(navigateRun, (frames * 2 + 39) / 40);
 
         // Still again, with redraw on demand: frames skipped
         aurore::Application::setRedrawOnDemand(true);
@@ -293,14 +349,40 @@ int main(int argc, char** argv)
         aurore::Application::setRedrawOnDemand(false);
 
         aurore::Profiler::setEnabled(false);
+
+        // Building views, one kind at a time (Profiler off: not a frame)
+        const int count                   = std::max(20, frames / 3);
+        results["construct_button"]       = construct(count, []() -> aurore::View*
+                  { return new aurore::Button(); });
+        results["construct_detail_cell"]  = construct(count, []() -> aurore::View*
+             { return new aurore::DetailCell(); });
+        results["construct_boolean_cell"] = construct(count, []() -> aurore::View*
+            { return new aurore::BooleanCell(); });
+        results["construct_radio_cell"]   = construct(count, []() -> aurore::View*
+              { return new aurore::RadioCell(); });
+        results["construct_header"]       = construct(count, []() -> aurore::View*
+                  { return new aurore::Header(); });
     }
 
     std::printf("%-16s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s\n", "scenario", "drawn", "layouts", "laid out", "allocs",
         "input", "update", "layout", "draw", "swap", "total");
     for (auto& [scenario, m] : results)
+    {
+        if (scenario.rfind("construct_", 0) == 0 || scenario == "navigate_press")
+            continue;
         std::printf("%-16s %8.2f %8.2f %8.1f %8.1f %8.0f %8.0f %8.0f %8.0f %8.0f %8.0f us\n", scenario.c_str(), m["drawn_per_frame"],
             m["layouts_per_frame"], m["views_laid_out_per_frame"], m["allocations_per_frame"], m["us_input"], m["us_update"],
             m["us_layout"], m["us_draw"], m["us_swap"], m["us_total"]);
+    }
+    {
+        auto& m = results["navigate_press"];
+        std::printf("\nper press: %.0f allocations, %.1f layouts, %.0f views laid out, %.0f draw calls, %.0f us\n", m["allocations_per_press"],
+            m["layouts_per_press"], m["views_laid_out_per_press"], m["draw_calls_per_press"], m["us_total_per_press"]);
+    }
+    std::printf("\n%-24s %12s %12s\n", "construction", "allocs/view", "us/view");
+    for (auto& [scenario, m] : results)
+        if (scenario.rfind("construct_", 0) == 0)
+            std::printf("%-24s %12.1f %12.1f\n", scenario.c_str(), m["allocations_per_view"], m["us_per_view"]);
 
     if (!jsonPath.empty())
         std::ofstream(jsonPath) << toJson(results);
