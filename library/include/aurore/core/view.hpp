@@ -486,7 +486,7 @@ class View
      * Research is done recursively by traversing the tree starting from this view.
      * This view's parents are not traversed.
      */
-    virtual View* getView(std::string id);
+    virtual View* getView(const std::string& id);
 
     // -----------------------------------------------------------
     // Flex layout properties
@@ -1063,7 +1063,7 @@ class View
      * Research is done by traversing the tree upwards, starting from this view.
      * The current algorithm is very inefficient.
      */
-    virtual View* getNearestView(std::string id);
+    virtual View* getNearestView(const std::string& id);
 
     /**
      * Creates a view from the given XML file content.
@@ -1137,7 +1137,7 @@ class View
      * You can add your own attributes to by calling registerXMLAttribute()
      * in the view constructor.
      */
-    virtual bool applyXMLAttribute(std::string name, std::string value);
+    virtual bool applyXMLAttribute(const std::string& name, const std::string& value);
 
     /**
      * Register a new XML attribute with the given name and handler

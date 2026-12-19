@@ -107,7 +107,7 @@ void IconButton::updateShape()
 }
 
 // "text" is forwarded to the label: the shape follows it
-bool IconButton::applyXMLAttribute(std::string name, std::string value)
+bool IconButton::applyXMLAttribute(const std::string& name, const std::string& value)
 {
     bool applied = Button::applyXMLAttribute(name, value);
     if (name == "text")

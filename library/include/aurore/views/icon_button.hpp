@@ -28,7 +28,7 @@ class IconButton : public Button
 
     void setText(const std::string& text);
 
-    bool applyXMLAttribute(std::string name, std::string value) override;
+    bool applyXMLAttribute(const std::string& name, const std::string& value) override;
     void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
 
     static View* create();

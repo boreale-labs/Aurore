@@ -914,7 +914,7 @@ void Box::setAlignItems(AlignItems alignment)
     this->invalidate();
 }
 
-View* Box::getView(std::string id)
+View* Box::getView(const std::string& id)
 {
     if (id == this->id)
         return this;
@@ -930,7 +930,7 @@ View* Box::getView(std::string id)
     return nullptr;
 }
 
-bool Box::applyXMLAttribute(std::string name, std::string value)
+bool Box::applyXMLAttribute(const std::string& name, const std::string& value)
 {
     if (this->forwardedAttributes.contains(name))
     {
