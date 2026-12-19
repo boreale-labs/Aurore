@@ -296,3 +296,50 @@ AURORE_TEST(layout_is_not_made_inside_a_layout)
 
     AURORE_CHECK_EQ((int)marker->getWidth(), 50); // made when it is read
 }
+
+namespace
+{
+
+// A view that counts the layouts it is part of.
+class Counter : public aurore::View
+{
+  public:
+    int laidOut = 0;
+
+    void draw(NVGcontext*, float, float, float, float, aurore::Style, aurore::FrameContext*) override { }
+    void onLayout() override { laidOut++; }
+};
+
+} // namespace
+
+// A tree built apart (not on a screen yet) is not laid out at each change: once
+// when it is read, and once before it joins another tree, as it is.
+AURORE_TEST(a_tree_built_apart_is_laid_out_when_read)
+{
+    Harness harness;
+    auto* counter = new Counter();
+    auto* inner   = new aurore::Box(aurore::Axis::COLUMN);
+    inner->addView(counter);
+    inner->setWidth(120);
+    inner->setHeight(80);
+    inner->setPadding(4, 4, 4, 4);
+    counter->setWidth(30);
+    counter->setHeight(20);
+    AURORE_CHECK_EQ(counter->laidOut, 0); // nothing read: nothing laid out
+
+    AURORE_CHECK_EQ((int)counter->getWidth(), 30); // a reading
+    AURORE_CHECK_EQ(counter->laidOut, 1);
+    AURORE_CHECK_EQ((int)inner->getWidth(), 120); // the layout is made: not again
+    AURORE_CHECK_EQ(counter->laidOut, 1);
+
+    // Changed again, then put in a screen: its own layout first, then the
+    // screen's (one more layout of the same view, at most)
+    counter->setHeight(25);
+    auto* screen = new aurore::Box(aurore::Axis::COLUMN);
+    screen->addView(inner);
+    AURORE_CHECK(counter->laidOut <= 2);
+    harness.push(new aurore::Activity(screen));
+    harness.step(2);
+    AURORE_CHECK_EQ((int)counter->getHeight(), 25);
+    AURORE_CHECK_EQ((int)inner->getWidth(), 120);
+}
