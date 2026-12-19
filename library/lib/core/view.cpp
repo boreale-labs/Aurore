@@ -78,8 +78,8 @@ View::View()
     YGNodeStyleSetWidthAuto(this->ygNode);
     YGNodeStyleSetHeightAuto(this->ygNode);
 
-    // The common XML attributes: registered when first needed
-    // (ensureCommonAttributes()).
+    // The common XML attributes are not registered here: one table for the
+    // process (commonAttributes()).
 
     // Default values
     Style style = Application::getStyle();
@@ -1950,16 +1950,6 @@ std::string View::getFilePathXMLAttributeValue(std::string value)
     return value;
 }
 
-void View::ensureCommonAttributes()
-{
-    if (this->commonAttributesRegistered)
-        return;
-    this->commonAttributesRegistered  = true;
-    this->registeringCommonAttributes = true;
-    this->registerCommonAttributes();
-    this->registeringCommonAttributes = false;
-}
-
 // "focus:backgroundColor" -> FOCUS, "backgroundColor"
 static bool splitStateAttribute(const std::string& name, StyleState* state, std::string* property)
 {
@@ -2014,9 +2004,59 @@ static float readXMLFloat(const std::string& text)
     }
 }
 
+/// The XML attributes every view has, built once for the process: a handler
+/// takes the view it applies to, so a view keeps in its own tables only the
+/// attributes its class adds (View::registerXMLAttribute and friends).
+struct View::CommonAttributes
+{
+    std::unordered_map<std::string, std::function<void(View*)>> autoAttributes;
+    std::unordered_map<std::string, std::function<void(View*, float)>> percentageAttributes;
+    std::unordered_map<std::string, std::function<void(View*, float)>> floatAttributes;
+    std::unordered_map<std::string, std::function<void(View*, std::string)>> stringAttributes;
+    std::unordered_map<std::string, std::function<void(View*, NVGcolor)>> colorAttributes;
+    std::unordered_map<std::string, std::function<void(View*, bool)>> boolAttributes;
+    std::unordered_map<std::string, std::function<void(View*, std::string)>> filePathAttributes;
+    std::set<std::string> knownAttributes;
+
+    void registerAutoXMLAttribute(const std::string& name, std::function<void(View*)> handler)
+    {
+        autoAttributes[name] = std::move(handler);
+        knownAttributes.insert(name);
+    }
+    void registerPercentageXMLAttribute(const std::string& name, std::function<void(View*, float)> handler)
+    {
+        percentageAttributes[name] = std::move(handler);
+        knownAttributes.insert(name);
+    }
+    void registerFloatXMLAttribute(const std::string& name, std::function<void(View*, float)> handler)
+    {
+        floatAttributes[name] = std::move(handler);
+        knownAttributes.insert(name);
+    }
+    void registerStringXMLAttribute(const std::string& name, std::function<void(View*, std::string)> handler)
+    {
+        stringAttributes[name] = std::move(handler);
+        knownAttributes.insert(name);
+    }
+    void registerColorXMLAttribute(const std::string& name, std::function<void(View*, NVGcolor)> handler)
+    {
+        colorAttributes[name] = std::move(handler);
+        knownAttributes.insert(name);
+    }
+    void registerBoolXMLAttribute(const std::string& name, std::function<void(View*, bool)> handler)
+    {
+        boolAttributes[name] = std::move(handler);
+        knownAttributes.insert(name);
+    }
+    void registerFilePathXMLAttribute(const std::string& name, std::function<void(View*, std::string)> handler)
+    {
+        filePathAttributes[name] = std::move(handler);
+        knownAttributes.insert(name);
+    }
+};
+
 bool View::applyXMLAttribute(std::string name, std::string value)
 {
-    this->ensureCommonAttributes();
 
     // For one class of width: applied on such a screen, checked on the others
     WidthClass widthClass;
@@ -2034,30 +2074,30 @@ bool View::applyXMLAttribute(std::string name, std::string value)
         return this->setStateStyle(state, property, value);
 
     // String -> string
-    if (this->stringAttributes.contains(name))
+    if (this->hasStringAttribute(name))
     {
         if (startsWith(value, "@i18n/"))
         {
-            this->stringAttributes[name](View::getStringXMLAttributeValue(value));
+            this->callStringAttribute(name, View::getStringXMLAttributeValue(value));
             return true;
         }
 
-        this->stringAttributes[name](value);
+        this->callStringAttribute(name, value);
         return true;
     }
 
     // File path -> file path
     if (startsWith(value, "@res/"))
     {
-        if (this->filePathAttributes.contains(name))
+        if (this->hasFilePathAttribute(name))
         {
             // "" when refused: the attribute is left unset
             std::string path = View::getFilePathXMLAttributeValue(value);
             if (!path.empty())
 #ifdef USE_LIBROMFS
-                this->filePathAttributes[name](value);
+                this->callFilePathAttribute(name, value);
 #else
-                this->filePathAttributes[name](path);
+                this->callFilePathAttribute(name, path);
 #endif
             return true;
         }
@@ -2068,9 +2108,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
     }
     else
     {
-        if (this->filePathAttributes.contains(name))
+        if (this->hasFilePathAttribute(name))
         {
-            this->filePathAttributes[name](value);
+            this->callFilePathAttribute(name, value);
             return true;
         }
 
@@ -2080,9 +2120,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
     // Auto -> auto
     if (value == "auto")
     {
-        if (this->autoAttributes.contains(name))
+        if (this->hasAutoAttribute(name))
         {
-            this->autoAttributes[name]();
+            this->callAutoAttribute(name);
             return true;
         }
         else
@@ -2097,9 +2137,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
         try
         {
             float floatValue = readXMLFloat(value.substr(0, value.length() - 2));
-            if (!std::isfinite(floatValue) || !this->floatAttributes.contains(name))
+            if (!std::isfinite(floatValue) || !this->hasFloatAttribute(name))
                 return false;
-            this->floatAttributes[name](dp(floatValue));
+            this->callFloatAttribute(name, dp(floatValue));
             return true;
         }
         catch (const std::invalid_argument& exception)
@@ -2118,9 +2158,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
             float floatValue = readXMLFloat(newFloat);
             if (!std::isfinite(floatValue))
                 return false;
-            if (this->floatAttributes.contains(name))
+            if (this->hasFloatAttribute(name))
             {
-                this->floatAttributes[name](floatValue);
+                this->callFloatAttribute(name, floatValue);
                 return true;
             }
             else
@@ -2146,9 +2186,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
             if (!std::isfinite(floatValue) || floatValue < -100 || floatValue > 100)
                 return false;
 
-            if (this->percentageAttributes.contains(name))
+            if (this->hasPercentageAttribute(name))
             {
-                this->percentageAttributes[name](floatValue);
+                this->callPercentageAttribute(name, floatValue);
                 return true;
             }
             else
@@ -2168,9 +2208,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
         std::string styleName = value.substr(7); // length of "@style/"
         float value           = Application::getStyle()[styleName]; // will throw logic_error if the metric doesn't exist
 
-        if (this->floatAttributes.contains(name))
+        if (this->hasFloatAttribute(name))
         {
-            this->floatAttributes[name](value);
+            this->callFloatAttribute(name, value);
             return true;
         }
         else
@@ -2182,9 +2222,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
     else if (startsWith(value, "#"))
     {
         NVGcolor color;
-        if (!Theme::parseColor(value, &color) || !this->colorAttributes.contains(name))
+        if (!Theme::parseColor(value, &color) || !this->hasColorAttribute(name))
             return false;
-        this->colorAttributes[name](color);
+        this->callColorAttribute(name, color);
         return true;
     }
     // Starts with @theme -> a theme colour, kept by key when the attribute
@@ -2196,9 +2236,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
         if (this->getStyleProperty(name, &current) && current.type == StyleValue::Type::COLOR)
             return this->setThemeColor(name, key);
 
-        if (!this->colorAttributes.contains(name) || !Application::getTheme().hasColor(key))
+        if (!this->hasColorAttribute(name) || !Application::getTheme().hasColor(key))
             return false;
-        this->colorAttributes[name](Application::getTheme()[key]);
+        this->callColorAttribute(name, Application::getTheme()[key]);
         return true;
     }
     // Equals true or false -> bool
@@ -2206,9 +2246,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
     {
         bool boolValue = value == "true" ? true : false;
 
-        if (this->boolAttributes.contains(name))
+        if (this->hasBoolAttribute(name))
         {
-            this->boolAttributes[name](boolValue);
+            this->callBoolAttribute(name, boolValue);
             return true;
         }
         else
@@ -2223,9 +2263,9 @@ bool View::applyXMLAttribute(std::string name, std::string value)
         float newValue = readXMLFloat(value);
         if (!std::isfinite(newValue))
             return false;
-        if (this->floatAttributes.contains(name))
+        if (this->hasFloatAttribute(name))
         {
-            this->floatAttributes[name](newValue);
+            this->callFloatAttribute(name, newValue);
             return true;
         }
         else
@@ -2343,7 +2383,6 @@ void View::applyXMLAttributes(tinyxml2::XMLElement* element)
 
 bool View::isXMLAttributeValid(std::string attributeName)
 {
-    this->ensureCommonAttributes();
     WidthClass widthClass;
     std::string attribute;
     if (splitWidthAttribute(attributeName, &widthClass, &attribute))
@@ -2353,7 +2392,7 @@ bool View::isXMLAttributeValid(std::string attributeName)
     StyleValue probe;
     if (splitStateAttribute(attributeName, &state, &property))
         return this->getStyleProperty(property, &probe);
-    return this->knownAttributes.contains(attributeName);
+    return this->knownAttributes.contains(attributeName) || commonAttributes().knownAttributes.contains(attributeName);
 }
 
 // A custom resource (a folder the app's users may change): an error in it is
@@ -2549,350 +2588,365 @@ unsigned View::getMaximumAllowedXMLElements()
     return this->maximumAllowedXMLElements;
 }
 
-void View::registerCommonAttributes()
+// An enum attribute: a string attribute with a table string -> enum (built
+// once). Same formatting as AURORE_REGISTER_ENUM_XML_ATTRIBUTE, for clang-format.
+#define AURORE_COMMON_ENUM_XML_ATTRIBUTE(name, enumType, method, ...) \
+    reg.registerStringXMLAttribute(name, [](View* self, std::string value) {            \
+        static const std::unordered_map<std::string, enumType> enumMap = __VA_ARGS__;    \
+        auto found = enumMap.find(value);                                                \
+        if (found != enumMap.end())                                                      \
+            method(found->second);                                                       \
+        else                                                                             \
+            aurore::View::fatalXML("Illegal value \"" + value + "\" for XML attribute \"" + name + "\"; expected " + aurore::View::listXMLValues(enumMap)); })
+
+const View::CommonAttributes& View::commonAttributes()
 {
-    // Width
-    this->registerAutoXMLAttribute("width", [this]
-        { this->setWidth(View::AUTO); });
+    static const CommonAttributes table = []
+    {
+        CommonAttributes reg;
 
-    this->registerFloatXMLAttribute("width", [this](float value)
-        { this->setWidth(value); });
+        // Width
+        reg.registerAutoXMLAttribute("width", [](View* self)
+            { self->setWidth(View::AUTO); });
 
-    this->registerPercentageXMLAttribute("width", [this](float value)
-        { this->setWidthPercentage(value); });
+        reg.registerFloatXMLAttribute("width", [](View* self, float value)
+            { self->setWidth(value); });
 
-    // Height
-    this->registerAutoXMLAttribute("height", [this]
-        { this->setHeight(View::AUTO); });
+        reg.registerPercentageXMLAttribute("width", [](View* self, float value)
+            { self->setWidthPercentage(value); });
 
-    this->registerFloatXMLAttribute("height", [this](float value)
-        { this->setHeight(value); });
+        // Height
+        reg.registerAutoXMLAttribute("height", [](View* self)
+            { self->setHeight(View::AUTO); });
 
-    this->registerPercentageXMLAttribute("height", [this](float value)
-        { this->setHeightPercentage(value); });
+        reg.registerFloatXMLAttribute("height", [](View* self, float value)
+            { self->setHeight(value); });
 
-    // Min width
-    this->registerAutoXMLAttribute("minWidth", [this]
-        { this->setMinWidth(View::AUTO); });
+        reg.registerPercentageXMLAttribute("height", [](View* self, float value)
+            { self->setHeightPercentage(value); });
 
-    this->registerFloatXMLAttribute("minWidth", [this](float value)
-        { this->setMinWidth(value); });
+        // Min width
+        reg.registerAutoXMLAttribute("minWidth", [](View* self)
+            { self->setMinWidth(View::AUTO); });
 
-    this->registerPercentageXMLAttribute("minWidth", [this](float percentage)
-        { this->setMinWidthPercentage(percentage); });
+        reg.registerFloatXMLAttribute("minWidth", [](View* self, float value)
+            { self->setMinWidth(value); });
 
-    // Min height
-    this->registerAutoXMLAttribute("minHeight", [this]
-        { this->setMinHeight(View::AUTO); });
+        reg.registerPercentageXMLAttribute("minWidth", [](View* self, float percentage)
+            { self->setMinWidthPercentage(percentage); });
 
-    this->registerFloatXMLAttribute("minHeight", [this](float value)
-        { this->setMinHeight(value); });
+        // Min height
+        reg.registerAutoXMLAttribute("minHeight", [](View* self)
+            { self->setMinHeight(View::AUTO); });
 
-    this->registerPercentageXMLAttribute("minHeight", [this](float percentage)
-        { this->setMinHeightPercentage(percentage); });
+        reg.registerFloatXMLAttribute("minHeight", [](View* self, float value)
+            { self->setMinHeight(value); });
 
-    // Max width
-    this->registerAutoXMLAttribute("maxWidth", [this]
-        { this->setMaxWidth(View::AUTO); });
+        reg.registerPercentageXMLAttribute("minHeight", [](View* self, float percentage)
+            { self->setMinHeightPercentage(percentage); });
 
-    this->registerFloatXMLAttribute("maxWidth", [this](float value)
-        { this->setMaxWidth(value); });
+        // Max width
+        reg.registerAutoXMLAttribute("maxWidth", [](View* self)
+            { self->setMaxWidth(View::AUTO); });
 
-    this->registerPercentageXMLAttribute("maxWidth", [this](float percentage)
-        { this->setMaxWidthPercentage(percentage); });
+        reg.registerFloatXMLAttribute("maxWidth", [](View* self, float value)
+            { self->setMaxWidth(value); });
 
-    // Max height
-    this->registerAutoXMLAttribute("maxHeight", [this]
-        { this->setMaxHeight(View::AUTO); });
+        reg.registerPercentageXMLAttribute("maxWidth", [](View* self, float percentage)
+            { self->setMaxWidthPercentage(percentage); });
 
-    this->registerFloatXMLAttribute("maxHeight", [this](float value)
-        { this->setMaxHeight(value); });
+        // Max height
+        reg.registerAutoXMLAttribute("maxHeight", [](View* self)
+            { self->setMaxHeight(View::AUTO); });
 
-    this->registerPercentageXMLAttribute("maxHeight", [this](float percentage)
-        { this->setMaxHeightPercentage(percentage); });
+        reg.registerFloatXMLAttribute("maxHeight", [](View* self, float value)
+            { self->setMaxHeight(value); });
 
-    // Grow and shrink
-    this->registerFloatXMLAttribute("grow", [this](float value)
-        { this->setGrow(value); });
+        reg.registerPercentageXMLAttribute("maxHeight", [](View* self, float percentage)
+            { self->setMaxHeightPercentage(percentage); });
 
-    this->registerFloatXMLAttribute("shrink", [this](float value)
-        { this->setShrink(value); });
+        // Grow and shrink
+        reg.registerFloatXMLAttribute("grow", [](View* self, float value)
+            { self->setGrow(value); });
 
-    // Alignment
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "alignSelf", AlignSelf, this->setAlignSelf,
-        {
-            { "auto", AlignSelf::AUTO },
-            { "flexStart", AlignSelf::FLEX_START },
-            { "center", AlignSelf::CENTER },
-            { "flexEnd", AlignSelf::FLEX_END },
-            { "stretch", AlignSelf::STRETCH },
-            { "baseline", AlignSelf::BASELINE },
-            { "spaceBetween", AlignSelf::SPACE_BETWEEN },
-            { "spaceAround", AlignSelf::SPACE_AROUND },
-        });
+        reg.registerFloatXMLAttribute("shrink", [](View* self, float value)
+            { self->setShrink(value); });
 
-    // Margins all
-    this->registerFloatXMLAttribute("margin", [this](float value)
-        { this->setMargins(value, value, value, value); });
-
-    this->registerAutoXMLAttribute("margin", [this]
-        { this->setMargins(View::AUTO, View::AUTO, View::AUTO, View::AUTO); });
-
-    // Margin top
-    this->registerFloatXMLAttribute("marginTop", [this](float value)
-        { this->setMarginTop(value); });
-
-    this->registerAutoXMLAttribute("marginTop", [this]
-        { this->setMarginTop(View::AUTO); });
-
-    // Margin right
-    this->registerFloatXMLAttribute("marginRight", [this](float value)
-        { this->setMarginRight(value); });
-
-    this->registerAutoXMLAttribute("marginRight", [this]
-        { this->setMarginRight(View::AUTO); });
-
-    // Margin bottom
-    this->registerFloatXMLAttribute("marginBottom", [this](float value)
-        { this->setMarginBottom(value); });
-
-    this->registerAutoXMLAttribute("marginBottom", [this]
-        { this->setMarginBottom(View::AUTO); });
-
-    // Margin left
-    this->registerFloatXMLAttribute("marginLeft", [this](float value)
-        { this->setMarginLeft(value); });
-
-    this->registerAutoXMLAttribute("marginLeft", [this]
-        { this->setMarginLeft(View::AUTO); });
-
-    // Line
-    this->registerColorXMLAttribute("lineColor", [this](NVGcolor color)
-        { this->setLineColor(color); });
-
-    this->registerFloatXMLAttribute("lineTop", [this](float value)
-        { this->setLineTop(value); });
-
-    this->registerFloatXMLAttribute("lineRight", [this](float value)
-        { this->setLineRight(value); });
-
-    this->registerFloatXMLAttribute("lineBottom", [this](float value)
-        { this->setLineBottom(value); });
-
-    this->registerFloatXMLAttribute("lineLeft", [this](float value)
-        { this->setLineLeft(value); });
-
-    // Position
-    this->registerFloatXMLAttribute("positionTop", [this](float value)
-        { this->setPositionTop(value); });
-
-    this->registerFloatXMLAttribute("positionRight", [this](float value)
-        { this->setPositionRight(value); });
-
-    this->registerFloatXMLAttribute("positionBottom", [this](float value)
-        { this->setPositionBottom(value); });
-
-    this->registerFloatXMLAttribute("positionLeft", [this](float value)
-        { this->setPositionLeft(value); });
-
-    this->registerPercentageXMLAttribute("positionTop", [this](float value)
-        { this->setPositionTopPercentage(value); });
-
-    this->registerPercentageXMLAttribute("positionRight", [this](float value)
-        { this->setPositionRightPercentage(value); });
-
-    this->registerPercentageXMLAttribute("positionBottom", [this](float value)
-        { this->setPositionBottomPercentage(value); });
-
-    this->registerPercentageXMLAttribute("positionLeft", [this](float value)
-        { this->setPositionLeftPercentage(value); });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "positionType", PositionType, this->setPositionType,
-        {
-            { "relative", PositionType::RELATIVE },
-            { "absolute", PositionType::ABSOLUTE },
-            { "static", PositionType::STATIC },
-        });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "boxSizing", BoxSizing, this->setBoxSizing,
-        {
-            { "borderBox", BoxSizing::BORDER_BOX },
-            { "contentBox", BoxSizing::CONTENT_BOX },
-        });
-
-    // Custom focus routes
-    this->registerStringXMLAttribute("focusUp", [this](std::string value)
-        { this->setCustomNavigationRoute(FocusDirection::UP, value); });
-
-    this->registerStringXMLAttribute("focusRight", [this](std::string value)
-        { this->setCustomNavigationRoute(FocusDirection::RIGHT, value); });
-
-    this->registerStringXMLAttribute("focusDown", [this](std::string value)
-        { this->setCustomNavigationRoute(FocusDirection::DOWN, value); });
-
-    this->registerStringXMLAttribute("focusLeft", [this](std::string value)
-        { this->setCustomNavigationRoute(FocusDirection::LEFT, value); });
-
-    // Shape
-    this->registerColorXMLAttribute("backgroundColor", [this](NVGcolor value)
-        { this->setBackgroundColor(value); });
-
-    this->registerColorXMLAttribute("borderColor", [this](NVGcolor value)
-        { this->setBorderColor(value); });
-
-    this->registerFloatXMLAttribute("borderThickness", [this](float value)
-        { this->setBorderThickness(value); });
-
-    this->registerFloatXMLAttribute("cornerRadius", [this](float value)
-        { this->setCornerRadius(value); });
-
-    this->registerFloatXMLAttribute("cornerTopLeftRadius", [this](float value)
-        { this->setCornerRadius(value, this->cornerRadii[1], this->cornerRadii[2], this->cornerRadii[3]); });
-
-    this->registerFloatXMLAttribute("cornerTopRightRadius", [this](float value)
-        { this->setCornerRadius(this->cornerRadii[0], value, this->cornerRadii[2], this->cornerRadii[3]); });
-
-    this->registerFloatXMLAttribute("cornerBottomRightRadius", [this](float value)
-        { this->setCornerRadius(this->cornerRadii[0], this->cornerRadii[1], value, this->cornerRadii[3]); });
-
-    this->registerFloatXMLAttribute("cornerBottomLeftRadius", [this](float value)
-        { this->setCornerRadius(this->cornerRadii[0], this->cornerRadii[1], this->cornerRadii[2], value); });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "shadowType", ShadowType, this->setShadowType,
-        {
+        // Alignment
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "alignSelf", AlignSelf, self->setAlignSelf,
             {
-                "none",
-                ShadowType::NONE,
-            },
+                { "auto", AlignSelf::AUTO },
+                { "flexStart", AlignSelf::FLEX_START },
+                { "center", AlignSelf::CENTER },
+                { "flexEnd", AlignSelf::FLEX_END },
+                { "stretch", AlignSelf::STRETCH },
+                { "baseline", AlignSelf::BASELINE },
+                { "spaceBetween", AlignSelf::SPACE_BETWEEN },
+                { "spaceAround", AlignSelf::SPACE_AROUND },
+            });
+
+        // Margins all
+        reg.registerFloatXMLAttribute("margin", [](View* self, float value)
+            { self->setMargins(value, value, value, value); });
+
+        reg.registerAutoXMLAttribute("margin", [](View* self)
+            { self->setMargins(View::AUTO, View::AUTO, View::AUTO, View::AUTO); });
+
+        // Margin top
+        reg.registerFloatXMLAttribute("marginTop", [](View* self, float value)
+            { self->setMarginTop(value); });
+
+        reg.registerAutoXMLAttribute("marginTop", [](View* self)
+            { self->setMarginTop(View::AUTO); });
+
+        // Margin right
+        reg.registerFloatXMLAttribute("marginRight", [](View* self, float value)
+            { self->setMarginRight(value); });
+
+        reg.registerAutoXMLAttribute("marginRight", [](View* self)
+            { self->setMarginRight(View::AUTO); });
+
+        // Margin bottom
+        reg.registerFloatXMLAttribute("marginBottom", [](View* self, float value)
+            { self->setMarginBottom(value); });
+
+        reg.registerAutoXMLAttribute("marginBottom", [](View* self)
+            { self->setMarginBottom(View::AUTO); });
+
+        // Margin left
+        reg.registerFloatXMLAttribute("marginLeft", [](View* self, float value)
+            { self->setMarginLeft(value); });
+
+        reg.registerAutoXMLAttribute("marginLeft", [](View* self)
+            { self->setMarginLeft(View::AUTO); });
+
+        // Line
+        reg.registerColorXMLAttribute("lineColor", [](View* self, NVGcolor color)
+            { self->setLineColor(color); });
+
+        reg.registerFloatXMLAttribute("lineTop", [](View* self, float value)
+            { self->setLineTop(value); });
+
+        reg.registerFloatXMLAttribute("lineRight", [](View* self, float value)
+            { self->setLineRight(value); });
+
+        reg.registerFloatXMLAttribute("lineBottom", [](View* self, float value)
+            { self->setLineBottom(value); });
+
+        reg.registerFloatXMLAttribute("lineLeft", [](View* self, float value)
+            { self->setLineLeft(value); });
+
+        // Position
+        reg.registerFloatXMLAttribute("positionTop", [](View* self, float value)
+            { self->setPositionTop(value); });
+
+        reg.registerFloatXMLAttribute("positionRight", [](View* self, float value)
+            { self->setPositionRight(value); });
+
+        reg.registerFloatXMLAttribute("positionBottom", [](View* self, float value)
+            { self->setPositionBottom(value); });
+
+        reg.registerFloatXMLAttribute("positionLeft", [](View* self, float value)
+            { self->setPositionLeft(value); });
+
+        reg.registerPercentageXMLAttribute("positionTop", [](View* self, float value)
+            { self->setPositionTopPercentage(value); });
+
+        reg.registerPercentageXMLAttribute("positionRight", [](View* self, float value)
+            { self->setPositionRightPercentage(value); });
+
+        reg.registerPercentageXMLAttribute("positionBottom", [](View* self, float value)
+            { self->setPositionBottomPercentage(value); });
+
+        reg.registerPercentageXMLAttribute("positionLeft", [](View* self, float value)
+            { self->setPositionLeftPercentage(value); });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "positionType", PositionType, self->setPositionType,
             {
-                "generic",
-                ShadowType::GENERIC,
-            },
+                { "relative", PositionType::RELATIVE },
+                { "absolute", PositionType::ABSOLUTE },
+                { "static", PositionType::STATIC },
+            });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "boxSizing", BoxSizing, self->setBoxSizing,
             {
-                "custom",
-                ShadowType::CUSTOM,
-            },
-        });
+                { "borderBox", BoxSizing::BORDER_BOX },
+                { "contentBox", BoxSizing::CONTENT_BOX },
+            });
 
-    // Misc
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "visibility", Visibility, this->setVisibility,
-        {
-            { "visible", Visibility::VISIBLE },
-            { "invisible", Visibility::INVISIBLE },
-            { "gone", Visibility::GONE },
-        });
+        // Custom focus routes
+        reg.registerStringXMLAttribute("focusUp", [](View* self, std::string value)
+            { self->setCustomNavigationRoute(FocusDirection::UP, value); });
 
-    this->registerStringXMLAttribute("id", [this](std::string value)
-        { this->setId(value); });
+        reg.registerStringXMLAttribute("focusRight", [](View* self, std::string value)
+            { self->setCustomNavigationRoute(FocusDirection::RIGHT, value); });
 
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "background", ViewBackground, this->setBackground,
-        {
-            { "sidebar", ViewBackground::SIDEBAR },
-            { "backdrop", ViewBackground::BACKDROP },
-            { "vertical_linear", ViewBackground::VERTICAL_LINEAR },
-            { "horizontal_linear", ViewBackground::HORIZONTAL_LINEAR },
-        });
+        reg.registerStringXMLAttribute("focusDown", [](View* self, std::string value)
+            { self->setCustomNavigationRoute(FocusDirection::DOWN, value); });
 
-    // background start and end color for vertical linear style
-    this->registerColorXMLAttribute("backgroundStartColor", [this](NVGcolor value)
-        { this->backgroundStartColor = value; });
-    this->registerColorXMLAttribute("backgroundEndColor", [this](NVGcolor value)
-        { this->backgroundEndColor = value; });
+        reg.registerStringXMLAttribute("focusLeft", [](View* self, std::string value)
+            { self->setCustomNavigationRoute(FocusDirection::LEFT, value); });
 
-    // background corner radius for vertical linear style
-    this->registerFloatXMLAttribute("backgroundTopLeftRadius", [this](float value)
-        { this->backgroundRadius[0] = value; });
-    this->registerFloatXMLAttribute("backgroundTopRightRadius", [this](float value)
-        { this->backgroundRadius[1] = value; });
-    this->registerFloatXMLAttribute("backgroundBottomRightRadius", [this](float value)
-        { this->backgroundRadius[2] = value; });
-    this->registerFloatXMLAttribute("backgroundBottomLeftRadius", [this](float value)
-        { this->backgroundRadius[3] = value; });
+        // Shape
+        reg.registerColorXMLAttribute("backgroundColor", [](View* self, NVGcolor value)
+            { self->setBackgroundColor(value); });
 
-    this->registerBoolXMLAttribute("focusable", [this](bool value)
-        { this->setFocusable(value); });
+        reg.registerColorXMLAttribute("borderColor", [](View* self, NVGcolor value)
+            { self->setBorderColor(value); });
 
-    this->registerBoolXMLAttribute("wireframe", [this](bool value)
-        { this->setWireframeEnabled(value); });
+        reg.registerFloatXMLAttribute("borderThickness", [](View* self, float value)
+            { self->setBorderThickness(value); });
 
-    // Highlight
-    this->registerBoolXMLAttribute("hideHighlightBackground", [this](bool value)
-        { this->setHideHighlightBackground(value); });
+        reg.registerFloatXMLAttribute("cornerRadius", [](View* self, float value)
+            { self->setCornerRadius(value); });
 
-    // Highlight
-    this->registerBoolXMLAttribute("hideHighlightBorder", [this](bool value)
-        { this->setHideHighlightBorder(value); });
+        reg.registerFloatXMLAttribute("cornerTopLeftRadius", [](View* self, float value)
+            { self->setCornerRadius(value, self->cornerRadii[1], self->cornerRadii[2], self->cornerRadii[3]); });
 
-    // Highlight
-    this->registerBoolXMLAttribute("hideClickAnimation", [this](bool value)
-        { this->setHideClickAnimation(value); });
+        reg.registerFloatXMLAttribute("cornerTopRightRadius", [](View* self, float value)
+            { self->setCornerRadius(self->cornerRadii[0], value, self->cornerRadii[2], self->cornerRadii[3]); });
 
-    // Highlight
-    this->registerBoolXMLAttribute("hideHighlight", [this](bool value)
-        { this->setHideHighlight(value); });
+        reg.registerFloatXMLAttribute("cornerBottomRightRadius", [](View* self, float value)
+            { self->setCornerRadius(self->cornerRadii[0], self->cornerRadii[1], value, self->cornerRadii[3]); });
 
-    this->registerFloatXMLAttribute("highlightPadding", [this](float value)
-        { this->setHighlightPadding(value); });
+        reg.registerFloatXMLAttribute("cornerBottomLeftRadius", [](View* self, float value)
+            { self->setCornerRadius(self->cornerRadii[0], self->cornerRadii[1], self->cornerRadii[2], value); });
 
-    this->registerFloatXMLAttribute("highlightCornerRadius", [this](float value)
-        { this->setHighlightCornerRadius(value); });
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "shadowType", ShadowType, self->setShadowType,
+            {
+                {
+                    "none",
+                    ShadowType::NONE,
+                },
+                {
+                    "generic",
+                    ShadowType::GENERIC,
+                },
+                {
+                    "custom",
+                    ShadowType::CUSTOM,
+                },
+            });
 
-    // Misc
-    this->registerStringXMLAttribute("title", [this](std::string value)
-        { this->getAppletFrameItem()->title = value; });
+        // Misc
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "visibility", Visibility, self->setVisibility,
+            {
+                { "visible", Visibility::VISIBLE },
+                { "invisible", Visibility::INVISIBLE },
+                { "gone", Visibility::GONE },
+            });
 
-    this->registerFilePathXMLAttribute("icon", [this](std::string value)
-        { this->getAppletFrameItem()->setIconFromFile(value); });
+        reg.registerStringXMLAttribute("id", [](View* self, std::string value)
+            { self->setId(value); });
 
-    this->registerFloatXMLAttribute("detachedX", [this](float value)
-        {
-        this->detach();
-        this->setDetachedPositionX(value); });
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "background", ViewBackground, self->setBackground,
+            {
+                { "sidebar", ViewBackground::SIDEBAR },
+                { "backdrop", ViewBackground::BACKDROP },
+                { "vertical_linear", ViewBackground::VERTICAL_LINEAR },
+                { "horizontal_linear", ViewBackground::HORIZONTAL_LINEAR },
+            });
 
-    this->registerFloatXMLAttribute("detachedY", [this](float value)
-        {
-        this->detach();
-        this->setDetachedPositionY(value); });
+        // background start and end color for vertical linear style
+        reg.registerColorXMLAttribute("backgroundStartColor", [](View* self, NVGcolor value)
+            { self->backgroundStartColor = value; });
+        reg.registerColorXMLAttribute("backgroundEndColor", [](View* self, NVGcolor value)
+            { self->backgroundEndColor = value; });
 
-    this->registerFloatXMLAttribute("alpha", [this](float value)
-        { this->setAlpha(value); });
+        // background corner radius for vertical linear style
+        reg.registerFloatXMLAttribute("backgroundTopLeftRadius", [](View* self, float value)
+            { self->backgroundRadius[0] = value; });
+        reg.registerFloatXMLAttribute("backgroundTopRightRadius", [](View* self, float value)
+            { self->backgroundRadius[1] = value; });
+        reg.registerFloatXMLAttribute("backgroundBottomRightRadius", [](View* self, float value)
+            { self->backgroundRadius[2] = value; });
+        reg.registerFloatXMLAttribute("backgroundBottomLeftRadius", [](View* self, float value)
+            { self->backgroundRadius[3] = value; });
 
-    this->registerFloatXMLAttribute("scale", [this](float value)
-        { this->setScale(value); });
+        reg.registerBoolXMLAttribute("focusable", [](View* self, bool value)
+            { self->setFocusable(value); });
 
-    this->registerBoolXMLAttribute("clipsToBounds", [this](float value)
-        { this->setClipsToBounds(value); });
+        reg.registerBoolXMLAttribute("wireframe", [](View* self, bool value)
+            { self->setWireframeEnabled(value); });
 
-    this->registerBoolXMLAttribute("culled", [this](float value)
-        { this->setCulled(value); });
+        // Highlight
+        reg.registerBoolXMLAttribute("hideHighlightBackground", [](View* self, bool value)
+            { self->setHideHighlightBackground(value); });
 
-    this->registerStringXMLAttribute("transition", [this](std::string value)
-        {
-        if (!this->setTransition(value))
-            Logger::error("Cannot read transition=\"{}\" on {}", value, this->describe()); });
+        // Highlight
+        reg.registerBoolXMLAttribute("hideHighlightBorder", [](View* self, bool value)
+            { self->setHideHighlightBorder(value); });
 
-    this->registerStringXMLAttribute("bind", [this](std::string value)
-        {
-        if (!this->bind(value))
-            Logger::error("Cannot read bind=\"{}\" on {}", value, this->describe()); });
+        // Highlight
+        reg.registerBoolXMLAttribute("hideClickAnimation", [](View* self, bool value)
+            { self->setHideClickAnimation(value); });
 
-    this->registerStringXMLAttribute("accessibilityLabel", [this](std::string value)
-        { this->setAccessibilityLabel(value); });
+        // Highlight
+        reg.registerBoolXMLAttribute("hideHighlight", [](View* self, bool value)
+            { self->setHideHighlight(value); });
 
-    this->registerStringXMLAttribute("accessibilityValue", [this](std::string value)
-        { this->setAccessibilityValue(value); });
+        reg.registerFloatXMLAttribute("highlightPadding", [](View* self, float value)
+            { self->setHighlightPadding(value); });
 
-    this->registerBoolXMLAttribute("accessibilitySelected", [this](bool value)
-        { this->setAccessibilitySelected(value); });
+        reg.registerFloatXMLAttribute("highlightCornerRadius", [](View* self, float value)
+            { self->setHighlightCornerRadius(value); });
 
-    this->registerStringXMLAttribute("accessibilityRole", [this](std::string value)
-        {
+        // Misc
+        reg.registerStringXMLAttribute("title", [](View* self, std::string value)
+            { self->getAppletFrameItem()->title = value; });
+
+        reg.registerFilePathXMLAttribute("icon", [](View* self, std::string value)
+            { self->getAppletFrameItem()->setIconFromFile(value); });
+
+        reg.registerFloatXMLAttribute("detachedX", [](View* self, float value)
+            {
+        self->detach();
+        self->setDetachedPositionX(value); });
+
+        reg.registerFloatXMLAttribute("detachedY", [](View* self, float value)
+            {
+        self->detach();
+        self->setDetachedPositionY(value); });
+
+        reg.registerFloatXMLAttribute("alpha", [](View* self, float value)
+            { self->setAlpha(value); });
+
+        reg.registerFloatXMLAttribute("scale", [](View* self, float value)
+            { self->setScale(value); });
+
+        reg.registerBoolXMLAttribute("clipsToBounds", [](View* self, float value)
+            { self->setClipsToBounds(value); });
+
+        reg.registerBoolXMLAttribute("culled", [](View* self, float value)
+            { self->setCulled(value); });
+
+        reg.registerStringXMLAttribute("transition", [](View* self, std::string value)
+            {
+        if (!self->setTransition(value))
+            Logger::error("Cannot read transition=\"{}\" on {}", value, self->describe()); });
+
+        reg.registerStringXMLAttribute("bind", [](View* self, std::string value)
+            {
+        if (!self->bind(value))
+            Logger::error("Cannot read bind=\"{}\" on {}", value, self->describe()); });
+
+        reg.registerStringXMLAttribute("accessibilityLabel", [](View* self, std::string value)
+            { self->setAccessibilityLabel(value); });
+
+        reg.registerStringXMLAttribute("accessibilityValue", [](View* self, std::string value)
+            { self->setAccessibilityValue(value); });
+
+        reg.registerBoolXMLAttribute("accessibilitySelected", [](View* self, bool value)
+            { self->setAccessibilitySelected(value); });
+
+        reg.registerStringXMLAttribute("accessibilityRole", [](View* self, std::string value)
+            {
         static const std::unordered_map<std::string, AccessibilityRole> ROLES = {
             { "none", AccessibilityRole::NONE },
             { "button", AccessibilityRole::BUTTON },
@@ -2910,10 +2964,13 @@ void View::registerCommonAttributes()
         auto it = ROLES.find(value);
         if (it == ROLES.end())
             fatal("Illegal value \"" + value + "\" for XML attribute \"accessibilityRole\"");
-        this->setAccessibilityRole(it->second); });
+        self->setAccessibilityRole(it->second); });
 
-    this->registerFloatXMLAttribute("aspectRatio", [this](float value)
-        { this->setAspectRatio(value); });
+        reg.registerFloatXMLAttribute("aspectRatio", [](View* self, float value)
+            { self->setAspectRatio(value); });
+        return reg;
+    }();
+    return table;
 }
 
 void View::setTranslationY(float translationY)
@@ -2952,68 +3009,160 @@ Visibility View::getVisibility()
     return visibility;
 }
 
+bool View::hasAutoAttribute(const std::string& name) const
+{
+    return this->autoAttributes.contains(name) || commonAttributes().autoAttributes.contains(name);
+}
+
+void View::callAutoAttribute(const std::string& name)
+{
+    auto own = this->autoAttributes.find(name);
+    if (own != this->autoAttributes.end())
+        return own->second();
+    auto it = commonAttributes().autoAttributes.find(name);
+    if (it != commonAttributes().autoAttributes.end())
+        it->second(this);
+}
+
+bool View::hasPercentageAttribute(const std::string& name) const
+{
+    return this->percentageAttributes.contains(name) || commonAttributes().percentageAttributes.contains(name);
+}
+
+void View::callPercentageAttribute(const std::string& name, float value)
+{
+    auto own = this->percentageAttributes.find(name);
+    if (own != this->percentageAttributes.end())
+        return own->second(value);
+    auto it = commonAttributes().percentageAttributes.find(name);
+    if (it != commonAttributes().percentageAttributes.end())
+        it->second(this, value);
+}
+
+bool View::hasFloatAttribute(const std::string& name) const
+{
+    return this->floatAttributes.contains(name) || commonAttributes().floatAttributes.contains(name);
+}
+
+void View::callFloatAttribute(const std::string& name, float value)
+{
+    auto own = this->floatAttributes.find(name);
+    if (own != this->floatAttributes.end())
+        return own->second(value);
+    auto it = commonAttributes().floatAttributes.find(name);
+    if (it != commonAttributes().floatAttributes.end())
+        it->second(this, value);
+}
+
+bool View::hasStringAttribute(const std::string& name) const
+{
+    return this->stringAttributes.contains(name) || commonAttributes().stringAttributes.contains(name);
+}
+
+void View::callStringAttribute(const std::string& name, std::string value)
+{
+    auto own = this->stringAttributes.find(name);
+    if (own != this->stringAttributes.end())
+        return own->second(value);
+    auto it = commonAttributes().stringAttributes.find(name);
+    if (it != commonAttributes().stringAttributes.end())
+        it->second(this, value);
+}
+
+bool View::hasColorAttribute(const std::string& name) const
+{
+    return this->colorAttributes.contains(name) || commonAttributes().colorAttributes.contains(name);
+}
+
+void View::callColorAttribute(const std::string& name, NVGcolor value)
+{
+    auto own = this->colorAttributes.find(name);
+    if (own != this->colorAttributes.end())
+        return own->second(value);
+    auto it = commonAttributes().colorAttributes.find(name);
+    if (it != commonAttributes().colorAttributes.end())
+        it->second(this, value);
+}
+
+bool View::hasBoolAttribute(const std::string& name) const
+{
+    return this->boolAttributes.contains(name) || commonAttributes().boolAttributes.contains(name);
+}
+
+void View::callBoolAttribute(const std::string& name, bool value)
+{
+    auto own = this->boolAttributes.find(name);
+    if (own != this->boolAttributes.end())
+        return own->second(value);
+    auto it = commonAttributes().boolAttributes.find(name);
+    if (it != commonAttributes().boolAttributes.end())
+        it->second(this, value);
+}
+
+bool View::hasFilePathAttribute(const std::string& name) const
+{
+    return this->filePathAttributes.contains(name) || commonAttributes().filePathAttributes.contains(name);
+}
+
+void View::callFilePathAttribute(const std::string& name, std::string value)
+{
+    auto own = this->filePathAttributes.find(name);
+    if (own != this->filePathAttributes.end())
+        return own->second(value);
+    auto it = commonAttributes().filePathAttributes.find(name);
+    if (it != commonAttributes().filePathAttributes.end())
+        it->second(this, value);
+}
+
 void View::printXMLAttributeErrorMessage(tinyxml2::XMLElement* element, std::string name, std::string value)
 {
-    this->ensureCommonAttributes();
     ReadingXMLElement reading(element);
-    if (this->knownAttributes.contains(name))
+    if (this->knownAttributes.contains(name) || commonAttributes().knownAttributes.contains(name))
         fatalXML("Illegal value \"" + value + "\" for XML attribute \"" + name + "\"");
-    std::string closest = closestXMLName(name, std::vector<std::string>(this->knownAttributes.begin(), this->knownAttributes.end()));
+    std::vector<std::string> known(this->knownAttributes.begin(), this->knownAttributes.end());
+    known.insert(known.end(), commonAttributes().knownAttributes.begin(), commonAttributes().knownAttributes.end());
+    std::string closest = closestXMLName(name, known);
     fatalXML("Unknown XML attribute \"" + name + "\" (with value \"" + value + "\")" + (closest.empty() ? "" : "; did you mean \"" + closest + "\"?"));
 }
 
 void View::registerFloatXMLAttribute(std::string name, FloatAttributeHandler handler)
 {
-    if (this->registeringCommonAttributes && this->floatAttributes.contains(name))
-        return; // the subclass's own, registered first
     this->floatAttributes[name] = handler;
     this->knownAttributes.insert(name);
 }
 
 void View::registerPercentageXMLAttribute(std::string name, FloatAttributeHandler handler)
 {
-    if (this->registeringCommonAttributes && this->percentageAttributes.contains(name))
-        return; // the subclass's own, registered first
     this->percentageAttributes[name] = handler;
     this->knownAttributes.insert(name);
 }
 
 void View::registerAutoXMLAttribute(std::string name, AutoAttributeHandler handler)
 {
-    if (this->registeringCommonAttributes && this->autoAttributes.contains(name))
-        return; // the subclass's own, registered first
     this->autoAttributes[name] = handler;
     this->knownAttributes.insert(name);
 }
 
 void View::registerStringXMLAttribute(std::string name, StringAttributeHandler handler)
 {
-    if (this->registeringCommonAttributes && this->stringAttributes.contains(name))
-        return; // the subclass's own, registered first
     this->stringAttributes[name] = handler;
     this->knownAttributes.insert(name);
 }
 
 void View::registerColorXMLAttribute(std::string name, ColorAttributeHandler handler)
 {
-    if (this->registeringCommonAttributes && this->colorAttributes.contains(name))
-        return; // the subclass's own, registered first
     this->colorAttributes[name] = handler;
     this->knownAttributes.insert(name);
 }
 
 void View::registerBoolXMLAttribute(std::string name, BoolAttributeHandler handler)
 {
-    if (this->registeringCommonAttributes && this->boolAttributes.contains(name))
-        return; // the subclass's own, registered first
     this->boolAttributes[name] = handler;
     this->knownAttributes.insert(name);
 }
 
 void View::registerFilePathXMLAttribute(std::string name, FilePathAttributeHandler handler)
 {
-    if (this->registeringCommonAttributes && this->filePathAttributes.contains(name))
-        return; // the subclass's own, registered first
     this->filePathAttributes[name] = handler;
     this->knownAttributes.insert(name);
 }

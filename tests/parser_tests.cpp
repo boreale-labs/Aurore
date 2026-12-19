@@ -181,6 +181,40 @@ AURORE_TEST(xml_durations_out_of_range_are_refused)
         AURORE_CHECK(!box.setTransition(spec));
 }
 
+AURORE_TEST(xml_common_attributes_are_shared_and_a_class_attribute_wins)
+{
+    Harness harness;
+    // The common attributes apply to a view built from XML
+    aurore::View* view = aurore::View::createFromXMLString("<aurore:Box id=\"shared\" width=\"120\" alpha=\"0.5\" visibility=\"gone\"/>");
+    AURORE_CHECK(view != nullptr && view->getId() == "shared");
+    AURORE_CHECK_EQ(view->getWidth(), 120.0f);
+    AURORE_CHECK_EQ(view->getAlpha(), 0.5f);
+    delete view;
+
+    // A class's own handler for a name wins over the common one, for its views only
+    struct Own : aurore::Box
+    {
+        float seen = -1;
+        Own()
+        {
+            this->registerFloatXMLAttribute("width", [this](float value)
+                { this->seen = value; });
+        }
+        using aurore::View::applyXMLAttribute;
+    };
+    Own own;
+    AURORE_CHECK(own.applyXMLAttribute("width", "77"));
+    AURORE_CHECK_EQ(own.seen, 77.0f);
+    AURORE_CHECK(own.applyXMLAttribute("height", "33"));
+    AURORE_CHECK_EQ(own.getHeight(), 33.0f);
+    aurore::Box plain;
+    AURORE_CHECK(plain.applyXMLAttribute("width", "55"));
+    AURORE_CHECK_EQ(plain.getWidth(), 55.0f);
+
+    // An unknown name stays an error, with the closest common one named
+    AURORE_CHECK(xmlError("<aurore:Box widh=\"10\"/>").find("width") != std::string::npos);
+}
+
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);

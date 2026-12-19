@@ -294,16 +294,25 @@ class View
 
     std::set<std::string> knownAttributes;
 
-    void registerCommonAttributes();
-
-    /// The common XML attributes are registered when first needed (an XML
-    /// attribute applied or checked), not by every View's constructor: 76
-    /// handlers per view, for the many views built in code that never read
-    /// one. Registered then without replacing a subclass's own handler for
-    /// the same name (registered first, in its constructor).
-    void ensureCommonAttributes();
-    bool commonAttributesRegistered  = false;
-    bool registeringCommonAttributes = false;
+    /// The XML attributes common to every view, one table for the process
+    /// (a handler takes the view): a view's own tables hold only what its
+    /// class registers. Looked up after the view's own, which win.
+    struct CommonAttributes;
+    static const CommonAttributes& commonAttributes();
+    bool hasAutoAttribute(const std::string& name) const;
+    bool hasPercentageAttribute(const std::string& name) const;
+    bool hasFloatAttribute(const std::string& name) const;
+    bool hasStringAttribute(const std::string& name) const;
+    bool hasColorAttribute(const std::string& name) const;
+    bool hasBoolAttribute(const std::string& name) const;
+    bool hasFilePathAttribute(const std::string& name) const;
+    void callAutoAttribute(const std::string& name);
+    void callPercentageAttribute(const std::string& name, float value);
+    void callFloatAttribute(const std::string& name, float value);
+    void callStringAttribute(const std::string& name, std::string value);
+    void callColorAttribute(const std::string& name, NVGcolor value);
+    void callBoolAttribute(const std::string& name, bool value);
+    void callFilePathAttribute(const std::string& name, std::string value);
     void printXMLAttributeErrorMessage(tinyxml2::XMLElement* element, std::string name, std::string value);
 
     unsigned maximumAllowedXMLElements = UINT_MAX;
