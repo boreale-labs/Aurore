@@ -475,6 +475,12 @@ class View
     static void flushLayout();
 
     /**
+     * Lays out the tree this view is the root of, if its layout is pending
+     * and it has no parent yet: called when it is put in another tree.
+     */
+    void layoutBeforeJoining();
+
+    /**
      * Called when a layout pass ends on that view.
      */
     virtual void onLayout() {};

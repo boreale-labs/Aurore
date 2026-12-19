@@ -42,30 +42,11 @@ namespace aurore
 // The roots whose layout is to be made (see flushLayout()).
 static std::vector<View*> pendingLayoutRoots;
 
-// The roots of trees still being built, whose layout waits for the end of the
-// attributes being applied to one of their views (see LayoutBatch).
-static std::vector<View*> batchedLayoutRoots;
-static int layoutBatchDepth = 0;
-
-// While the attributes of one XML element are applied, a view not yet on a
-// screen is laid out once, at the end, not after each attribute.
-struct LayoutBatch
-{
-    LayoutBatch() { layoutBatchDepth++; }
-    ~LayoutBatch()
-    {
-        if (--layoutBatchDepth > 0)
-            return;
-        std::vector<View*> roots;
-        roots.swap(batchedLayoutRoots);
-        for (View* root : roots)
-            root->invalidate(); // a root that was given a parent meanwhile goes up to its own
-    }
-};
-
 // How many layouts are being computed (one in another: an onLayout() that
 // invalidates).
 static int layoutsRunning = 0;
+// A flush of the pending layouts is running (see flushLayout()).
+static bool flushingNow = false;
 
 static inline void layoutNow()
 {
@@ -1508,39 +1489,46 @@ void View::invalidate()
     {
         this->getParent()->invalidate();
     }
-    else if (this->parentActivity)
+    else if (this->detached)
     {
-        // The root of a screen on show: its layout is made once, when
-        // something reads it (flushLayout()).
-        if (!std::ranges::contains(pendingLayoutRoots, this))
-            pendingLayoutRoots.push_back(this);
+        // A detached view is a root of its own, laid out at once: what reads
+        // it (its position, its size) is laid out by itself.
+        calculateLayout(this->ygNode);
     }
     else
     {
-        // A tree still being built (not on a screen): laid out at once,
-        // as its views read their sizes while it is put together; once at
-        // the end of the attributes when they are being applied.
-        if (layoutBatchDepth > 0)
-        {
-            if (!std::ranges::contains(batchedLayoutRoots, this))
-                batchedLayoutRoots.push_back(this);
-        }
-        else
-            calculateLayout(this->ygNode);
+        // The root of a tree, on a screen or still being built: its layout is
+        // made once, when something reads it (flushLayout()), not at each
+        // change made while the tree is put together.
+        if (!std::ranges::contains(pendingLayoutRoots, this))
+            pendingLayoutRoots.push_back(this);
     }
+}
+
+void View::layoutBeforeJoining()
+{
+    // A tree still being built, put in another: its layout is made as it is,
+    // what the views read in it (and what it keeps of it) comes from a layout
+    // of its own, not from the one of the tree it joins.
+    if (this->hasParent() || flushingNow || layoutsRunning > 0)
+        return;
+    auto it = std::ranges::find(pendingLayoutRoots, this);
+    if (it == pendingLayoutRoots.end())
+        return;
+    pendingLayoutRoots.erase(it);
+    calculateLayout(this->ygNode);
 }
 
 void View::flushLayout()
 {
     // Not from a layout in progress (a reading in onLayout()): the rounds
     // below lay out what that noted.
-    static bool flushing = false;
     // Nor inside any layout: the views read in onLayout() see the layout as
     // it is being made; laying another out then (maybe a tree the first one
     // is part of) leaves positions added twice.
-    if (flushing || layoutsRunning > 0)
+    if (flushingNow || layoutsRunning > 0)
         return;
-    flushing = true;
+    flushingNow = true;
     // A layout can invalidate (onLayout()): what it noted is laid out in
     // the next round, the same as when layout was made at once.
     for (int round = 0; !pendingLayoutRoots.empty() && round < 8; round++)
@@ -1565,7 +1553,7 @@ void View::flushLayout()
             calculateLayout(root->ygNode);
         }
     }
-    flushing = false;
+    flushingNow = false;
 }
 
 Rect View::getFrame()
@@ -1919,7 +1907,6 @@ View::~View()
 
     // Focus sanity check
     Application::forgetView(this);
-    std::erase(batchedLayoutRoots, this);
 
     Application::tryDeinitFirstResponder(this);
     for (GestureRecognizer* recognizer : this->gestureRecognizers)
@@ -2392,7 +2379,6 @@ void View::applyXMLAttributes(tinyxml2::XMLElement* element)
     if (!element)
         return;
     ReadingXMLElement reading(element);
-    LayoutBatch batch;
 
     // The attributes for a class of width last, over the others whatever
     // their order (compact:width="200" beats width="400")
