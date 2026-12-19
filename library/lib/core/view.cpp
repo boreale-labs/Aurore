@@ -42,6 +42,27 @@ namespace aurore
 // The roots whose layout is to be made (see flushLayout()).
 static std::vector<View*> pendingLayoutRoots;
 
+// The roots of trees still being built, whose layout waits for the end of the
+// attributes being applied to one of their views (see LayoutBatch).
+static std::vector<View*> batchedLayoutRoots;
+static int layoutBatchDepth = 0;
+
+// While the attributes of one XML element are applied, a view not yet on a
+// screen is laid out once, at the end, not after each attribute.
+struct LayoutBatch
+{
+    LayoutBatch() { layoutBatchDepth++; }
+    ~LayoutBatch()
+    {
+        if (--layoutBatchDepth > 0)
+            return;
+        std::vector<View*> roots;
+        roots.swap(batchedLayoutRoots);
+        for (View* root : roots)
+            root->invalidate(); // a root that was given a parent meanwhile goes up to its own
+    }
+};
+
 // How many layouts are being computed (one in another: an onLayout() that
 // invalidates).
 static int layoutsRunning = 0;
@@ -1497,8 +1518,15 @@ void View::invalidate()
     else
     {
         // A tree still being built (not on a screen): laid out at once,
-        // as its views read their sizes while it is put together.
-        calculateLayout(this->ygNode);
+        // as its views read their sizes while it is put together; once at
+        // the end of the attributes when they are being applied.
+        if (layoutBatchDepth > 0)
+        {
+            if (!std::ranges::contains(batchedLayoutRoots, this))
+                batchedLayoutRoots.push_back(this);
+        }
+        else
+            calculateLayout(this->ygNode);
     }
 }
 
@@ -1891,6 +1919,7 @@ View::~View()
 
     // Focus sanity check
     Application::forgetView(this);
+    std::erase(batchedLayoutRoots, this);
 
     Application::tryDeinitFirstResponder(this);
     for (GestureRecognizer* recognizer : this->gestureRecognizers)
@@ -2055,7 +2084,7 @@ struct View::CommonAttributes
     }
 };
 
-bool View::applyXMLAttribute(std::string name, std::string value)
+bool View::applyXMLAttribute(const std::string& name, const std::string& value)
 {
 
     // For one class of width: applied on such a screen, checked on the others
@@ -2363,6 +2392,7 @@ void View::applyXMLAttributes(tinyxml2::XMLElement* element)
     if (!element)
         return;
     ReadingXMLElement reading(element);
+    LayoutBatch batch;
 
     // The attributes for a class of width last, over the others whatever
     // their order (compact:width="200" beats width="400")
@@ -3172,7 +3202,7 @@ float ntz(float value)
     return std::isnan(value) ? 0.0f : value;
 }
 
-View* View::getView(std::string id)
+View* View::getView(const std::string& id)
 {
     if (id == this->id)
         return this;
@@ -3180,7 +3210,7 @@ View* View::getView(std::string id)
     return nullptr;
 }
 
-View* View::getNearestView(std::string id)
+View* View::getNearestView(const std::string& id)
 {
     // First try a children of ours
     View* child = this->getView(id);
