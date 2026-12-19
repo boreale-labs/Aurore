@@ -270,7 +270,7 @@ static NVGcolor onColor(NVGcolor fill, NVGcolor text, NVGcolor background)
     return Theme::contrast(black, fill) >= Theme::contrast(white, fill) ? black : white;
 }
 
-using ColorMap  = std::unordered_map<std::string, NVGcolor>;
+using ColorMap  = StringMap<NVGcolor>;
 using MetricMap = std::unordered_map<std::string, float>;
 
 static NVGcolor lookup(const ColorMap& colors, const char* key, NVGcolor fallback)
@@ -520,22 +520,22 @@ void ThemeValues::addColor(const std::string& key, NVGcolor color)
     reapplyTheme();
 }
 
-NVGcolor ThemeValues::getColor(const std::string& name)
+NVGcolor ThemeValues::getColor(std::string_view name)
 {
     auto it = this->values.find(name);
     if (it == this->values.end())
-        fatal("Unknown theme value \"" + name + "\" in size: " + std::to_string(this->values.size()));
+        fatal("Unknown theme value \"" + std::string(name) + "\" in size: " + std::to_string(this->values.size()));
     if (Inspector::recording)
         Inspector::recordColor(it->first, it->second);
     return it->second;
 }
 
-bool ThemeValues::hasColor(const std::string& name) const
+bool ThemeValues::hasColor(std::string_view name) const
 {
     return this->values.contains(name);
 }
 
-void ThemeValues::setOverlay(const std::unordered_map<std::string, NVGcolor>& overlay)
+void ThemeValues::setOverlay(const StringMap<NVGcolor>& overlay)
 {
     this->overlay = overlay;
     this->values  = this->base;
@@ -549,12 +549,12 @@ Theme::Theme(ThemeValues* values)
 {
 }
 
-NVGcolor Theme::getColor(const std::string& name)
+NVGcolor Theme::getColor(std::string_view name)
 {
     return this->values->getColor(name);
 }
 
-bool Theme::hasColor(const std::string& name)
+bool Theme::hasColor(std::string_view name)
 {
     return this->values->hasColor(name);
 }
@@ -564,7 +564,7 @@ void Theme::addColor(const std::string& name, NVGcolor color)
     this->values->addColor(name, color);
 }
 
-NVGcolor Theme::operator[](const std::string& name)
+NVGcolor Theme::operator[](std::string_view name)
 {
     return this->getColor(name);
 }

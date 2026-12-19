@@ -865,12 +865,19 @@ class RailFold : public aurore::Box
         const float t     = this->openness();
         s_rail_open       = t;
         const bool moving = this->since != 0;
-        for (aurore::SidebarItem* item : this->items)
+        // The names are looked up once: settle() runs every frame, and a
+        // search by id builds a string for each view it visits.
+        if (this->names.size() != this->items.size())
+            this->names.assign(this->items.size(), nullptr);
+        for (std::size_t i = 0; i < this->items.size(); i++)
         {
+            aurore::SidebarItem* item = this->items[i];
             if (this->mode == RailMode::AUTO)
             {
-                if (auto* label = item->getView("aurore/sidebar/item_label"))
-                    label->setAlpha(t * t);
+                if (!this->names[i])
+                    this->names[i] = item->getView("aurore/sidebar/item_label");
+                if (this->names[i])
+                    this->names[i]->setAlpha(t * t);
                 item->setHideHighlight(moving || t < 1.0f);
             }
             if (TabBadge* badge = TabBadge::find(item))
@@ -887,6 +894,7 @@ class RailFold : public aurore::Box
     aurore::Box* column;
     aurore::Box* spacer = nullptr;
     std::vector<aurore::SidebarItem*> items;
+    std::vector<aurore::View*> names; ///< each item's name label, found by settle()
     std::vector<aurore::View*> separators;
     RailMode mode      = RailMode::OPEN;
     bool target        = true;
