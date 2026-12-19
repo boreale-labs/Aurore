@@ -73,7 +73,13 @@ class PanGestureRecognizer : public GestureRecognizer
     Point startPosition;
     Point delta;
     PanAxis axis;
-    std::vector<Point> posHistory;
+    // Newest first: where the finger was, and when (microseconds)
+    struct PanSample
+    {
+        Point position;
+        Time time;
+    };
+    std::vector<PanSample> posHistory;
     GestureState lastState = GestureState::FAILED;
 };
 
