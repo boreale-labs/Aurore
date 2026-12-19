@@ -58,7 +58,11 @@ SwitchVideoContext::SwitchVideoContext()
 
     // Create renderer and nvg context
     this->renderer.emplace(this->framebufferWidth, this->framebufferHeight, this->device, this->queue, *this->imagesPool, *this->codePool, *this->dataPool);
-    this->nvgContext = nvgCreateDk(&*this->renderer, NVG_ANTIALIAS | NVG_STENCIL_STROKES);
+    // No NVG_STENCIL_STROKES: a stroke is then drawn in one call (and merged
+    // with the next one of the same paint) instead of three stencil passes.
+    // What it gives up is only a stroke crossing itself, drawn twice where it
+    // is translucent; the UI's strokes are outlines and focus rings.
+    this->nvgContext = nvgCreateDk(&*this->renderer, NVG_ANTIALIAS);
 
     Application::setWindowSize(this->framebufferWidth, this->framebufferHeight);
 

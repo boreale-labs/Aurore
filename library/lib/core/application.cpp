@@ -3078,7 +3078,10 @@ void Application::drawThemeBackground(NVGcontext* vg, float x, float y, float wi
     nvgBeginPath(vg);
     nvgRect(vg, x, y, width, height);
     nvgFillColor(vg, Application::getTheme().getColor("aurore/clear"));
+    // The whole area, square: no fringe to draw
+    nvgShapeAntiAlias(vg, 0);
     nvgFill(vg);
+    nvgShapeAntiAlias(vg, 1);
     Application::drawThemeBackgroundImage(vg, x, y, width, height);
     ThemeDecorations::drawStrips(vg, x, y, width, height);
 }
@@ -3092,7 +3095,10 @@ void Application::drawThemeBackground(NVGcontext* vg, float x, float y, float wi
     nvgBeginPath(vg);
     nvgRoundedRect(vg, x, y, width, height, radius);
     nvgFillColor(vg, Application::getTheme().getColor("aurore/clear"));
+    // The whole area, square: no fringe to draw
+    nvgShapeAntiAlias(vg, 0);
     nvgFill(vg);
+    nvgShapeAntiAlias(vg, 1);
     Application::drawThemeBackgroundImage(vg, x, y, width, height, radius);
     // The strips have straight edges: in the corners' square, over the image
     nvgSave(vg);

@@ -944,7 +944,10 @@ void View::drawBackground(NVGcontext* vg, FrameContext* ctx, Style style, Rect f
             nvgFillColor(vg, a(theme["aurore/backdrop"]));
             nvgBeginPath(vg);
             nvgRect(vg, x, y, width, height);
+            // Square corners over the whole view: no fringe to draw
+            nvgShapeAntiAlias(vg, 0);
             nvgFill(vg);
+            nvgShapeAntiAlias(vg, 1);
             break;
         }
         case ViewBackground::SHAPE_COLOR:
