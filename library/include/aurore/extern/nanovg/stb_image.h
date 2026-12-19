@@ -3420,7 +3420,7 @@ static int stbi__process_frame_header(stbi__jpeg *z, int scan)
             return stbi__free_jpeg_components(z, i+1, stbi__err("outofmem", "Out of memory"));
          z->img_comp[i].coeff = (short*) (((size_t) z->img_comp[i].raw_coeff + 15) & ~15);
          // 0 all the coeffs now so they're guaranteed to be initialized
-         memset(z->img_comp[i].coeff,0,z->img_comp[i].w2 * z->img_comp[i].h2 * sizeof(short));
+         memset(z->img_comp[i].coeff,0,(size_t) z->img_comp[i].w2 * z->img_comp[i].h2 * sizeof(short)); // Aurore: widened before the product (CodeQL)
       }
    }
 
@@ -4902,7 +4902,7 @@ static int stbi__create_png_image_raw(stbi__png *a, stbi_uc *raw, stbi__uint32 r
             stbi__create_png_alpha_expand8(dest, dest, x, img_n);
       } else if (depth == 8) {
          if (img_n == out_n)
-            memcpy(dest, cur, x*img_n);
+            memcpy(dest, cur, (size_t) x*img_n); // Aurore: widened before the product (CodeQL)
          else
             stbi__create_png_alpha_expand8(dest, cur, x, img_n);
       } else if (depth == 16) {
