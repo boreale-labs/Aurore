@@ -344,7 +344,12 @@ void Box::removeView(View* view, bool free)
 
     view->willDisappear(true);
     if (free)
+    {
+        // The view waits in the deletion pool, maybe past this box: its
+        // destructor walks the boxes above it, which must not be this one
+        view->setParent(nullptr);
         view->freeView();
+    }
 
     this->invalidate();
 }
@@ -364,7 +369,11 @@ void Box::clearViews(bool free)
 
         view->willDisappear(true);
         if (free)
+        {
+            // See removeView: no parent left for the pooled view to walk
+            view->setParent(nullptr);
             view->freeView();
+        }
     }
 
     this->invalidate();

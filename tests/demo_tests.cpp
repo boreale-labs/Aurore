@@ -3088,6 +3088,25 @@ class TwoTabs : public aurore::Activity
 };
 } // namespace
 
+// A view removed with free=true waits in the deletion pool, maybe past its
+// old parent: it must not keep naming it (the pool's destructor walks the boxes
+// above, and read a freed one one run in five)
+AURORE_TEST(a_view_removed_and_freed_forgets_its_box)
+{
+    Harness h;
+    auto* box = new aurore::Box();
+    auto* one = new aurore::Button();
+    auto* two = new aurore::Button();
+    box->addView(one);
+    box->addView(two);
+    box->removeView(one, true);
+    AURORE_CHECK(one->getParent() == nullptr);
+    box->clearViews(true);
+    AURORE_CHECK(two->getParent() == nullptr);
+    delete box;
+    h.settle();
+}
+
 AURORE_TEST(hot_reload_keeps_the_screen_when_a_tab_fails)
 {
     Harness h;
