@@ -368,8 +368,8 @@ AURORE_TEST(glyph_running_past_its_data_is_refused)
     bool shortLoca = readBe(bad, tableOf(bad, "head") + 50, 2) == 0;
     size_t loca    = tableOf(bad, "loca");
     size_t glyf    = tableOf(bad, "glyf");
-    size_t entry   = loca + glyph * (shortLoca ? 2 : 4);
-    size_t start   = glyf + readBe(bad, entry, shortLoca ? 2 : 4) * (shortLoca ? 2 : 1);
+    size_t entry   = loca + (size_t)glyph * (shortLoca ? 2 : 4);
+    size_t start   = glyf + (size_t)readBe(bad, entry, shortLoca ? 2 : 4) * (shortLoca ? 2 : 1);
     int16_t x0 = (int16_t)readBe(bad, start + 2, 2), y0 = (int16_t)readBe(bad, start + 4, 2);
     int16_t x1 = (int16_t)readBe(bad, start + 6, 2), y1 = (int16_t)readBe(bad, start + 8, 2);
     writeBe(bad, start, 2, 1); // one contour

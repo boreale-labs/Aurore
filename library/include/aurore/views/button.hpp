@@ -183,6 +183,8 @@ class Button : public Box
   protected:
     AccessibilityRole getDefaultAccessibilityRole() override { return AccessibilityRole::BUTTON; }
     std::string getDefaultAccessibilityLabel() override { return this->getText(); }
+    // The label inside the button, for views that build on it
+    Label* getLabelView() { return this->label; }
 
   private:
     const ButtonStyle* style = &BUTTONSTYLE_DEFAULT;

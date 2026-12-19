@@ -408,7 +408,11 @@ function log(line, error) {
   logLines.push([line, Boolean(error)]);
   if (logLines.length > 2000) logLines.shift();
   const pre = $('log');
-  pre.append(error ? el('span', { class: 'err', text: `${line}\n` }) : `${line}\n`);
+  // A text node: the line is shown as text, never read as HTML
+  const entry = document.createElement('span');
+  if (error) entry.className = 'err';
+  entry.appendChild(document.createTextNode(`${line}\n`));
+  pre.appendChild(entry);
   if (pre.childNodes.length > 2000) pre.firstChild.remove();
   (error ? console.warn : console.log)(line);
 }
