@@ -415,7 +415,8 @@ cadran::List::List(aurore::View* screen, bool sub_screen)
     aurore::ScrollingFrame* frame = find_scroll(screen);
     if (dynamic_cast<aurore::RecyclerFrame*>(frame))
     {
-        aurore::Logger::debug("cadran: list: {} holds a RecyclerFrame, left as it is", screen->describe());
+        if (aurore::Logger::isEnabled(aurore::LogLevel::LOG_DEBUG, "cadran"))
+            aurore::Logger::debug("cadran: list: {} holds a RecyclerFrame, left as it is", screen->describe());
         return;
     }
     if (frame)

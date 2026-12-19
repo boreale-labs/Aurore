@@ -158,7 +158,8 @@ void AppletFrame::setIcon(std::string path)
 AppletFrame::~AppletFrame()
 {
     TopScreen::getAvailabilityChanged()->unsubscribe(this->topScreenSubscription);
-    aurore::Logger::debug("delete AppletFrame {}", this->describe());
+    if (aurore::Logger::isEnabled(aurore::LogLevel::LOG_DEBUG))
+        aurore::Logger::debug("delete AppletFrame {}", this->describe());
 }
 
 void AppletFrame::setHeaderVisibility(Visibility visibility)
