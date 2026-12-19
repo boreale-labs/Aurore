@@ -228,8 +228,8 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 | Yoga | 3.2.2 |
 | TinyXML-2 | 11.0.0 |
 | JSON for Modern C++ | 3.12.0 |
-| stb_image | 2.30 |
-| stb_truetype | 1.26 |
+| stb_image | 2.34 |
+| stb_truetype | 1.28 |
 | Tweeny | 4.2.0 |
 | Twemoji | 17.0.3 |
 | Android Gradle Plugin | 9.5.3 |
