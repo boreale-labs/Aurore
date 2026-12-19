@@ -107,33 +107,37 @@ namespace
 constexpr float UNIT_SHARE = 0.5f; // a word's size beside the figures
 } // namespace
 
-std::vector<CadranDigits::Run> CadranDigits::runs(const std::string& of) const
+template <typename Fn>
+void CadranDigits::eachRun(std::string_view of, Fn&& fn) const
 {
-    std::vector<Run> out;
-    const bool any = this->smallUnits && std::any_of(of.begin(), of.end(), [](char c)
-                         { return c >= '0' && c <= '9'; });
-    if (!any)
-        return { { of, true } };
-    for (char c : of)
+    auto is_figure = [](char c)
+    { return c >= '0' && c <= '9'; };
+    if (!this->smallUnits || std::none_of(of.begin(), of.end(), is_figure))
     {
-        const bool figure = c >= '0' && c <= '9';
-        if (out.empty() || out.back().figure != figure)
-            out.push_back({ "", figure });
-        out.back().text += c; // a word's UTF-8 bytes stay together: none is a figure
+        fn(of, true);
+        return;
     }
-    return out;
+    std::size_t from = 0;
+    for (std::size_t i = 1; i <= of.size(); i++)
+    {
+        // A word's UTF-8 bytes stay together: none is a figure
+        if (i == of.size() || is_figure(of[i]) != is_figure(of[from]))
+        {
+            fn(of.substr(from, i - from), is_figure(of[from]));
+            from = i;
+        }
+    }
 }
 
 float CadranDigits::advance(NVGcontext* vg, float size) const
 {
     float total = 0.0f, bounds[4] = { 0, 0, 0, 0 };
-    for (const Run& run : this->runs(this->text))
-    {
-        const float s = run.figure ? size : size * UNIT_SHARE;
-        nvgFontSize(vg, s);
-        nvgTextLetterSpacing(vg, -0.02f * s);
-        total += nvgTextBounds(vg, 0, 0, run.text.c_str(), nullptr, bounds);
-    }
+    this->eachRun(this->text, [&](std::string_view piece, bool figure)
+        {
+            const float s = figure ? size : size * UNIT_SHARE;
+            nvgFontSize(vg, s);
+            nvgTextLetterSpacing(vg, -0.02f * s);
+            total += nvgTextBounds(vg, 0, 0, piece.data(), piece.data() + piece.size(), bounds); });
     nvgTextLetterSpacing(vg, 0);
     return total;
 }
@@ -155,15 +159,18 @@ void CadranDigits::measure()
     this->invalidate();
 }
 
-void CadranDigits::write(NVGcontext* vg, const std::string& what, float size, float x, float y, float height) const
+void CadranDigits::write(NVGcontext* vg, std::string_view what, float size, float x, float y, float height) const
 {
-    const std::vector<Run> parts = this->runs(what);
-    if (parts.size() == 1)
+    // One run when the text has no figure to draw large, or only figures
+    bool single = true;
+    this->eachRun(what, [&](std::string_view piece, bool)
+        { single = single && piece.size() == what.size(); });
+    if (single)
     {
         nvgFontSize(vg, size);
         nvgTextLetterSpacing(vg, -0.02f * size);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-        nvgText(vg, x, y + height / 2.0f, what.c_str(), nullptr);
+        nvgText(vg, x, y + height / 2.0f, what.data(), what.data() + what.size());
     }
     else
     {
@@ -174,13 +181,12 @@ void CadranDigits::write(NVGcontext* vg, const std::string& what, float size, fl
         const float baseline = y + height / 2.0f + (ascender + descender) / 2.0f;
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
         float at = x;
-        for (const Run& run : parts)
-        {
-            const float s = run.figure ? size : size * UNIT_SHARE;
-            nvgFontSize(vg, s);
-            nvgTextLetterSpacing(vg, -0.02f * s);
-            at = nvgText(vg, at, baseline, run.text.c_str(), nullptr);
-        }
+        this->eachRun(what, [&](std::string_view piece, bool figure)
+            {
+                const float s = figure ? size : size * UNIT_SHARE;
+                nvgFontSize(vg, s);
+                nvgTextLetterSpacing(vg, -0.02f * s);
+                at = nvgText(vg, at, baseline, piece.data(), piece.data() + piece.size()); });
     }
     nvgTextLetterSpacing(vg, 0);
 }
