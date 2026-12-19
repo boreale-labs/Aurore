@@ -22,9 +22,9 @@ versions that can be read from the sources.
 | nanovg's GXM renderer (PS Vita) | - | `library/include/aurore/extern/nanovg/nanovg_gxm*.h` | zlib | 2024 xfangfang |
 | nanovg's citro3d renderer (New 3DS) | - | `library/include/aurore/extern/nanovg/nanovg_citro3d.h`, `library/lib/extern/nanovg/citro3d` | zlib | 2026 JigSawFr |
 | nanovg's PS4 renderer | - | `library/lib/extern/nanovg/ps4`, `library/include/aurore/extern/nanovg/nanovg_ps4.h` | zlib | 2023 xfangfang |
-| stb_image | 2.30 | `library/include/aurore/extern/nanovg/stb_image.h` | MIT or public domain | 2017 Sean Barrett |
-| stb_truetype | 1.26 (and the htcw fork) | `library/include/aurore/extern/nanovg/stb_truetype*.h` | MIT or public domain | 2017 Sean Barrett |
-| stb_dxt | 1.12 | `library/include/aurore/extern/nanovg/stb_dxt.h` | MIT or public domain | 2017 Sean Barrett |
+| stb_image | 2.34 | `library/include/aurore/extern/nanovg/stb_image.h` | MIT or public domain | 2017 Sean Barrett |
+| stb_truetype | 1.28 (and the htcw fork) | `library/include/aurore/extern/nanovg/stb_truetype*.h` | MIT or public domain | 2017 Sean Barrett |
+| stb_dxt | 1.13 | `library/include/aurore/extern/nanovg/stb_dxt.h` | MIT or public domain | 2017 Sean Barrett |
 | Yoga | 3.2.2 | `library/lib/extern/yoga` | MIT | Facebook, Inc. and its affiliates |
 | TinyXML-2 | 11.0.0 | `library/lib/extern/tinyxml2`, `library/include/aurore/extern/tinyxml2` | zlib | Lee Thomason |
 | JSON for Modern C++ | 3.12.0 | `library/include/aurore/extern/nlohmann` | MIT | 2013-2025 Niels Lohmann |
