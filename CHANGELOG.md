@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.5.0](https://github.com/boreale-labs/Aurore/compare/v1.4.0...v1.5.0) (2026-12-19)
+
+
+### Features
+
+* **i18n:** read translation catalogs shipped as zlib streams ([#234](https://github.com/boreale-labs/Aurore/issues/234)) ([03f4a42](https://github.com/boreale-labs/Aurore/commit/03f4a4292af16f4b8467cf1ef0a799ad446d2a17))
+
+
+### Bug Fixes
+
+* **cmake:** take xfangfang's deko3d window and stb header syncs ([#247](https://github.com/boreale-labs/Aurore/issues/247)) ([e802fad](https://github.com/boreale-labs/Aurore/commit/e802fadaa95ac0920448c92ad1dc69f98400de4c))
+* **core:** build log strings only when a line would be written ([#237](https://github.com/boreale-labs/Aurore/issues/237)) ([de4d6b0](https://github.com/boreale-labs/Aurore/commit/de4d6b0588c7f4c9ed32ea2a21cdaf3dba0625ec))
+* **core:** clear the parent of a view removed with free ([#238](https://github.com/boreale-labs/Aurore/issues/238)) ([dadfd88](https://github.com/boreale-labs/Aurore/commit/dadfd88dcc4442c7cc2a72b2bdee8fd967be45f1))
+* **core:** move with measured frame time, not the averaged FPS ([#249](https://github.com/boreale-labs/Aurore/issues/249)) ([105cf0a](https://github.com/boreale-labs/Aurore/commit/105cf0afbd96659bd1011c514be4ae8b19ad0694))
+* **tools:** pin Playwright 1.65.2, which npm and PyPI both publish ([#233](https://github.com/boreale-labs/Aurore/issues/233)) ([d2b459d](https://github.com/boreale-labs/Aurore/commit/d2b459de50e1ea7fe79309115ca735d1fdb5814f))
+
+
+### Performance
+
+* **cadran:** draw an idle frame without allocating ([#244](https://github.com/boreale-labs/Aurore/issues/244)) ([11b5186](https://github.com/boreale-labs/Aurore/commit/11b51862e176cc88c8063fa5bc7da011ed83b6ea))
+* **core:** lay out a tree built apart once, not at each change ([#251](https://github.com/boreale-labs/Aurore/issues/251)) ([6579bc5](https://github.com/boreale-labs/Aurore/commit/6579bc5a822490e509081f7176fcf3bd6093cc82))
+* **core:** lighter XML construction, one layout per built view ([#250](https://github.com/boreale-labs/Aurore/issues/250)) ([1ad9f34](https://github.com/boreale-labs/Aurore/commit/1ad9f34eec36fb077bee0d5ee639420a9f2cc8b5))
+* **core:** share the common XML attributes across views ([#245](https://github.com/boreale-labs/Aurore/issues/245)) ([3594f32](https://github.com/boreale-labs/Aurore/commit/3594f328ebd967e79e703cbd0b627879056e7e78))
+* **switch:** draw strokes without stencil passes, fill square full-area rects without a fringe ([#243](https://github.com/boreale-labs/Aurore/issues/243)) ([6f77a0a](https://github.com/boreale-labs/Aurore/commit/6f77a0a66e7c9c16a478f038251f6261a223ee54))
+
+
+### Code Refactoring
+
+* **build:** take libromfs as a submodule of boreale-labs/libromfs ([#241](https://github.com/boreale-labs/Aurore/issues/241)) ([7272703](https://github.com/boreale-labs/Aurore/commit/7272703f84999a1f9a728c530f7b356f8dadd979))
+
+
+### Documentation
+
+* **extern:** record the origin of Yoga and libretro-common ([#240](https://github.com/boreale-labs/Aurore/issues/240)) ([3384634](https://github.com/boreale-labs/Aurore/commit/33846341c1994ce837f9b2fa55b930df719eccf4))
+
+
+### Tests
+
+* **bench:** measure view construction and navigation per press ([#239](https://github.com/boreale-labs/Aurore/issues/239)) ([d5de207](https://github.com/boreale-labs/Aurore/commit/d5de2073c23a5fcfc8794ce8288f9bfe25ffa3fc))
+
 ## [1.4.0](https://github.com/boreale-labs/Aurore/compare/v1.3.1...v1.4.0) (2026-12-15)
 
 
