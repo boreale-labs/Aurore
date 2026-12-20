@@ -24,9 +24,19 @@ const { chromium } = require("playwright");
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const at = (p) => join(root, p);
-const icon = readFileSync(at(".github/branding/icon.svg"), "utf8").replace(/<!--[\s\S]*?-->/, "");
-const mark = readFileSync(at(".github/branding/mark.svg"), "utf8").replace(/<!--[\s\S]*?-->/, "");
-const mono = readFileSync(at(".github/branding/mark-mono-white.svg"), "utf8").replace(/<!--[\s\S]*?-->/, "");
+// Removes every comment, again until none is left (removing one can join the
+// pieces around it into a new one)
+const stripComments = (svg) => {
+  let out = svg;
+  for (let prev = ""; prev !== out; ) {
+    prev = out;
+    out = out.replace(/<!--[\s\S]*?--!?>/g, "");
+  }
+  return out;
+};
+const icon = stripComments(readFileSync(at(".github/branding/icon.svg"), "utf8"));
+const mark = stripComments(readFileSync(at(".github/branding/mark.svg"), "utf8"));
+const mono = stripComments(readFileSync(at(".github/branding/mark-mono-white.svg"), "utf8"));
 const fonts = at("library/boreale-site/assets/fonts");
 
 const SNOW = "#E8EEF7", AURORA = "#00FFCC", ICE = "#33BBFF", VIOLET = "#8A5CFF";
