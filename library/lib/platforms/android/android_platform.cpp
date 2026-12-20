@@ -4,10 +4,10 @@
 #include <arpa/inet.h>
 #include <jni.h>
 #include <net/if.h>
-#include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <aurore/core/strings_compat.hpp>
 
 #include <cstring>
 

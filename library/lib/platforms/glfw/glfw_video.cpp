@@ -32,7 +32,7 @@ static void* METAL_CONTEXT = nullptr;
 #ifdef USE_LIBROMFS
 #include <romfs/romfs.hpp>
 #else
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 #endif
 #endif
 

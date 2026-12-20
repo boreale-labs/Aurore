@@ -132,6 +132,29 @@ docker run --rm -v $(pwd):/src/ aurore-ps4 \
 
 The result is `build/*.pkg`; the demo's `CMakeLists.txt` copies `ps4/` (the package's `sce_sys`) and the resources into `build/ps4/`, read at `/app0/` once installed. `-DAURORE_LIBJBC=ON` asks for root access (an app that needs it).
 
+## PS5 toolchain (not a platform yet)
+
+Aurore does not run on a PS5: there is no `AURORE_PLATFORM=PS5`, nobody here has a console, and nothing below has been run on one. What exists is the toolchain that a platform would be built with, and a demo it compiles in the CI (the `ps5` job). It targets a console that runs unsigned code; Sony offers no public SDK, and the image holds no firmware, key, exploit or game.
+
+The image (`ps5/scripts/Dockerfile`, published as `ghcr.io/boreale-labs/aurore-ps5` by `ps5-image.yml`) holds, all pinned in `ps5/scripts/toolchain.env`:
+
+- LLVM's clang and lld (23.1.8, digests checked), and the runtimes (libc++, libc++abi, libunwind) built from the same release with exceptions, RTTI and threads: C++23 and its library, `<print>` and `<expected>` included. The SDK's own `libcxx.sh` builds LLVM 18.1.8, which is C++20; `libcxx-ps5.patch` is the one line libc++ needs (the PS5's libc has no `copy_file_range`).
+- [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk) (GPL-3.0+, a commit): the sysroot, the stubs of the console's libraries and the `prospero-*` wrappers, built from source.
+- [drakmor/ps5-native-app-boilerplate](https://github.com/drakmor/ps5-native-app-boilerplate) (GPL-3.0+, a commit): `ps5-native-tool`, which converts the program LLVM links into the console's format and wraps it in a development FSELF, and the clean-room `libc.prx`, written from scratch (no Sony file) and rebuilt twice to the digest the boilerplate records.
+
+```sh
+docker build -t aurore-ps5 ps5/scripts      # or: docker pull ghcr.io/boreale-labs/aurore-ps5
+docker run --rm -v $(pwd):/src/ aurore-ps5 \
+  "cmake -S ps5/demo -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+     -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && cmake --build build"
+```
+
+The result is the title folder `build/title/PPSA99999/` (`eboot.bin`, `sce_sys/`, `sce_module/libc.prx`), which a loader that mounts a folder as a title (ShadowMountPlus) takes. `ps5/cmake/ps5-title.cmake` gives `ps5_title(<target> TITLE_ID <PPSAnnnnn> SCE_SYS <dir> [ASSETS <dir>])`, which a platform's demo and an app use the same way. `ps5/cmake/toolchain.cmake` links with lld alone (the boilerplate's linker script, no `crt`), against the static runtimes, the SDK's stubs and, last, its `libc.a`, which only supplies what the console's libc lacks (the locale functions libc++ calls, emulated thread-locals).
+
+What this does not prove: the converter accepts the program, but whether the console starts it, and whether `libc.prx` carries every function a C++23 program calls, is not known. The boilerplate was tried on firmware 6.02 and 12.70 with a C++20 program without exceptions or the full libc++; ours has both. The next lot (the platform: EGL, nanovg's OpenGL 3 drawing, the controller) is what a console will answer.
+
+Both pinned commits and LLVM are watched by `tools/check_upstream.py`. To raise a pin, change `ps5/scripts/toolchain.env` (for LLVM, the two digests of the release's binary and source archives) and let the `ps5` job build it. The image carries GPL-3.0 parts, so what it builds is GPL-3.0, as Cadran already is; Aurore stays Apache 2.0.
+
 ## New 3DS, New 3DS XL, New 2DS XL
 
 The library and a test card, drawn by citro3d on the bottom screen (the touch screen): the library lays screens out with the small screen preset (480x360 units on the 320x240 screen), and nanovg's citro3d renderer (`nanovg_citro3d.h`) draws them. The buttons are the Switch's, in the same places (A on the right, B at the bottom, L and R, ZL and ZR as LT and RT, SELECT and START as − and +); the D-pad, the Circle Pad and the C-stick move the focus, the Circle Pad is the left stick and the C-stick the right one; the bottom screen's touches are read, one finger. Text is typed on the system's keyboard (swkbd: the text one, its password mode, the number pad), which takes both screens until it closes. The Wi-Fi's strength (0 to 3 bars) and the IP address are the system's (ac, soc). The library's two threads (async tasks, image decoding) run on the New models' third core, the app's own, else on the app's core at a lower priority. No sound: Aurore has none of its own (the Switch plays the system's), and none is played. The New models only: the New 3DS, the New 3DS XL and the New 2DS XL, which share the CPU (804 MHz, the L2 cache), the memory (256 MB) and the screens' resolutions; the New 2DS XL has no stereoscopic 3D, which Aurore does not use, and is the console of reference. The platform reads the model (`CtrPlatform::getName()`, in the log and on the test card); the original 3DS, 3DS XL and 2DS run, at a third of the speed, and are not aimed at: the log says so. With [devkitPro](https://devkitpro.org/wiki/Getting_Started): the `3ds-dev` group. The CI uses the `devkitpro/devkitarm` image.

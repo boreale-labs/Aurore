@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2023 xfangfang
 // SPDX-License-Identifier: Apache-2.0
 
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 
 #include <algorithm>
 #include <cstdint>
