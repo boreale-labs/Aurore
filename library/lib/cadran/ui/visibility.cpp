@@ -9,7 +9,7 @@
 #include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
 
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 #include <yoga/Yoga.h>
 #include <algorithm>
 

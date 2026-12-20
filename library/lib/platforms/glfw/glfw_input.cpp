@@ -11,7 +11,7 @@
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 
 namespace aurore
 {
