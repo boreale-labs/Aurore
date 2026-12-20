@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2021 natinusala
 // SPDX-License-Identifier: Apache-2.0
 
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 
 #include <aurore/core/application.hpp>
 #include <aurore/core/assets.hpp>
