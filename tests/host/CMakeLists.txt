@@ -62,3 +62,7 @@ target_link_libraries(aurore_host_hooks PRIVATE Threads::Threads)
 
 # core/inflate.hpp: zlib streams (the compressed catalogs), against Python's zlib
 aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/inflate.cpp)
+
+# Platform profiles: the file format (absent, newer schema, unknown keys),
+# the registry, inheritance and which profile wins
+aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp)
