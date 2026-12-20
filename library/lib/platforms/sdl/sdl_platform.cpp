@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2023 xfangfang
 // SPDX-License-Identifier: Apache-2.0
 
-#include <strings.h>
 #include <unistd.h> /* chdir */
+#include <aurore/core/strings_compat.hpp>
 
 #include <cstring>
 #include <unordered_map>
