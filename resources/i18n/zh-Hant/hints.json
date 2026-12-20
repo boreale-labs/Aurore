@@ -13,5 +13,9 @@
     "input": "請輸入…",
     "submit": "送出",
     "options": "選項",
-  "refresh": "重新整理"
+  "refresh": "重新整理",
+  "service_failed": "主機的部分服務未能啟動：",
+  "service_failed_critical": "沒有它們，應用程式無法執行。請重新啟動主機；若再次發生，原因可能是系統更新或自製韌體。",
+  "service_failed_optional": "應用程式將在沒有它們的情況下繼續執行：依賴它們的功能將缺失或不正確。",
+  "continue": "繼續"
 }

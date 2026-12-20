@@ -28,6 +28,7 @@
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/inspector.hpp>
 #include <aurore/core/profiler.hpp>
+#include <aurore/core/service_failures.hpp>
 #include <aurore/core/theme_decor.hpp>
 #include <aurore/core/theme_image.hpp>
 #include <aurore/core/thread.hpp>
@@ -460,6 +461,14 @@ bool Application::internalMainLoop()
         return false;
     }
     Profiler::endPhase(Profiler::Phase::EVENTS);
+
+    // Services that did not start at the platform's start-up: said once, on the first frame
+    static bool serviceFailuresChecked = false;
+    if (!serviceFailuresChecked)
+    {
+        serviceFailuresChecked = true;
+        Application::showServiceFailures();
+    }
 
     // The screen rest: while the panel is dark (or its waking press is held) the frame's input is skipped
     const bool restSkipsInput = Application::screenRestFrame();
@@ -2519,6 +2528,37 @@ void Application::crash(std::string text)
         show();
     else
         aurore::sync(show);
+}
+
+void Application::showServiceFailures()
+{
+    const std::vector<ServiceFailure> failures = ServiceFailures::list();
+    if (failures.empty())
+        return; // nothing to say: no line either, the first frame's log stays as it was
+
+    const bool critical = ServiceFailures::anyCritical();
+    for (const ServiceFailure& failure : failures)
+        Logger::error("services: {} did not start: {} (result {:#x}){}", failure.service, ServiceFailures::codeText(failure.result), failure.result,
+            failure.critical ? ", the app needs it" : "");
+    Logger::warning("services: {} of them did not start, {}", failures.size(), critical ? "one is needed: the app can only exit" : "the app can go on without them");
+
+    // The text of the dialog: what happened, each service with its code and hint, what comes next
+    std::string text = "hints/service_failed"_i18n + "\n\n" + ServiceFailures::describe(failures) + "\n\n"
+        + (critical ? "hints/service_failed_critical"_i18n : "hints/service_failed_optional"_i18n);
+    Logger::verbose("services: the dialog says: {}", text);
+
+    Dialog* dialog = new Dialog(text);
+    dialog->setCancelable(!critical);
+    if (!critical)
+    {
+        dialog->addButton("hints/continue"_i18n, []()
+            { Logger::info("services: the user goes on without the failed services"); });
+    }
+    dialog->addButton("hints/exit"_i18n, []()
+        {
+            Logger::info("services: the user exits");
+            Application::quit(); });
+    dialog->open();
 }
 
 void Application::blockInputs(bool muteSounds)
