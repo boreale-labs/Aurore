@@ -30,7 +30,7 @@ bench.
   purpose updates it with `aurore_bench --write-baseline tests/bench_baseline.json` and says why.
 - **Format**: `clang-format-18 -i <files>` on what you touch (`.clang-format`); CI checks every file outside `extern/`.
   Reformatting commits are listed in `.git-blame-ignore-revs` (`git config blame.ignoreRevsFile .git-blame-ignore-revs`).
-- **Other platforms** (Switch, PS Vita, PS4, New 3DS, Android, iOS, Windows, macOS, a browser) are built by CI on every pull request. The macOS and iOS jobs are not required: GitHub's macOS runners sometimes leave them without a machine until they are cancelled, so their failure does not fail the run; a failure that comes from the change is still fixed.
+- **Other platforms** (Switch, PS Vita, PS4, New 3DS, Android, iOS, Windows, macOS, a browser) are built by CI: a pull request builds the main combinations of each family, one on macOS and one on iOS (and all of a platform's builds when it touches that platform's folder), a push to `main` builds more, and the whole matrix runs every night. Add the `ci-full` label to a pull request to run all of it before merging; a change to the workflows or to a CMake file does so by itself. The matrices are in `.github/ci-matrices.json` (`pr`: on pull requests, `main`: on pushes to `main` too); the one required check is `ci-ok`. The macOS and iOS jobs are not required: GitHub's macOS runners sometimes leave them without a machine until they are cancelled, so their failure does not fail the run; a failure that comes from the change is still fixed.
 
 ## File formats
 
