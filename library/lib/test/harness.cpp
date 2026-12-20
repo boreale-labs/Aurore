@@ -183,7 +183,8 @@ Harness::Harness(Options options)
 
 Harness::~Harness()
 {
-    if (this->headless)
+    // A test that let the loop end (Application::mainLoop() false) has already deleted the platform
+    if (this->headless && Application::getPlatform() == this->headless)
     {
         this->headless->requestClose();
         Application::mainLoop(); // exits, and deletes the platform
