@@ -5,23 +5,22 @@
 # and uam2 (its shader compiler, which builds Mesa's NAK backend). One image
 # for every Boréale repository that builds for the Switch 2. By hand:
 #   docker build -t ounce-devkit-drako3d switch2/scripts
-# Built by the CI's `switch2` job (Aurore) and published by `switch2-image.yml`.
+# Built by the CI's `switch2` job (Aurore), published by `switch2-image.yml`,
+# its pins watched by `switch2-upstream.yml`.
 # The ounce packages are the repository's current ones: the image is pinned by
 # its digest once published, not by this file alone.
-FROM devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+#
+# Three stages: `ounce` (the base and ounce-devkit), `build` (the compilers
+# and sources, thrown away) and the image itself, which takes from `build`
+# only what was built: no Rust, meson, sources or -dev packages.
+FROM devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282 AS ounce
 
 ENV DEBIAN_FRONTEND=noninteractive \
     DEVKITPRO=/opt/devkitpro \
-    PATH=/opt/venv/bin:/opt/devkitpro/tools/bin:/opt/devkitpro/devkitA64/bin:/usr/local/bin:$PATH
+    PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitA64/bin:/usr/local/bin:$PATH
 
-# What the three builds need: a compiler for the host tools, bison and flex
-# for drakotools, libraries for uam2 (Mesa's NAK), libclang for bindgen
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        ca-certificates curl git make ninja-build pkg-config bison flex \
-        python3 python3-venv python3-dev gcc g++ libclang-dev \
-        zlib1g-dev libzstd-dev libdrm-dev libexpat1-dev spirv-tools spirv-headers \
-        glslang-tools && \
+    apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/*
 
 # devkitA64 at the repository's current version, as ounce-devkit's own image
@@ -37,6 +36,18 @@ ARG OUNCE_DEVKIT_COMMIT=707bcc9f2ce4042bd34eff03b6d3f7eb2670aa2b
 RUN curl -fsSL -o /tmp/install.sh \
         https://raw.githubusercontent.com/ouncebrew/ounce-devkit/${OUNCE_DEVKIT_COMMIT}/install.sh && \
     sh /tmp/install.sh && rm /tmp/install.sh
+
+FROM ounce AS build
+ENV PATH=/opt/venv/bin:$PATH
+
+# What the three builds need: a compiler for the host tools, bison and flex
+# for drakotools, libraries for uam2 (Mesa's NAK), libclang for bindgen
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        git make ninja-build pkg-config bison flex \
+        python3 python3-venv python3-dev gcc g++ libclang-dev \
+        zlib1g-dev libzstd-dev libdrm-dev libexpat1-dev spirv-tools spirv-headers && \
+    rm -rf /var/lib/apt/lists/*
 
 # meson 1.7 or later (Debian's is older) and Mesa's Python modules, in a venv
 RUN python3 -m venv /opt/venv && \
@@ -82,8 +93,20 @@ RUN set -e && \
     uam2 --version && \
     rm -rf /tmp/uam2 /tmp/rustup /tmp/cargo
 
+# The image: the base with ounce-devkit, what the build stage built, and the
+# libraries uam2 loads. git and make are for the builds that run in it.
+FROM ounce
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git make ninja-build \
+        zlib1g libzstd1 libdrm2 libexpat1 spirv-tools && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=build /usr/local/bin/drakodef /usr/local/bin/drakomme /usr/local/bin/
+COPY --from=build /opt/devkitpro/libounce /opt/devkitpro/libounce
+COPY --from=build /opt/devkitpro/tools/bin/uam2 /opt/devkitpro/tools/bin/uam2
+
 # What the image carries, in the build log
 RUN dkp-pacman -Q libounce ouncevk libkaihen devkitA64 && \
-    ls $DEVKITPRO/libounce/cmake/Switch2.cmake $DEVKITPRO/tools/bin/uam2
+    ls $DEVKITPRO/libounce/cmake/Switch2.cmake $DEVKITPRO/libounce/lib/*drako3d* && \
+    uam2 --version && command -v drakodef drakomme
 
 WORKDIR /src

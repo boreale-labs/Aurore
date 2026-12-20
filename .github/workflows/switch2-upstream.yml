@@ -1,0 +1,51 @@
+# Every week, the commits that switch2/scripts/Dockerfile builds (drakotools,
+# drako3d, uam2) against the heads of their repositories. One issue, "Switch 2
+# toolchain behind its upstream", is opened or updated when one moved and
+# closed when none did. Moving a pin is a change of the Dockerfile and of its
+# published image (switch2-image.yml).
+name: switch2-upstream
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare
+        run: |
+          : > behind.md
+          for pair in drakotools:DRAKOTOOLS drako3d:DRAKO3D uam2:UAM2; do
+            repo=${pair%%:*}; var=${pair##*:}_COMMIT
+            pinned=$(sed -n "s/^ARG $var=//p" switch2/scripts/Dockerfile)
+            head=$(git ls-remote "https://github.com/ouncebrew/$repo" HEAD | cut -f1)
+            echo "$repo: pinned $pinned, head $head"
+            [ -n "$pinned" ] && [ -n "$head" ] || { echo "::error::$repo: pin or head not found"; exit 1; }
+            [ "$pinned" = "$head" ] || echo "- $repo: pinned \`${pinned:0:12}\`, upstream \`${head:0:12}\`" >> behind.md
+          done
+          cat behind.md
+      - name: The issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Switch 2 toolchain behind its upstream"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -s behind.md ]; then
+            body=$(printf 'These pins of `switch2/scripts/Dockerfile` are behind:\n\n%s\n\nMove them in the Dockerfile, check the `switch2` job, then run `switch2-image` to publish the image.' "$(cat behind.md)")
+            if [ -n "$number" ]; then gh issue edit "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "All pins are at their upstream's head."
+          fi
