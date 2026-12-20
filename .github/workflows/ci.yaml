@@ -239,12 +239,23 @@ jobs:
           load: true
           cache-from: type=gha,scope=ps4
           cache-to: type=gha,scope=ps4,mode=max
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-ps4-${{ github.sha }}
+          restore-keys: ccache-ps4-
+      # ccache in the container, its objects in GitHub's cache from one run to the next
       - name: Build
         run: |
-          docker run --rm -v $(pwd):/src/ aurore-ps4 \
-            "cmake -B build -DAURORE_PLATFORM=PS4 \
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            aurore-ps4 \
+            "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
+                cmake -B build -DAURORE_PLATFORM=PS4 \
                 -DCMAKE_BUILD_TYPE=Release && \
-                make -C build -j$(nproc)"
+                make -C build -j$(nproc) && ccache --show-stats"
+          # The container wrote as root
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -315,20 +326,35 @@ jobs:
           load: true
           cache-from: type=gha,scope=psv-gles2
           cache-to: type=gha,scope=psv-gles2,mode=max
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-psv-${{ matrix.driver }}-${{ github.sha }}
+          restore-keys: ccache-psv-${{ matrix.driver }}-
+      # ccache in the container, as the Switch jobs
       - name: Build GLES2
         if: ${{ matrix.driver == 'gles2' }}
         run: |
-          docker run --rm -v $(pwd):/src/ aurore-vita-gles2 \
-            "cmake -B build -G Ninja -DAURORE_PLATFORM=PSV -DUSE_SYSTEM_SDL2=ON -DCMAKE_BUILD_TYPE=Release && \
-             cmake --build build"
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            aurore-vita-gles2 \
+            "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
+             cmake -B build -G Ninja -DAURORE_PLATFORM=PSV -DUSE_SYSTEM_SDL2=ON -DCMAKE_BUILD_TYPE=Release && \
+             cmake --build build && ccache --show-stats"
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
 
       - name: Build GXM
         if: ${{ matrix.driver == 'gxm' }}
         run: |
           echo "cd /src" > build_gxm.sh
+          echo "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; }" >> build_gxm.sh
           echo "cmake -B build -DAURORE_PLATFORM=PSV -DCMAKE_BUILD_TYPE=Release -DAURORE_GRAPHICS=GXM" >> build_gxm.sh
           echo "cmake --build build -- -j$(nproc)" >> build_gxm.sh
-          docker run --rm -v $(pwd):/src/ vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07 sh -C /src/build_gxm.sh
+          echo "ccache --show-stats" >> build_gxm.sh
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07 sh -C /src/build_gxm.sh
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
 
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
