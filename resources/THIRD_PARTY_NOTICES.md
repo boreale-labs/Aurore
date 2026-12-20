@@ -32,7 +32,7 @@ versions that can be read from the sources.
 | generator, P2168's reference implementation (in `aurore::compat`, for `aurore/compat/generator.hpp`) | 6ef0cca | `library/include/aurore/extern/generator` | Boost 1.0 | Lewis Baker, Corentin Jabot |
 | Tweeny | 4.2.0 (its headers) | `library/lib/extern/tweeny` | MIT | 2016-2021 Leonardo Guilherme Lucena de Freitas |
 | libromfs | c8e0549 + Aurore's changes (boreale-labs/libromfs `aurore`, 2c2eb67) | `library/lib/extern/libromfs` | MIT | 2022 WerWolv |
-| GLFW | 3.5.1 (xfangfang's fixes, boreale-labs/glfw `aurore`, fd16225) | `library/lib/extern/glfw` | zlib | 2002-2006 Marcus Geelnard, 2006-2019 Camilla Löwy |
+| GLFW | 3.5.1 (xfangfang's fixes, boreale-labs/glfw `aurore`, e6b425c) | `library/lib/extern/glfw` | zlib | 2002-2006 Marcus Geelnard, 2006-2019 Camilla Löwy |
 | SDL | 2.32.10 | `library/lib/extern/SDL`, `android-project/app/src/sdl2/java/org/libsdl` | zlib | 1997-2025 Sam Lantinga |
 | SDL3 | 3.4.22 | `library/lib/extern/SDL3` (its Java code, `android-project/app/src/main/java` in it, for Android) | zlib | 1997-2026 Sam Lantinga |
 | libretro-common | - | `library/lib/extern/libretro-common`, `library/include/aurore/extern/libretro-common` | MIT | 2010-2020 The RetroArch team |

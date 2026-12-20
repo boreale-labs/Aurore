@@ -54,7 +54,7 @@ if (AURORE_FETCH_DEPS)
     # fullscreen, dark title bar), carried in the aurore branch of boreale-labs/glfw
     FetchContent_Declare(glfw
             GIT_REPOSITORY https://github.com/boreale-labs/glfw.git
-            GIT_TAG fd162259625651250feb3f382130bd0af4a6337e
+            GIT_TAG e6b425c34bb25eb1531377d97b186677b43e68dc
             FIND_PACKAGE_ARGS NAMES glfw3)
     FetchContent_Declare(SDL2
             GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
