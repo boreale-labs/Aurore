@@ -94,6 +94,16 @@ class Threading
     static void performSyncTasks();
 
     /**
+     * Drops, without running them, the tasks queued with sync() and the
+     * delay()s still waiting; returns how many. Called when the application
+     * exits, once the task threads are stopped: a task that comes back to a
+     * view would run on views already freed, and what one captures (a
+     * texture, a picture) is released here, while the graphics context is
+     * still there, and not at the end of the process.
+     */
+    static size_t discardPending();
+
+    /**
      * Bounds the time the sync tasks may take on a frame, in microseconds:
      * once it is spent, the tasks left run on the next frames, in order, so
      * a burst of results (a page of covers) does not stall a frame. 0, the
