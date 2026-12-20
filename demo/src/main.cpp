@@ -13,6 +13,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include <aurore.hpp>
 #include <aurore/cadran.hpp>
 
@@ -70,6 +75,22 @@ int checkThemeFiles(const std::string& folder)
 }
 }
 
+// The log file, readable by others but writable only by its owner
+static std::FILE* openLogFile(const char* path)
+{
+#ifdef _WIN32
+    return std::fopen(path, "w+");
+#else
+    int fd = ::open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0)
+        return nullptr;
+    std::FILE* file = ::fdopen(fd, "w+");
+    if (!file)
+        ::close(fd);
+    return file;
+#endif
+}
+
 int main(int argc, char* argv[])
 {
     // We recommend to use INFO for real apps
@@ -85,7 +106,7 @@ int main(int argc, char* argv[])
         else if (std::strcmp(argv[i], "-o") == 0)
         {
             const char* path = (i + 1 < argc) ? argv[++i] : "aurore.log";
-            aurore::Logger::setLogOutput(std::fopen(path, "w+"));
+            aurore::Logger::setLogOutput(openLogFile(path));
         }
         else if (std::strcmp(argv[i], "-v") == 0)
         {

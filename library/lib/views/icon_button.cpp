@@ -9,7 +9,7 @@ namespace aurore
 
 IconButton::IconButton()
 {
-    this->text = (Label*)this->getView("aurore/button/label");
+    this->text = this->getLabelView();
 
     this->registerFilePathXMLAttribute("icon", [this](const std::string& value)
         { this->setIcon(value); });

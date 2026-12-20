@@ -1119,7 +1119,7 @@ static int gxmnvg__renderCreateTexture(void *uptr, int type, int w, int h, int i
     } else {
         stride = aligned_w * spp;
         for (int i = 0; i < h; i++) {
-            memcpy(tex->texture.data + i * stride, data + i * w * spp, w * spp);
+            memcpy(tex->texture.data + (size_t)i * stride, data + (size_t)i * w * spp, (size_t)w * spp);
         }
     }
 
@@ -1203,7 +1203,7 @@ static int gxmnvg__renderUpdateTexture(void *uptr, int image, int x, int y, int 
     for (int i = 0; i < h; i++) {
         uint32_t tex_start = ((i + y) * stride + x) * spp;
         uint32_t data_start = ((i + y) * tex->width + x) * spp;
-        memcpy(tex->texture.data + tex_start, data + data_start, w * spp);
+        memcpy(tex->texture.data + tex_start, data + data_start, (size_t)w * spp);
     }
 
     return 1;
@@ -1715,7 +1715,7 @@ static int gxmnvg__allocFragUniforms(GXMNVGcontext *gxm, int n) {
     if (gxm->nuniforms + n > gxm->cuniforms) {
         unsigned char *uniforms;
         int cuniforms = gxmnvg__maxi(gxm->nuniforms + n, 128) + gxm->cuniforms / 2; // 1.5x Overallocate
-        uniforms = (unsigned char *) realloc(gxm->uniforms, structSize * cuniforms);
+        uniforms = (unsigned char *) realloc(gxm->uniforms, (size_t)structSize * (size_t)cuniforms);
         if (uniforms == NULL)
             return -1;
         gxm->uniforms = uniforms;
