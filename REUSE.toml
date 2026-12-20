@@ -13,7 +13,7 @@ path = [
     ".clang-format", ".editorconfig", ".gitattributes", ".gitignore", ".gitmodules", ".git-blame-ignore-revs",
     ".release-please-manifest.json", "release-please-config.json", "CMakePresets.json",
     "AUTHORS", "NOTICE", "*.md", ".github/**", "docs/**",
-    "android-project/**", "demo/**", "ps4/**", "psv/**", "switch/**", "ctr/**", "template/**", "web/**", "webos/**",
+    "android-project/**", "demo/**", "ps4/**", "psv/**", "switch/**", "switch2/**", "ctr/**", "template/**", "web/**", "webos/**",
     "resources/**", "tests/**", "site/**",
 ]
 precedence = "closest"

@@ -84,29 +84,31 @@ GestureState PanGestureRecognizer::recognitionLoop(TouchState touch, MouseState 
             {
                 if (fabs(this->startPosition.x - position.x) > MAX_DELTA_MOVEMENT || fabs(this->startPosition.y - position.y) > MAX_DELTA_MOVEMENT)
                 {
+                    // The axis is judged on the whole move since the finger
+                    // went down, not on this frame's step: a one-frame jitter
+                    // across the axis must not decide for a long, straight drag
+                    const float totalX = position.x - this->startPosition.x;
+                    const float totalY = position.y - this->startPosition.y;
+                    bool accepted      = false;
                     switch (axis)
                     {
                         case PanAxis::HORIZONTAL:
-                            if (fabs(delta.x) > fabs(delta.y))
-                            {
-                                this->delta         = Point();
-                                this->startPosition = position;
-                                this->state         = GestureState::START;
-                            }
+                            accepted = fabs(totalX) > fabs(totalY);
                             break;
                         case PanAxis::VERTICAL:
-                            if (fabs(delta.x) < fabs(delta.y))
-                            {
-                                this->delta         = Point();
-                                this->startPosition = position;
-                                this->state         = GestureState::START;
-                            }
+                            accepted = fabs(totalX) < fabs(totalY);
                             break;
                         case PanAxis::ANY:
-                            this->delta         = Point();
-                            this->startPosition = position;
-                            this->state         = GestureState::START;
+                            accepted = true;
                             break;
+                    }
+                    Logger::verbose("Pan: total move ({}, {}) from start, last step ({}, {}), axis {}: {}", totalX, totalY, delta.x, delta.y, (int)axis, accepted ? "locked" : "not this axis yet");
+                    if (accepted)
+                    {
+                        this->delta         = Point();
+                        this->startPosition = position;
+                        this->state         = GestureState::START;
+                        Logger::debug("Pan: recognized on axis {} at ({}, {})", (int)axis, position.x, position.y);
                     }
                 }
             }

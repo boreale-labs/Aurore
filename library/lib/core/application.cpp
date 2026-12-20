@@ -29,6 +29,7 @@
 #include <aurore/core/inspector.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/profiler.hpp>
+#include <aurore/core/service_failures.hpp>
 #include <aurore/core/theme_decor.hpp>
 #include <aurore/core/theme_image.hpp>
 #include <aurore/core/thread.hpp>
@@ -219,9 +220,11 @@ static std::thread::id mainThreadId;
 
 bool Application::init()
 {
-    mainThreadId               = std::this_thread::get_id();
-    Application::inited        = false;
-    Application::quitRequested = false;
+    mainThreadId                = std::this_thread::get_id();
+    Application::inited         = false;
+    Application::quitRequested  = false;
+    Application::quitDeferred   = false;
+    Application::platformClosed = false;
 
     // Init platform
     Application::platform            = Platform::createPlatform();
@@ -461,13 +464,24 @@ bool Application::internalMainLoop()
     Profiler::beginFrame();
 
     // Main loop callback
-    if (!Application::platform->mainLoopIteration() || Application::quitRequested)
+    // The platform's close is remembered, so an exit held back (setQuitDeferred) still comes at its end
+    if (!Application::platform->mainLoopIteration())
+        Application::platformClosed = true;
+    if (!Application::quitDeferred && (Application::platformClosed || Application::quitRequested))
     {
         Application::getWindowShouldCloseEvent()->fire();
         Application::exit();
         return false;
     }
     Profiler::endPhase(Profiler::Phase::EVENTS);
+
+    // Services that did not start at the platform's start-up: said once, on the first frame
+    static bool serviceFailuresChecked = false;
+    if (!serviceFailuresChecked)
+    {
+        serviceFailuresChecked = true;
+        Application::showServiceFailures();
+    }
 
     // The screen rest: while the panel is dark (or its waking press is held) the frame's input is skipped
     const bool restSkipsInput = Application::screenRestFrame();
@@ -1053,7 +1067,22 @@ void Application::setAudioPlayer(AudioPlayer* player)
 
 void Application::quit()
 {
+    if (Application::quitDeferred)
+        Logger::info("quit: asked while held back, it follows the hold");
     Application::quitRequested = true;
+}
+
+void Application::setQuitDeferred(bool deferred)
+{
+    if (Application::quitDeferred == deferred)
+        return;
+    Application::quitDeferred = deferred;
+    Logger::info("quit: {}{}", deferred ? "held back" : "released", !deferred && (Application::quitRequested || Application::platformClosed) ? ", the exit follows" : "");
+}
+
+bool Application::isQuitDeferred()
+{
+    return Application::quitDeferred;
 }
 
 void Application::navigate(FocusDirection direction, bool repeating)
@@ -1650,7 +1679,15 @@ void Application::exit()
 
     // The async thread first: a task still running must not reach views
     // or textures freed below
+    Logger::verbose("Exiting: stopping the task threads");
     Threading::stop();
+
+    // What the stopped threads queued for the next frame (or a delay still
+    // waiting) must not run on the views freed below, nor outlive the
+    // graphics context: dropped now
+    size_t dropped = Threading::discardPending();
+    if (dropped > 0)
+        Logger::info("Exiting: dropped {} task(s) queued for a frame that will not come", dropped);
 
     Application::clear();
 
@@ -1664,6 +1701,9 @@ void Application::exit()
             delete view;
     }
 
+    // Views deleted above may have queued tasks of their own
+    Threading::discardPending();
+
     exitDoneEvent.fire();
 
     // The theme's pictures, while their context is there
@@ -1675,6 +1715,7 @@ void Application::exit()
 
     delete Application::notificationManager;
     delete Application::platform;
+    Application::platform = nullptr;
 }
 
 void Application::setInspectorEnabled(bool enabled)
@@ -2565,6 +2606,37 @@ void Application::crash(std::string text)
         show();
     else
         aurore::sync(show);
+}
+
+void Application::showServiceFailures()
+{
+    const std::vector<ServiceFailure> failures = ServiceFailures::list();
+    if (failures.empty())
+        return; // nothing to say: no line either, the first frame's log stays as it was
+
+    const bool critical = ServiceFailures::anyCritical();
+    for (const ServiceFailure& failure : failures)
+        Logger::error("services: {} did not start: {} (result {:#x}){}", failure.service, ServiceFailures::codeText(failure.result), failure.result,
+            failure.critical ? ", the app needs it" : "");
+    Logger::warning("services: {} of them did not start, {}", failures.size(), critical ? "one is needed: the app can only exit" : "the app can go on without them");
+
+    // The text of the dialog: what happened, each service with its code and hint, what comes next
+    std::string text = "hints/service_failed"_i18n + "\n\n" + ServiceFailures::describe(failures) + "\n\n"
+        + (critical ? "hints/service_failed_critical"_i18n : "hints/service_failed_optional"_i18n);
+    Logger::verbose("services: the dialog says: {}", text);
+
+    Dialog* dialog = new Dialog(text);
+    dialog->setCancelable(!critical);
+    if (!critical)
+    {
+        dialog->addButton("hints/continue"_i18n, []()
+            { Logger::info("services: the user goes on without the failed services"); });
+    }
+    dialog->addButton("hints/exit"_i18n, []()
+        {
+            Logger::info("services: the user exits");
+            Application::quit(); });
+    dialog->open();
 }
 
 void Application::blockInputs(bool muteSounds)

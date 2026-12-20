@@ -1,20 +1,136 @@
 name: Build the Aurore demo
 
+# Which jobs run depends on the event (the `changes` job, docs/ci.md): a pull
+# request builds one pilot per platform family and only what its files touch;
+# main builds more; the whole matrix runs every night (and on request:
+# workflow_dispatch, or the ci-full label on a pull request). The one required
+# check is `ci-ok`, at the end.
 on:
   push:
     branches: [ main ]
   pull_request:
+    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
 
 # A new push to a pull request stops the run of the previous one
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' && 'night' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  # What this run builds, from the event and the files of the pull request.
+  # The matrices of each job are in .github/ci-matrices.json: `pr` entries run
+  # on a pull request, `pr` and `main` ones on a push to main, all of them at
+  # night, on request (workflow_dispatch, label ci-full) and when the pull
+  # request touches the workflows or a CMake file. A pull request that touches
+  # a platform's folder also builds all of that platform's entries.
+  changes:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      code: ${{ steps.plan.outputs.code }}
+      ps4: ${{ steps.plan.outputs.ps4 }}
+      webos: ${{ steps.plan.outputs.webos }}
+      ctr: ${{ steps.plan.outputs.ctr }}
+      web: ${{ steps.plan.outputs.web }}
+      gcc16: ${{ steps.plan.outputs.gcc16 }}
+      switch2: ${{ steps.plan.outputs.switch2 }}
+      gradle: ${{ steps.plan.outputs.gradle }}
+      fuzz: ${{ steps.plan.outputs.fuzz }}
+      m_ios: ${{ steps.plan.outputs.m_ios }}
+      m_psv: ${{ steps.plan.outputs.m_psv }}
+      m_switch: ${{ steps.plan.outputs.m_switch }}
+      m_android: ${{ steps.plan.outputs.m_android }}
+      m_macos: ${{ steps.plan.outputs.m_macos }}
+      m_windows: ${{ steps.plan.outputs.m_windows }}
+      m_linux: ${{ steps.plan.outputs.m_linux }}
+      m_linux_run: ${{ steps.plan.outputs.m_linux_run }}
+      m_linux_sdl_tests: ${{ steps.plan.outputs.m_linux_sdl_tests }}
+      m_linux_variants: ${{ steps.plan.outputs.m_linux_variants }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci-matrices.json
+          sparse-checkout-cone-mode: false
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          mode=pr
+          case "$EVENT" in
+            push) mode=main ;;
+            schedule|workflow_dispatch) mode=full ;;
+          esac
+          files=""
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+            if jq -e 'index("ci-full")' <<< "$LABELS" > /dev/null; then mode=full; fi
+            # The workflows and what builds everything: the whole matrix
+            if grep -Eq '^\.github/(workflows/ci\.yaml|ci-matrices\.json)$|(^|/)CMakeLists\.txt$|\.cmake$|^CMakePresets\.json$|^tools/versions\.env$' <<< "$files"; then mode=full; fi
+          fi
+          has() { [ "$EVENT" != pull_request ] || grep -Eq "$1" <<< "$files"; }
+          flag() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          # Anything but documentation, notes and the like
+          if [ "$EVENT" != pull_request ] || grep -Eqv '(^docs/|^site/|\.md$|^LICENSES/|^\.github/(ISSUE_TEMPLATE|dependabot|labeler|pull_request_template)|^REUSE\.toml$)' <<< "$files"; then
+            flag code true
+          else
+            flag code false
+          fi
+          flag mode "$mode"
+          # The single-platform jobs: with their folder, and on main and at night
+          single() { # name, pattern
+            if [ "$mode" != pr ] || has "$2"; then flag "$1" true; else flag "$1" false; fi
+          }
+          single ps4 '^ps4/|^library/lib/platforms/ps4/'
+          single webos '^webos/'
+          single ctr '^ctr/|^library/lib/platforms/ctr/'
+          single web '^web/'
+          single gcc16 '^switch/'
+          single switch2 '^switch2/|^switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
+          single gradle '^android-project/'
+          single fuzz '^tests/fuzz/|^library/lib/cadran/'
+          # The matrices: the pilots, more on main, all at night; a platform's
+          # folder in the diff builds all of that platform's entries
+          pick() { # key, pattern
+            local m=$mode
+            if [ "$mode" = pr ] && [ -n "$2" ] && has "$2"; then m=full; fi
+            jq -c --arg k "$1" --arg m "$m" \
+              '.[$k] | map(select(.pr or ($m == "main" and .main) or $m == "full") | del(.pr, .main))' \
+              .github/ci-matrices.json
+          }
+          for k in ios psv switch android macos windows linux linux_run linux_sdl_tests linux_variants; do
+            case "$k" in
+              ios) pat='^demo/ios/' ;;
+              psv) pat='^psv/|^library/lib/platforms/psv/' ;;
+              switch) pat='^switch/|^library/lib/platforms/switch/' ;;
+              android) pat='^android-project/|^library/lib/platforms/android/' ;;
+              windows) pat='^library/lib/platforms/desktop/win' ;;
+              *) pat='' ;;
+            esac
+            echo "m_$k=$(pick "$k" "$pat")" >> "$GITHUB_OUTPUT"
+          done
+          cat "$GITHUB_OUTPUT"
+
   format:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     name: format
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -37,6 +153,8 @@ jobs:
   # Each file says its licence and copyright, in SPDX tags or REUSE.toml, and
   # each licence named has its text in LICENSES/ (CONTRIBUTING.md)
   licenses:
+    needs: changes
+    if: ${{ needs.changes.outputs.mode != '' }}
     name: licences (REUSE)
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -53,6 +171,8 @@ jobs:
           "$RUNNER_TEMP/reuse/bin/pip" install -q "reuse==$REUSE_VERSION"
           "$RUNNER_TEMP/reuse/bin/reuse" lint
   ios:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
     # given a machine. The build still targets 26.0 here; the code defaults to 27.
     runs-on: macos-26
@@ -65,7 +185,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        window: [ sdl2, sdl3 ]
+        include: ${{ fromJSON(needs.changes.outputs.m_ios) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,6 +219,8 @@ jobs:
           path: aurore_demo.zip
 
   ps4:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.ps4 == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -119,12 +241,23 @@ jobs:
           load: true
           cache-from: type=gha,scope=ps4
           cache-to: type=gha,scope=ps4,mode=max
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-ps4-${{ github.sha }}
+          restore-keys: ccache-ps4-
+      # ccache in the container, its objects in GitHub's cache from one run to the next
       - name: Build
         run: |
-          docker run --rm -v $(pwd):/src/ aurore-ps4 \
-            "cmake -B build -DAURORE_PLATFORM=PS4 \
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            aurore-ps4 \
+            "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
+                cmake -B build -DAURORE_PLATFORM=PS4 \
                 -DCMAKE_BUILD_TYPE=Release && \
-                make -C build -j$(nproc)"
+                make -C build -j$(nproc) && ccache --show-stats"
+          # The container wrote as root
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -136,6 +269,8 @@ jobs:
   # Tried on 2026-11-04 with the SDK whose archive has this SHA-256:
   # 2230a6351e5cce6fcb9d4fdcb4697335f223995401ef969c81744aaeb14c5344
   webos:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.webos == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -164,14 +299,14 @@ jobs:
           path: build/webos/com.aurore.demo
 
   psv:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { driver: gxm }
-          - { driver: gles2 }
+        include: ${{ fromJSON(needs.changes.outputs.m_psv) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -193,20 +328,35 @@ jobs:
           load: true
           cache-from: type=gha,scope=psv-gles2
           cache-to: type=gha,scope=psv-gles2,mode=max
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-psv-${{ matrix.driver }}-${{ github.sha }}
+          restore-keys: ccache-psv-${{ matrix.driver }}-
+      # ccache in the container, as the Switch jobs
       - name: Build GLES2
         if: ${{ matrix.driver == 'gles2' }}
         run: |
-          docker run --rm -v $(pwd):/src/ aurore-vita-gles2 \
-            "cmake -B build -G Ninja -DAURORE_PLATFORM=PSV -DUSE_SYSTEM_SDL2=ON -DCMAKE_BUILD_TYPE=Release && \
-             cmake --build build"
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            aurore-vita-gles2 \
+            "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
+             cmake -B build -G Ninja -DAURORE_PLATFORM=PSV -DUSE_SYSTEM_SDL2=ON -DCMAKE_BUILD_TYPE=Release && \
+             cmake --build build && ccache --show-stats"
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
 
       - name: Build GXM
         if: ${{ matrix.driver == 'gxm' }}
         run: |
           echo "cd /src" > build_gxm.sh
+          echo "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; }" >> build_gxm.sh
           echo "cmake -B build -DAURORE_PLATFORM=PSV -DCMAKE_BUILD_TYPE=Release -DAURORE_GRAPHICS=GXM" >> build_gxm.sh
           echo "cmake --build build -- -j$(nproc)" >> build_gxm.sh
-          docker run --rm -v $(pwd):/src/ vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07 sh -C /src/build_gxm.sh
+          echo "ccache --show-stats" >> build_gxm.sh
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07 sh -C /src/build_gxm.sh
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
 
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -215,6 +365,8 @@ jobs:
           path: build/*.vpk
 
   switch:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     container:
@@ -229,11 +381,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        driver: [ glfw, sdl2, deko3d ]
-        include:
-          - { driver: glfw, cmake: "-DAURORE_WINDOW=GLFW", ext: "gl3-glfw" }
-          - { driver: sdl2, cmake: "-DAURORE_WINDOW=SDL2", ext: "gl3-sdl2" }
-          - { driver: deko3d, cmake: "-DAURORE_GRAPHICS=DEKO3D", ext: "deko3d" }
+        include: ${{ fromJSON(needs.changes.outputs.m_switch) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -280,6 +428,8 @@ jobs:
   # build has run on a console; GitHub's cache keeps the image while
   # switch/scripts/ stays the same.
   switch-gcc16:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.gcc16 == 'true' }}
     name: switch (gcc 16)
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -324,9 +474,67 @@ jobs:
           name: aurore-switch-deko3d-gcc16
           path: build/aurore_demo.nro
 
+  # The Switch 2 demo (beta): libounce and drako3d, shaders by uam2. Compiles
+  # only: it has never run on a console (docs/platforms.md). The image holds
+  # ounce-devkit, drakotools, drako3d and uam2 built from source; building it
+  # takes a while (Mesa's shader compiler) and GitHub's cache keeps it while
+  # switch2/scripts/ stays the same. Not required, like the other betas.
+  switch2:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.switch2 == 'true' }}
+    name: switch2 (drako3d)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Toolchain image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: switch2/scripts
+          tags: aurore-switch2
+          load: true
+          cache-from: type=gha,scope=switch2
+          cache-to: type=gha,scope=switch2,mode=max
+      - name: Toolchain versions
+        run: docker run --rm aurore-switch2 sh -c 'dkp-pacman -Q libounce ouncevk libkaihen devkitA64; uam2 --version'
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src aurore-switch2 sh -c '
+            git config --global --add safe.directory "*" 2> /dev/null
+            . $DEVKITPRO/switch2vars.sh
+            aarch64-none-elf-cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=SWITCH2 -DAURORE_GRAPHICS=DEKO3D &&
+            cmake --build build --target aurore_demo.nro -j$(nproc)'
+          # The container wrote as root
+          sudo chown -R "$(id -u):$(id -g)" build
+      - name: Shaders built by uam2
+        # No prebuilt (Maxwell) shader may be taken on a Switch 2
+        run: |
+          for name in fill_vsh fill_aa_fsh fill_fsh; do
+            built=$(find build -path "*/dksh/$name.dksh" | head -n 1)
+            test -n "$built" || { echo "::error::$name.dksh was not built"; exit 1; }
+            if cmp -s "$built" "library/lib/extern/nanovg/deko3d/shaders/prebuilt/$name.dksh"; then
+              echo "::error::$name.dksh is the Maxwell one, not uam2's"; exit 1
+            fi
+            echo "$name.dksh: $(stat -c %s "$built") bytes, built by uam2"
+          done
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-switch2-drako3d
+          path: build/aurore_demo.nro
+
   # The New 3DS before its renderer: the library and a smoke test on the console
   # (docs/platforms.md)
   ctr:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.ctr == 'true' }}
     name: 3ds
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -370,6 +578,8 @@ jobs:
           path: build/aurore_demo.3dsx
 
   gradle-wrapper:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.gradle == 'true' }}
     name: android (Gradle wrapper)
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -383,13 +593,15 @@ jobs:
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
   android:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     name: android (sdl${{ matrix.sdl }})
     strategy:
       fail-fast: false
       matrix:
-        sdl: [ 2, 3 ]
+        include: ${{ fromJSON(needs.changes.outputs.m_android) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -421,6 +633,8 @@ jobs:
           path: android-project/app/build/outputs/apk/debug/*.apk
 
   macos:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
     # given a machine. The build still targets 26.0 here; the code defaults to 27.
     runs-on: macos-26
@@ -429,15 +643,10 @@ jobs:
     # looked at, but does not make the run fail (CONTRIBUTING.md).
     continue-on-error: true
     timeout-minutes: 30
-    name: macos (${{ matrix.window.name }})
+    name: macos (${{ matrix.name }})
     strategy:
       matrix:
-        window:
-          - { name: glfw, cmake: "-DAURORE_WINDOW=GLFW" }
-          - { name: sdl2, cmake: "-DAURORE_WINDOW=SDL2" }
-          - { name: sdl3, cmake: "-DAURORE_WINDOW=SDL3" }
-          # SDL_GPU on Metal
-          - { name: sdlgpu, cmake: "-DAURORE_GRAPHICS=SDLGPU" }
+        include: ${{ fromJSON(needs.changes.outputs.m_macos) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -453,29 +662,27 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=DESKTOP -DBUNDLE_MACOS_APP=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 ${{ matrix.window.cmake }}
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=DESKTOP -DBUNDLE_MACOS_APP=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 ${{ matrix.cmake }}
           make -C build -j$(sysctl -n hw.ncpu)
-          mkdir aurore-macos-${{ matrix.window.name }}
-          mv build/aurore_demo.app aurore-macos-${{ matrix.window.name }}/
-          tar -czvf aurore-macos-${{ matrix.window.name }}.tar.gz aurore-macos-${{ matrix.window.name }}
+          mkdir aurore-macos-${{ matrix.name }}
+          mv build/aurore_demo.app aurore-macos-${{ matrix.name }}/
+          tar -czvf aurore-macos-${{ matrix.name }}.tar.gz aurore-macos-${{ matrix.name }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aurore-macos-${{ matrix.window.name }}
-          path: aurore-macos-${{ matrix.window.name }}.tar.gz
+          name: aurore-macos-${{ matrix.name }}
+          path: aurore-macos-${{ matrix.name }}.tar.gz
 
   windows:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: windows-2025
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        # SDL3 by default; GLFW kept
-        driver: [gl, gl-glfw, sdlgpu]
-        include:
-          # SDL_GPU on Direct3D 12
-          - { driver: sdlgpu, cmake: "-DAURORE_GRAPHICS=SDLGPU" }
-          - { driver: gl-glfw, cmake: "-DAURORE_WINDOW=GLFW" }
+        # SDL3 by default; GLFW kept; sdlgpu is SDL_GPU on Direct3D 12
+        include: ${{ fromJSON(needs.changes.outputs.m_windows) }}
     defaults:
       run:
         shell: msys2 {0}
@@ -536,19 +743,41 @@ jobs:
           name: aurore-windows-x86_64-${{ matrix.driver }}
           path: build/aurore_demo.exe
 
+  # The library with MSVC (the image's Visual Studio), next to MSYS2's GCC above. Not
+  # required until it has passed once: a failure is shown, not fatal. It fails
+  # today (unistd.h, strings.h: the library is not ported to MSVC), so it runs
+  # with the whole matrix, not on every pull request.
+  windows-msvc:
+    name: windows (msvc)
+    needs: changes
+    if: ${{ needs.changes.outputs.mode == 'full' }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build
+        shell: bash
+        run: |
+          # The newest Visual Studio on the image: its generator picks it
+          cmake -B build \
+            -DAURORE_PLATFORM=DESKTOP -DAURORE_WIN32_TERMINAL=OFF -DAURORE_LIBROMFS=ON
+          cmake --build build --config Release --parallel
+
   linux:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     name: linux (${{ matrix.driver }}${{ matrix.ext }})
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - { driver: gl2, cmake: "-DAURORE_GRAPHICS=GL2" }
-          - { driver: gles2, cmake: "-DAURORE_GRAPHICS=GLES2" }
-          - { driver: gles3, cmake: "-DAURORE_GRAPHICS=GLES3" }
-          - { driver: gl3, cmake: "-DAURORE_WINDOW=GLFW", ext: "-glfw" }
-          - { driver: gl3, cmake: "-DAURORE_WINDOW=SDL2", ext: "-sdl2" }
-          - { driver: gl3, cmake: "-DAURORE_WINDOW=SDL3", ext: "-sdl3" }
+        include: ${{ fromJSON(needs.changes.outputs.m_linux) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -584,17 +813,16 @@ jobs:
           name: aurore-linux-x86_64-${{ matrix.driver }}${{ matrix.ext }}
           path: aurore-linux-x86_64-${{ matrix.driver }}${{ matrix.ext }}.tar.gz
   linux-run:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     name: linux (demo run, ${{ matrix.window }}, ASan + UBSan)
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { window: sdl3, cmake: "" }
-          - { window: glfw, cmake: "-DAURORE_WINDOW=GLFW" }
-          # SDL_GPU on Mesa's software Vulkan (lavapipe)
-          - { window: sdlgpu, cmake: "-DAURORE_GRAPHICS=SDLGPU" }
+        # sdlgpu: SDL_GPU on Mesa's software Vulkan (lavapipe)
+        include: ${{ fromJSON(needs.changes.outputs.m_linux_run) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -665,13 +893,15 @@ jobs:
   # The SDL driver's input on a virtual controller (tests/sdl_input_tests.cpp),
   # under SDL2 and SDL3: no display needed
   linux-sdl-tests:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     name: linux (SDL input tests, ${{ matrix.window }})
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        window: [ SDL2, SDL3 ]
+        include: ${{ fromJSON(needs.changes.outputs.m_linux_sdl_tests) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -702,6 +932,8 @@ jobs:
   # port), still an option. The site's workflow builds and publishes the SDL3
   # one, the default.
   web-sdl2:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.web == 'true' }}
     name: web (sdl2)
     runs-on: ubuntu-26.04
     timeout-minutes: 40
@@ -757,6 +989,8 @@ jobs:
           retention-days: 7
 
   docs:
+    needs: changes
+    if: ${{ needs.changes.outputs.mode != '' }}
     name: API reference (Doxygen)
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -787,6 +1021,8 @@ jobs:
   # UndefinedBehaviorSanitizer. The corpus each grows is kept from one run to
   # the next; an input that crashes goes up as an artifact.
   fuzz:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.fuzz == 'true' }}
     name: linux (fuzz)
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -830,6 +1066,8 @@ jobs:
           retention-days: 30
 
   linux-tests:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     name: linux (tests)
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -897,6 +1135,8 @@ jobs:
           path: build/tests/tests/test-output
 
   linux-variants:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     name: linux (variants, ${{ matrix.variant }})
     runs-on: ubuntu-26.04
     timeout-minutes: 40
@@ -904,7 +1144,7 @@ jobs:
       fail-fast: false
       matrix:
         # tools/ci_variant.sh says what each one builds
-        variant: [ presets, install, fetch, fonts, unity, template ]
+        include: ${{ fromJSON(needs.changes.outputs.m_linux_variants) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -929,3 +1169,49 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: tools/ci_variant.sh ${{ matrix.variant }}
+
+  # The one required check: every job above passed or was skipped on purpose.
+  # A job that failed or was cancelled, or a `changes` that failed (everything
+  # then skipped), fails it.
+  ci-ok:
+    name: ci-ok
+    if: ${{ always() }}
+    needs:
+      - changes
+      - format
+      - licenses
+      - ios
+      - ps4
+      - webos
+      - psv
+      - switch
+      - switch-gcc16
+      - ctr
+      - gradle-wrapper
+      - android
+      - macos
+      - windows
+      - windows-msvc
+      - linux
+      - linux-run
+      - linux-sdl-tests
+      - web-sdl2
+      - docs
+      - fuzz
+      - linux-tests
+      - linux-variants
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Check the results
+        env:
+          # Not the jobs that do not fail the run (macos, ios, switch (gcc 16),
+          # windows (msvc)): a machine they never got can leave them cancelled
+          RESULTS: ${{ needs.format.result }} ${{ needs.licenses.result }} ${{ needs.ps4.result }} ${{ needs.webos.result }} ${{ needs.psv.result }} ${{ needs.switch.result }} ${{ needs.ctr.result }} ${{ needs.gradle-wrapper.result }} ${{ needs.android.result }} ${{ needs.windows.result }} ${{ needs.linux.result }} ${{ needs.linux-run.result }} ${{ needs.linux-sdl-tests.result }} ${{ needs.web-sdl2.result }} ${{ needs.docs.result }} ${{ needs.fuzz.result }} ${{ needs.linux-tests.result }} ${{ needs.linux-variants.result }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$CHANGES" = success ] || { echo "::error::the changes job: $CHANGES"; exit 1; }
+          case "$RESULTS" in
+            *failure*|*cancelled*) echo "::error::a job failed or was cancelled"; exit 1 ;;
+          esac

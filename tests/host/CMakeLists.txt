@@ -26,6 +26,9 @@ aurore_host_test(guarded guarded_tests.cpp)
 # The screen rest's timing: idle, warning, dark, the wake-up
 aurore_host_test(screen_rest screen_rest_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/screen_rest.cpp)
 
+# Services that did not start: kept, coded as the console shows them, said in one text
+aurore_host_test(service_failures service_failures_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/service_failures.cpp)
+
 # StringMap: a table of strings searched by string_view, no allocation
 aurore_host_test(string_map string_map_tests.cpp)
 
