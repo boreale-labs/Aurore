@@ -1,0 +1,56 @@
+{
+  "ios": [
+    {"window": "sdl3", "pr": true},
+    {"window": "sdl2"}
+  ],
+  "psv": [
+    {"driver": "gxm", "pr": true},
+    {"driver": "gles2", "pr": true}
+  ],
+  "switch": [
+    {"driver": "deko3d", "cmake": "-DAURORE_GRAPHICS=DEKO3D", "ext": "deko3d", "pr": true},
+    {"driver": "glfw", "cmake": "-DAURORE_WINDOW=GLFW", "ext": "gl3-glfw", "pr": true},
+    {"driver": "sdl2", "cmake": "-DAURORE_WINDOW=SDL2", "ext": "gl3-sdl2", "main": true}
+  ],
+  "android": [
+    {"sdl": 3, "pr": true},
+    {"sdl": 2, "pr": true}
+  ],
+  "macos": [
+    {"name": "sdl3", "cmake": "-DAURORE_WINDOW=SDL3", "pr": true},
+    {"name": "glfw", "cmake": "-DAURORE_WINDOW=GLFW"},
+    {"name": "sdl2", "cmake": "-DAURORE_WINDOW=SDL2"},
+    {"name": "sdlgpu", "cmake": "-DAURORE_GRAPHICS=SDLGPU"}
+  ],
+  "windows": [
+    {"driver": "gl", "pr": true},
+    {"driver": "gl-glfw", "cmake": "-DAURORE_WINDOW=GLFW", "pr": true},
+    {"driver": "sdlgpu", "cmake": "-DAURORE_GRAPHICS=SDLGPU", "main": true}
+  ],
+  "linux": [
+    {"driver": "gl3", "cmake": "-DAURORE_WINDOW=GLFW", "ext": "-glfw", "pr": true},
+    {"driver": "gl3", "cmake": "-DAURORE_WINDOW=SDL3", "ext": "-sdl3", "pr": true},
+    {"driver": "gl3", "cmake": "-DAURORE_WINDOW=SDL3 -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++", "ext": "-sdl3-clang", "pr": true},
+    {"driver": "gles2", "cmake": "-DAURORE_GRAPHICS=GLES2", "pr": true},
+    {"driver": "gl2", "cmake": "-DAURORE_GRAPHICS=GL2"},
+    {"driver": "gles3", "cmake": "-DAURORE_GRAPHICS=GLES3", "pr": true},
+    {"driver": "gl3", "cmake": "-DAURORE_WINDOW=SDL2", "ext": "-sdl2"}
+  ],
+  "linux_run": [
+    {"window": "sdl3", "cmake": "", "pr": true},
+    {"window": "glfw", "cmake": "-DAURORE_WINDOW=GLFW", "pr": true},
+    {"window": "sdlgpu", "cmake": "-DAURORE_GRAPHICS=SDLGPU", "main": true}
+  ],
+  "linux_sdl_tests": [
+    {"window": "SDL3", "pr": true},
+    {"window": "SDL2", "pr": true}
+  ],
+  "linux_variants": [
+    {"variant": "presets", "pr": true},
+    {"variant": "install", "pr": true},
+    {"variant": "fetch", "main": true},
+    {"variant": "fonts", "main": true},
+    {"variant": "unity", "main": true},
+    {"variant": "template", "main": true}
+  ]
+}

@@ -113,6 +113,15 @@ def jobs(workflow):
     count = 0
     for job in yaml.safe_load(read(".github", "workflows", workflow))["jobs"].values():
         matrix = (job.get("strategy") or {}).get("matrix") or {}
+        include = matrix.get("include") if isinstance(matrix, dict) else None
+        if isinstance(include, str):
+            # fromJSON(needs.changes.outputs.m_<key>): the whole matrix, the
+            # night's, is that key of .github/ci-matrices.json
+            key = re.search(r"outputs\.m_(\w+)", include)
+            if not key:
+                sys.exit(f"stack: {workflow}: a matrix from an expression")
+            count += len(json.loads(read(".github", "ci-matrices.json"))[key.group(1)])
+            continue
         if isinstance(matrix, str):
             sys.exit(f"stack: {workflow}: a matrix from an expression")
         count += matrix_size(matrix)
