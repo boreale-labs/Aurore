@@ -186,9 +186,20 @@ void Image::draw(NVGcontext* vg, float x, float y, float width, float height, St
     this->paint.xform[5] = coordY;
 
     nvgBeginPath(vg);
-    if (getClipsToBounds())
+    if (getClipsToBounds() && this->scalingType != ImageScalingType::FIT)
     {
         nvgRoundedRect(vg, x, y, width, height, getCornerRadius());
+    }
+    else if (getClipsToBounds())
+    {
+        // FIT leaves spare room on one axis: paint only the image's own
+        // rectangle, otherwise the texture's edge pixels (clamped) smear
+        // across the whole view ("bleeding" borders on covers).
+        float left   = std::max(coordX, x);
+        float top    = std::max(coordY, y);
+        float right  = std::min(coordX + this->imageWidth, x + width);
+        float bottom = std::min(coordY + this->imageHeight, y + height);
+        nvgRoundedRect(vg, left, top, std::max(right - left, 0.0F), std::max(bottom - top, 0.0F), getCornerRadius());
     }
     else
     {
