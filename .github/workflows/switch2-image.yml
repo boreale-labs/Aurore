@@ -38,6 +38,7 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/ounce-devkit-drako3d:latest
           cache-from: type=gha,scope=switch2
+          cache-to: type=gha,scope=switch2,mode=max
       - name: Digest
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
