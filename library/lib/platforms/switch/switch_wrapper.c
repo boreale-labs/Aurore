@@ -7,6 +7,16 @@
 #include <switch.h>
 #include <unistd.h>
 
+// Reports a service that refused to start (ServiceFailures: one screen on the first frame)
+extern void aurore_report_service_failure(const char* service, u32 result, int critical);
+#define AURORE_START_SERVICE(name, call, critical)              \
+    do                                                          \
+    {                                                           \
+        Result rc_ = (call);                                    \
+        if (R_FAILED(rc_))                                      \
+            aurore_report_service_failure(name, rc_, critical); \
+    } while (0)
+
 static int nxlink_sock = -1;
 
 // BSD sessions (sockets open at once): an app that uses more than these at
@@ -45,13 +55,15 @@ void userAppInit()
     nxlink_sock = nxlinkStdio();
 #endif
 
-    romfsInit();
-    plInitialize(PlServiceType_User);
-    setsysInitialize();
-    setInitialize();
-    psmInitialize();
-    nifmInitialize(NifmServiceType_User);
-    lblInitialize();
+    // A service that does not start is recorded, not fatal here: the first frame says it. The
+    // resources and the system font are what a screen cannot be drawn without.
+    AURORE_START_SERVICE("romfs", romfsInit(), 1);
+    AURORE_START_SERVICE("pl", plInitialize(PlServiceType_User), 1);
+    AURORE_START_SERVICE("setsys", setsysInitialize(), 0);
+    AURORE_START_SERVICE("set", setInitialize(), 0);
+    AURORE_START_SERVICE("psm", psmInitialize(), 0);
+    AURORE_START_SERVICE("nifm", nifmInitialize(NifmServiceType_User), 0);
+    AURORE_START_SERVICE("lbl", lblInitialize(), 0);
 }
 
 void userAppExit()

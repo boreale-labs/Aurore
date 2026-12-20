@@ -57,8 +57,14 @@ SwitchPlatform::SwitchPlatform()
     // The background color is created once in the "static" command list
     // executed every frame, so we need to know the background color
     // to add the clear command to that list.
-    ColorSetId colorSetId;
-    setsysGetColorSetId(&colorSetId);
+    // setsys may not have started (ServiceFailures says so on the first frame): the light theme then
+    ColorSetId colorSetId = ColorSetId_Light;
+    Result themeRc        = setsysGetColorSetId(&colorSetId);
+    if (R_FAILED(themeRc))
+    {
+        Logger::warning("switch: unable to get the system theme (error {:#x}), using the light one", themeRc);
+        colorSetId = ColorSetId_Light;
+    }
 
     appletSetWirelessPriorityMode(AppletWirelessPriorityMode_OptimizedForWlan);
 

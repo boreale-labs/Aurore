@@ -13,5 +13,9 @@
   "input": "Enter text",
   "submit": "Submit",
   "options": "Options",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+  "service_failed": "Some of the console's services did not start:",
+  "service_failed_critical": "The app cannot run without them. Restart the console; if it happens again, a system update or a custom firmware may be the cause.",
+  "service_failed_optional": "The app goes on without them: what depends on them will be missing or wrong.",
+  "continue": "Continue"
 }

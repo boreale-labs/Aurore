@@ -24,10 +24,20 @@ add_executable(aurore_screen_rest_tests screen_rest_tests.cpp)
 target_link_libraries(aurore_screen_rest_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_screen_rest_tests)
 
+# Services that did not start: the screen of the first frame
+add_executable(aurore_service_failures_tests service_failures_tests.cpp)
+target_link_libraries(aurore_service_failures_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_service_failures_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The counted CPU boost reaches the platform at the first holder and the last release
 add_executable(aurore_cpu_boost_tests cpu_boost_tests.cpp)
 target_link_libraries(aurore_cpu_boost_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_cpu_boost_tests)
+
+# The exit held back while a critical section runs
+add_executable(aurore_quit_deferred_tests quit_deferred_tests.cpp)
+target_link_libraries(aurore_quit_deferred_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_quit_deferred_tests)
 
 # The core's hooks: one registry, and what they write to the log
 add_executable(aurore_hooks_tests hooks_tests.cpp)
