@@ -521,6 +521,11 @@ foreach (lib ${AURORE_SOURCE})
     list(APPEND AURORE_SRC ${TEMP_SRC})
 endforeach (lib)
 
+# The built-in platform profiles (resources/profiles/*.theme), compiled in
+include(${AURORE_PATH}/cmake/AuroreProfiles.cmake)
+aurore_generate_profiles(AURORE_PROFILES_SRC ${AURORE_PATH}/../resources/profiles)
+list(APPEND AURORE_SRC ${AURORE_PROFILES_SRC})
+
 # The graphics driver
 set(AURORE_DRIVER AURORE_USE_OPENGL)
 if (AURORE_USE_CITRO3D)

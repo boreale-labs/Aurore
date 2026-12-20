@@ -62,6 +62,10 @@ ProfileParse parseProfile(std::string_view text);
 /// provider.
 Profile neutralProfile();
 
+/// The texts of the profiles built into the library (resources/profiles/*.theme,
+/// compiled in by cmake/AuroreProfiles.cmake): `switch` for now.
+std::vector<std::string_view> builtinProfileTexts();
+
 /// The profiles known by id: the neutral one, then whatever is registered.
 class ProfileRegistry
 {

@@ -65,4 +65,6 @@ aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 
 # Platform profiles: the file format (absent, newer schema, unknown keys),
 # the registry, inheritance and which profile wins
-aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp)
+include(${PROJECT_SOURCE_DIR}/library/cmake/AuroreProfiles.cmake)
+aurore_generate_profiles(AURORE_PROFILES_SRC ${PROJECT_SOURCE_DIR}/resources/profiles)
+aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})

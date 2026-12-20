@@ -268,6 +268,11 @@ void SwitchPlatform::openBrowser(std::string url)
         Logger::error("open url: web applet failed: 0x{:X}", rc);
 }
 
+std::string SwitchPlatform::getNativeProfile()
+{
+    return "switch";
+}
+
 std::string SwitchPlatform::getName()
 {
     return "Switch";

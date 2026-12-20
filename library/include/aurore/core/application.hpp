@@ -357,6 +357,8 @@ class Application
     static bool registerProfile(const std::string& text);
     /// Chooses the profile again after a change of the app's, the user's or the registry.
     static void refreshProfile();
+    /// The profile's metrics over the core's table (called by refreshProfile).
+    static void applyProfileMetrics();
     /// The id of the profile in use ("aurore" by default) and the profile itself, its inheritance filled in.
     static const std::string& getProfileId() { return Application::profileId; }
     static const Profile& getProfile() { return Application::currentProfile; }

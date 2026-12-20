@@ -258,6 +258,8 @@ bool Application::init()
 
     // The platform profile: AURORE_PROFILE or --profile, the app's, the
     // user's, the platform's, the neutral one
+    for (std::string_view text : builtinProfileTexts())
+        Application::registerProfile(std::string(text));
     if (const char* profileEnv = environmentVariable("PROFILE"))
         if (*profileEnv)
             Application::forcedProfile = profileEnv;
@@ -2125,6 +2127,33 @@ bool Application::registerProfile(const std::string& text)
     return parsed.ok;
 }
 
+// The profile's [metrics] go under the theme file's and over the core's table
+void Application::applyProfileMetrics()
+{
+    std::unordered_map<std::string, float> layer;
+    for (const auto& [name, text] : Application::currentProfile.metrics)
+    {
+        float value = 0;
+        size_t used = 0;
+        try
+        {
+            value = std::stof(text, &used);
+        }
+        catch (const std::exception&)
+        {
+            used = 0;
+        }
+        if (used == 0 || used != text.size() || std::isnan(value))
+        {
+            Logger::warning("Profile \"{}\": metric {} = \"{}\" is not a number, skipped", Application::profileId, name, text);
+            continue;
+        }
+        layer[name] = value;
+    }
+    Logger::verbose("Profile \"{}\": {} metric(s) over the core's table", Application::profileId, layer.size());
+    getStyle().getValues()->setProfileLayer(layer);
+}
+
 void Application::refreshProfile()
 {
     const std::string native = Application::platform ? Application::platform->getNativeProfile() : std::string();
@@ -2145,6 +2174,7 @@ void Application::refreshProfile()
         Logger::warning("Profile \"{}\" in use, from {}", id, why);
     else
         Logger::info("Profile \"{}\" in use, from {}", id, why);
+    Application::applyProfileMetrics();
     Logger::debug("Profile \"{}\": {} registered ({} components, {} providers)", id, Application::profileRegistry.ids().size(),
         Application::currentProfile.components.size(), Application::currentProfile.providers.size());
 }

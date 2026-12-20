@@ -29,6 +29,7 @@ class SwitchPlatform : public Platform
     void createWindow(std::string windowTitle, uint32_t windowWidth, uint32_t windowHeight, float windowXPos, float windowYPos) override;
 
     std::string getName() override;
+    std::string getNativeProfile() override;
 
     bool mainLoopIteration() override;
     ThemeVariant getThemeVariant() override;
