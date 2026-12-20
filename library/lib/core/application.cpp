@@ -27,6 +27,7 @@
 #include <aurore/core/hot_reload.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/inspector.hpp>
+#include <aurore/core/profile.hpp>
 #include <aurore/core/profiler.hpp>
 #include <aurore/core/service_failures.hpp>
 #include <aurore/core/theme_decor.hpp>
@@ -254,6 +255,13 @@ bool Application::init()
         else
             Logger::warning("AURORE_PRESET: \"{}\" is not a preset (small or standard)", presetEnv);
     }
+
+    // The platform profile: AURORE_PROFILE or --profile, the app's, the
+    // user's, the platform's, the neutral one
+    if (const char* profileEnv = environmentVariable("PROFILE"))
+        if (*profileEnv)
+            Application::forcedProfile = profileEnv;
+    Application::refreshProfile();
 
     // The design size, to try a small screen's on the desktop (480x360)
     if (const char* design = environmentVariable("DESIGN_SIZE"))
@@ -2101,6 +2109,44 @@ WidthClass widthClassOf(float width)
     if (width < WIDTH_EXPANDED)
         return WidthClass::MEDIUM;
     return WidthClass::EXPANDED;
+}
+
+bool Application::registerProfile(const std::string& text)
+{
+    ProfileParse parsed = Application::profileRegistry.addText(text);
+    for (const std::string& warning : parsed.warnings)
+        Logger::warning("Profile: {}", warning);
+    if (parsed.ok)
+        Logger::debug("Profile \"{}\" registered ({} components, {} behaviors, {} providers, {} colors, {} metrics)", parsed.profile.id,
+            parsed.profile.components.size(), parsed.profile.behavior.size(), parsed.profile.providers.size(), parsed.profile.colors.size(),
+            parsed.profile.metrics.size());
+    for (const auto& [key, value] : parsed.profile.unknown)
+        Logger::verbose("Profile \"{}\": unknown key {} = {} (kept, not read)", parsed.profile.id, key, value);
+    return parsed.ok;
+}
+
+void Application::refreshProfile()
+{
+    const std::string native = Application::platform ? Application::platform->getNativeProfile() : std::string();
+    Logger::verbose("Profile: forced \"{}\", app \"{}\", user \"{}\", platform \"{}\"", Application::forcedProfile,
+        Application::appProfile, Application::userProfile, native);
+
+    std::string why;
+    std::string id = chooseProfile(Application::profileRegistry, Application::forcedProfile, Application::appProfile,
+        Application::userProfile, native, &why);
+
+    std::vector<std::string> warnings;
+    Application::currentProfile = Application::profileRegistry.resolve(id, &warnings);
+    Application::profileId      = id;
+    for (const std::string& warning : warnings)
+        Logger::warning("Profile \"{}\": {}", id, warning);
+
+    if (why.find("skipped") != std::string::npos)
+        Logger::warning("Profile \"{}\" in use, from {}", id, why);
+    else
+        Logger::info("Profile \"{}\" in use, from {}", id, why);
+    Logger::debug("Profile \"{}\": {} registered ({} components, {} providers)", id, Application::profileRegistry.ids().size(),
+        Application::currentProfile.components.size(), Application::currentProfile.providers.size());
 }
 
 void Application::usePreset(const LayoutPreset& preset)

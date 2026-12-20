@@ -124,6 +124,10 @@ int main(int argc, char* argv[])
         { // A console's screen, drawn around it (switch, vita, ps4, 3ds, phone)
             simulate = argv[++i];
         }
+        else if (std::strcmp(argv[i], "--profile") == 0 && i + 1 < argc)
+        { // A platform profile (aurore, ...), over the app's and the platform's
+            aurore::Application::forceProfile(argv[++i]);
+        }
         else if (std::strcmp(argv[i], "-r") == 0)
         { // Redraw on demand
             aurore::Application::setRedrawOnDemand(true);

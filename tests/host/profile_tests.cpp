@@ -1,0 +1,150 @@
+// SPDX-FileCopyrightText: 2026 JigSawFr
+// SPDX-License-Identifier: Apache-2.0
+
+// Host tests for core/profile.hpp: the file format (absent, newer schema,
+// unknown keys), the registry, inheritance and the choice order.
+#include <string>
+#include "check.h"
+
+#include <aurore/core/profile.hpp>
+
+using namespace aurore;
+
+static const char* WINDOWS = R"(schema = 1
+name = Windows
+inherit = builtin:aurore
+[profile]
+id = windows
+variants = light, dark
+[components]
+sidebar = TabBar   # a variant of the core
+dialog  = center
+[behavior]
+confirm = a
+[metrics]
+aurore/button/corner_radius = 4
+[providers]
+font = system-ui
+icons = segoe-fluent, material
+[later]
+x = 1
+)";
+
+static void test_parse()
+{
+    ProfileParse p = parseProfile(WINDOWS);
+    CHECK(p.ok);
+    CHECK(p.profile.id == "windows");
+    CHECK(p.profile.name == "Windows");
+    CHECK(p.profile.inherit == "builtin:aurore");
+    CHECK(p.profile.variants.size() == 2);
+    CHECK(p.profile.components["sidebar"] == "tabbar");
+    CHECK(p.profile.behavior["confirm"] == "a");
+    CHECK(p.profile.providers["icons"].size() == 2 && p.profile.providers["icons"][1] == "material");
+    CHECK(p.profile.metrics["aurore/button/corner_radius"] == "4");
+    CHECK(p.profile.unknown["later.x"] == "1"); // kept, not an error
+}
+
+static void test_absent_or_invalid()
+{
+    CHECK(!parseProfile("").ok);
+    CHECK(!parseProfile("[components]\nsidebar = list\n").ok); // no id
+    CHECK(!parseProfile("[profile]\nid = Bad Id!\n").ok);
+    CHECK(parseProfile("[profile]\nid = ok\nnonsense\n[broken\n").ok); // bad lines skipped, warned
+    CHECK(!parseProfile("[profile]\nid = ok\nnonsense\n").warnings.empty());
+}
+
+static void test_newer_schema_is_absent()
+{
+    ProfileParse p = parseProfile("schema = 2\n[profile]\nid = future\n[components]\nsidebar = hologram\n");
+    CHECK(!p.ok);
+    CHECK(p.newer);
+    ProfileRegistry registry;
+    registry.addText("schema = 99\n[profile]\nid = future\n");
+    CHECK(registry.find("future") == nullptr);
+    // a missing schema counts as 1
+    CHECK(parseProfile("[profile]\nid = old\n").ok);
+}
+
+static void test_unknown_keys_kept()
+{
+    ProfileParse p = parseProfile("flavour = x\n[profile]\nid = a\nmood = calm\n");
+    CHECK(p.ok);
+    CHECK(p.profile.unknown["flavour"] == "x");
+    CHECK(p.profile.unknown["profile.mood"] == "calm");
+}
+
+static void test_registry_and_inheritance()
+{
+    ProfileRegistry registry;
+    CHECK(registry.find("aurore") != nullptr);
+    CHECK(registry.addText(WINDOWS).ok);
+    CHECK(registry.addText("[profile]\nid = win11\ninherit = windows\n[components]\ndialog = sheet\n[behavior]\nconfirm = b\n").ok);
+
+    std::vector<std::string> warnings;
+    Profile resolved = registry.resolve("win11", &warnings);
+    CHECK(warnings.empty());
+    CHECK(resolved.id == "win11");
+    CHECK(resolved.components["dialog"] == "sheet"); // the child wins
+    CHECK(resolved.components["sidebar"] == "tabbar"); // from the parent
+    CHECK(resolved.behavior["confirm"] == "b");
+    CHECK(resolved.providers["font"][0] == "system-ui");
+    CHECK(resolved.variants.size() == 2);
+}
+
+static void test_cycle_and_unknown_parent()
+{
+    ProfileRegistry registry;
+    registry.addText("[profile]\nid = a\ninherit = b\n");
+    registry.addText("[profile]\nid = b\ninherit = a\n");
+    registry.addText("[profile]\nid = orphan\ninherit = nowhere\n");
+    std::vector<std::string> warnings;
+    Profile a = registry.resolve("a", &warnings);
+    CHECK(a.id == "a");
+    CHECK(!warnings.empty());
+    warnings.clear();
+    CHECK(registry.resolve("orphan", &warnings).id == "orphan");
+    CHECK(!warnings.empty());
+    warnings.clear();
+    CHECK(registry.resolve("nope", &warnings).id == "aurore"); // unknown: the neutral one
+    CHECK(!warnings.empty());
+}
+
+static void test_neutral_not_replaced()
+{
+    ProfileRegistry registry;
+    ProfileParse p = registry.addText("[profile]\nid = aurore\n[components]\nsidebar = rail\n");
+    CHECK(!p.ok);
+    CHECK(registry.find("aurore")->components.empty());
+}
+
+static void test_choice_order()
+{
+    ProfileRegistry registry;
+    registry.addText("[profile]\nid = windows\n");
+    registry.addText("[profile]\nid = macos\n");
+    registry.addText("[profile]\nid = boreale\n");
+    std::string why;
+    CHECK(chooseProfile(registry, "macos", "boreale", "windows", "windows", &why) == "macos");
+    CHECK(chooseProfile(registry, "", "boreale", "windows", "macos", &why) == "boreale");
+    CHECK(chooseProfile(registry, "", "", "windows", "macos", &why) == "windows");
+    CHECK(chooseProfile(registry, "", "", "", "macos", &why) == "macos");
+    CHECK(chooseProfile(registry, "", "", "", "", &why) == "aurore");
+    // an id nobody registered is skipped, the next one serves
+    CHECK(chooseProfile(registry, "ghost", "", "", "macos", &why) == "macos");
+    CHECK(why.find("ghost") != std::string::npos);
+    CHECK(chooseProfile(registry, "ghost", "", "", "ghost2", &why) == "aurore");
+}
+
+int main()
+{
+    test_parse();
+    test_absent_or_invalid();
+    test_newer_schema_is_absent();
+    test_unknown_keys_kept();
+    test_registry_and_inheritance();
+    test_cycle_and_unknown_parent();
+    test_neutral_not_replaced();
+    test_choice_order();
+    CHECK_DONE("profile");
+}

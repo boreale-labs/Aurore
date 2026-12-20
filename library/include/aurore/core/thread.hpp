@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 
 #include <atomic>
 #include <chrono>

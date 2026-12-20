@@ -50,11 +50,11 @@ if (AURORE_FETCH_DEPS)
             GIT_TAG 11.0.0
             GIT_SHALLOW TRUE
             FIND_PACKAGE_ARGS)
-    # The vendored GLFW is GLFW 3.5.1 with xfangfang's fixes (IME, touch, soft
+    # The vendored GLFW is GLFW 3.6.0 with xfangfang's fixes (IME, touch, soft
     # fullscreen, dark title bar), carried in the aurore branch of boreale-labs/glfw
     FetchContent_Declare(glfw
             GIT_REPOSITORY https://github.com/boreale-labs/glfw.git
-            GIT_TAG fd162259625651250feb3f382130bd0af4a6337e
+            GIT_TAG e6b425c34bb25eb1531377d97b186677b43e68dc
             FIND_PACKAGE_ARGS NAMES glfw3)
     FetchContent_Declare(SDL2
             GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
