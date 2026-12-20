@@ -110,7 +110,7 @@ jobs:
             local m=$mode
             if [ "$mode" = pr ] && [ -n "$2" ] && has "$2"; then m=full; fi
             jq -c --arg k "$1" --arg m "$m" \
-              '.[$k] | map(select(.pr or ($m == "main" and .main) or $m == "full"))' \
+              '.[$k] | map(select(.pr or ($m == "main" and .main) or $m == "full") | del(.pr, .main))' \
               .github/ci-matrices.json
           }
           for k in ios psv switch android macos windows linux linux_run linux_sdl_tests linux_variants; do
@@ -659,7 +659,7 @@ jobs:
           name: aurore-windows-x86_64-${{ matrix.driver }}
           path: build/aurore_demo.exe
 
-  # The library with MSVC (Visual Studio 2022), next to MSYS2's GCC above. Not
+  # The library with MSVC (the image's Visual Studio), next to MSYS2's GCC above. Not
   # required until it has passed once: a failure is shown, not fatal.
   windows-msvc:
     name: windows (msvc)
@@ -677,7 +677,8 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          cmake -B build -G "Visual Studio 17 2022" -A x64 \
+          # The newest Visual Studio on the image: its generator picks it
+          cmake -B build \
             -DAURORE_PLATFORM=DESKTOP -DAURORE_WIN32_TERMINAL=OFF -DAURORE_LIBROMFS=ON
           cmake --build build --config Release --parallel
 
