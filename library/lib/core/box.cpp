@@ -519,9 +519,21 @@ View* Box::getDefaultFocus()
 
     if (lastFocusedView)
     {
-        View* view = lastFocusedView->getDefaultFocus();
-        if (view)
-            return view;
+        // setLastFocusedView takes any descendant: a hidden box between it and
+        // this one must still keep the focus out, as for the other children
+        bool reachable = true;
+        for (View* v = lastFocusedView; v && v != this; v = v->getParent())
+            if (v->getVisibility() != Visibility::VISIBLE)
+            {
+                reachable = false;
+                break;
+            }
+        if (reachable)
+        {
+            View* view = lastFocusedView->getDefaultFocus();
+            if (view)
+                return view;
+        }
     }
 
     // Then try default focus
