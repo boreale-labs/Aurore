@@ -26,7 +26,7 @@ FROM ${UBUNTU} AS build
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl git patch make cmake ninja-build \
-        python3 xz-utils wget unzip libstdc++-13-dev zlib1g && \
+        python3 xz-utils wget unzip libc6-dev libstdc++-13-dev zlib1g && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=llvm /opt/llvm /opt/llvm
 COPY --from=llvm /opt/llvm-src /opt/llvm-src
