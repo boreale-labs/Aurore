@@ -659,6 +659,28 @@ jobs:
           name: aurore-windows-x86_64-${{ matrix.driver }}
           path: build/aurore_demo.exe
 
+  # The library with MSVC (Visual Studio 2022), next to MSYS2's GCC above. Not
+  # required until it has passed once: a failure is shown, not fatal.
+  windows-msvc:
+    name: windows (msvc)
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build
+        shell: bash
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 \
+            -DAURORE_PLATFORM=DESKTOP -DAURORE_WIN32_TERMINAL=OFF -DAURORE_LIBROMFS=ON
+          cmake --build build --config Release --parallel
+
   linux:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
@@ -666,6 +688,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.changes.outputs.m_linux) }}
     steps:
@@ -1081,6 +1104,7 @@ jobs:
       - android
       - macos
       - windows
+      - windows-msvc
       - linux
       - linux-run
       - linux-sdl-tests
