@@ -29,6 +29,11 @@ add_executable(aurore_cpu_boost_tests cpu_boost_tests.cpp)
 target_link_libraries(aurore_cpu_boost_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_cpu_boost_tests)
 
+# The exit held back while a critical section runs
+add_executable(aurore_quit_deferred_tests quit_deferred_tests.cpp)
+target_link_libraries(aurore_quit_deferred_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_quit_deferred_tests)
+
 # The core's hooks: one registry, and what they write to the log
 add_executable(aurore_hooks_tests hooks_tests.cpp)
 target_link_libraries(aurore_hooks_tests PRIVATE Aurore::test)

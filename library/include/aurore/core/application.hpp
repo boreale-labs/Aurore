@@ -453,6 +453,15 @@ class Application
 
     /// Asks the main loop to stop: the next mainLoop() returns false, after the exit events.
     static void quit();
+    /**
+     * Holds the exit back: while on, a quit() or a close from the platform (the HOME menu's
+     * "close", a window's cross) is remembered and the loop keeps running; when it goes off the
+     * exit follows at the next frame. For a stretch the app must not be cut in (a write to the
+     * SD card, a restore). Not counted: the caller counts its sections. From the main thread.
+     */
+    static void setQuitDeferred(bool deferred);
+    /// Whether the exit is held back (setQuitDeferred).
+    static bool isQuitDeferred();
     /// Deletes every activity on the stack and clears the focus.
     static void clear();
 
@@ -919,6 +928,8 @@ class Application
 
     inline static bool inited        = false;
     inline static bool quitRequested = false;
+    inline static bool quitDeferred  = false; // setQuitDeferred
+    inline static bool platformClosed = false; // the platform asked to close while the exit was held back
     static bool screenRestFrame();
     inline static bool debuggingViewEnabled = false;
     inline static bool swapInputKeys        = false;

@@ -221,6 +221,8 @@ bool Application::init()
     mainThreadId               = std::this_thread::get_id();
     Application::inited        = false;
     Application::quitRequested = false;
+    Application::quitDeferred  = false;
+    Application::platformClosed = false;
 
     // Init platform
     Application::platform            = Platform::createPlatform();
@@ -453,7 +455,10 @@ bool Application::internalMainLoop()
     Profiler::beginFrame();
 
     // Main loop callback
-    if (!Application::platform->mainLoopIteration() || Application::quitRequested)
+    // The platform's close is remembered, so an exit held back (setQuitDeferred) still comes at its end
+    if (!Application::platform->mainLoopIteration())
+        Application::platformClosed = true;
+    if (!Application::quitDeferred && (Application::platformClosed || Application::quitRequested))
     {
         Application::getWindowShouldCloseEvent()->fire();
         Application::exit();
@@ -1045,7 +1050,22 @@ void Application::setAudioPlayer(AudioPlayer* player)
 
 void Application::quit()
 {
+    if (Application::quitDeferred)
+        Logger::info("quit: asked while held back, it follows the hold");
     Application::quitRequested = true;
+}
+
+void Application::setQuitDeferred(bool deferred)
+{
+    if (Application::quitDeferred == deferred)
+        return;
+    Application::quitDeferred = deferred;
+    Logger::info("quit: {}{}", deferred ? "held back" : "released", !deferred && (Application::quitRequested || Application::platformClosed) ? ", the exit follows" : "");
+}
+
+bool Application::isQuitDeferred()
+{
+    return Application::quitDeferred;
 }
 
 void Application::navigate(FocusDirection direction, bool repeating)
@@ -1667,6 +1687,7 @@ void Application::exit()
 
     delete Application::notificationManager;
     delete Application::platform;
+    Application::platform = nullptr;
 }
 
 void Application::setInspectorEnabled(bool enabled)
