@@ -91,6 +91,16 @@ static YGSize labelMeasureFunc(YGNodeConstRef node, float width, YGMeasureMode w
         width     = NAN;
     }
 
+    // A width of 0 is the flex basis of a label that grows into its row: its
+    // height is made at the width it ends up with (measured again then), not
+    // one character per line, which a row would take for its own height.
+    const bool zeroBasis = widthMode == YGMeasureModeExactly && width == 0;
+    if (zeroBasis)
+    {
+        widthMode = YGMeasureModeUndefined;
+        width     = NAN;
+    }
+
     // Setup nvg state for the measurements
     nvgFontSize(vg, label->getFullFontSize());
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
@@ -194,6 +204,8 @@ static YGSize labelMeasureFunc(YGNodeConstRef node, float width, YGMeasureMode w
         computeLabelHeight(label, width, widthMode, height, heightMode, &size, bounds);
     }
 
+    if (zeroBasis)
+        size.width = 0;
     return size;
 }
 
