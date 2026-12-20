@@ -291,6 +291,28 @@ void Threading::performSyncTasks()
     }
 }
 
+size_t Threading::discardPending()
+{
+    std::vector<std::function<void()>> syncs;
+    {
+        std::lock_guard<std::mutex> guard(m_sync_mutex);
+        syncs.swap(m_sync_functions);
+    }
+    std::vector<DelayOperation> delays;
+    {
+        std::lock_guard<std::mutex> guard(m_delay_mutex);
+        delays.swap(m_delay_tasks);
+        m_delay_cancel_set.clear();
+        m_delay_pending.clear();
+    }
+    size_t count = syncs.size() + delays.size();
+    Logger::debug("Threading: dropped {} sync task(s) and {} delay(s) at exit", syncs.size(), delays.size());
+    // Destroyed here, outside the locks: what they capture is released now
+    syncs.clear();
+    delays.clear();
+    return count;
+}
+
 void Threading::start()
 {
     if (task_loop_running)

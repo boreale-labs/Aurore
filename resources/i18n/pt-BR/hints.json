@@ -13,5 +13,9 @@
     "input": "Inserir",
     "submit": "Confirmar",
     "options": "Opções",
-  "refresh": "Atualizar"
+  "refresh": "Atualizar",
+  "service_failed": "Alguns serviços do console não iniciaram:",
+  "service_failed_critical": "O app não pode funcionar sem eles. Reinicie o console; se acontecer de novo, uma atualização do sistema ou um firmware modificado pode ser a causa.",
+  "service_failed_optional": "O app continua sem eles: o que depende deles ficará ausente ou errado.",
+  "continue": "Continuar"
 }

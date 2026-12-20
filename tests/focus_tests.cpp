@@ -63,6 +63,23 @@ AURORE_TEST(last_focused_kept_while_alive)
     delete root;
 }
 
+AURORE_TEST(last_focused_inside_a_hidden_box_is_not_focused)
+{
+    Harness harness;
+    auto* root  = new aurore::Box();
+    auto* inner = new aurore::Box();
+    auto* leaf  = new aurore::Box();
+    leaf->setFocusable(true);
+    root->addView(inner);
+    inner->addView(leaf);
+    root->setLastFocusedView(leaf);
+    AURORE_CHECK(root->getDefaultFocus() == leaf);
+
+    inner->setVisibility(aurore::Visibility::GONE);
+    AURORE_CHECK(root->getDefaultFocus() != leaf);
+    delete root;
+}
+
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);
