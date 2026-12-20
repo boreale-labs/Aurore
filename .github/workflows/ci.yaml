@@ -660,11 +660,13 @@ jobs:
           path: build/aurore_demo.exe
 
   # The library with MSVC (the image's Visual Studio), next to MSYS2's GCC above. Not
-  # required until it has passed once: a failure is shown, not fatal.
+  # required until it has passed once: a failure is shown, not fatal. It fails
+  # today (unistd.h, strings.h: the library is not ported to MSVC), so it runs
+  # with the whole matrix, not on every pull request.
   windows-msvc:
     name: windows (msvc)
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.mode == 'full' }}
     runs-on: windows-2025
     timeout-minutes: 40
     continue-on-error: true
