@@ -105,7 +105,7 @@ static void sdlScaleFirstWindow(uint32_t& width, uint32_t& height)
         return;
     SDL_Rect usable;
     if (SDL_GetDisplayUsableBounds(display, &usable) && usable.w > 0 && usable.h > 0)
-        scale = std::min(scale, std::min(usable.w * 0.9f / width, usable.h * 0.9f / height));
+        scale = (std::min)(scale, (std::min)(usable.w * 0.9f / width, usable.h * 0.9f / height));
     if (scale <= 1.0f)
         return;
     Logger::info("sdl: first window at the screen's density, x{}", scale);
@@ -673,7 +673,7 @@ void SDLVideoContext::displayScaleChanged()
     bool bounded = SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(this->window), &usable) && usable.w > 0
         && usable.h > 0;
     if (bounded && ratio > 1.0f)
-        ratio = std::max(1.0f, std::min(ratio, std::min(usable.w * 0.9f / width, usable.h * 0.9f / height)));
+        ratio = (std::max)(1.0f, (std::min)(ratio, (std::min)(usable.w * 0.9f / width, usable.h * 0.9f / height)));
     Logger::info("sdl: the screen's density went from x{} to x{}", previous, scale);
     width  = (int)std::lround(width * ratio);
     height = (int)std::lround(height * ratio);
@@ -682,8 +682,8 @@ void SDLVideoContext::displayScaleChanged()
     int x = 0, y = 0;
     if (bounded && SDL_GetWindowPosition(this->window, &x, &y))
     {
-        int inX = std::max(usable.x, std::min(x, usable.x + usable.w - width));
-        int inY = std::max(usable.y, std::min(y, usable.y + usable.h - height));
+        int inX = (std::max)(usable.x, (std::min)(x, usable.x + usable.w - width));
+        int inY = (std::max)(usable.y, (std::min)(y, usable.y + usable.h - height));
         if (inX != x || inY != y)
             SDL_SetWindowPosition(this->window, inX, inY);
     }
