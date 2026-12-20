@@ -16,7 +16,7 @@ namespace aurore
 {
 
 template <typename K, typename T>
-struct Node
+struct CacheNode
 {
     K key;
     T value;
@@ -30,7 +30,7 @@ struct Node
     /// What the entry weighs (bytes), for a budget in bytes
     size_t bytes = 0;
 
-    Node(K k, T v)
+    CacheNode(K k, T v)
         : key(k)
         , value(v)
     {
@@ -46,7 +46,7 @@ template <typename K, typename T>
 class LRUCache
 {
   public:
-    typedef typename std::list<Node<K, T>>::iterator CacheIter;
+    typedef typename std::list<CacheNode<K, T>>::iterator CacheIter;
 #define DIRTY "_$dirty$"
     inline static size_t DEFAULT_CAPACITY      = 400;
     inline static bool ALWAYS_CACHE_LOCAL_FILE = true;
@@ -89,7 +89,7 @@ class LRUCache
             deleteCache(cacheList.size() - capacity + 1);
         }
         // Add new cache
-        cacheList.push_front(Node<K, T>(key, value));
+        cacheList.push_front(CacheNode<K, T>(key, value));
         if (sizeOf)
         {
             cacheList.front().bytes = sizeOf(value);
@@ -255,7 +255,7 @@ class LRUCache
         }
     }
 
-    std::list<Node<K, T>>& getCacheList() { return cacheList; }
+    std::list<CacheNode<K, T>>& getCacheList() { return cacheList; }
 
     void debug()
     {
@@ -296,7 +296,7 @@ class LRUCache
             }
         }
     }
-    std::list<Node<K, T>> cacheList;
+    std::list<CacheNode<K, T>> cacheList;
     std::unordered_map<K, CacheIter> cacheMap;
     std::unordered_map<T, CacheIter> valueMap;
 
