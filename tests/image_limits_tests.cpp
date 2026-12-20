@@ -457,7 +457,7 @@ AURORE_TEST(fit_image_paints_only_its_own_rectangle)
     float height = image->getHeight();
     AURORE_CHECK(width > height / 2.0F * 1.5F); // wider than the picture
     aurore::test::Image shot = harness.screenshot();
-    auto red = [&](float fx)
+    auto red                 = [&](float fx)
     {
         const unsigned char* p = shot.at((int)(image->getX() + width * fx), (int)(image->getY() + height / 2));
         return p[0] > 200 && p[1] < 60;
