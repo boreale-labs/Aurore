@@ -2489,6 +2489,54 @@ AURORE_TEST(cadran_skin_leaves_a_recycler_frame_alone)
 
 namespace
 {
+// A list that counts the times it is asked for its rows (one per reload)
+class CountedRows : public aurore::RecyclerDataSource
+{
+  public:
+    int reloads = 0;
+    int numberOfRows(aurore::RecyclerFrame*, int) override
+    {
+        reloads++;
+        return 40;
+    }
+    aurore::RecyclerCell* cellForRow(aurore::RecyclerFrame* recycler, aurore::IndexPath) override
+    {
+        return recycler->dequeueReusableCell("Line");
+    }
+    float heightForRow(aurore::RecyclerFrame*, aurore::IndexPath) override { return 60; }
+};
+} // namespace
+
+AURORE_TEST(recycler_recomposes_when_its_height_changes)
+{
+    aurore::test::Harness h;
+    auto* recycler = new aurore::RecyclerFrame();
+    recycler->registerCell("Line", []
+        { return new aurore::RecyclerCell(); });
+    auto* rows = new CountedRows();
+    recycler->setDataSource(rows);
+    recycler->setWidth(600);
+    recycler->setHeight(400);
+    auto* root = new aurore::Box();
+    root->addView(recycler);
+    h.push(new aurore::Activity(root));
+    h.settle();
+    int before = rows->reloads;
+    AURORE_CHECK(before >= 1);
+
+    // A banner or a keyboard takes room: the same width, a shorter area
+    recycler->setHeight(250);
+    h.settle();
+    AURORE_CHECK(rows->reloads > before);
+
+    // Nothing moved: no more reloads
+    int after = rows->reloads;
+    h.step(3);
+    AURORE_CHECK_EQ(rows->reloads, after);
+}
+
+namespace
+{
 // A long list that counts the rows it is asked to build
 class ManyRows : public aurore::RecyclerDataSource
 {
@@ -3056,6 +3104,39 @@ AURORE_TEST(pan_recognizer_fires_nothing_before_a_touch)
     pan->recognitionLoop(aurore::TouchState(), aurore::MouseState(), nullptr, &sound);
     AURORE_CHECK_EQ(fired, 0);
     pan->~PanGestureRecognizer();
+}
+
+// The axis lock judges the whole move since touch-down: a last step that
+// leans sideways must not stop a drag that is mostly vertical
+AURORE_TEST(pan_axis_lock_uses_total_move)
+{
+    Harness h;
+    auto run = [](aurore::PanAxis axis, aurore::Point last)
+    {
+        bool started = false;
+        aurore::PanGestureRecognizer pan([&](aurore::PanGestureStatus s, aurore::Sound*)
+            { started = started || s.state == aurore::GestureState::START; },
+            axis);
+        aurore::Sound sound = aurore::SOUND_NONE;
+        auto feed           = [&](aurore::TouchPhase phase, aurore::Point p)
+        {
+            aurore::TouchState t;
+            t.fingerId = 1;
+            t.phase    = phase;
+            t.position = p;
+            pan.recognitionLoop(t, aurore::MouseState(), nullptr, &sound);
+        };
+        feed(aurore::TouchPhase::START, { 100, 100 });
+        for (int i = 1; i <= 5; i++)
+            feed(aurore::TouchPhase::STAY, { 100, 100.0f + i });
+        feed(aurore::TouchPhase::STAY, last);
+        return started;
+    };
+    // Total (2, 7), last step (2, 2 or less): vertical, not horizontal
+    AURORE_CHECK(run(aurore::PanAxis::VERTICAL, { 102, 107 }));
+    AURORE_CHECK(!run(aurore::PanAxis::HORIZONTAL, { 102, 107 }));
+    // Last step (7, 0) after a vertical start: total (7, 5) is horizontal
+    AURORE_CHECK(run(aurore::PanAxis::HORIZONTAL, { 107, 105 }));
 }
 
 namespace

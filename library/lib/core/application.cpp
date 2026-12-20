@@ -1662,7 +1662,15 @@ void Application::exit()
 
     // The async thread first: a task still running must not reach views
     // or textures freed below
+    Logger::verbose("Exiting: stopping the task threads");
     Threading::stop();
+
+    // What the stopped threads queued for the next frame (or a delay still
+    // waiting) must not run on the views freed below, nor outlive the
+    // graphics context: dropped now
+    size_t dropped = Threading::discardPending();
+    if (dropped > 0)
+        Logger::info("Exiting: dropped {} task(s) queued for a frame that will not come", dropped);
 
     Application::clear();
 
@@ -1675,6 +1683,9 @@ void Application::exit()
         for (auto view : pendingViews)
             delete view;
     }
+
+    // Views deleted above may have queued tasks of their own
+    Threading::discardPending();
 
     exitDoneEvent.fire();
 
