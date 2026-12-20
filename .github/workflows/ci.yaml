@@ -43,6 +43,7 @@ jobs:
       ctr: ${{ steps.plan.outputs.ctr }}
       web: ${{ steps.plan.outputs.web }}
       gcc16: ${{ steps.plan.outputs.gcc16 }}
+      switch2: ${{ steps.plan.outputs.switch2 }}
       gradle: ${{ steps.plan.outputs.gradle }}
       fuzz: ${{ steps.plan.outputs.fuzz }}
       m_ios: ${{ steps.plan.outputs.m_ios }}
@@ -102,6 +103,7 @@ jobs:
           single ctr '^ctr/|^library/lib/platforms/ctr/'
           single web '^web/'
           single gcc16 '^switch/'
+          single switch2 '^switch2/|^switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
           single gradle '^android-project/'
           single fuzz '^tests/fuzz/|^library/lib/cadran/'
           # The matrices: the pilots, more on main, all at night; a platform's
@@ -470,6 +472,62 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aurore-switch-deko3d-gcc16
+          path: build/aurore_demo.nro
+
+  # The Switch 2 demo (beta): libounce and drako3d, shaders by uam2. Compiles
+  # only: it has never run on a console (docs/platforms.md). The image holds
+  # ounce-devkit, drakotools, drako3d and uam2 built from source; building it
+  # takes a while (Mesa's shader compiler) and GitHub's cache keeps it while
+  # switch2/scripts/ stays the same. Not required, like the other betas.
+  switch2:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.switch2 == 'true' }}
+    name: switch2 (drako3d)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Toolchain image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: switch2/scripts
+          tags: aurore-switch2
+          load: true
+          cache-from: type=gha,scope=switch2
+          cache-to: type=gha,scope=switch2,mode=max
+      - name: Toolchain versions
+        run: docker run --rm aurore-switch2 sh -c 'dkp-pacman -Q libounce ouncevk libkaihen devkitA64; uam2 --version'
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src aurore-switch2 sh -c '
+            git config --global --add safe.directory "*" 2> /dev/null
+            . $DEVKITPRO/switch2vars.sh
+            aarch64-none-elf-cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=SWITCH2 -DAURORE_GRAPHICS=DEKO3D &&
+            cmake --build build --target aurore_demo.nro -j$(nproc)'
+          # The container wrote as root
+          sudo chown -R "$(id -u):$(id -g)" build
+      - name: Shaders built by uam2
+        # No prebuilt (Maxwell) shader may be taken on a Switch 2
+        run: |
+          for name in fill_vsh fill_aa_fsh fill_fsh; do
+            built=$(find build -path "*/dksh/$name.dksh" | head -n 1)
+            test -n "$built" || { echo "::error::$name.dksh was not built"; exit 1; }
+            if cmp -s "$built" "library/lib/extern/nanovg/deko3d/shaders/prebuilt/$name.dksh"; then
+              echo "::error::$name.dksh is the Maxwell one, not uam2's"; exit 1
+            fi
+            echo "$name.dksh: $(stat -c %s "$built") bytes, built by uam2"
+          done
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-switch2-drako3d
           path: build/aurore_demo.nro
 
   # The New 3DS before its renderer: the library and a smoke test on the console
