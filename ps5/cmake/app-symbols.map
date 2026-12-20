@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* A title exports nothing: the converter does not publish exports, and the
+ * boilerplate's own map only hides the allocation operators it defines. With
+ * libc++ and libc++abi linked in, everything of theirs is global: hide it all. */
+{
+    local:
+        *;
+};
