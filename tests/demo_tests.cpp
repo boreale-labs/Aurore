@@ -2489,6 +2489,54 @@ AURORE_TEST(cadran_skin_leaves_a_recycler_frame_alone)
 
 namespace
 {
+// A list that counts the times it is asked for its rows (one per reload)
+class CountedRows : public aurore::RecyclerDataSource
+{
+  public:
+    int reloads = 0;
+    int numberOfRows(aurore::RecyclerFrame*, int) override
+    {
+        reloads++;
+        return 40;
+    }
+    aurore::RecyclerCell* cellForRow(aurore::RecyclerFrame* recycler, aurore::IndexPath) override
+    {
+        return recycler->dequeueReusableCell("Line");
+    }
+    float heightForRow(aurore::RecyclerFrame*, aurore::IndexPath) override { return 60; }
+};
+} // namespace
+
+AURORE_TEST(recycler_recomposes_when_its_height_changes)
+{
+    aurore::test::Harness h;
+    auto* recycler = new aurore::RecyclerFrame();
+    recycler->registerCell("Line", []
+        { return new aurore::RecyclerCell(); });
+    auto* rows = new CountedRows();
+    recycler->setDataSource(rows);
+    recycler->setWidth(600);
+    recycler->setHeight(400);
+    auto* root = new aurore::Box();
+    root->addView(recycler);
+    h.push(new aurore::Activity(root));
+    h.settle();
+    int before = rows->reloads;
+    AURORE_CHECK(before >= 1);
+
+    // A banner or a keyboard takes room: the same width, a shorter area
+    recycler->setHeight(250);
+    h.settle();
+    AURORE_CHECK(rows->reloads > before);
+
+    // Nothing moved: no more reloads
+    int after = rows->reloads;
+    h.step(3);
+    AURORE_CHECK_EQ(rows->reloads, after);
+}
+
+namespace
+{
 // A long list that counts the rows it is asked to build
 class ManyRows : public aurore::RecyclerDataSource
 {

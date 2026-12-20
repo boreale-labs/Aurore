@@ -415,16 +415,21 @@ void RecyclerFrame::cacheCellFrames()
     }
 }
 
-bool RecyclerFrame::checkWidth()
+// The rows are laid out for the width, and the window of built rows follows the
+// height: a banner or a keyboard that shrinks the visible area has to recompose
+// the list too, not only a change of width.
+bool RecyclerFrame::checkSize()
 {
-    float width = getWidth();
-    if ((int)oldWidth != (int)width && width != 0)
-    {
-        oldWidth = width;
-        return true;
-    }
-    oldWidth = width;
-    return false;
+    float width  = getWidth();
+    float height = getHeight();
+    bool changed = ((int)oldWidth != (int)width && width != 0) || ((int)oldHeight != (int)height && height != 0);
+    if (changed)
+        Logger::debug("RecyclerFrame: size {}x{} -> {}x{}, reload", (int)oldWidth, (int)oldHeight, (int)width, (int)height);
+    else
+        Logger::verbose("RecyclerFrame: size {}x{} unchanged", (int)width, (int)height);
+    oldWidth  = width;
+    oldHeight = height;
+    return changed;
 }
 
 // The visible part of the list sits wholly beyond the rows built (a jump to a
@@ -628,7 +633,7 @@ void RecyclerFrame::onLayout()
 {
     ScrollingFrame::onLayout();
     this->contentBox->setWidth(this->getWidth());
-    if (checkWidth())
+    if (checkSize())
     {
         layouted = true;
         reloadData();
