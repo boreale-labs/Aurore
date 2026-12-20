@@ -13,5 +13,9 @@
   "input": "请输入...",
   "submit": "提交",
   "options": "选项",
-  "refresh": "刷新"
+  "refresh": "刷新",
+  "service_failed": "主机的部分服务未能启动：",
+  "service_failed_critical": "没有它们，应用无法运行。请重新启动主机；如果再次出现，原因可能是系统更新或自制固件。",
+  "service_failed_optional": "应用将在没有它们的情况下继续运行：依赖它们的功能将缺失或不正确。",
+  "continue": "继续"
 }

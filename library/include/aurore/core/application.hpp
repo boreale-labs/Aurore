@@ -451,6 +451,13 @@ class Application
      */
     static void crash(std::string text);
 
+    /**
+     * Shows the services that did not start (ServiceFailures) in one dialog, once: with the
+     * console's error code of each, Continue when none is needed, Exit always. Called on the
+     * first frame; an app that handled the failures itself has cleared them by then.
+     */
+    static void showServiceFailures();
+
     /// Asks the main loop to stop: the next mainLoop() returns false, after the exit events.
     static void quit();
     /**
