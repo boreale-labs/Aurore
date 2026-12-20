@@ -13,5 +13,9 @@
     "input": "Ingresar",
     "submit": "Confirmar",
     "options": "Opciones",
-  "refresh": "Actualizar"
+  "refresh": "Actualizar",
+  "service_failed": "Algunos servicios de la consola no se iniciaron:",
+  "service_failed_critical": "La aplicación no puede funcionar sin ellos. Reinicia la consola; si vuelve a ocurrir, la causa puede ser una actualización del sistema o un firmware modificado.",
+  "service_failed_optional": "La aplicación continúa sin ellos: lo que dependa de ellos faltará o será incorrecto.",
+  "continue": "Continuar"
 }

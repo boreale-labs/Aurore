@@ -13,5 +13,9 @@
     "input": "Invoeren",
     "submit": "Bevestigen",
     "options": "Opties",
-  "refresh": "Vernieuwen"
+  "refresh": "Vernieuwen",
+  "service_failed": "Sommige diensten van de console zijn niet gestart:",
+  "service_failed_critical": "De app kan niet draaien zonder deze diensten. Start de console opnieuw; gebeurt het weer, dan kan een systeemupdate of aangepaste firmware de oorzaak zijn.",
+  "service_failed_optional": "De app gaat door zonder deze diensten: wat ervan afhangt ontbreekt of klopt niet.",
+  "continue": "Doorgaan"
 }

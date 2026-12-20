@@ -13,5 +13,9 @@
     "input": "Saisir",
     "submit": "Valider",
     "options": "Options",
-  "refresh": "Actualiser"
+  "refresh": "Actualiser",
+  "service_failed": "Certains services de la console n'ont pas démarré :",
+  "service_failed_critical": "L'application ne peut pas fonctionner sans eux. Redémarrez la console ; si cela se reproduit, une mise à jour système ou un micrologiciel modifié peut en être la cause.",
+  "service_failed_optional": "L'application continue sans eux : ce qui en dépend sera absent ou faux.",
+  "continue": "Continuer"
 }
