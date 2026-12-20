@@ -2784,6 +2784,22 @@ AURORE_TEST(rail_names_are_not_cut)
         AURORE_CHECK(text != "Text and languages" && text != "For developers");
 }
 
+// A title with no text under it: the card is as tall as its title and its
+// buttons, not stretched to the screen (the title label, 0 wide growing in
+// its row, once gave the body the height of one letter per line, which sent
+// the dialog to its scrolling path).
+AURORE_TEST(confirm_with_only_a_question_keeps_its_height)
+{
+    DemoHarness h;
+    AURORE_CHECK(h.tapView(h.findText("Components")));
+    ui::confirm("Discard the changes that were not saved?", "Discard", [] {});
+    h.settle();
+    auto* dialog = dynamic_cast<aurore::Dialog*>(h.top()->getContentView());
+    AURORE_CHECK(dialog != nullptr);
+    AURORE_CHECK(dialog->getAppletFrame()->getHeight() < aurore::dp(300));
+    AURORE_CHECK(h.matchesReference("confirm_question_only"));
+}
+
 AURORE_TEST(hold_to_confirm_says_it_once)
 {
     DemoHarness h;
