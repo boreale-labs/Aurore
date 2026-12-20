@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). This first part is the registry: profiles can be written, registered, chosen and inspected, but **nothing reads their keys yet**, so choosing one changes no rendering. The profiles themselves (`switch`, `windows`, `macos`...) and the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). This first part is the registry: profiles can be written, registered, chosen and inspected, but **almost nothing reads their keys yet** (only `[providers] font`, see [fonts](fonts.md)), so choosing one changes no rendering but the text font. The profiles themselves (`switch`, `windows`, `macos`...) and the variants they pick come in later parts.
 
 ## Which profile applies
 

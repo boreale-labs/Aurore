@@ -66,3 +66,6 @@ aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 # Platform profiles: the file format (absent, newer schema, unknown keys),
 # the registry, inheritance and which profile wins
 aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp)
+
+# Font providers: a profile's `font` list per platform, and the variable-font check
+aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/font_provider.cpp)

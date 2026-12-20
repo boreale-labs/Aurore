@@ -13,6 +13,7 @@
 #include <memory>
 #include <aurore/core/application.hpp>
 #include <aurore/core/assets.hpp>
+#include <aurore/core/font_provider.hpp>
 #include <aurore/platforms/desktop/desktop_font.hpp>
 
 #if defined(__linux__) && !defined(ANDROID)
@@ -220,9 +221,10 @@ namespace
             return false;
 
         // fontconfig's names of the languages
-        std::string query = "sans-serif:lang=";
-        query += language == "zh-Hans" ? "zh-cn" : language == "zh-Hant" ? "zh-tw"
-                                                                         : language;
+        std::string query = "sans-serif";
+        if (!language.empty()) // none: the user's sans-serif, whatever its languages
+            query += std::string(":lang=") + (language == "zh-Hans" ? "zh-cn" : language == "zh-Hant" ? "zh-tw"
+                                                                                                      : language);
         void* pattern = parse((const unsigned char*)query.c_str());
         if (!pattern)
             return false;
@@ -284,6 +286,31 @@ namespace
         }
         if (given)
             CFRelease(given);
+        CFRelease(font);
+        return found;
+    }
+#endif
+
+#ifdef __APPLE__
+    // The system's interface font (SF), the file CoreText gives for it
+    bool coreTextSystemFont(DesktopFontLoader::FontFile* out)
+    {
+        CTFontRef font = CTFontCreateUIFontForLanguage(kCTFontUIFontSystem, 12.0, nullptr);
+        if (!font)
+            return false;
+        bool found        = false;
+        char buffer[4096] = {};
+        CFURLRef url      = (CFURLRef)CTFontCopyAttribute(font, kCTFontURLAttribute);
+        if (url)
+        {
+            if (CFURLGetFileSystemRepresentation(url, true, (UInt8*)buffer, sizeof(buffer)))
+            {
+                out->path  = buffer;
+                out->index = 0;
+                found      = true;
+            }
+            CFRelease(url);
+        }
         CFRelease(font);
         return found;
     }
@@ -403,6 +430,84 @@ DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string&
     return file;
 }
 
+DesktopFontLoader::FontFile DesktopFontLoader::findSystemTextFont(const std::string& provider)
+{
+    FontFile file;
+#if defined(_WIN32)
+    std::string fonts = "C:\\Windows\\Fonts\\";
+    if (char* windows = getenv("systemroot"))
+        fonts = std::string { windows } + "\\Fonts\\";
+    if (provider == "segoe-ui-variable")
+        findCandidate({ { fonts + "SegUIVar.ttf", "" } }, &file);
+    else if (provider == "segoe-ui")
+        findCandidate({ { fonts + "segoeui.ttf", "" } }, &file);
+#elif defined(__APPLE__)
+    if (provider == "system-ui")
+        coreTextSystemFont(&file);
+#elif defined(ANDROID)
+    if (provider == "roboto")
+        findCandidate({ { "/system/fonts/Roboto-Regular.ttf", "" }, { "/system/fonts/RobotoStatic-Regular.ttf", "" },
+                          { "/system/fonts/Roboto[wdth,wght].ttf", "" } },
+            &file);
+#elif defined(__linux__)
+    if (provider == "sans-serif")
+        fontconfigMatch("", 'A', &file);
+#endif
+    (void)provider;
+    return file;
+}
+
+bool DesktopFontLoader::loadProfileTextFont(NVGcontext* vg)
+{
+    if (!useSystemFonts)
+        return false;
+    auto it = Application::getProfile().providers.find("font");
+    if (it == Application::getProfile().providers.end() || it->second.empty())
+        return false;
+
+#if defined(_WIN32)
+    const char* platform = "windows";
+#elif defined(__APPLE__)
+    const char* platform = "macos";
+#elif defined(ANDROID)
+    const char* platform = "android";
+#elif defined(__linux__)
+    const char* platform = "linux";
+#else
+    const char* platform = "other";
+#endif
+    std::vector<std::string> unknown;
+    std::vector<std::string> wanted = font_provider::expand(it->second, platform, &unknown);
+    for (auto& id : unknown)
+        aurore::Logger::warning("Profile {}: unknown font provider \"{}\", skipped", Application::getProfileId(), id);
+
+    for (auto& id : wanted)
+    {
+        if (id == "inter")
+            break; // the bundled font, loaded after
+        FontFile file = findSystemTextFont(id);
+        if (file.path.empty())
+        {
+            aurore::Logger::debug("Font provider {}: nothing on this system", id);
+            continue;
+        }
+        if (!loadFontFile(FONT_REGULAR, file))
+        {
+            aurore::Logger::warning("Font provider {}: could not load {}", id, file.path);
+            continue;
+        }
+        aurore::Logger::info("Text font of profile {}: {} ({}) from {}", Application::getProfileId(), id, file.index, file.path);
+        if (font_provider::isVariableFile(file.path))
+            aurore::Logger::info("{} is a variable font: drawn at its default instance (no axes)", file.path);
+        // Inter behind it, for what the system font has not
+        if (loadFont("default", INTER_FONT_PATH))
+            nvgAddFallbackFontId(vg, Application::getFont(FONT_REGULAR), Application::getFont("default"));
+        return true;
+    }
+    aurore::Logger::info("Profile {}: no system text font among {}, using the internal one", Application::getProfileId(), it->second.size());
+    return false;
+}
+
 bool DesktopFontLoader::loadFont(const std::string& name, const std::string& path)
 {
     return !path.empty() && fontExists(path) && Application::loadFontFromFile(name, path);
@@ -516,6 +621,10 @@ void DesktopFontLoader::loadFonts()
         {
             nvgAddFallbackFontId(vg, Application::getFont(FONT_REGULAR), Application::getFont("default"));
         }
+    }
+    else if (loadProfileTextFont(vg))
+    {
+        // The profile's system font, Inter behind it
     }
     else
     {

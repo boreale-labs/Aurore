@@ -39,6 +39,11 @@ add_executable(aurore_quit_deferred_tests quit_deferred_tests.cpp)
 target_link_libraries(aurore_quit_deferred_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_quit_deferred_tests)
 
+# A profile's font providers: no system font under the harness, text still drawn with them
+add_executable(aurore_font_provider_tests font_provider_tests.cpp)
+target_link_libraries(aurore_font_provider_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_font_provider_tests)
+
 # The core's hooks: one registry, and what they write to the log
 add_executable(aurore_hooks_tests hooks_tests.cpp)
 target_link_libraries(aurore_hooks_tests PRIVATE Aurore::test)
