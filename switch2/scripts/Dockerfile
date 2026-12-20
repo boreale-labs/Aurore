@@ -20,7 +20,7 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         ca-certificates curl git make ninja-build pkg-config bison flex \
         python3 python3-venv python3-dev gcc g++ libclang-dev \
-        zlib1g-dev libzstd-dev libdrm-dev libexpat1-dev libspirv-tools-dev spirv-tools \
+        zlib1g-dev libzstd-dev libdrm-dev libexpat1-dev spirv-tools spirv-headers \
         glslang-tools && \
     rm -rf /var/lib/apt/lists/*
 
