@@ -60,6 +60,11 @@ add_executable(aurore_focus_tests focus_tests.cpp)
 target_link_libraries(aurore_focus_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_focus_tests)
 
+# The profile's component variants (sidebar, dialog, toast, button, focus)
+add_executable(aurore_variants_tests variants_tests.cpp)
+target_link_libraries(aurore_variants_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_variants_tests)
+
 # XML layouts: bounds, errors
 add_executable(aurore_parser_tests parser_tests.cpp)
 target_link_libraries(aurore_parser_tests PRIVATE Aurore::test)

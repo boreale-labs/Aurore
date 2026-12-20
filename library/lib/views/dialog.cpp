@@ -125,10 +125,23 @@ constexpr std::string_view dialogXML = R"xml(
     </aurore:Box>
 )xml";
 
+// The profile's dialog variant: "sheet" docks the dialog to the bottom edge,
+// the full width, with rounded top corners; "center" (or none) is the
+// centered card.
+static void applyDialogVariant(Box* dialog, View* applet)
+{
+    if (Application::getVariant("dialog") != "sheet")
+        return;
+    dialog->setJustifyContent(JustifyContent::FLEX_END);
+    applet->setWidthPercentage(100);
+    applet->setCornerRadius(16, 16, 0, 0);
+}
+
 Dialog::Dialog(Box* contentView)
 {
     this->inflateFromXMLString(dialogXML);
     appletFrame->setThemeArea(ThemeArea::DIALOG);
+    applyDialogVariant(this, appletFrame);
     container->addView(contentView);
 
     appletFrame->registerAction(
@@ -169,6 +182,7 @@ Dialog::Dialog(std::string text)
 
     this->inflateFromXMLString(dialogXML);
     appletFrame->setThemeArea(ThemeArea::DIALOG);
+    applyDialogVariant(this, appletFrame);
     container->addView(box);
 
     appletFrame->registerAction(

@@ -2125,6 +2125,13 @@ bool Application::registerProfile(const std::string& text)
     return parsed.ok;
 }
 
+const std::string& Application::getVariant(const std::string& slot)
+{
+    static const std::string none;
+    auto it = Application::currentProfile.components.find(slot);
+    return it == Application::currentProfile.components.end() ? none : it->second;
+}
+
 void Application::refreshProfile()
 {
     const std::string native = Application::platform ? Application::platform->getNativeProfile() : std::string();

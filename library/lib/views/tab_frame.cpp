@@ -31,9 +31,26 @@ constexpr std::string_view tabFrameContentXML = R"xml(
 namespace aurore
 {
 
+static constexpr float RAIL_WIDTH    = 120.0f;
+static constexpr float TABBAR_HEIGHT = 64.0f;
+
 TabFrame::TabFrame()
 {
     this->inflateFromXMLString(tabFrameContentXML);
+
+    // The profile's sidebar variant: a narrow rail, or a row of tabs on top
+    const std::string& variant = Application::getVariant("sidebar");
+    if (variant == "rail")
+    {
+        this->sidebar->setWidth(RAIL_WIDTH);
+    }
+    else if (variant == "tabbar")
+    {
+        this->setAxis(Axis::COLUMN);
+        this->sidebar->setWidthPercentage(100);
+        this->sidebar->setHeight(TABBAR_HEIGHT);
+    }
+    Logger::verbose("TabFrame: sidebar variant \"{}\"", variant.empty() ? "list" : variant);
 }
 
 void TabFrame::addTab(std::string label, TabViewCreator creator)
