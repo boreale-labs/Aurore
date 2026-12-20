@@ -26,7 +26,12 @@ RUN apt-get update && \
 # devkitA64 at the repository's current version, as ounce-devkit's own image
 # does: programs are built with the newest compiler, and their C++ library
 # must be at least as new
-RUN dkp-pacman -Sy --noconfirm devkitA64 && \
+# pkg.devkitpro.org sometimes answers 403 to a CI runner: try again a few times
+RUN for try in 1 2 3 4 5; do \
+        dkp-pacman -Sy --noconfirm devkitA64 && break; \
+        echo "dkp-pacman failed (try $try), waiting"; sleep $((try * 20)); \
+        test $try -lt 5; \
+    done && \
     aarch64-none-elf-gcc --version | head -n 1
 
 # ounce-devkit: libounce, ouncevk, libkaihen. install.sh checks the signing
@@ -35,7 +40,12 @@ RUN dkp-pacman -Sy --noconfirm devkitA64 && \
 ARG OUNCE_DEVKIT_COMMIT=707bcc9f2ce4042bd34eff03b6d3f7eb2670aa2b
 RUN curl -fsSL -o /tmp/install.sh \
         https://raw.githubusercontent.com/ouncebrew/ounce-devkit/${OUNCE_DEVKIT_COMMIT}/install.sh && \
-    sh /tmp/install.sh && rm /tmp/install.sh
+    for try in 1 2 3 4 5; do \
+        sh /tmp/install.sh && break; \
+        echo "install.sh failed (try $try), waiting"; sleep $((try * 20)); \
+        test $try -lt 5; \
+    done && \
+    rm /tmp/install.sh
 
 FROM ounce AS build
 ENV PATH=/opt/venv/bin:$PATH
