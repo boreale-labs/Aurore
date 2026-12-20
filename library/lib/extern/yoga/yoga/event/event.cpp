@@ -36,18 +36,18 @@ const char* LayoutPassReasonToString(const LayoutPassReason value) {
 
 namespace {
 
-struct Node {
+struct SubscriberNode {
   std::function<Event::Subscriber> subscriber = nullptr;
-  Node* next = nullptr;
+  SubscriberNode* next = nullptr;
 
-  explicit Node(std::function<Event::Subscriber>&& subscriber)
+  explicit SubscriberNode(std::function<Event::Subscriber>&& subscriber)
       : subscriber{std::move(subscriber)} {}
 };
 
-std::atomic<Node*> subscribers{nullptr};
+std::atomic<SubscriberNode*> subscribers{nullptr};
 
-Node* push(Node* newHead) {
-  Node* oldHead = nullptr;
+SubscriberNode* push(SubscriberNode* newHead) {
+  SubscriberNode* oldHead = nullptr;
   do {
     oldHead = subscribers.load(std::memory_order_relaxed);
     if (newHead != nullptr) {
@@ -70,7 +70,7 @@ void Event::reset() {
 }
 
 void Event::subscribe(std::function<Subscriber>&& subscriber) {
-  push(new Node{std::move(subscriber)});
+  push(new SubscriberNode{std::move(subscriber)});
 }
 
 void Event::publish(

@@ -6,9 +6,12 @@ and `README.md` of this folder.
 
 ## Local patches
 
-None. The `yoga/` source tree is identical to the upstream tag: a
-`diff -r` against `yoga/yoga` in `v3.2.2` shows no difference (checked on
-2026-12-16).
+One, in `yoga/event/event.cpp` (2026-12-20): the anonymous-namespace list
+entry `Node` is renamed `SubscriberNode`. It sits in `facebook::yoga` beside
+`yoga::Node`, and CodeQL (no build, so no anonymous-namespace separation)
+reported `resolveRef`'s `static_cast<Node*>` as a type confusion between the
+two (code scanning alert 33). Behaviour is the same. Drop the patch if
+upstream renames it; `diff -r` against the tag shows only this file.
 
 Not copied from upstream: `cmake/yoga-config.cmake.in`, and everything
 outside the sources (JavaScript and Java bindings, tests, `gentest`,
