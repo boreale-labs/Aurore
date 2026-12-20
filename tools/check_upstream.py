@@ -40,7 +40,17 @@ SOURCES = {
     "Emscripten": ("gh", "emscripten-core/emsdk", ""),
     "Android NDK": ("ndk",),
 }
+# The PS5 image's pins (ps5/scripts/toolchain.env): LLVM by release like the
+# rest; the SDK and the boilerplate by commit, which upstream does not tag, so
+# the table says how many commits they are behind and does not count as behind
+PS5_ENV = "ps5/scripts/toolchain.env"
+PS5_LLVM = ("gh", "llvm/llvm-project", "llvmorg-")
+PS5_COMMITS = {
+    "PS5 payload SDK": ("commit", "ps5-payload-dev/sdk", "PS5_SDK_COMMIT"),
+    "PS5 native app boilerplate": ("commit", "drakmor/ps5-native-app-boilerplate", "PS5_BOILERPLATE_COMMIT"),
+}
 HOMES = {
+    "commit": "https://github.com/{}/commits",
     "pypi": "https://pypi.org/project/{}/",
     "gh": "https://github.com/{}/releases",
     "ndk": "https://developer.android.com/ndk/downloads",
@@ -98,6 +108,38 @@ def latest(source):
     raise ValueError(kind)
 
 
+def ps5_pins():
+    pins = {}
+    with open(PS5_ENV, encoding="utf-8") as env:
+        for line in env:
+            m = re.match(r"([A-Z_0-9]+)=(\S+)", line)
+            if m:
+                pins[m.group(1)] = m.group(2)
+    return pins
+
+
+def ps5_rows():
+    """The PS5 image's LLVM and the two commits it builds, in report()'s rows"""
+    pins = ps5_pins()
+    rows = []
+    try:
+        theirs = latest(PS5_LLVM)
+        ours = pins["LLVM_VERSION"]
+        rows.append(("LLVM (PS5 image)", ours, theirs or "unknown", PS5_LLVM,
+                     None if theirs is None else numbers(theirs) > numbers(ours)))
+    except Exception as e:
+        rows.append(("LLVM (PS5 image)", pins["LLVM_VERSION"], f"unknown ({e.__class__.__name__})", PS5_LLVM, None))
+    for name, source in PS5_COMMITS.items():
+        commit = pins[source[2]]
+        try:
+            data = json.loads(fetch(f"https://api.github.com/repos/{source[1]}/compare/{commit}...HEAD"))
+            theirs = f"{data['ahead_by']} commits on"
+        except Exception as e:
+            theirs = f"unknown ({e.__class__.__name__})"
+        rows.append((name, commit[:9], theirs, source, None))
+    return rows
+
+
 def comparable(name, version):
     """The part of our version to compare: the NDK's release number (r30)"""
     if name == "Android NDK":
@@ -121,7 +163,7 @@ def report():
             continue
         behind = comparable(name, theirs) > comparable(name, ours[name])
         rows.append((name, ours[name], theirs, source, behind))
-    return rows
+    return rows + ps5_rows()
 
 
 def table(rows):
