@@ -13,5 +13,9 @@
     "input": "Bitte eingeben...",
     "submit": "Bestätigen",
     "options": "Optionen",
-  "refresh": "Aktualisieren"
+  "refresh": "Aktualisieren",
+  "service_failed": "Einige Dienste der Konsole sind nicht gestartet:",
+  "service_failed_critical": "Die App kann ohne sie nicht laufen. Starte die Konsole neu; tritt es erneut auf, kann ein Systemupdate oder eine angepasste Firmware die Ursache sein.",
+  "service_failed_optional": "Die App läuft ohne sie weiter: Was davon abhängt, fehlt oder ist falsch.",
+  "continue": "Weiter"
 }
