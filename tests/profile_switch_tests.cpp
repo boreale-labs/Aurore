@@ -58,7 +58,7 @@ AURORE_TEST(switch_profile_is_built_in_and_picked_by_id)
 AURORE_TEST(switch_profile_changes_no_metric)
 {
     Harness harness;
-    aurore::StyleValues* values = aurore::getStyle().getValues();
+    aurore::StyleValues* values    = aurore::getStyle().getValues();
     const aurore::Profile* profile = aurore::Application::getProfiles().find("switch");
     AURORE_CHECK(profile != nullptr);
     if (!profile)
