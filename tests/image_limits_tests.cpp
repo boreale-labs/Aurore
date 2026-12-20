@@ -435,6 +435,38 @@ AURORE_TEST(font_tables_past_the_data_are_refused)
     AURORE_CHECK(nvgCreateFontMem(vg, "limits-short", font.data(), 8, 0) < 0);
 }
 
+AURORE_TEST(fit_image_paints_only_its_own_rectangle)
+{
+    // A 20x40 red picture, fit in a view of any shape: it keeps its 1:2
+    // ratio in the middle and the sides stay the background (no smear of
+    // the picture's edge pixels)
+    std::vector<unsigned char> pixels(20 * 40 * 4);
+    for (size_t i = 0; i < pixels.size(); i += 4)
+    {
+        pixels[i]     = 255;
+        pixels[i + 3] = 255;
+    }
+    Harness harness;
+    auto* image = new aurore::Image();
+    image->setScalingType(aurore::ImageScalingType::FIT);
+    image->setImageFromRGBA(pixels.data(), 20, 40);
+    harness.push(new aurore::Activity(image));
+    harness.settle();
+
+    float width  = image->getWidth();
+    float height = image->getHeight();
+    AURORE_CHECK(width > height / 2.0F * 1.5F); // wider than the picture
+    aurore::test::Image shot = harness.screenshot();
+    auto red                 = [&](float fx)
+    {
+        const unsigned char* p = shot.at((int)(image->getX() + width * fx), (int)(image->getY() + height / 2));
+        return p[0] > 200 && p[1] < 60;
+    };
+    AURORE_CHECK(red(0.5F));
+    AURORE_CHECK(!red(0.05F));
+    AURORE_CHECK(!red(0.95F));
+}
+
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);
