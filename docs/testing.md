@@ -124,7 +124,7 @@ aurore-tour --small -o shots                                  # a small screen's
 
 `--small` lays the demo out on 480x360 units at the dense density (as `AURORE_DESIGN_SIZE=480x360 AURORE_DENSITY=dense` does in a window), the compact width class, drawn on 960x720 pixels.
 
-`tests/async_tests.cpp` covers what crosses threads: a task coming back to a deleted view (`View::aliveToken()`, the `ASYNC_*` macros), the battery and Wi-Fi widgets read on the task thread (`HeadlessPlatform::showStatus` shows them), `delay()`/`cancelDelay()`, `Threading::stop()`/`start()`, events fired from another thread, logging from the task thread. Built with ThreadSanitizer they check the locking too:
+`tests/async_tests.cpp` covers what crosses threads: a task coming back to a deleted view (`View::aliveToken()`, the `ASYNC_*` macros), the battery and Wi-Fi widgets read on the task thread (`HeadlessPlatform::showStatus` shows them), `delay()`/`cancelDelay()`, `Threading::stop()`/`start()`, `Threading::discardPending()` (what is queued at exit is dropped), events fired from another thread, logging from the task thread. Built with ThreadSanitizer they check the locking too:
 
 ```sh
 cmake -B build-tsan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DAURORE_PLATFORM=DESKTOP -DAURORE_WINDOW=GLFW -DAURORE_LIBROMFS=ON -DAURORE_BUILD_TESTS=ON \

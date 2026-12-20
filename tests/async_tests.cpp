@@ -147,6 +147,30 @@ AURORE_TEST(threading_stop_twice_then_start)
     AURORE_CHECK(ran.load());
 }
 
+// At exit, what is queued with sync() and delay() is dropped, not run, and
+// what it captured is released
+AURORE_TEST(discard_pending_drops_sync_tasks_and_delays_without_running_them)
+{
+    Harness harness;
+    aurore::Threading::discardPending(); // whatever the harness left
+
+    auto token = std::make_shared<int>(0);
+    bool ran   = false;
+    aurore::sync([token, &ran]
+        { ran = true; });
+    aurore::delay(10, [token, &ran]
+        { ran = true; });
+    AURORE_CHECK_EQ(token.use_count(), 3);
+
+    AURORE_CHECK_EQ(aurore::Threading::discardPending(), (size_t)2);
+    AURORE_CHECK_EQ(token.use_count(), 1);
+    AURORE_CHECK_EQ(aurore::Threading::discardPending(), (size_t)0);
+
+    harness.step(2);
+    harness.advance(100);
+    AURORE_CHECK(!ran);
+}
+
 // A picture being decoded does not hold back the other tasks
 AURORE_TEST(async_tasks_run_while_a_picture_decodes)
 {

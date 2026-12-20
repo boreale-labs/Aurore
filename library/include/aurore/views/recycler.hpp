@@ -276,8 +276,9 @@ class RecyclerFrame : public ScrollingFrame
     std::map<std::string, std::vector<RecyclerCell*>*> queueMap;
     std::map<std::string, std::function<RecyclerCell*(void)>> allocationMap;
 
-    bool checkWidth();
-    float oldWidth = 0;
+    bool checkSize();
+    float oldWidth  = 0;
+    float oldHeight = 0;
 
     void cacheCellFrames();
     void cellsRecyclingLoop();
