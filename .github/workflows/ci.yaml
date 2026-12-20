@@ -43,6 +43,7 @@ jobs:
       ctr: ${{ steps.plan.outputs.ctr }}
       web: ${{ steps.plan.outputs.web }}
       gcc16: ${{ steps.plan.outputs.gcc16 }}
+      switch2: ${{ steps.plan.outputs.switch2 }}
       gradle: ${{ steps.plan.outputs.gradle }}
       fuzz: ${{ steps.plan.outputs.fuzz }}
       m_ios: ${{ steps.plan.outputs.m_ios }}
@@ -102,6 +103,7 @@ jobs:
           single ctr '^ctr/|^library/lib/platforms/ctr/'
           single web '^web/'
           single gcc16 '^switch/'
+          single switch2 '^switch2/|^switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
           single gradle '^android-project/'
           single fuzz '^tests/fuzz/|^library/lib/cadran/'
           # The matrices: the pilots, more on main, all at night; a platform's
@@ -478,6 +480,8 @@ jobs:
   # takes a while (Mesa's shader compiler) and GitHub's cache keeps it while
   # switch2/scripts/ stays the same. Not required, like the other betas.
   switch2:
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.switch2 == 'true' }}
     name: switch2 (drako3d)
     runs-on: ubuntu-26.04
     timeout-minutes: 90
