@@ -3058,6 +3058,39 @@ AURORE_TEST(pan_recognizer_fires_nothing_before_a_touch)
     pan->~PanGestureRecognizer();
 }
 
+// The axis lock judges the whole move since touch-down: a last step that
+// leans sideways must not stop a drag that is mostly vertical
+AURORE_TEST(pan_axis_lock_uses_total_move)
+{
+    Harness h;
+    auto run = [](aurore::PanAxis axis, aurore::Point last)
+    {
+        bool started = false;
+        aurore::PanGestureRecognizer pan([&](aurore::PanGestureStatus s, aurore::Sound*)
+            { started = started || s.state == aurore::GestureState::START; },
+            axis);
+        aurore::Sound sound = aurore::SOUND_NONE;
+        auto feed           = [&](aurore::TouchPhase phase, aurore::Point p)
+        {
+            aurore::TouchState t;
+            t.fingerId = 1;
+            t.phase    = phase;
+            t.position = p;
+            pan.recognitionLoop(t, aurore::MouseState(), nullptr, &sound);
+        };
+        feed(aurore::TouchPhase::START, { 100, 100 });
+        for (int i = 1; i <= 5; i++)
+            feed(aurore::TouchPhase::STAY, { 100, 100.0f + i });
+        feed(aurore::TouchPhase::STAY, last);
+        return started;
+    };
+    // Total (2, 7), last step (2, 2 or less): vertical, not horizontal
+    AURORE_CHECK(run(aurore::PanAxis::VERTICAL, { 102, 107 }));
+    AURORE_CHECK(!run(aurore::PanAxis::HORIZONTAL, { 102, 107 }));
+    // Last step (7, 0) after a vertical start: total (7, 5) is horizontal
+    AURORE_CHECK(run(aurore::PanAxis::HORIZONTAL, { 107, 105 }));
+}
+
 namespace
 {
 bool s_second_tab_broken = false;
