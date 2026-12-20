@@ -223,7 +223,7 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 | CMake | 3.20–3.31 |
 | SDL3 | 3.4.22 |
 | SDL | 2.32.10 |
-| GLFW | 3.5.1 |
+| GLFW | 3.6.0 |
 | glad | 2.0.8 |
 | Yoga | 3.2.2 |
 | TinyXML-2 | 11.0.0 |
