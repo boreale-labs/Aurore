@@ -17,11 +17,11 @@
 #include <aurore/core/cpu_boost.hpp>
 #include <aurore/core/font.hpp>
 #include <aurore/core/frame_context.hpp>
-#include <aurore/core/profile.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/notification_manager.hpp>
 #include <aurore/core/observable.hpp>
 #include <aurore/core/platform.hpp>
+#include <aurore/core/profile.hpp>
 #include <aurore/core/screen_frame.hpp>
 #include <aurore/core/screen_rest.hpp>
 #include <aurore/core/style.hpp>
@@ -163,9 +163,9 @@ class Application
     inline static float contentWidth, contentHeight;
     inline static float presetTextScale = 1.0f;
     inline static bool presetChosen     = false; ///< usePreset() called by the app
-    inline static std::string appProfile;        ///< setProfile(): the app's
-    inline static std::string userProfile;       ///< setUserProfile(): the user's preference
-    inline static std::string forcedProfile;     ///< forceProfile(): --profile
+    inline static std::string appProfile; ///< setProfile(): the app's
+    inline static std::string userProfile; ///< setUserProfile(): the user's preference
+    inline static std::string forcedProfile; ///< forceProfile(): --profile
     inline static std::string profileId = PROFILE_NEUTRAL; ///< the one in use
     inline static ProfileRegistry profileRegistry;
     inline static Profile currentProfile = neutralProfile();

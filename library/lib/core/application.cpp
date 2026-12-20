@@ -27,8 +27,8 @@
 #include <aurore/core/hot_reload.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/inspector.hpp>
-#include <aurore/core/profiler.hpp>
 #include <aurore/core/profile.hpp>
+#include <aurore/core/profiler.hpp>
 #include <aurore/core/theme_decor.hpp>
 #include <aurore/core/theme_image.hpp>
 #include <aurore/core/thread.hpp>
