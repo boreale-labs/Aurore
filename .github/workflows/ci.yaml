@@ -1119,7 +1119,9 @@ jobs:
     steps:
       - name: Check the results
         env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
+          # Not the jobs that do not fail the run (macos, ios, switch (gcc 16),
+          # windows (msvc)): a machine they never got can leave them cancelled
+          RESULTS: ${{ needs.format.result }} ${{ needs.licenses.result }} ${{ needs.ps4.result }} ${{ needs.webos.result }} ${{ needs.psv.result }} ${{ needs.switch.result }} ${{ needs.ctr.result }} ${{ needs.gradle-wrapper.result }} ${{ needs.android.result }} ${{ needs.windows.result }} ${{ needs.linux.result }} ${{ needs.linux-run.result }} ${{ needs.linux-sdl-tests.result }} ${{ needs.web-sdl2.result }} ${{ needs.docs.result }} ${{ needs.fuzz.result }} ${{ needs.linux-tests.result }} ${{ needs.linux-variants.result }}
           CHANGES: ${{ needs.changes.result }}
         run: |
           echo "$RESULTS"
