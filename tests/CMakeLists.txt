@@ -70,6 +70,11 @@ add_executable(aurore_density_tests density_tests.cpp)
 target_link_libraries(aurore_density_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_density_tests)
 
+# The system's accent as a derived theme, by profile (`[providers] accent = system`)
+add_executable(aurore_profile_accent_tests profile_accent_tests.cpp)
+target_link_libraries(aurore_profile_accent_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_accent_tests)
+
 # The classes of width: compact:, medium:, expanded: in XML
 add_executable(aurore_width_tests width_tests.cpp)
 target_link_libraries(aurore_width_tests PRIVATE Aurore::test)

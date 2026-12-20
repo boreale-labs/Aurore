@@ -66,3 +66,7 @@ aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 # Platform profiles: the file format (absent, newer schema, unknown keys),
 # the registry, inheritance and which profile wins
 aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp)
+
+# The system's accent: what each provider reads (portal, registry, macOS index),
+# a value that makes no colour, the contrast fallback, the derived theme's text
+aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
