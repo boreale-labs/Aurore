@@ -17,12 +17,15 @@
 #ifdef USE_LIBROMFS
 #include <romfs/romfs.hpp>
 #else
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 #endif
 #define AURORE_SDL_WINDOW_ICON
 #endif
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX // windows.h's min/max macros break std::min/std::max
+#endif
 #include <windows.h>
 #endif
 #ifdef AURORE_USE_OPENGL
