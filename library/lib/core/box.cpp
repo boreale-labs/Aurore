@@ -198,6 +198,9 @@ void Box::addView(View* view, size_t position)
     if (position > this->children.size() || position < 0)
         fatal(std::format("cannot insert view at {}:{}/{}", this->describe(), this->children.size(), position));
 
+    // A tree built apart is laid out as it is before it joins this one
+    view->layoutBeforeJoining();
+
     // Add the view to our children and YGNode
     this->children.insert(this->children.begin() + position, view);
 
@@ -914,7 +917,7 @@ void Box::setAlignItems(AlignItems alignment)
     this->invalidate();
 }
 
-View* Box::getView(std::string id)
+View* Box::getView(const std::string& id)
 {
     if (id == this->id)
         return this;
@@ -930,7 +933,7 @@ View* Box::getView(std::string id)
     return nullptr;
 }
 
-bool Box::applyXMLAttribute(std::string name, std::string value)
+bool Box::applyXMLAttribute(const std::string& name, const std::string& value)
 {
     if (this->forwardedAttributes.contains(name))
     {

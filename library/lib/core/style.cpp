@@ -226,13 +226,13 @@ void StyleValues::addLength(const std::string& key, float metric)
     this->addMetric(key, metric);
 }
 
-MetricKind StyleValues::getKind(const std::string& name) const
+MetricKind StyleValues::getKind(std::string_view name) const
 {
     auto it = this->kinds.find(name);
     return it == this->kinds.end() ? MetricKind::OTHER : it->second;
 }
 
-bool StyleValues::hasMetric(const std::string& name) const
+bool StyleValues::hasMetric(std::string_view name) const
 {
     return this->values.contains(name);
 }
@@ -240,8 +240,9 @@ bool StyleValues::hasMetric(const std::string& name) const
 void StyleValues::setOverlay(const std::unordered_map<std::string, float>& overlay)
 {
     this->revision++;
-    this->overlay = overlay;
-    this->values  = this->base;
+    this->overlay.clear();
+    this->overlay.insert(overlay.begin(), overlay.end());
+    this->values = this->base;
     for (auto& [name, metric] : overlay)
         this->values[name] = metric;
 }
@@ -271,12 +272,12 @@ StyleValues* StyleOverride::resolve(StyleValues* parent)
     return &*this->derived;
 }
 
-float StyleValues::getRawMetric(const std::string& name)
+float StyleValues::getRawMetric(std::string_view name)
 {
     auto it = this->values.find(name);
     if (it == this->values.end())
     {
-        aurore::Logger::error("Unknown style metric {} in size: {}", name, std::to_string(this->values.size()));
+        aurore::Logger::error("Unknown style metric {} in size: {}", std::string(name), std::to_string(this->values.size()));
         return 0;
     }
 
@@ -286,7 +287,7 @@ float StyleValues::getRawMetric(const std::string& name)
     return metric;
 }
 
-float StyleValues::getMetric(const std::string& name)
+float StyleValues::getMetric(std::string_view name)
 {
     float metric = this->getRawMetric(name);
     return this->getKind(name) == MetricKind::LENGTH ? dp(metric) : metric;
@@ -297,12 +298,12 @@ Style::Style(StyleValues* values)
 {
 }
 
-float Style::getMetric(const std::string& name)
+float Style::getMetric(std::string_view name)
 {
     return this->values->getMetric(name);
 }
 
-bool Style::hasMetric(const std::string& name)
+bool Style::hasMetric(std::string_view name)
 {
     return this->values->hasMetric(name);
 }
@@ -317,7 +318,7 @@ void Style::addLength(const std::string& name, float metric)
     return this->values->addLength(name, metric);
 }
 
-float Style::operator[](const std::string& name)
+float Style::operator[](std::string_view name)
 {
     return this->getMetric(name);
 }

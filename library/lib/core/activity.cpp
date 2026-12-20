@@ -232,7 +232,7 @@ View* Activity::getContentView()
     return this->contentView;
 }
 
-View* Activity::getView(std::string id)
+View* Activity::getView(const std::string& id)
 {
     if (!this->contentView)
         return nullptr;

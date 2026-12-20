@@ -8,6 +8,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include <aurore.hpp>
 
@@ -73,14 +74,11 @@ class CadranDigits : public aurore::View
     int font;
 
     void measure(); ///< the view's size from the text
-    /// A piece of the text: figures, or the words between them.
-    struct Run
-    {
-        std::string text;
-        bool figure; ///< drawn at the full size
-    };
-    std::vector<Run> runs(const std::string& text) const; ///< the text cut into figures and words
     float advance(NVGcontext* vg, float size) const; ///< its width at `size`
+    /// Calls `fn(piece, figure)` for each run of the text, figures and the words between them
+    /// (one run when there is no figure to draw large): views into `text`, nothing allocated.
+    template <typename Fn>
+    void eachRun(std::string_view text, Fn&& fn) const;
     /// `text` written at `size` within (x, y, width, height), at its middle.
-    void write(NVGcontext* vg, const std::string& text, float size, float x, float y, float height) const;
+    void write(NVGcontext* vg, std::string_view text, float size, float x, float y, float height) const;
 };

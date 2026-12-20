@@ -6,6 +6,7 @@
 #pragma once
 
 #include <nanovg.h>
+#include <aurore/core/string_map.hpp>
 
 #include <cstdint>
 #include <ctime>
@@ -13,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -38,21 +40,21 @@ class ThemeValues
     /// A colour of the base: what the variant is without a theme file.
     void addColor(const std::string&, NVGcolor color);
     /// A colour as drawn now; an unknown key is fatal (check with hasColor()).
-    NVGcolor getColor(const std::string&);
+    NVGcolor getColor(std::string_view);
     /// Whether the key exists.
-    bool hasColor(const std::string&) const;
+    bool hasColor(std::string_view) const;
 
     /// The theme file's colours, over the base (empty: the base alone).
-    void setOverlay(const std::unordered_map<std::string, NVGcolor>& overlay);
+    void setOverlay(const StringMap<NVGcolor>& overlay);
 
     /// Every colour as drawn now, and the base alone.
-    const std::unordered_map<std::string, NVGcolor>& getColors() const { return this->values; }
-    const std::unordered_map<std::string, NVGcolor>& getBaseColors() const { return this->base; }
+    const StringMap<NVGcolor>& getColors() const { return this->values; }
+    const StringMap<NVGcolor>& getBaseColors() const { return this->base; }
 
   private:
-    std::unordered_map<std::string, NVGcolor> base;
-    std::unordered_map<std::string, NVGcolor> overlay;
-    std::unordered_map<std::string, NVGcolor> values; ///< base, then overlay
+    StringMap<NVGcolor> base;
+    StringMap<NVGcolor> overlay;
+    StringMap<NVGcolor> values; ///< base, then overlay
 };
 
 /// How a theme's background_image fills the window (background_fit)
@@ -288,14 +290,14 @@ class Theme
     /// A handle on one variant's colours (not owned).
     Theme(ThemeValues* values);
     /// The colour `name` (getColor()).
-    NVGcolor operator[](const std::string& name);
+    NVGcolor operator[](std::string_view name);
 
     /// A colour of the base (see ThemeValues::addColor).
     void addColor(const std::string&, NVGcolor color);
     /// The colour `name` as drawn now; an unknown key is fatal (check with hasColor()).
-    NVGcolor getColor(const std::string& name);
+    NVGcolor getColor(std::string_view name);
     /// Whether the key exists.
-    bool hasColor(const std::string& name);
+    bool hasColor(std::string_view name);
     /// The colours behind the handle.
     ThemeValues* getValues() { return this->values; }
 

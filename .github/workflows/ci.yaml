@@ -249,6 +249,10 @@ jobs:
           path: .ccache
           key: ccache-switch-${{ matrix.driver }}-${{ github.sha }}
           restore-keys: ccache-switch-${{ matrix.driver }}-
+      # The toolchain the NRO is built with, in the log: hbmenu warns when a
+      # homebrew was built with a libnx whose ABI is too old
+      - name: Toolchain versions
+        run: dkp-pacman -Q libnx deko3d devkitA64 devkita64-gcc
       - name: Build
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=SWITCH ${{ matrix.cmake }}

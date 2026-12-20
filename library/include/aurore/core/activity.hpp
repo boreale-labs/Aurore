@@ -98,7 +98,7 @@ class Activity
      * Returns the view with the corresponding id, or nullptr
      * if it hasn't been found in the activity.
      */
-    View* getView(std::string id);
+    View* getView(const std::string& id);
 
     /**
      * A data model for the XML bindings of this activity's views

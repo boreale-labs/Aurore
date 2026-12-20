@@ -26,6 +26,9 @@ aurore_host_test(guarded guarded_tests.cpp)
 # The screen rest's timing: idle, warning, dark, the wake-up
 aurore_host_test(screen_rest screen_rest_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/screen_rest.cpp)
 
+# StringMap: a table of strings searched by string_view, no allocation
+aurore_host_test(string_map string_map_tests.cpp)
+
 # The counted CPU boost: first holder on, last off, from any thread
 aurore_host_test(cpu_boost cpu_boost_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/cpu_boost.cpp)
 find_package(Threads REQUIRED)

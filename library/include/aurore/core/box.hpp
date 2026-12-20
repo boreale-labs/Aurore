@@ -79,7 +79,7 @@ class Box : public View
     void onFocusLost() override;
     void onParentFocusGained(View* focusedView) override;
     void onParentFocusLost(View* focusedView) override;
-    bool applyXMLAttribute(std::string name, std::string value) override;
+    bool applyXMLAttribute(const std::string& name, const std::string& value) override;
 
     static View* create();
 
@@ -287,7 +287,7 @@ class Box : public View
      */
     virtual void onChildFocusLost(View* directChild, View* focusedView);
 
-    View* getView(std::string id) override;
+    View* getView(const std::string& id) override;
 
     /// The child the focus goes back to when the box gets it again.
     void setLastFocusedView(View* view);
