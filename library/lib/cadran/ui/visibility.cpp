@@ -9,9 +9,9 @@
 #include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
 
-#include <aurore/core/unistd_compat.hpp>
 #include <yoga/Yoga.h>
 #include <algorithm>
+#include <aurore/core/unistd_compat.hpp>
 
 using namespace aurore::literals;
 

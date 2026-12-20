@@ -9,8 +9,8 @@
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
-#include <aurore/core/strings_compat.hpp>
 #include <cstring>
+#include <aurore/core/strings_compat.hpp>
 
 // glfw video and input code inspired from the glfw hybrid app by fincs
 // https://github.com/fincs/hybrid_app
