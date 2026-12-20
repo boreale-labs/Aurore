@@ -236,7 +236,7 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 | Gradle | 9.9.3 |
 | Android NDK | r30 |
 | Android API | 36 |
-| Emscripten | 7.0.1 |
+| Emscripten | 7.0.5 |
 
 Checked on every pull request: 231 test cases in the headless harness, 39 reference screenshots compared pixel by pixel, and 312 checks of Cadran's text code; 48 CI jobs build every platform, consoles included; the demo runs under AddressSanitizer and UndefinedBehaviorSanitizer, and in headless Chromium for its build in a browser; Markdown and theme files are fuzzed; a build fails on a deprecated API; every file says its licence (REUSE); 79 of the 79 GitHub Actions used are pinned to a commit; every Monday, `tools/check_upstream.py` compares the bundled components with their upstream's latest release and keeps an issue open with those behind. The versions are those of the build files and [`THIRD_PARTY_NOTICES.md`](resources/THIRD_PARTY_NOTICES.md), which `tools/check_notices.py` checks against the sources; `tools/stack.py` writes this section.
 <!-- under-the-hood: end -->
