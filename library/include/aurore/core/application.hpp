@@ -926,9 +926,9 @@ class Application
     inline static std::unordered_map<std::string, DataModel*> models;
     inline static View* hoveredView = nullptr;
 
-    inline static bool inited        = false;
-    inline static bool quitRequested = false;
-    inline static bool quitDeferred  = false; // setQuitDeferred
+    inline static bool inited         = false;
+    inline static bool quitRequested  = false;
+    inline static bool quitDeferred   = false; // setQuitDeferred
     inline static bool platformClosed = false; // the platform asked to close while the exit was held back
     static bool screenRestFrame();
     inline static bool debuggingViewEnabled = false;

@@ -218,10 +218,10 @@ static std::thread::id mainThreadId;
 
 bool Application::init()
 {
-    mainThreadId               = std::this_thread::get_id();
-    Application::inited        = false;
-    Application::quitRequested = false;
-    Application::quitDeferred  = false;
+    mainThreadId                = std::this_thread::get_id();
+    Application::inited         = false;
+    Application::quitRequested  = false;
+    Application::quitDeferred   = false;
     Application::platformClosed = false;
 
     // Init platform
