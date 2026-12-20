@@ -41,6 +41,7 @@ that changes meaning bumps it.
 | Format | `schema` | Read by |
 | --- | --- | --- |
 | `*.theme` (and what it includes or inherits) | 1, `THEME_SCHEMA` in `library/lib/core/theme.cpp` | `Theme::load`, `loadFile`, `inspect`, `listThemes` ([docs/themes.md](docs/themes.md#the-format)) |
+| Profile files (`[profile]`, `[components]`, `[behavior]`, `[providers]`) | 1, `PROFILE_SCHEMA` in `library/include/aurore/core/profile.hpp` | `parseProfile`, `ProfileRegistry::addText` ([docs/profiles.md](docs/profiles.md)) |
 | `https://boreale.dev/versions.json` (Boréale's) | 1, `VERSIONS_SCHEMA` in boreale-site (`library/boreale-site`) | `latest_versions()` of boreale-site, called by `tools/build_site.py`, for the menu of Boréale's sites |
 
 ## Pull requests

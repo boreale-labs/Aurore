@@ -97,6 +97,14 @@ class Platform
     virtual const LayoutPreset* getLayoutPreset() { return nullptr; }
 
     /**
+     * The id of the profile that looks like this platform's own interface
+     * ("switch", "windows", "macos"...), "aurore" (the neutral one) when it has
+     * none. Application::init() uses it unless the app, the user or
+     * AURORE_PROFILE chose; an id with no registered profile is skipped.
+     */
+    virtual std::string getNativeProfile() { return "aurore"; }
+
+    /**
      * Returns true if device has wireless connection.
      */
     virtual bool hasWirelessConnection() { return false; };

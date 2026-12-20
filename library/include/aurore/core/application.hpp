@@ -17,6 +17,7 @@
 #include <aurore/core/cpu_boost.hpp>
 #include <aurore/core/font.hpp>
 #include <aurore/core/frame_context.hpp>
+#include <aurore/core/profile.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/notification_manager.hpp>
 #include <aurore/core/observable.hpp>
@@ -162,6 +163,12 @@ class Application
     inline static float contentWidth, contentHeight;
     inline static float presetTextScale = 1.0f;
     inline static bool presetChosen     = false; ///< usePreset() called by the app
+    inline static std::string appProfile;        ///< setProfile(): the app's
+    inline static std::string userProfile;       ///< setUserProfile(): the user's preference
+    inline static std::string forcedProfile;     ///< forceProfile(): --profile
+    inline static std::string profileId = PROFILE_NEUTRAL; ///< the one in use
+    inline static ProfileRegistry profileRegistry;
+    inline static Profile currentProfile = neutralProfile();
 
     /// The app's screen's size in pixels: the window's, or the screen's in
     /// it when there is a ScreenFrame.
@@ -331,6 +338,29 @@ class Application
      * AURORE_PRESET (small or standard) wins over both on the desktop.
      */
     static void usePreset(const LayoutPreset& preset);
+
+    /**
+     * The platform profile: the look and behavior of the interface as a whole,
+     * as data (docs/profiles.md). Which one applies, strongest first:
+     * AURORE_PROFILE or forceProfile() (`--profile`), setProfile() (the app's:
+     * Cadran, a look imposed), setUserProfile() (the user's "Appearance"
+     * choice), Platform::getNativeProfile(), then the neutral `aurore`. An id
+     * that is not registered is skipped and logged. All of them before init()
+     * (setUserProfile() and registerProfile() also after, then call
+     * refreshProfile()). Nothing reads a profile's keys yet: it changes no
+     * rendering.
+     */
+    static void setProfile(const std::string& id) { appProfile = id; }
+    static void setUserProfile(const std::string& id) { userProfile = id; }
+    static void forceProfile(const std::string& id) { forcedProfile = id; }
+    /// Adds a profile file's text to the registry; false (and logged) when it is not one this version reads.
+    static bool registerProfile(const std::string& text);
+    /// Chooses the profile again after a change of the app's, the user's or the registry.
+    static void refreshProfile();
+    /// The id of the profile in use ("aurore" by default) and the profile itself, its inheritance filled in.
+    static const std::string& getProfileId() { return Application::profileId; }
+    static const Profile& getProfile() { return Application::currentProfile; }
+    static const ProfileRegistry& getProfiles() { return Application::profileRegistry; }
     /// The text scale of the preset in use (1 without one): what Cadran's text
     /// size setting multiplies.
     static float getPresetTextScale() { return Application::presetTextScale; }
