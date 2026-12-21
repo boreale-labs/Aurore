@@ -259,6 +259,8 @@ bool Application::init()
 
     // The platform profile: AURORE_PROFILE or --profile, the app's, the
     // user's, the platform's, the neutral one
+    for (std::string_view text : builtinProfileTexts())
+        Application::registerProfile(std::string(text));
     if (const char* profileEnv = environmentVariable("PROFILE"))
     {
         // AURORE_PROFILE=1 is the Profiler's switch (docs/environment.md), not an id: an id
@@ -2133,6 +2135,33 @@ bool Application::registerProfile(const std::string& text)
     return parsed.ok;
 }
 
+// The profile's [metrics] go under the theme file's and over the core's table
+void Application::applyProfileMetrics()
+{
+    std::unordered_map<std::string, float> layer;
+    for (const auto& [name, text] : Application::currentProfile.metrics)
+    {
+        float value = 0;
+        size_t used = 0;
+        try
+        {
+            value = std::stof(text, &used);
+        }
+        catch (const std::exception&)
+        {
+            used = 0;
+        }
+        if (used == 0 || used != text.size() || std::isnan(value))
+        {
+            Logger::warning("Profile \"{}\": metric {} = \"{}\" is not a number, skipped", Application::profileId, name, text);
+            continue;
+        }
+        layer[name] = value;
+    }
+    Logger::verbose("Profile \"{}\": {} metric(s) over the core's table", Application::profileId, layer.size());
+    getStyle().getValues()->setProfileLayer(layer);
+}
+
 void Application::refreshProfile()
 {
     const std::string native = Application::platform ? Application::platform->getNativeProfile() : std::string();
@@ -2153,9 +2182,77 @@ void Application::refreshProfile()
         Logger::warning("Profile \"{}\" in use, from {}", id, why);
     else
         Logger::info("Profile \"{}\" in use, from {}", id, why);
+    Application::applyProfileMetrics();
     Logger::debug("Profile \"{}\": {} registered ({} components, {} providers)", id, Application::profileRegistry.ids().size(),
         Application::currentProfile.components.size(), Application::currentProfile.providers.size());
     Application::applySystemAccent();
+    Application::applyProfileBehavior();
+}
+
+void Application::applyProfileBehavior()
+{
+    const auto& behavior = Application::currentProfile.behavior;
+
+    // confirm = a | b: which button validates (b: as a Japanese console)
+    auto confirm = behavior.find("confirm");
+    if (confirm != behavior.end() && (confirm->second == "a" || confirm->second == "b"))
+    {
+        const bool swap = confirm->second == "b";
+        if (!Application::swapBeforeProfile)
+            Application::swapBeforeProfile = Application::swapInputKeys;
+        if (Application::swapInputKeys != swap)
+        {
+            Logger::info("Profile \"{}\": confirm is {}", Application::profileId, swap ? "B (A and B swapped)" : "A");
+            Application::setSwapInputKeys(swap);
+        }
+    }
+    else if (confirm != behavior.end())
+    {
+        Logger::warning("Profile \"{}\": confirm = \"{}\" is not a or b, ignored", Application::profileId, confirm->second);
+    }
+    else if (Application::swapBeforeProfile)
+    {
+        // The profile no longer asks: what the platform or the app had chosen comes back
+        Logger::debug("Profile \"{}\": confirm back to the platform's ({})", Application::profileId,
+            *Application::swapBeforeProfile ? "B" : "A");
+        Application::setSwapInputKeys(*Application::swapBeforeProfile);
+        Application::swapBeforeProfile.reset();
+    }
+
+    Application::chooseGlyphSet();
+}
+
+void Application::setControllerGlyphs(std::optional<GlyphSet> set)
+{
+    if (Application::controllerGlyphs == set)
+        return;
+    Application::controllerGlyphs = set;
+    Logger::debug("Glyphs: controller in use is {}", set ? glyphSetName(*set) : "none");
+    Application::chooseGlyphSet();
+}
+
+void Application::chooseGlyphSet()
+{
+    const auto& behavior = Application::currentProfile.behavior;
+    auto it              = behavior.find("glyphs");
+    GlyphSet chosen      = GlyphSet::NINTENDO;
+    if (it != behavior.end())
+    {
+        if (it->second == "auto")
+            chosen = Application::controllerGlyphs.value_or(GlyphSet::KEYBOARD);
+        else if (auto named = glyphSetFromName(it->second))
+            chosen = *named;
+        else
+            Logger::warning("Profile \"{}\": glyphs = \"{}\" is not nintendo, playstation, xbox, keyboard or auto, nintendo used",
+                Application::profileId, it->second);
+    }
+
+    if (chosen == Application::glyphSet)
+        return;
+    Logger::info("Glyphs: {} (profile \"{}\", controller {})", glyphSetName(chosen), Application::profileId,
+        Application::controllerGlyphs ? glyphSetName(*Application::controllerGlyphs) : "none");
+    Application::glyphSet = chosen;
+    getGlobalHintsUpdateEvent()->fire();
 }
 
 static uint32_t rgbOf(NVGcolor color)

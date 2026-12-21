@@ -106,7 +106,7 @@ if (USE_BOOST_FILESYSTEM)
         list(APPEND AURORE_PRIVATE_DEFINITIONS USE_BOOST_FILESYSTEM)
     endif()
 elseif ((CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.1) OR
-    (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND NOT WIN32 AND NOT PLATFORM_ANDROID AND NOT PLATFORM_PS4))
+    (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND NOT WIN32 AND NOT PLATFORM_ANDROID AND NOT PLATFORM_PS4 AND NOT PLATFORM_PS5))
     list(APPEND AURORE_PLATFORM_LIBS stdc++fs)
 endif ()
 
@@ -305,6 +305,26 @@ elseif(PLATFORM_PS4)
     else ()
         set(AURORE_PLATFORM_RESOURCES_PATH "\"/app0/resources/\"")
     endif ()
+elseif(PLATFORM_PS5)
+    # A native title: ps5-opengl's EGL window and OpenGL 4.6 Core under nanovg's
+    # GL3 renderer, scePad for the controller (lib/platforms/ps5), the
+    # desktop's font loader (the fonts are the library's and the app's)
+    file(GLOB_RECURSE PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ps5/*.cpp")
+    list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PATH}/lib/platforms/desktop/desktop_font.cpp)
+    # NVG_PS5: nanovg's two-level mips, 0.4 ms instead of 41 ms for a texture update
+    list(APPEND AURORE_PUBLIC_DEFINITIONS NVG_PS5)
+    # ps5-opengl's SDK (the static EGL and OpenGL 4.6 library, its release's
+    # sdk/ folder): its CMake package, when its place is given. Without it the
+    # library compiles, which is what the CI checks, and an app does not link.
+    if (PS5_OPENGL_PREFIX)
+        list(APPEND CMAKE_PREFIX_PATH "${PS5_OPENGL_PREFIX}")
+        find_package(PS5OpenGL CONFIG REQUIRED)
+        list(APPEND AURORE_PLATFORM_LIBS PS5OpenGL::OpenGL)
+    else ()
+        message(STATUS "PS5_OPENGL_PREFIX is not set: the library builds, an app does not link (docs/platforms.md)")
+    endif ()
+    # The title folder's assets/ (ps5_title ASSETS) is /app0/assets/
+    set(AURORE_PLATFORM_RESOURCES_PATH "\"/app0/assets/\"")
 elseif(PLATFORM_ANDROID)
     # The app's CMakeLists.txt adds SDL's project (android-project/app/jni):
     # SDL's Java activity loads the shared library it builds
@@ -520,6 +540,11 @@ foreach (lib ${AURORE_SOURCE})
     file(GLOB_RECURSE TEMP_SRC CONFIGURE_DEPENDS "${lib}/*.cpp" "${lib}/*.c")
     list(APPEND AURORE_SRC ${TEMP_SRC})
 endforeach (lib)
+
+# The built-in platform profiles (resources/profiles/*.theme), compiled in
+include(${AURORE_PATH}/cmake/AuroreProfiles.cmake)
+aurore_generate_profiles(AURORE_PROFILES_SRC ${AURORE_PATH}/../resources/profiles)
+list(APPEND AURORE_SRC ${AURORE_PROFILES_SRC})
 
 # The graphics driver
 set(AURORE_DRIVER AURORE_USE_OPENGL)

@@ -26,8 +26,8 @@ inline constexpr const char* PROFILE_NEUTRAL = "aurore";
  * `[providers]` it asks the system for (font, icons, accent, sounds), and
  * `[colors]`/`[metrics]` tokens in the format of a theme file.
  *
- * This part only holds and resolves them: nothing reads the keys yet, so a
- * profile changes no rendering. Keys it does not know are kept in `unknown`
+ * Read so far: `[metrics]`, `[providers] accent`, `[behavior] glyphs` and
+ * `confirm`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
  * (section.key) and logged, so a newer file loses nothing.
  */
 struct Profile
@@ -61,6 +61,10 @@ ProfileParse parseProfile(std::string_view text);
 /// The neutral profile `aurore`: today's rendering, no component variant, no
 /// provider.
 Profile neutralProfile();
+
+/// The texts of the profiles built into the library (resources/profiles/*.theme,
+/// compiled in by cmake/AuroreProfiles.cmake): `switch` for now.
+std::vector<std::string_view> builtinProfileTexts();
 
 /// The profiles known by id: the neutral one, then whatever is registered.
 class ProfileRegistry

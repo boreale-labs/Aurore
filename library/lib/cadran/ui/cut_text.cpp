@@ -11,7 +11,7 @@
 #include <aurore.hpp>
 #if !defined(__SWITCH__) && !defined(__EMSCRIPTEN__)
 #include <fcntl.h>
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 #endif
 
 #include <aurore/cadran/ui/hooks.hpp>
@@ -63,6 +63,10 @@ void sample()
     // depends on the umask).
     static FILE* out = []
     {
+#ifdef _WIN32
+        // No umask to account for, and no ::open/::fdopen in the CRT's standard names
+        return ::fopen(FILE_NAME, "a");
+#else
         const int fd = ::open(FILE_NAME, O_WRONLY | O_CREAT | O_APPEND, 0600);
         if (fd < 0)
             return static_cast<FILE*>(nullptr);
@@ -70,6 +74,7 @@ void sample()
         if (!f)
             ::close(fd);
         return f;
+#endif
     }();
     if (!out)
         return;

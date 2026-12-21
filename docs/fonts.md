@@ -41,6 +41,8 @@ The buttons come before the other fallbacks: their code points are in the privat
 | U+E0ED | D-pad left | U+E152 | ? |
 | U+E0EE | D-pad right | U+E153 | i |
 
+The other glyph sets of the hints ([profiles.md](profiles.md), `[behavior] glyphs`) sit in the same font at the Switch's code point plus an offset: PlayStation +0x200 (U+E2E0 is ✕), Xbox +0x400 (U+E4E0 is A), keyboard +0x600 (U+E6E0 is Enter). Only the buttons that differ are there (`SET_BUTTONS`); the others use the Switch's. `glyphFor()` (`aurore/core/glyphs.hpp`) and `SET_OFFSETS` agree on the offsets.
+
 The table is `BUTTONS` in `tools/make_fonts.py`, which makes both fonts from Inter's and PromptFont's releases:
 
 ```sh

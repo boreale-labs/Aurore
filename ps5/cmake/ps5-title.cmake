@@ -22,7 +22,8 @@ endforeach ()
 # The start-up code every title carries: `_start`, which hands the process to main
 add_library(ps5_crt OBJECT "${PS5_TITLE_TOOLS}/share/app_crt.cpp")
 target_compile_options(ps5_crt PRIVATE -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections)
-set_target_properties(ps5_crt PROPERTIES CXX_STANDARD 20 POSITION_INDEPENDENT_CODE ON)
+# No C++ modules: no dependency scanning step (CMake >= 3.28), whose tool the image has not
+set_target_properties(ps5_crt PROPERTIES CXX_STANDARD 20 POSITION_INDEPENDENT_CODE ON CXX_SCAN_FOR_MODULES OFF)
 
 function (ps5_title target)
     cmake_parse_arguments(T "" "TITLE_ID;SCE_SYS;ASSETS" "" ${ARGN})

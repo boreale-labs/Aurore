@@ -65,7 +65,9 @@ aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 
 # Platform profiles: the file format (absent, newer schema, unknown keys),
 # the registry, inheritance and which profile wins
-aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp)
+include(${PROJECT_SOURCE_DIR}/library/cmake/AuroreProfiles.cmake)
+aurore_generate_profiles(AURORE_PROFILES_SRC ${PROJECT_SOURCE_DIR}/resources/profiles)
+aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
 
 # Font providers: a profile's `font` list per platform, and the variable-font check
 aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/font_provider.cpp)
@@ -73,3 +75,8 @@ aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/lib
 # The system's accent: what each provider reads (portal, registry, macOS index),
 # a value that makes no colour, the contrast fallback, the derived theme's text
 aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
+
+# Controller glyph sets: the controller's name to a set, `[behavior] glyphs`,
+# and each button's glyph in each set (input.hpp wants nanovg's header)
+aurore_host_test(glyphs glyphs_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/glyphs.cpp)
+target_include_directories(aurore_host_glyphs PRIVATE ${PROJECT_SOURCE_DIR}/library/include/aurore/extern/nanovg ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)

@@ -104,6 +104,14 @@ set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 23 CXX_STANDARD_RE
 if (PLATFORM_DESKTOP)
     aurore_app_link_options(${PROJECT_NAME})
 endif ()
+if (PLATFORM_DESKTOP AND MSVC)
+    # resource.rc already embeds demo/resource.manifest: no second one from the linker
+    target_link_options(${PROJECT_NAME} PRIVATE /MANIFEST:NO)
+    if (NOT WIN32_TERMINAL)
+        # the WIN32 subsystem expects WinMain; the demo has main()
+        target_link_options(${PROJECT_NAME} PRIVATE /ENTRY:mainCRTStartup)
+    endif ()
+endif ()
 if (PLATFORM_DESKTOP AND MINGW)
     target_link_options(${PROJECT_NAME} PRIVATE -static-libgcc -static-libstdc++ -static)
 endif ()
@@ -196,6 +204,19 @@ elseif (PLATFORM_SWITCH)
                 ${CMAKE_BINARY_DIR}/resources/font/aurore_buttons.ttf
         COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro --icon=${PROJECT_ICON} --nacp=${PROJECT_NAME}.nacp --romfsdir=${CMAKE_BINARY_DIR}/resources
     )
+elseif (PLATFORM_PS5)
+    # A title folder (eboot.bin, sce_sys, libc.prx) and the resources in its
+    # assets/, which the program reads at /app0/assets/ (ps5/cmake/ps5-title.cmake)
+    include(${PROJECT_SOURCE_DIR}/ps5/cmake/ps5-title.cmake)
+    ps5_title(${PROJECT_NAME}
+            TITLE_ID PPSA99999
+            SCE_SYS ${PROJECT_SOURCE_DIR}/ps5/sce_sys
+            ASSETS ${PROJECT_RESOURCES})
+    # ps5-opengl's SDK gives the program its EGL and OpenGL: without it (the
+    # CI's image has none) the demo cannot link, so it is left out of "all"
+    if (NOT PS5_OPENGL_PREFIX)
+        set_target_properties(${PROJECT_NAME} PROPERTIES EXCLUDE_FROM_ALL ON)
+    endif ()
 elseif (PLATFORM_3DS)
     # A .3dsx for the Homebrew Launcher, the resources in its romfs
     ctr_generate_smdh(${PROJECT_NAME}.smdh

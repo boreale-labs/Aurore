@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <aurore/core/application.hpp>
+#include <aurore/core/glyphs.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/platforms/desktop/desktop_platform.hpp>
 #include <aurore/platforms/glfw/glfw_input.hpp>
@@ -48,6 +49,21 @@ static const size_t GLFW_AXIS_MAPPING[GLFW_GAMEPAD_AXIS_MAX] = {
     RIGHT_Z,
 };
 
+// The glyph set of the first gamepad plugged in (none: the keyboard's), for the hints
+static void glfwPublishGlyphs()
+{
+    for (int i = 0; i < GAMEPADS_MAX; i++)
+    {
+        if (glfwJoystickIsGamepad(i))
+        {
+            const char* name = glfwGetGamepadName(i);
+            Application::setControllerGlyphs(glyphSetFromControllerName(name ? name : ""));
+            return;
+        }
+    }
+    Application::setControllerGlyphs(std::nullopt);
+}
+
 static void glfwJoystickCallback(int jid, int event)
 {
     if (event == GLFW_CONNECTED)
@@ -63,6 +79,7 @@ static void glfwJoystickCallback(int jid, int event)
     {
         Logger::info("glfw: joystick {} disconnected", jid);
     }
+    glfwPublishGlyphs();
     Application::setActiveEvent(true);
 }
 
@@ -211,6 +228,7 @@ GLFWInputManager::GLFWInputManager(GLFWwindow* window)
             Logger::info("glfw: joystick {} is gamepad: \"{}\"", i, glfwGetGamepadName(i));
         }
     }
+    glfwPublishGlyphs();
 
     Application::getRunLoopEvent()->subscribe([this]()
         {
