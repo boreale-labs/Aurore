@@ -19,6 +19,7 @@ inline constexpr const char* FONT_CHINESE_SIMPLIFIED_EXT = "zh-Hans-ext"; // Sim
 inline constexpr const char* FONT_CHINESE_TRADITIONAL    = "zh-Hant"; // Traditional Chinese
 inline constexpr const char* FONT_JAPANESE               = "ja"; // Japanese (where the regular font has no kana nor kanji)
 inline constexpr const char* FONT_MATERIAL_ICONS         = "material"; // Material icons font
+inline constexpr const char* FONT_SYSTEM_ICONS           = "system-icons"; // the profile's icon font read from the system (`[providers] icons`)
 inline constexpr const char* FONT_SWITCH_ICONS           = "switch"; // the controller buttons, at the code points of the Switch's shared font (U+E0E0 for A...)
 inline constexpr const char* FONT_EMOJI                  = "emoji";
 

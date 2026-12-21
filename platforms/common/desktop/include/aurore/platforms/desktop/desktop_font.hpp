@@ -52,9 +52,18 @@ class DesktopFontLoader : public FontLoader
      */
     static FontFile findSystemTextFont(const std::string& provider, int weight = 400);
 
+    /**
+     * The system's icon font for an icon provider (core/icon_provider.hpp):
+     * "segoe-fluent" and "segoe-mdl2" on Windows. An empty path when the
+     * system has none, or the provider is not for this platform.
+     */
+    static FontFile findSystemIconFont(const std::string& provider);
+
   private:
     bool loadProfileTextFont(NVGcontext* vg);
     void loadTextWeights(const std::string& provider, const FontFile& regular);
+    /// The profile's `[providers] icons`: the first system icon font that loads becomes the active provider
+    void loadProfileIconFont();
     [[nodiscard]] bool loadFont(const std::string& name, const std::string& path);
     [[nodiscard]] bool loadFontFile(const std::string& name, const FontFile& file);
     bool loadAppCjkFont(NVGcontext* vg);

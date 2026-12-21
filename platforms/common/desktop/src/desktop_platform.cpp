@@ -1292,6 +1292,19 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
         appearance.accent = accentFromWindows(abgr);
     else
         aurore::Logger::debug("Accent: no AccentColor in the registry (error {})", (long)status);
+    // The seven shades the system itself draws with (light 3 to dark 3), binary: eight RGBA colours
+    uint8_t shades[64] = {};
+    DWORD shadesSize   = sizeof shades;
+    status             = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent", L"AccentPalette",
+                    RRF_RT_REG_BINARY, nullptr, shades, &shadesSize);
+    if (status == ERROR_SUCCESS)
+    {
+        appearance.accentShades = accentShadesFromWindows(shades, shadesSize);
+        if (!appearance.accentShades)
+            aurore::Logger::debug("Accent: the AccentPalette value is not 32 usable bytes ({} bytes)", (unsigned long)shadesSize);
+    }
+    else
+        aurore::Logger::debug("Accent: no AccentPalette in the registry (error {})", (long)status);
 #elif defined(__linux__) && !defined(__SDL__) && !defined(ANDROID)
     double rgb[3] = {};
     if (portalAccent(dbus_conn.get(), rgb))

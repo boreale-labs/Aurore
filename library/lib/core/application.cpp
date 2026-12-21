@@ -2390,11 +2390,29 @@ void Application::applySystemAccent()
     // Visible against each variant's background, whatever the user picked
     auto background = [](ThemeVariant variant)
     { return rgbOf(Theme::get(variant).getValues()->getBaseColors().at("aurore/background")); };
-    uint32_t light = accentWithContrast(*appearance.accent, background(ThemeVariant::LIGHT));
-    uint32_t dark  = accentWithContrast(*appearance.accent, background(ThemeVariant::DARK));
-    if (light != *appearance.accent || dark != *appearance.accent)
-        Logger::verbose("Accent: {} adjusted for contrast ({} light, {} dark)", colorText(*appearance.accent), colorText(light), colorText(dark));
-    if (!Theme::load(accentThemeText(light, dark)))
+    const auto palette = providers.find("palette");
+    const bool tonal   = palette != providers.end() && std::find(palette->second.begin(), palette->second.end(), "tonal") != palette->second.end();
+    std::string derived;
+    if (tonal)
+    {
+        // The whole palette from the accent, tone by tone (Material You): the
+        // roles are at tones that read on each other, no contrast move needed
+        derived = dynamicThemeText(*appearance.accent);
+        Logger::debug("Accent: tonal palette from {}", colorText(*appearance.accent));
+    }
+    else
+    {
+        uint32_t light = accentWithContrast(
+            appearance.accentShades ? appearance.accentShades->fill(false) : *appearance.accent, background(ThemeVariant::LIGHT));
+        uint32_t dark = accentWithContrast(
+            appearance.accentShades ? appearance.accentShades->fill(true) : *appearance.accent, background(ThemeVariant::DARK));
+        if (appearance.accentShades)
+            Logger::debug("Accent: the system's shades, {} on light and {} on dark", colorText(light), colorText(dark));
+        else if (light != *appearance.accent || dark != *appearance.accent)
+            Logger::verbose("Accent: {} adjusted for contrast ({} light, {} dark)", colorText(*appearance.accent), colorText(light), colorText(dark));
+        derived = accentThemeText(light, dark);
+    }
+    if (!Theme::load(derived))
     {
         Logger::warning("Accent: the derived theme for {} was refused", colorText(*appearance.accent));
         return;

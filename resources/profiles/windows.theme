@@ -24,6 +24,7 @@ glyphs = auto
 
 [providers]
 font = segoe-ui-variable, segoe-ui, inter
+icons = segoe-fluent, segoe-mdl2, material
 accent = system
 
 [type]
