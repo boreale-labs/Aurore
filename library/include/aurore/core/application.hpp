@@ -21,6 +21,7 @@
 #include <aurore/core/notification_manager.hpp>
 #include <aurore/core/observable.hpp>
 #include <aurore/core/platform.hpp>
+#include <aurore/core/glyphs.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/screen_frame.hpp>
 #include <aurore/core/screen_rest.hpp>
@@ -172,6 +173,9 @@ class Application
     /// The generation of the theme just after the system's accent was applied
     /// (0: not applied): a theme chosen since is not ours to replace.
     inline static uint64_t systemAccentGeneration = 0;
+    inline static std::optional<GlyphSet> controllerGlyphs; ///< setControllerGlyphs(): the controller in use
+    inline static GlyphSet glyphSet = GlyphSet::NINTENDO; ///< the one the hints draw with
+    inline static std::optional<bool> swapBeforeProfile; ///< the swap before a profile's `confirm = b`
 
     /// The app's screen's size in pixels: the window's, or the screen's in
     /// it when there is a ScreenFrame.
@@ -362,6 +366,9 @@ class Application
     /// Also applies the system's accent when the profile's `[providers] accent`
     /// is `system` (applySystemAccent()).
     static void refreshProfile();
+    /// The profile's `[behavior]`: `confirm` and `glyphs` (called by refreshProfile).
+    static void applyProfileBehavior();
+    static void chooseGlyphSet();
     /// The profile's metrics over the core's table (called by refreshProfile).
     static void applyProfileMetrics();
     /**
@@ -375,6 +382,19 @@ class Application
      * changed (it is read again each time).
      */
     static void applySystemAccent();
+    /**
+     * The controller's button pictures (docs/profiles.md, "Controller glyphs"):
+     * the profile's `[behavior] glyphs` is `nintendo` (the default), `playstation`,
+     * `xbox`, `keyboard`, or `auto`, which follows the controller the platform
+     * reports with setControllerGlyphs() (its name, glyphSetFromControllerName)
+     * and the keyboard's keys when there is none. The profile's `confirm = b`
+     * swaps A and B as a Japanese console does (setSwapInputKeys); a profile
+     * without it leaves what the platform or the app chose.
+     */
+    static GlyphSet getGlyphSet() { return Application::glyphSet; }
+    /// The glyph set of the controller in use (nothing: none connected); the platform's input calls it when one is
+    /// plugged or unplugged. Chooses the set again and updates the hints when it changed.
+    static void setControllerGlyphs(std::optional<GlyphSet> set);
     /// The id of the profile in use ("aurore" by default) and the profile itself, its inheritance filled in.
     static const std::string& getProfileId() { return Application::profileId; }
     static const Profile& getProfile() { return Application::currentProfile; }

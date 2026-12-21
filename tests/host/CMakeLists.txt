@@ -72,3 +72,8 @@ aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 # The system's accent: what each provider reads (portal, registry, macOS index),
 # a value that makes no colour, the contrast fallback, the derived theme's text
 aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
+
+# Controller glyph sets: the controller's name to a set, `[behavior] glyphs`,
+# and each button's glyph in each set (input.hpp wants nanovg's header)
+aurore_host_test(glyphs glyphs_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/glyphs.cpp)
+target_include_directories(aurore_host_glyphs PRIVATE ${PROJECT_SOURCE_DIR}/library/include/aurore/extern/nanovg ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)

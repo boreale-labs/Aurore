@@ -20,6 +20,8 @@ These are the keys of PlayGuard's web simulator too. A key with Ctrl, Alt or the
 
 Enter and Escape stay A and B when `Application::setSwapInputKeys(true)` swaps the controller's buttons; so do the keys above.
 
+The hints show the keys as pictures when the profile asks for the `keyboard` glyph set, or `auto` with no controller plugged in ([profiles.md](profiles.md)).
+
 An app changes them before or after `Application::init()`:
 
 ```cpp
