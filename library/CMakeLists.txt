@@ -306,22 +306,46 @@ elseif(PLATFORM_PS4)
         set(AURORE_PLATFORM_RESOURCES_PATH "\"/app0/resources/\"")
     endif ()
 elseif(PLATFORM_PS5)
-    # A native title: ps5-opengl's EGL window and OpenGL 4.6 Core under nanovg's
-    # GL3 renderer, scePad for the controller (lib/platforms/ps5), the
-    # desktop's font loader (the fonts are the library's and the app's)
-    file(GLOB_RECURSE PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ps5/*.cpp")
-    list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PATH}/lib/platforms/desktop/desktop_font.cpp)
-    # NVG_PS5: nanovg's two-level mips, 0.4 ms instead of 41 ms for a texture update
-    list(APPEND AURORE_PUBLIC_DEFINITIONS NVG_PS5)
-    # ps5-opengl's SDK (the static EGL and OpenGL 4.6 library, its release's
-    # sdk/ folder): its CMake package, when its place is given. Without it the
-    # library compiles, which is what the CI checks, and an app does not link.
-    if (PS5_OPENGL_PREFIX)
-        list(APPEND CMAKE_PREFIX_PATH "${PS5_OPENGL_PREFIX}")
-        find_package(PS5OpenGL CONFIG REQUIRED)
-        list(APPEND AURORE_PLATFORM_LIBS PS5OpenGL::OpenGL)
+    if (USE_SDL3)
+        # The prototype: SDL3 (its dummy video driver, patched by SDL-PS5) and
+        # SDL_GPU on the console's Vulkan (RADV), the SDL platform's window and
+        # input, scePad and sceAudioOut through SDL-PS5's glue (lib/platforms/ps5/sdl)
+        include(${AURORE_PATH}/../ps5/cmake/sdl-ps5.cmake)
+        aurore_ps5_sdl3(${AURORE_PATH}/lib/extern/SDL3 aurore)
+        list(APPEND AURORE_PLATFORM_LIBS ${AURORE_PS5_SDL_LIB})
+        list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/sdl)
+        file(GLOB PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ps5/sdl/*.cpp")
+        # SDLPlatform is a DesktopPlatform: its generic code (no D-Bus, no registry)
+        file(GLOB PS5_DESKTOP_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/desktop/*.cpp")
+        list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PS5_SDL_GLUE}
+                ${AURORE_PATH}/lib/platforms/driver/sdlgpu.cpp
+                ${PS5_DESKTOP_SRC})
+        # The console's Vulkan driver (PS5_Vulkan's RADV, static): the libraries
+        # to link, given by the app. Without them the library compiles and an
+        # app does not link (docs/platforms.md).
+        if (PS5_VULKAN_LIBRARIES)
+            list(APPEND AURORE_PLATFORM_LIBS ${PS5_VULKAN_LIBRARIES})
+        else ()
+            message(STATUS "PS5_VULKAN_LIBRARIES is not set: the library builds, an app does not link (docs/platforms.md)")
+        endif ()
     else ()
-        message(STATUS "PS5_OPENGL_PREFIX is not set: the library builds, an app does not link (docs/platforms.md)")
+        # A native title: ps5-opengl's EGL window and OpenGL 4.6 Core under nanovg's
+        # GL3 renderer, scePad for the controller (lib/platforms/ps5), the
+        # desktop's font loader (the fonts are the library's and the app's)
+        file(GLOB PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ps5/*.cpp")
+        list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PATH}/lib/platforms/desktop/desktop_font.cpp)
+        # NVG_PS5: nanovg's two-level mips, 0.4 ms instead of 41 ms for a texture update
+        list(APPEND AURORE_PUBLIC_DEFINITIONS NVG_PS5)
+        # ps5-opengl's SDK (the static EGL and OpenGL 4.6 library, its release's
+        # sdk/ folder): its CMake package, when its place is given. Without it the
+        # library compiles, which is what the CI checks, and an app does not link.
+        if (PS5_OPENGL_PREFIX)
+            list(APPEND CMAKE_PREFIX_PATH "${PS5_OPENGL_PREFIX}")
+            find_package(PS5OpenGL CONFIG REQUIRED)
+            list(APPEND AURORE_PLATFORM_LIBS PS5OpenGL::OpenGL)
+        else ()
+            message(STATUS "PS5_OPENGL_PREFIX is not set: the library builds, an app does not link (docs/platforms.md)")
+        endif ()
     endif ()
     # The title folder's assets/ (ps5_title ASSETS) is /app0/assets/
     set(AURORE_PLATFORM_RESOURCES_PATH "\"/app0/assets/\"")

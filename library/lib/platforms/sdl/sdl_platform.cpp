@@ -14,6 +14,10 @@
 
 #include "sdl_compat.hpp"
 
+#ifdef AURORE_PS5_SDL
+#include <aurore/platforms/ps5/ps5_sdl.hpp>
+#endif
+
 #if defined(IOS) || defined(TVOS)
 #include <sys/utsname.h>
 
@@ -49,6 +53,12 @@ static bool sdlTerminatingWatcher(void*, SDL_Event* event)
 
 SDLPlatform::SDLPlatform()
 {
+#ifdef AURORE_PS5_SDL
+    // Before SDL starts: the dummy video and audio drivers the console runs on
+    aurore::ps5sdl::prepare();
+    // The display's mode (1080p), as a title does
+    VideoContext::FULLSCREEN = true;
+#endif
 #ifdef ANDROID
     // Enable Fullscreen on Android
     VideoContext::FULLSCREEN = true;
@@ -104,6 +114,10 @@ SDLPlatform::SDLPlatform()
     }
 #if defined(__SDL3__) && (defined(IOS) || defined(ANDROID))
     SDL_AddEventWatch(sdlTerminatingWatcher, nullptr);
+#endif
+#ifdef AURORE_PS5_SDL
+    // The DualSense, as a virtual gamepad
+    aurore::ps5sdl::start();
 #endif
 
     // Platform impls
@@ -473,6 +487,11 @@ ImeManager* SDLPlatform::getImeManager()
 
 SDLPlatform::~SDLPlatform()
 {
+#ifdef AURORE_PS5_SDL
+    // The app has saved: leave through the system, before the destructors tear
+    // Vulkan down (it faults inside the console's driver)
+    aurore::ps5sdl::quit(0);
+#endif
 #if defined(__SDL3__) && (defined(IOS) || defined(ANDROID))
     SDL_RemoveEventWatch(sdlTerminatingWatcher, nullptr);
 #endif
