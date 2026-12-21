@@ -49,7 +49,7 @@ static bool number(const std::map<std::string, std::string>& metrics, const std:
 }
 
 static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios" };
-static const std::set<std::string> STATUSES { "official", "documented" };
+static const std::set<std::string> STATUSES { "official", "kit", "documented", "measured" };
 
 static void test_profile(const std::string& id)
 {
@@ -60,6 +60,8 @@ static void test_profile(const std::string& id)
     CHECK(ref.value("schema", 0) == 1);
     CHECK(ref.value("profile", "") == id);
     CHECK(!ref.value("guide", "").empty());
+    CHECK(!ref.value("guide_url", "").empty());
+    CHECK(ref["kit"].is_array());
 
     aurore::ProfileParse parsed = parseProfile(slurp(std::string(AURORE_SOURCE_RESOURCES) + "profiles/" + id + ".theme"));
     if (!CHECK(parsed.ok))

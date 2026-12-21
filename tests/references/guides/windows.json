@@ -2,6 +2,13 @@
   "schema": 1,
   "profile": "windows",
   "guide": "Fluent 2 / WinUI 3",
+  "guide_name": "Fluent 2 (design, motion, typography); Windows app design",
+  "guide_url": "https://fluent2.microsoft.design/",
+  "kit": [
+    "Fluent 2 Figma kit (not read yet)",
+    "Fluent UI tokens, microsoft/fluentui (read)",
+    "WinUI 3 XAML styles, microsoft-ui-xaml (read)"
+  ],
   "checked": "2026-12-21",
   "unit": "1 logical px (dp, pt) at 100 % scale",
   "note": "",

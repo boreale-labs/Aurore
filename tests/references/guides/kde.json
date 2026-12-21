@@ -2,6 +2,11 @@
   "schema": 1,
   "profile": "kde",
   "guide": "Breeze / Kirigami",
+  "guide_name": "KDE Human Interface Guidelines",
+  "guide_url": "https://develop.kde.org/hig/",
+  "kit": [
+    "Breeze and Kirigami sources (read)"
+  ],
   "checked": "2026-12-21",
   "unit": "1 logical px (dp, pt) at 100 % scale",
   "note": "",

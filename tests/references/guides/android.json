@@ -2,6 +2,13 @@
   "schema": 1,
   "profile": "android",
   "guide": "Material 3",
+  "guide_name": "Material Design 3",
+  "guide_url": "https://m3.material.io/",
+  "kit": [
+    "Material Design Kit (Figma, not read yet)",
+    "material-web tokens and material-color-utilities (Apache 2.0, not read yet)",
+    "Material Components for Android (read)"
+  ],
   "checked": "2026-12-21",
   "unit": "1 logical px (dp, pt) at 100 % scale",
   "note": "",
