@@ -10,7 +10,7 @@ version = 1
 # demo's and the ports' assets, the reference screenshots, the site
 [[annotations]]
 path = [
-    ".clang-format", ".editorconfig", ".gitattributes", ".gitignore", ".gitmodules", ".git-blame-ignore-revs",
+    ".clang-format", ".editorconfig", ".gitattributes", ".gitignore", ".gitmodules", ".git-blame-ignore-revs", ".coderabbit.yaml",
     ".release-please-manifest.json", "release-please-config.json", "CMakePresets.json",
     "AUTHORS", "NOTICE", "*.md", ".github/**", "docs/**",
     "platforms/android/**", "platforms/common/**", "demo/**", "platforms/ps4/**", "platforms/ps5/**", "platforms/psv/**", "platforms/switch/**", "platforms/switch2/**", "platforms/ctr/**", "template/**", "platforms/web/**", "platforms/webos/**", "platforms/ios/**", "platforms/windows/**", "platforms/macos/**",
