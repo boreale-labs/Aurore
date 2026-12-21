@@ -18,19 +18,19 @@ namespace aurore
 namespace
 {
 
-    std::array<std::optional<MotionSpec>, MOTION_ROLE_COUNT> specs;
-    float systemScaleValue = 1.0f;
+    std::array<std::optional<MotionSpec>, MOTION_ROLE_COUNT> motionSpecs;
+    float motionSystemScale = 1.0f;
 
-    constexpr const char* ROLE_NAMES[MOTION_ROLE_COUNT] = { "show", "hide", "highlight", "press", "collapse", "scroll", "toast", "dropdown",
+    constexpr const char* MOTION_ROLE_NAMES[MOTION_ROLE_COUNT] = { "show", "hide", "highlight", "press", "collapse", "scroll", "toast", "dropdown",
         "page_in", "page_out", "dialog", "sheet" };
 
-    struct EasingName
+    struct MotionEasingName
     {
         const char* name; // lower case, without - or _
         EasingFunction easing;
     };
 
-    constexpr EasingName EASING_NAMES[] = {
+    constexpr MotionEasingName MOTION_EASING_NAMES[] = {
         { "linear", EasingFunction::linear },
         { "stepped", EasingFunction::stepped },
         { "quadraticin", EasingFunction::quadraticIn },
@@ -65,7 +65,7 @@ namespace
         { "backinout", EasingFunction::backInOut },
     };
 
-    std::string trim(std::string_view s)
+    std::string motionTrim(std::string_view s)
     {
         size_t a = 0, b = s.size();
         while (a < b && std::isspace((unsigned char)s[a]))
@@ -76,13 +76,13 @@ namespace
     }
 
     // Numbers separated by commas, all of them finite
-    bool parseNumbers(std::string_view text, std::vector<float>& out)
+    bool parseMotionNumbers(std::string_view text, std::vector<float>& out)
     {
         size_t start = 0;
         while (start <= text.size())
         {
             size_t comma     = text.find(',', start);
-            std::string item = trim(text.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start));
+            std::string item = motionTrim(text.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start));
             if (item.empty())
                 return false;
             char* end = nullptr;
@@ -97,7 +97,7 @@ namespace
         return true;
     }
 
-    std::string formatNumber(float v)
+    std::string motionNumberText(float v)
     {
         char buffer[32];
         std::snprintf(buffer, sizeof buffer, "%g", (double)v);
@@ -108,12 +108,12 @@ namespace
 
 const char* motionRoleName(MotionRole role)
 {
-    return ROLE_NAMES[(int)role];
+    return MOTION_ROLE_NAMES[(int)role];
 }
 
 std::optional<MotionCurve> parseMotionCurve(std::string_view text)
 {
-    std::string s = trim(text);
+    std::string s = motionTrim(text);
     std::string lower;
     for (char c : s)
         lower += (char)std::tolower((unsigned char)c);
@@ -123,9 +123,9 @@ std::optional<MotionCurve> parseMotionCurve(std::string_view text)
     {
         if (lower.back() != ')')
             return std::nullopt;
-        std::string fn = trim(std::string_view(lower).substr(0, open));
+        std::string fn = motionTrim(std::string_view(lower).substr(0, open));
         std::vector<float> n;
-        if (!parseNumbers(std::string_view(lower).substr(open + 1, lower.size() - open - 2), n))
+        if (!parseMotionNumbers(std::string_view(lower).substr(open + 1, lower.size() - open - 2), n))
             return std::nullopt;
         if ((fn == "bezier" || fn == "cubic-bezier") && n.size() == 4)
         {
@@ -145,7 +145,7 @@ std::optional<MotionCurve> parseMotionCurve(std::string_view text)
     for (char c : lower)
         if (c != '-' && c != '_' && !std::isspace((unsigned char)c))
             key += c;
-    for (const EasingName& entry : EASING_NAMES)
+    for (const MotionEasingName& entry : MOTION_EASING_NAMES)
         if (key == entry.name)
             return MotionCurve(entry.easing);
     return std::nullopt;
@@ -159,7 +159,7 @@ std::optional<MotionSpec> parseMotionSpec(std::string_view text, std::string* wh
             *why = message;
         return std::nullopt;
     };
-    std::string s = trim(text);
+    std::string s = motionTrim(text);
     if (s.empty())
         return fail("empty");
 
@@ -171,9 +171,9 @@ std::optional<MotionSpec> parseMotionSpec(std::string_view text, std::string* wh
         float duration = std::strtof(s.c_str(), &end);
         if (!std::isfinite(duration) || duration < 0 || duration > 10000)
             return fail("the duration is 0 to 10000 ms");
-        std::string rest = trim(end);
+        std::string rest = motionTrim(end);
         if (rest.rfind("ms", 0) == 0)
-            rest = trim(std::string_view(rest).substr(2));
+            rest = motionTrim(std::string_view(rest).substr(2));
         spec.duration = duration;
         hasDuration   = true;
         s             = rest;
@@ -199,12 +199,12 @@ std::string motionCurveText(const MotionCurve& curve)
     switch (curve.kind)
     {
         case MotionCurve::Kind::BEZIER:
-            return "bezier(" + formatNumber(curve.bezier.x1) + ", " + formatNumber(curve.bezier.y1) + ", " + formatNumber(curve.bezier.x2)
-                + ", " + formatNumber(curve.bezier.y2) + ")";
+            return "bezier(" + motionNumberText(curve.bezier.x1) + ", " + motionNumberText(curve.bezier.y1) + ", " + motionNumberText(curve.bezier.x2)
+                + ", " + motionNumberText(curve.bezier.y2) + ")";
         case MotionCurve::Kind::SPRING:
-            return "spring(" + formatNumber(curve.spring.stiffness) + ", " + formatNumber(curve.spring.ratio) + ")";
+            return "spring(" + motionNumberText(curve.spring.stiffness) + ", " + motionNumberText(curve.spring.ratio) + ")";
         case MotionCurve::Kind::EASING:
-            for (const EasingName& entry : EASING_NAMES)
+            for (const MotionEasingName& entry : MOTION_EASING_NAMES)
                 if (entry.easing == curve.easing)
                     return entry.name;
     }
@@ -213,7 +213,7 @@ std::string motionCurveText(const MotionCurve& curve)
 
 void Motion::clear()
 {
-    for (auto& spec : specs)
+    for (auto& spec : motionSpecs)
         spec.reset();
 }
 
@@ -225,7 +225,7 @@ void Motion::load(const std::map<std::string, std::string>& table, std::vector<s
     {
         int role = -1;
         for (int i = 0; i < MOTION_ROLE_COUNT; i++)
-            if (key == ROLE_NAMES[i])
+            if (key == MOTION_ROLE_NAMES[i])
                 role = i;
         if (role < 0)
         {
@@ -241,7 +241,7 @@ void Motion::load(const std::map<std::string, std::string>& table, std::vector<s
                 warnings->push_back("[motion] " + key + " = \"" + text + "\": " + why + ", skipped");
             continue;
         }
-        specs[role] = *spec;
+        motionSpecs[role] = *spec;
         count++;
         Logger::verbose("Motion: {} = {} ms, {}", key, spec->duration, motionCurveText(spec->curve));
     }
@@ -250,7 +250,7 @@ void Motion::load(const std::map<std::string, std::string>& table, std::vector<s
 
 const MotionSpec* Motion::spec(MotionRole role)
 {
-    const auto& entry = specs[(int)role];
+    const auto& entry = motionSpecs[(int)role];
     return entry ? &*entry : nullptr;
 }
 
@@ -259,24 +259,24 @@ void Motion::setSystemScale(float scale)
     if (!std::isfinite(scale) || scale < 0)
         scale = 1.0f;
     scale = std::min(scale, 10.0f);
-    if (scale != systemScaleValue)
+    if (scale != motionSystemScale)
         Logger::info("Motion: the system's animation speed is {}x{}", scale, scale == 0.0f ? " (no movement)" : "");
-    systemScaleValue = scale;
+    motionSystemScale = scale;
 }
 
 float Motion::systemScale()
 {
-    return systemScaleValue;
+    return motionSystemScale;
 }
 
 bool Motion::systemReduced()
 {
-    return systemScaleValue <= 0.0f;
+    return motionSystemScale <= 0.0f;
 }
 
 float Motion::scaled(float duration)
 {
-    return systemScaleValue == 1.0f ? duration : duration * systemScaleValue;
+    return motionSystemScale == 1.0f ? duration : duration * motionSystemScale;
 }
 
 float Motion::baseDuration(MotionRole role, float fallback)
