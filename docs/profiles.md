@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -142,6 +142,18 @@ aurore/button/corner_radius = 4
 - A key or a section this version does not know is kept (`Profile::unknown`) and logged at Verbose level; it is not an error.
 - A line without `key = value`, or a bad section, is skipped with a warning. A file without a valid `[profile] id` is ignored.
 - `inherit`: the child's keys win over the parent's. An unknown parent stops at the neutral profile, a cycle is cut, each with a warning.
+
+## Icons
+
+`[providers] icons` lists the icon fonts a profile wants, in order of preference; the first one the system has is used, and `material` (the bundled Material Icons, Apache 2.0) is always the last resort:
+
+| Id | Font | Where |
+|---|---|---|
+| `segoe-fluent` | Segoe Fluent Icons (`SegoeIcons.ttf`) | Windows 11, read from the system's `Fonts` folder |
+| `segoe-mdl2` | Segoe MDL2 Assets (`segmdl2.ttf`) | Windows 10, same |
+| `material` | Material Icons | bundled |
+
+Nothing of the Segoe fonts is in the repository: only the code points of about fifty logical icons (`core/icon_provider.cpp`, numbers, not artwork). The `windows` profile asks for `segoe-fluent, segoe-mdl2, material`; the other profiles keep Material for now. A Material code point (`"\uE5D4"`) or a logical name (`"more_vert"`, the Material names) given to `IconButton::setGlyph` or a context menu item is drawn with the active provider's glyph, so an app needs no change. A glyph the table does not know is drawn as written, in the Material font. `icon_provider::active()` says which provider is in use. The code points come from Microsoft's published list; `tests/host/icon_provider_tests.cpp` checks the table's logic only, and the drawing on Windows is still to be looked at on a machine.
 
 ## Component variants
 

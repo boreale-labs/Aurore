@@ -5,6 +5,7 @@
 #include <aurore/core/activity.hpp>
 #include <aurore/core/application.hpp>
 #include <aurore/core/i18n.hpp>
+#include <aurore/core/icon_provider.hpp>
 #include <aurore/core/touch/long_press_gesture.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/context_menu.hpp>
@@ -39,12 +40,13 @@ namespace
         }
 
         auto* glyph = new Label();
-        glyph->setFont(Application::getFont(FONT_MATERIAL_ICONS));
+        int font = Application::getFont(icon_provider::activeFont());
+        glyph->setFont(font != FONT_INVALID ? font : Application::getFont(FONT_MATERIAL_ICONS));
         glyph->setFontSize(ICON_SIZE);
         glyph->setSingleLine(true);
         glyph->setHorizontalAlign(HorizontalAlign::CENTER);
         glyph->setVerticalAlign(VerticalAlign::CENTER);
-        glyph->setText(icon);
+        glyph->setText(font != FONT_INVALID ? icon_provider::translate(icon_provider::active(), icon) : icon);
         return glyph;
     }
 }
