@@ -6,53 +6,11 @@
 #include <stdint.h>
 
 #include <vector>
+#include <aurore/core/curve.hpp>
 #include <aurore/core/time.hpp>
 
 namespace aurore
 {
-
-// The easings of Robert Penner's set, as Tweeny names them (animation.cpp
-// draws them with Tweeny's)
-enum class EasingFunction
-{
-    def,
-    linear,
-    stepped,
-    quadraticIn,
-    quadraticOut,
-    quadraticInOut,
-    cubicIn,
-    cubicOut,
-    cubicInOut,
-    quarticIn,
-    quarticOut,
-    quarticInOut,
-    quinticIn,
-    quinticOut,
-    quinticInOut,
-    sinusoidalIn,
-    sinusoidalOut,
-    sinusoidalInOut,
-    exponentialIn,
-    exponentialOut,
-    exponentialInOut,
-    circularIn,
-    circularOut,
-    circularInOut,
-    bounceIn,
-    bounceOut,
-    bounceInOut,
-    elasticIn,
-    elasticOut,
-    elasticInOut,
-    backIn,
-    backOut,
-    backInOut,
-};
-
-/// `easing`'s curve at `position` (0 to 1), from 0 to 1: what an Animatable
-/// moves by, for a view that draws its own motion
-float ease(EasingFunction easing, float position);
 
 // An animatable is a float which value can be animated from an initial value to a target value,
 // during a given amount of time. An easing function can also be specified.
@@ -106,6 +64,9 @@ class Animatable : public FiniteTicking
      */
     void addStep(float targetValue, int32_t duration, EasingFunction easing = EasingFunction::linear);
 
+    /// The same with a Bezier or a spring (a role of the profile's `[motion]`: core/motion.hpp)
+    void addStep(float targetValue, int32_t duration, const MotionCurve& curve);
+
     /**
      * Returns the progress of the animation between 0.0f and 1.0f.
      */
@@ -127,7 +88,7 @@ class Animatable : public FiniteTicking
     {
         float target;
         int32_t duration; // ms
-        EasingFunction easing;
+        MotionCurve curve;
     };
 
     // The value where the steps start (reset()), the steps, the time spent

@@ -61,6 +61,56 @@
       ]
     },
     "reduced_motion": "gtk-enable-animations / org.freedesktop.appearance (documented)",
-    "note": "AdwSpringAnimation drives gestures; no blur on windows."
+    "note": "AdwSpringAnimation drives gestures; no blur on windows.",
+    "roles": {
+      "show": {
+        "duration": "typical_min",
+        "curve": "ease_out_cubic"
+      },
+      "hide": {
+        "duration": "typical_min",
+        "curve": "ease_out_cubic"
+      },
+      "highlight": {
+        "duration": "typical_min",
+        "curve": "ease_out_cubic"
+      },
+      "press": {
+        "duration": "typical_min",
+        "curve": "ease_out_cubic"
+      },
+      "collapse": {
+        "duration": "typical_max",
+        "curve": "ease_out_cubic"
+      },
+      "scroll": {
+        "duration": "typical_max",
+        "curve": "ease_out_cubic"
+      },
+      "toast": {
+        "duration": "typical_max",
+        "curve": "ease_out_cubic"
+      },
+      "dropdown": {
+        "duration": "typical_min",
+        "curve": "ease_out_cubic"
+      },
+      "page_in": {
+        "duration": "typical_max",
+        "curve": "ease_out_cubic"
+      },
+      "page_out": {
+        "duration": "typical_max",
+        "curve": "ease_out_cubic"
+      },
+      "dialog": {
+        "duration": "typical_max",
+        "curve": "ease_out_cubic"
+      },
+      "sheet": {
+        "duration": "typical_max",
+        "curve": "ease_out_cubic"
+      }
+    }
   }
 }

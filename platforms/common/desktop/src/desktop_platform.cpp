@@ -6,7 +6,9 @@
 
 #include <cctype>
 #include <cmath>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/util.hpp>
@@ -141,6 +143,7 @@ int win32_wlan_quality()
 }
 #elif IOS || TVOS
 extern ThemeVariant ios_theme();
+extern bool ios_reduce_motion();
 extern uint8_t ios_battery_status();
 extern float ios_battery();
 extern bool darwin_runloop(const std::function<bool()>& runLoopImpl);
@@ -1270,7 +1273,8 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
     appearance.dark = this->systemThemeVariant == ThemeVariant::DARK;
 #if defined(IOS) || defined(TVOS)
     // The system's tint is its blue: iOS has no accent to choose
-    appearance.accent = accentFromMacIndex(4);
+    appearance.accent      = accentFromMacIndex(4);
+    appearance.motionScale = motionScaleFromReduceMotion(ios_reduce_motion());
 #elif defined(__WINRT__)
     // No provider yet: the default accent stays
 #elif __APPLE__
@@ -1284,6 +1288,13 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
         CFRelease(value);
     }
     appearance.accent = accentFromMacIndex(index);
+    // System Settings > Accessibility > Display > Reduce motion (the universalaccess domain)
+    if (CFPropertyListRef reduce = CFPreferencesCopyAppValue(CFSTR("reduceMotion"), CFSTR("com.apple.universalaccess")))
+    {
+        if (CFGetTypeID(reduce) == CFBooleanGetTypeID())
+            appearance.motionScale = motionScaleFromReduceMotion(CFBooleanGetValue((CFBooleanRef)reduce));
+        CFRelease(reduce);
+    }
 #elif defined(_WIN32)
     DWORD abgr = 0, size = sizeof abgr;
     LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\DWM", L"AccentColor", RRF_RT_REG_DWORD, nullptr, &abgr,
@@ -1292,13 +1303,37 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
         appearance.accent = accentFromWindows(abgr);
     else
         aurore::Logger::debug("Accent: no AccentColor in the registry (error {})", (long)status);
+    // Settings > Accessibility > Visual effects > Animation effects
+    BOOL animations = TRUE;
+    if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0))
+        appearance.motionScale = motionScaleFromWindows(animations != FALSE);
+    else
+        aurore::Logger::debug("Motion: SPI_GETCLIENTAREAANIMATION failed (error {})", (long)GetLastError());
 #elif defined(__linux__) && !defined(__SDL__) && !defined(ANDROID)
     double rgb[3] = {};
     if (portalAccent(dbus_conn.get(), rgb))
         appearance.accent = accentFromPortal(rgb[0], rgb[1], rgb[2]);
+    // KDE's animation speed slider (~/.config/kdeglobals); GNOME's switch is not read yet
+    {
+        const char* config = getenv("XDG_CONFIG_HOME");
+        const char* home   = getenv("HOME");
+        std::string path   = config && *config ? std::string(config) : (home ? std::string(home) + "/.config" : std::string());
+        if (!path.empty())
+        {
+            std::ifstream file(path + "/kdeglobals");
+            if (file)
+            {
+                std::stringstream text;
+                text << file.rdbuf();
+                appearance.motionScale = motionScaleFromKdeglobals(text.str());
+            }
+        }
+    }
 #endif
     if (appearance.accent)
         aurore::Logger::verbose("Accent: the system's is {}", colorText(*appearance.accent));
+    if (appearance.motionScale)
+        aurore::Logger::verbose("Motion: the system's animation speed is {}x", *appearance.motionScale);
     return appearance;
 }
 

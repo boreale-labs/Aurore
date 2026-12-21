@@ -34,6 +34,7 @@ The debugging aids above (`AURORE_INSPECTOR`, `AURORE_HOT_RELOAD`, `AURORE_PROFI
 
 | Variable | Effect |
 | --- | --- |
+| `AURORE_REDUCE_MOTION` | `1`: no movement, as if the system asked for it (every duration 0, `Application::getReduceMotion()` true); for captures and tests ([profiles.md](profiles.md), Motion) |
 | `AURORE_STILL_FOCUS` | The focus glow and every movement held still (`Application::getReduceMotion()` is then true), and a list's scroll indicator that hides itself never drawn |
 | `AURORE_CADRAN_NOGLOW` | No background glow on the screens |
 | `AURORE_FOCUS_LOG` | Each focused line logged by its title |

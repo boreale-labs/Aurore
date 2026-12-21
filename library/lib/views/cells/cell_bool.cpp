@@ -5,6 +5,7 @@
 
 #include <aurore/core/application.hpp>
 #include <aurore/core/i18n.hpp>
+#include <aurore/core/motion.hpp>
 
 using namespace aurore::literals;
 
@@ -57,7 +58,7 @@ void BooleanCell::setOn(bool on, bool animated)
         return;
     }
 
-    scale.addStep(0.8f, 60, EasingFunction::quadraticOut);
+    scale.addStep(0.8f, Motion::duration(MotionRole::PRESS, 60), Motion::curve(MotionRole::PRESS, EasingFunction::quadraticOut));
     scale.setTickCallback([this]
         { this->scaleTick(); });
     scale.setEndCallback([this](bool finished)
@@ -68,7 +69,7 @@ void BooleanCell::setOn(bool on, bool animated)
         updateUI();
 
         scale.reset(0.8f);
-        scale.addStep(1.0f, 60, EasingFunction::quadraticIn);
+        scale.addStep(1.0f, Motion::duration(MotionRole::PRESS, 60), Motion::curve(MotionRole::PRESS, EasingFunction::quadraticIn));
         scale.setTickCallback([this] {
             this->scaleTick();
         });

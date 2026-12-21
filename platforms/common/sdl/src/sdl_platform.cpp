@@ -24,6 +24,11 @@ EM_JS(char*, aurore_page_accent, (), {
     const value = (style.getPropertyValue('--aurore-accent') || style.getPropertyValue('--accent') || '').trim();
     return stringToNewUTF8(value);
 });
+
+// prefers-reduced-motion: 1 when the user asks for less movement
+EM_JS(int, aurore_page_reduced_motion, (), {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
+});
 #endif
 
 #ifdef AURORE_PS5_SDL
@@ -271,6 +276,7 @@ SystemAppearance SDLPlatform::getSystemAppearance()
         if (!appearance.accent)
             Logger::debug("Accent: the page gives no usable colour (\"{}\")", text);
     }
+    appearance.motionScale = motionScaleFromReduceMotion(aurore_page_reduced_motion() != 0);
 #endif
     return appearance;
 }

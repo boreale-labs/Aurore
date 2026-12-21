@@ -95,6 +95,56 @@
         0.955
       ]
     },
-    "reduced_motion": "AnimationDurationFactor (kdeglobals), 0 turns animations off (documented)"
+    "reduced_motion": "AnimationDurationFactor (kdeglobals), 0 turns animations off (documented)",
+    "roles": {
+      "show": {
+        "duration": "long",
+        "curve": "out_cubic"
+      },
+      "hide": {
+        "duration": "short",
+        "curve": "out_cubic"
+      },
+      "highlight": {
+        "duration": "short",
+        "curve": "out_cubic"
+      },
+      "press": {
+        "duration": "very_short",
+        "curve": "out_cubic"
+      },
+      "collapse": {
+        "duration": "long",
+        "curve": "in_out_quad"
+      },
+      "scroll": {
+        "duration": "long",
+        "curve": "out_cubic"
+      },
+      "toast": {
+        "duration": "long",
+        "curve": "out_cubic"
+      },
+      "dropdown": {
+        "duration": "short",
+        "curve": "out_cubic"
+      },
+      "page_in": {
+        "duration": "long",
+        "curve": "out_cubic"
+      },
+      "page_out": {
+        "duration": "short",
+        "curve": "out_cubic"
+      },
+      "dialog": {
+        "duration": "long",
+        "curve": "out_cubic"
+      },
+      "sheet": {
+        "duration": "long",
+        "curve": "out_cubic"
+      }
+    }
   }
 }

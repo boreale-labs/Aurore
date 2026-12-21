@@ -22,6 +22,7 @@
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/input.hpp>
 #include <aurore/core/inspector.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/core/profiler.hpp>
 #include <aurore/core/theme_decor.hpp>
 #include <aurore/core/util.hpp>
@@ -377,8 +378,8 @@ void View::playClickAnimation(bool reverse, bool animateBack, bool force)
 
     this->clickAlpha.addStep(
         reverse ? 0.0f : 1.0f,
-        style["aurore/animations/highlight"],
-        reverse ? EasingFunction::quadraticOut : EasingFunction::quadraticIn);
+        Motion::duration(MotionRole::PRESS, style["aurore/animations/highlight"]),
+        Motion::curve(MotionRole::PRESS, reverse ? EasingFunction::quadraticOut : EasingFunction::quadraticIn));
 
     this->clickAlpha.setEndCallback([this, reverse, animateBack](bool finished)
         {
@@ -627,7 +628,8 @@ void View::collapse(bool animated)
 
         this->collapseState.reset();
 
-        this->collapseState.addStep(0.0f, style["aurore/animations/collapse"], EasingFunction::quadraticOut);
+        this->collapseState.addStep(0.0f, Motion::duration(MotionRole::COLLAPSE, style["aurore/animations/collapse"]),
+            Motion::curve(MotionRole::COLLAPSE, EasingFunction::quadraticOut));
 
         this->collapseState.setTickCallback([this]
             {
@@ -655,7 +657,8 @@ void View::expand(bool animated)
 
         this->collapseState.reset();
 
-        this->collapseState.addStep(1.0f, style["aurore/animations/collapse"], EasingFunction::quadraticOut);
+        this->collapseState.addStep(1.0f, Motion::duration(MotionRole::COLLAPSE, style["aurore/animations/collapse"]),
+            Motion::curve(MotionRole::COLLAPSE, EasingFunction::quadraticOut));
 
         this->collapseState.setTickCallback([this]
             {
@@ -1681,7 +1684,8 @@ void View::onFocusGained()
     Style style = Application::getStyle();
 
     this->highlightAlpha.reset();
-    this->highlightAlpha.addStep(1.0f, style["aurore/animations/highlight"], EasingFunction::quadraticOut);
+    this->highlightAlpha.addStep(1.0f, Motion::duration(MotionRole::HIGHLIGHT, style["aurore/animations/highlight"]),
+        Motion::curve(MotionRole::HIGHLIGHT, EasingFunction::quadraticOut));
     this->highlightAlpha.start();
 
     this->focusEvent.fire(this);
@@ -1708,7 +1712,8 @@ void View::onFocusLost()
     Style style = Application::getStyle();
 
     this->highlightAlpha.reset();
-    this->highlightAlpha.addStep(0.0f, style["aurore/animations/highlight"], EasingFunction::quadraticOut);
+    this->highlightAlpha.addStep(0.0f, Motion::duration(MotionRole::HIGHLIGHT, style["aurore/animations/highlight"]),
+        Motion::curve(MotionRole::HIGHLIGHT, EasingFunction::quadraticOut));
     this->highlightAlpha.start();
 
     this->focusLostEvent.fire(this);
@@ -1735,7 +1740,7 @@ bool View::isTranslucent()
 
 void View::show(std::function<void(void)> cb)
 {
-    this->show(cb, true, this->getShowAnimationDuration(TransitionAnimation::FADE));
+    this->show(cb, true, Motion::baseDuration(MotionRole::SHOW, this->getShowAnimationDuration(TransitionAnimation::FADE)));
 }
 
 void View::show(std::function<void(void)> cb, bool animate, float animationDuration)
@@ -1759,7 +1764,7 @@ void View::show(std::function<void(void)> cb, bool animate, float animationDurat
     {
         this->alpha.reset(0.0f);
 
-        this->alpha.addStep(1.0f, animationDuration, EasingFunction::quadraticOut);
+        this->alpha.addStep(1.0f, Motion::scaled(animationDuration), Motion::curve(MotionRole::SHOW, EasingFunction::quadraticOut));
 
         this->alpha.setEndCallback([this, cb](bool finished)
             {
@@ -1782,7 +1787,7 @@ void View::show(std::function<void(void)> cb, bool animate, float animationDurat
 
 void View::hide(std::function<void(void)> cb)
 {
-    this->hide(cb, true, this->getShowAnimationDuration(TransitionAnimation::FADE));
+    this->hide(cb, true, Motion::baseDuration(MotionRole::HIDE, this->getShowAnimationDuration(TransitionAnimation::FADE)));
 }
 
 void View::hide(std::function<void(void)> cb, bool animated, float animationDuration)
@@ -1804,7 +1809,7 @@ void View::hide(std::function<void(void)> cb, bool animated, float animationDura
     {
         this->alpha.reset(1.0f);
 
-        this->alpha.addStep(0.0f, animationDuration, EasingFunction::quadraticOut);
+        this->alpha.addStep(0.0f, Motion::scaled(animationDuration), Motion::curve(MotionRole::HIDE, EasingFunction::quadraticOut));
 
         this->alpha.setEndCallback([cb](bool finished)
             {

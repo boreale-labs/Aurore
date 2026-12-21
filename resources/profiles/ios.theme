@@ -21,6 +21,20 @@ focus = ring-thin
 accent = system
 font = system-ui, inter
 
+[motion]
+show = spring-bounce(0.5, 0)
+hide = spring-bounce(0.5, 0)
+highlight = spring-bounce(0.5, 0.15)
+press = spring-bounce(0.5, 0.15)
+collapse = spring-bounce(0.5, 0)
+scroll = spring-bounce(0.5, 0)
+toast = spring-bounce(0.5, 0.15)
+dropdown = spring-bounce(0.5, 0.15)
+page_in = spring-bounce(0.5, 0)
+page_out = spring-bounce(0.5, 0)
+dialog = spring-bounce(0.5, 0.15)
+sheet = spring-bounce(0.5, 0)
+
 [metrics]
 aurore/button/padding_top_bottom = 14
 aurore/button/padding_sides = 24

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <aurore/core/application.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/core/touch/scroll_gesture.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/h_scrolling_frame.hpp>
@@ -104,7 +105,7 @@ HScrollingFrame::HScrollingFrame()
                 this->contentOffsetX.stop();
                 this->contentOffsetX.reset();
                 isRubberBanding = true;
-                this->contentOffsetX.addStep(snapTarget, 300, EasingFunction::quadraticOut);
+                this->contentOffsetX.addStep(snapTarget, Motion::duration(MotionRole::SCROLL, 300), Motion::curve(MotionRole::SCROLL, EasingFunction::quadraticOut));
                 this->contentOffsetX.setTickCallback([this] { this->scrollAnimationTick(); });
                 this->contentOffsetX.setEndCallback([this](bool) { isRubberBanding = false; this->invalidate(); });
                 this->contentOffsetX.start();
@@ -471,7 +472,7 @@ void HScrollingFrame::animateScrolling(float newScroll, float time)
 
     this->contentOffsetX.reset();
 
-    this->contentOffsetX.addStep(newScroll, time, EasingFunction::quadraticOut);
+    this->contentOffsetX.addStep(newScroll, Motion::scaled(time), Motion::curve(MotionRole::SCROLL, EasingFunction::quadraticOut));
 
     this->contentOffsetX.setTickCallback([this]
         { this->scrollAnimationTick(); });

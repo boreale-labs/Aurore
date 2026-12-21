@@ -394,6 +394,17 @@ class Application
     static void chooseGlyphSet();
     /// The profile's metrics over the core's table (called by refreshProfile).
     static void applyProfileMetrics();
+    /// The profile's `[motion]` (a duration and a curve per role of movement), and the
+    /// system's speed for animations (applySystemMotion). Called by refreshProfile.
+    static void applyProfileMotion();
+    /**
+     * The system's wish to animate less (Platform::getSystemAppearance, `motionScale`: "Show
+     * animations" on Windows, "Reduce motion" on macOS, iOS and the web, Android's animation
+     * scale, KDE's duration factor): durations follow it, and 0 is a reduced motion, as
+     * Application::setReduceMotion(true). `AURORE_REDUCE_MOTION=1` asks for it by hand.
+     * Called by refreshProfile; call it again after the setting changed.
+     */
+    static void applySystemMotion();
     /**
      * The provider for `[providers] accent = system`: the platform's accent
      * (Platform::getSystemAppearance) as a derived theme, one per variant
