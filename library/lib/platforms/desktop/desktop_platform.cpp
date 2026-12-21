@@ -1248,11 +1248,30 @@ void DesktopPlatform::followSystemTheme()
     this->themeFollowsSystem = !this->themeFromEnvironment;
 }
 
+std::string DesktopPlatform::getNativeProfile()
+{
+#if defined(IOS) || defined(TVOS)
+    return "ios";
+#elif defined(__linux__) && !defined(ANDROID)
+    // XDG_CURRENT_DESKTOP: the desktop environment names itself; an unknown
+    // one (or none, a bare window manager) is the neutral profile
+    const char* desktop = getenv("XDG_CURRENT_DESKTOP");
+    std::string id      = profileFromDesktopEnvironment(desktop ? desktop : "");
+    aurore::Logger::verbose("Native profile: XDG_CURRENT_DESKTOP \"{}\" gives \"{}\"", desktop ? desktop : "", id);
+    return id.empty() ? "aurore" : id;
+#else
+    return "aurore";
+#endif
+}
+
 SystemAppearance DesktopPlatform::getSystemAppearance()
 {
     SystemAppearance appearance;
     appearance.dark = this->systemThemeVariant == ThemeVariant::DARK;
-#if defined(IOS) || defined(TVOS) || defined(__WINRT__)
+#if defined(IOS) || defined(TVOS)
+    // The system's tint is its blue: iOS has no accent to choose
+    appearance.accent = accentFromMacIndex(4);
+#elif defined(__WINRT__)
     // No provider yet: the default accent stays
 #elif __APPLE__
     // AppleAccentColor, absent while the accent is the default blue

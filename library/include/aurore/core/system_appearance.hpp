@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace aurore
 {
@@ -33,6 +34,21 @@ std::optional<uint32_t> accentFromWindows(uint32_t abgr);
 /// 4 blue, 5 purple, 6 pink); nothing for another number. The tints are the
 /// system's own, approached, not read from it.
 std::optional<uint32_t> accentFromMacIndex(int index);
+
+/// Android's accent: a colour as `Resources.getColor` gives it (0xAARRGGBB,
+/// the dynamic `system_accent1_600`). Nothing when it is fully transparent.
+std::optional<uint32_t> accentFromAndroid(uint32_t argb);
+
+/// A CSS colour of the web page (`--aurore-accent`): `#rgb`, `#rrggbb`,
+/// `rgb(r, g, b)` or `rgb(r g b)` (0 to 255), spaces and case ignored. Anything
+/// else (a name, `hsl()`, a variable that is not set) gives nothing.
+std::optional<uint32_t> accentFromCss(std::string_view text);
+
+/// The profile that looks like a Linux desktop, from `XDG_CURRENT_DESKTOP` (a
+/// list separated by `:`, the first known entry wins, case ignored): "kde" for
+/// KDE, "gnome" for GNOME (also `ubuntu:GNOME`); empty for any other, so the
+/// neutral profile serves.
+std::string profileFromDesktopEnvironment(std::string_view xdgCurrentDesktop);
 
 /// `accent` moved toward black or white until it reaches `minimum`:1 against
 /// `background` (WCAG contrast), so the focus ring and the accent's fills

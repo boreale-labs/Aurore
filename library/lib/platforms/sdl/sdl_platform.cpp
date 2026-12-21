@@ -14,6 +14,18 @@
 
 #include "sdl_compat.hpp"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+
+// The page's accent colour as the browser computes it: the custom property
+// --aurore-accent, else --accent, on the root element; "" when neither is set
+EM_JS(char*, aurore_page_accent, (), {
+    const style = getComputedStyle(document.documentElement);
+    const value = (style.getPropertyValue('--aurore-accent') || style.getPropertyValue('--accent') || '').trim();
+    return stringToNewUTF8(value);
+});
+#endif
+
 #if defined(IOS) || defined(TVOS)
 #include <sys/utsname.h>
 
@@ -221,6 +233,32 @@ void SDLPlatform::disableScreenDimming(bool disable, const std::string& reason, 
     {
         SDL_EnableScreenSaver();
     }
+}
+
+std::string SDLPlatform::getNativeProfile()
+{
+#ifdef __EMSCRIPTEN__
+    return "web";
+#else
+    return DesktopPlatform::getNativeProfile();
+#endif
+}
+
+SystemAppearance SDLPlatform::getSystemAppearance()
+{
+    SystemAppearance appearance = DesktopPlatform::getSystemAppearance();
+#ifdef __EMSCRIPTEN__
+    char* css = aurore_page_accent();
+    if (css)
+    {
+        std::string text = css;
+        free(css);
+        appearance.accent = accentFromCss(text);
+        if (!appearance.accent)
+            Logger::debug("Accent: the page gives no usable colour (\"{}\")", text);
+    }
+#endif
+    return appearance;
 }
 
 #if !defined(IOS) && !defined(TVOS) && !defined(__EMSCRIPTEN__)

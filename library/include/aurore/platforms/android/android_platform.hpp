@@ -25,6 +25,8 @@ class AndroidPlatform : public SDLPlatform
     void setBacklightBrightness(float brightness) override;
     bool canSetBacklightBrightness() override;
     Insets getSafeAreaInsets() override;
+    std::string getNativeProfile() override;
+    SystemAppearance getSystemAppearance() override;
 };
 
 } // namespace aurore

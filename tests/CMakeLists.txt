@@ -90,6 +90,11 @@ add_executable(aurore_profile_switch_tests profile_switch_tests.cpp)
 target_link_libraries(aurore_profile_switch_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_switch_tests)
 
+# The kde, android, ios and web profiles: forms, metrics, a drawn screen and dialog
+add_executable(aurore_profile_kde_android_ios_web_tests profile_kde_android_ios_web_tests.cpp)
+target_link_libraries(aurore_profile_kde_android_ios_web_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_kde_android_ios_web_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The system's accent as a derived theme, by profile (`[providers] accent = system`)
 add_executable(aurore_profile_accent_tests profile_accent_tests.cpp)
 target_link_libraries(aurore_profile_accent_tests PRIVATE Aurore::test)

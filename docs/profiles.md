@@ -22,6 +22,19 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
 
+## KDE, Android, iOS and web
+
+Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), each chosen by its platform's `getNativeProfile()` when the app, the user and `AURORE_PROFILE` have not chosen. They are **inspired by** the system's own interface, with none of its fonts, icons, sounds or logos: the fonts are the ones the system gives at run time, the icons Material's.
+
+| Profile | Chosen when | Forms | Text font | Accent |
+|---|---|---|---|---|
+| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`profileFromDesktopEnvironment()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (3 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
+| `android` | the Android platform | `sidebar = tabbar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
+| `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
+| `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
+
+Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent and desktop parsers.
+
 ## The system's accent (`accent = system`)
 
 A profile whose `[providers]` lists `accent = system` asks the platform for its accent colour (`Platform::getSystemAppearance()`, which also says whether the system prefers dark). `Application::refreshProfile()` turns it into a **derived theme** with that accent for the light and the dark variant (the palette key `accent` of [themes.md](themes.md): every key that follows from it is derived), applied as if the user had loaded it. The profile gives the default tint, the user's choice still wins:
@@ -36,7 +49,10 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 | Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor` | `AppsUseLightTheme` (then the older undocumented switch) |
 | macOS | `AppleAccentColor` (the eight system tints, approached) | `AppleInterfaceStyle` |
 | Linux (GLFW) | the desktop portal's `org.freedesktop.appearance` `accent-color` (portal 1.18 and later) | `color-scheme` |
-| Linux (SDL), Android, iOS, web, consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
+| Android | the dynamic colour `system_accent1_600` (`Resources.getIdentifier` then `getColor`, Android 12 and later; an older system has none) | SDL's |
+| iOS | the system's tint, its blue (the user has no accent to choose) | SDL's |
+| Web | the page's CSS custom property `--aurore-accent`, then `--accent`, on the root element (`#rgb`, `#rrggbb`, `rgb()`) | SDL3's `prefers-color-scheme` |
+| Linux (SDL), consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
 `aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
 

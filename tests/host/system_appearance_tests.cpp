@@ -39,6 +39,45 @@ static void test_mac()
     CHECK(!accentFromMacIndex(-2));
 }
 
+static void test_android()
+{
+    CHECK(accentFromAndroid(0xFF336699u) == 0x336699u);
+    CHECK(accentFromAndroid(0x80336699u) == 0x336699u);
+    CHECK(!accentFromAndroid(0x00336699u));
+}
+
+static void test_css()
+{
+    CHECK(accentFromCss("#0a705f") == 0x0A705Fu);
+    CHECK(accentFromCss("  #0A705F ") == 0x0A705Fu);
+    CHECK(accentFromCss("#abc") == 0xAABBCCu);
+    CHECK(accentFromCss("rgb(10, 112, 95)") == 0x0A705Fu);
+    CHECK(accentFromCss("RGB(10 112 95)") == 0x0A705Fu);
+    CHECK(accentFromCss("rgb(255,255,255)") == 0xFFFFFFu);
+    CHECK(!accentFromCss(""));
+    CHECK(!accentFromCss("   "));
+    CHECK(!accentFromCss("teal"));
+    CHECK(!accentFromCss("#12345"));
+    CHECK(!accentFromCss("#12345g"));
+    CHECK(!accentFromCss("rgb(256, 0, 0)"));
+    CHECK(!accentFromCss("rgb(1, 2)"));
+    CHECK(!accentFromCss("rgb(1, 2, 3, 4)"));
+    CHECK(!accentFromCss("rgb(1, 2, x)"));
+    CHECK(!accentFromCss("hsl(10, 10%, 10%)"));
+}
+
+static void test_desktop_environment()
+{
+    CHECK(profileFromDesktopEnvironment("KDE") == "kde");
+    CHECK(profileFromDesktopEnvironment("kde") == "kde");
+    CHECK(profileFromDesktopEnvironment("GNOME") == "gnome");
+    CHECK(profileFromDesktopEnvironment("ubuntu:GNOME") == "gnome");
+    CHECK(profileFromDesktopEnvironment("X-Cinnamon:KDE") == "kde");
+    CHECK(profileFromDesktopEnvironment("XFCE").empty());
+    CHECK(profileFromDesktopEnvironment("").empty());
+    CHECK(profileFromDesktopEnvironment(":::").empty());
+}
+
 static void test_contrast_fallback()
 {
     // A light accent on a light background goes darker, a dark one on a dark background lighter
@@ -71,6 +110,9 @@ int main()
     test_portal();
     test_windows();
     test_mac();
+    test_android();
+    test_css();
+    test_desktop_environment();
     test_contrast_fallback();
     test_text();
     CHECK_DONE("system_appearance");
