@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <aurore/core/dynamic_color.hpp>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -20,6 +22,7 @@ struct SystemAppearance
 {
     std::optional<bool> dark; ///< the system prefers a dark appearance
     std::optional<uint32_t> accent; ///< its accent colour, 0xRRGGBB
+    std::optional<AccentShades> accentShades; ///< the shades the system gives that accent (Windows)
 };
 
 /// The portal's `accent-color` (org.freedesktop.appearance): three doubles in
