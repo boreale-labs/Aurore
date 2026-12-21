@@ -41,6 +41,18 @@ using aurore::test::Harness;
 namespace
 {
 
+// The dialog of the scene being drawn: it lives on a layer above the activity,
+// so Harness::find() does not reach it (nullptr outside a dialog scene)
+aurore::Dialog* sceneDialog = nullptr;
+
+// A view of the scene by its id: the activity's, else the open dialog's
+aurore::View* findSceneView(Harness& h, const std::string& id)
+{
+    if (aurore::View* view = h.find(id))
+        return view;
+    return sceneDialog ? sceneDialog->getView(id) : nullptr;
+}
+
 struct Scene
 {
     std::string name;
@@ -175,14 +187,17 @@ std::vector<Scene> scenes()
         dialog->addButton("Cancel", []() {});
         dialog->addButton("OK", []() {});
         dialog->open();
+        sceneDialog = dialog;
     };
-    list.push_back({ "dialog", page(buttonsRow()), {}, [openDialog](Harness& h)
+    // The frames of the dialog's box and buttons (T0), by the ids of its layout
+    const std::vector<std::string> dialogIds = { "aurore/dialog/container", "aurore/dialog/button1", "aurore/dialog/button2" };
+    list.push_back({ "dialog", page(buttonsRow()), dialogIds, [openDialog](Harness& h)
         {
             openDialog(h);
             h.settle();
         },
         nullptr });
-    list.push_back({ "dialog-open", page(buttonsRow()), {}, nullptr, openDialog });
+    list.push_back({ "dialog-open", page(buttonsRow()), dialogIds, nullptr, openDialog });
 
     // A toast
     list.push_back({ "toast", page(buttonsRow()), {}, [](Harness& h)
@@ -276,6 +291,15 @@ int main(int argc, char** argv)
     }
     aurore::Logger::setLogLevel(aurore::LogLevel::LOG_ERROR);
 
+    // The scenes are laid out on the design size of an 800x480 window, so a
+    // frame in the `.json` is in pixels of the picture (x scale), not of the
+    // default 1280x720 design (a button of 180 would be drawn 112 wide)
+#ifdef _WIN32
+    _putenv_s("AURORE_DESIGN_SIZE", "800x480");
+#else
+    setenv("AURORE_DESIGN_SIZE", "800x480", 1);
+#endif
+
     static ui::Prefs prefs;
     prefs.theme    = theme;
     prefs.language = "en-US";
@@ -325,6 +349,7 @@ int main(int argc, char** argv)
             aurore::Application::popActivity(aurore::TransitionAnimation::NONE);
             h.settle();
         }
+        sceneDialog        = nullptr; // the last scene's dialog is gone with its layer
         aurore::View* view = aurore::View::createFromXMLString(scene.xml);
         if (!view)
         {
@@ -349,7 +374,7 @@ int main(int argc, char** argv)
             std::string json = "{\"schema\":1,\"scene\":\"" + scene.name + "\",\"profile\":\"" + profile + "\",\"theme\":\"" + theme + "\",\"scale\":" + std::to_string(scale) + ",\"views\":{";
             bool first       = true;
             for (const std::string& id : scene.ids)
-                if (aurore::View* v = h.find(id))
+                if (aurore::View* v = findSceneView(h, id))
                 {
                     json += (first ? "" : ",") + ("\"" + id + "\":") + viewJson(v);
                     first = false;
@@ -378,7 +403,7 @@ int main(int argc, char** argv)
             trace += std::string(n ? "," : "") + "{\"n\":" + std::to_string(n) + ",\"t_ms\":" + jsonNumber((n + 1) * stepMs) + ",\"views\":{";
             bool first = true;
             for (const std::string& id : scene.ids)
-                if (aurore::View* v = h.find(id))
+                if (aurore::View* v = findSceneView(h, id))
                 {
                     trace += (first ? "" : ",") + ("\"" + id + "\":") + viewJson(v);
                     first = false;
