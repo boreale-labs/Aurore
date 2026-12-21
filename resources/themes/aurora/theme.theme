@@ -1,6 +1,6 @@
 # A theme folder: this file, named theme.theme, and its pictures next to it
 # (the folder's name is the theme's id). The pictures are drawn by
-# tools/make_aurora_background.py.
+# tools/gen/make_aurora_background.py.
 name = Aurora
 author = Aurore demo
 version = 1.0

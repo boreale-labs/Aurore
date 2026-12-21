@@ -95,7 +95,7 @@ namespace
 // drawn while its picture loads, and if it cannot be read
 const float HUES[] = { 150, 320, 45, 200, 10, 280, 230, 190 };
 
-// The pictures each genre has in resources/img/covers (tools/make_covers.py,
+// The pictures each genre has in resources/img/covers (tools/gen/make_covers.py,
 // which draws them), in the order of library::Genre
 const char* const NAMES[] = { "adventure", "racing", "puzzle", "platformer", "strategy", "rhythm", "space", "ocean" };
 const int COVERS[]        = { 4, 3, 4, 4, 4, 3, 3, 3 };

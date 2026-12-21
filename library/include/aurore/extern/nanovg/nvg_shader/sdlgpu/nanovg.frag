@@ -1,6 +1,6 @@
 // nanovg's fragment shader for SDL_GPU (nanovg_sdlgpu.h), the GL3 one's in
 // Vulkan GLSL, its uniforms the GL one's array (SDLGPUNVGfragUniforms).
-// tools/make_sdlgpu_shaders.py compiles it to SPIR-V and MSL, with and
+// tools/gen/make_sdlgpu_shaders.py compiles it to SPIR-V and MSL, with and
 // without EDGE_AA.
 #version 450
 

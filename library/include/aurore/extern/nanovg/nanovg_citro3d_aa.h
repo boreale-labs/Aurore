@@ -27,7 +27,7 @@
 // for a stroke. The PICA200 has no fragment shader: the coverage is read from
 // a texture instead, its columns `u` and its rows strokeMult, a call's row
 // chosen once. Pure arithmetic, no citro3d: the desktop tests check it
-// against the formula (tests/demo_tests.cpp, citro3d_coverage).
+// against the formula (tests/unit/demo_tests.cpp, citro3d_coverage).
 
 #ifndef NANOVG_CITRO3D_AA_H
 #define NANOVG_CITRO3D_AA_H

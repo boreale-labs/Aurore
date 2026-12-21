@@ -1,6 +1,6 @@
 # A theme folder with its own logo, icons and preview, and a picture for an
 # image slot the demo declares (docs/themes.md, "Logos and images"). The
-# pictures are drawn by tools/make_prism_pictures.py.
+# pictures are drawn by tools/gen/make_prism_pictures.py.
 name = Prism
 author = Aurore demo
 version = 1.0
