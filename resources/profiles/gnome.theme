@@ -24,6 +24,7 @@ glyphs = auto
 [providers]
 font = sans-serif, inter
 accent = system
+icons = adwaita, material
 
 [metrics]
 

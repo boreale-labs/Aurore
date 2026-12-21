@@ -4,6 +4,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/icon_provider.hpp>
 #include <aurore/views/icon_button.hpp>
+#include <aurore/views/theme_icon.hpp>
 
 namespace aurore
 {
@@ -46,14 +47,7 @@ void IconButton::setIcon(const std::string& path)
 
 void IconButton::setGlyph(const std::string& text)
 {
-    auto* label = new Label();
-    int font    = Application::getFont(icon_provider::activeFont());
-    label->setFont(font != FONT_INVALID ? font : Application::getFont(FONT_MATERIAL_ICONS));
-    label->setFontSize(this->iconSize);
-    label->setSingleLine(true);
-    label->setHorizontalAlign(HorizontalAlign::CENTER);
-    label->setVerticalAlign(VerticalAlign::CENTER);
-    label->setText(font != FONT_INVALID ? icon_provider::translate(icon_provider::active(), text) : text);
+    auto* label = makeIconLabel(text, this->iconSize);
     this->replaceIcon(label);
     this->glyph = label;
 }

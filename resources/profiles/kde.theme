@@ -20,6 +20,7 @@ focus = ring-thin
 [providers]
 accent = system
 font = sans-serif, inter
+icons = breeze, material
 
 [metrics]
 # Dense controls with a 5 px radius (Breeze's frame radius)
