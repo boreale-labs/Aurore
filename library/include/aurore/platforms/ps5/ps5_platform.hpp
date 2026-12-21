@@ -54,7 +54,7 @@ class Ps5InputManager : public InputManager
 };
 
 /// No keyboard of the system's is known to be callable from a title: openFor*
-/// fail (Aurore's own on-screen keyboard is a later lot)
+/// open Aurore's own on-screen keyboard (views/on_screen_keyboard.hpp)
 class Ps5ImeManager : public ImeManager
 {
   public:

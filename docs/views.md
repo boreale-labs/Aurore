@@ -37,7 +37,7 @@ The views Aurore registers for XML, what each one is for and where its class is.
 | `aurore:BottomBar` | `BottomBar` (`views/bottom_bar.hpp`) | The footer: the hints, the clock, the battery and the network when the platform has them |
 | `aurore:Hints` | `Hints` (`views/hint.hpp`) | The hints of the focused view's actions; Cadran puts its `FooterHints` in its place. `addBaseAction`, `forceShown`, `allowAButtonTouch` |
 
-Dialogs, dropdowns, the text input dialog and context menus are made in code, not XML: `Dialog` (`views/dialog.hpp`), `Dropdown` (`views/dropdown.hpp`), `EditTextDialog` (`views/edit_text_dialog.hpp`), `ContextMenu` (`views/context_menu.hpp`). `DebugLayer` (`views/debug_layer.hpp`) is drawn over the app by `Application::enableDebuggingView(true)`.
+Dialogs, dropdowns, the text input dialog and context menus are made in code, not XML: `Dialog` (`views/dialog.hpp`), `Dropdown` (`views/dropdown.hpp`), `EditTextDialog` (`views/edit_text_dialog.hpp`), `ContextMenu` (`views/context_menu.hpp`). `OnScreenKeyboard` (`views/on_screen_keyboard.hpp`) is a keyboard drawn by Aurore, for a platform without one of its own (the PS5); the system ones are behind `ImeManager`. `DebugLayer` (`views/debug_layer.hpp`) is drawn over the app by `Application::enableDebuggingView(true)`.
 
 ## Content
 
