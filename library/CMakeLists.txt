@@ -5,6 +5,9 @@ cmake_minimum_required(VERSION 3.20...3.31)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/")
 include(GNUInstallDirs)
 set(AURORE_PATH ${CMAKE_CURRENT_SOURCE_DIR})
+# The platforms: the code of each one, its public headers (include/aurore/platforms/<name>)
+# and its packaging live in platforms/<name>/; what several share is in platforms/common/
+get_filename_component(AURORE_PLATFORMS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../platforms" ABSOLUTE)
 set(AURORE_SOURCE)
 set(AURORE_SRC)
 # The usage requirements of the aurore target, filled in below. Headers of
@@ -165,7 +168,7 @@ if (PLATFORM_DESKTOP)
             add_subdirectory(${AURORE_PATH}/lib/extern/SDL3 ${AURORE_EXTERN_EXCLUDE})
             list(APPEND AURORE_PLATFORM_LIBS SDL3::SDL3-static)
         endif ()
-        list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/sdl)
+        list(APPEND AURORE_SOURCE ${AURORE_PLATFORMS_PATH}/common/sdl/src)
     elseif (USE_SDL2)
         if (USE_SYSTEM_SDL2)
             find_package(SDL2 REQUIRED)
@@ -190,7 +193,7 @@ if (PLATFORM_DESKTOP)
             add_subdirectory(${AURORE_PATH}/lib/extern/SDL ${AURORE_EXTERN_EXCLUDE})
             list(APPEND AURORE_PLATFORM_LIBS SDL2::SDL2-static SDL2::SDL2main)
         endif ()
-        list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/sdl)
+        list(APPEND AURORE_SOURCE ${AURORE_PLATFORMS_PATH}/common/sdl/src)
     else ()
         if (USE_SYSTEM_GLFW)
             find_package(glfw3 REQUIRED)
@@ -205,10 +208,10 @@ if (PLATFORM_DESKTOP)
         endif ()
         list(APPEND AURORE_PLATFORM_LIBS glfw)
         list(APPEND AURORE_PUBLIC_DEFINITIONS __GLFW__)
-        list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/glfw)
+        list(APPEND AURORE_SOURCE ${AURORE_PLATFORMS_PATH}/common/glfw/src)
     endif ()
     if (AURORE_USE_SDLGPU)
-        list(APPEND AURORE_SRC ${AURORE_PATH}/lib/platforms/driver/sdlgpu.cpp)
+        list(APPEND AURORE_SRC ${AURORE_PLATFORMS_PATH}/common/driver/src/sdlgpu.cpp)
     endif ()
     if (WIN32)
         if (MINGW)
@@ -222,15 +225,15 @@ if (PLATFORM_DESKTOP)
         list(APPEND AURORE_PLATFORM_LIBS "-framework AppKit" "-framework Foundation" "-framework CoreServices" "-lobjc")
         # The system's fonts for Chinese, Japanese and Korean (desktop_font.cpp)
         list(APPEND AURORE_PLATFORM_LIBS "-framework CoreText")
-        list(APPEND AURORE_SRC ${AURORE_PATH}/lib/platforms/desktop/desktop_darwin.mm)
+        list(APPEND AURORE_SRC ${AURORE_PLATFORMS_PATH}/common/desktop/src/desktop_darwin.mm)
     elseif (UNIX)
         # fontconfig, opened at run time when there (desktop_font.cpp)
         list(APPEND AURORE_PLATFORM_LIBS ${CMAKE_DL_LIBS})
     endif ()
-    list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/desktop)
+    list(APPEND AURORE_SOURCE ${AURORE_PLATFORMS_PATH}/common/desktop/src)
     set(AURORE_PLATFORM_RESOURCES_PATH "\"${AURORE_RESOURCES_ROOT}/resources/\"")
 elseif (PLATFORM_PSV)
-    list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/desktop)
+    list(APPEND AURORE_SOURCE ${AURORE_PLATFORMS_PATH}/common/desktop/src)
     list(APPEND AURORE_PLATFORM_LIBS
             SceGxm_stub
             SceDisplay_stub
@@ -264,7 +267,7 @@ elseif (PLATFORM_PSV)
                         SceShaccCg_stub
                 )
         endif ()
-        file(GLOB_RECURSE PSV_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/psv/*.cpp")
+        file(GLOB_RECURSE PSV_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/psv/src/*.cpp")
         list(APPEND AURORE_SRC ${PSV_PLATFORM_SRC})
     else()
         if (USE_SYSTEM_SDL2)
@@ -280,9 +283,9 @@ elseif (PLATFORM_PSV)
                 libIMGEGL_stub_weak
                 libGLESv2_stub_weak)
         # Using SDL implementation instead
-        file(GLOB_RECURSE SDL_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/sdl/*.cpp")
+        file(GLOB_RECURSE SDL_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/common/sdl/src/*.cpp")
         list(APPEND AURORE_SRC ${SDL_PLATFORM_SRC})
-        list(APPEND AURORE_SRC ${AURORE_PATH}/lib/platforms/psv/psv_platform.cpp)
+        list(APPEND AURORE_SRC ${AURORE_PLATFORMS_PATH}/psv/src/psv_platform.cpp)
     endif ()
     list(APPEND AURORE_PUBLIC_DEFINITIONS __PSV__ STBI_NEON)
     set(AURORE_PLATFORM_RESOURCES_PATH "\"app0:resources/\"")
@@ -290,10 +293,10 @@ elseif (PLATFORM_PSV)
 elseif(PLATFORM_PS4)
     find_package(SDL2 REQUIRED)
     list(APPEND AURORE_SOURCE
-            ${AURORE_PATH}/lib/platforms/sdl
-            ${AURORE_PATH}/lib/platforms/desktop
+            ${AURORE_PLATFORMS_PATH}/common/sdl/src
+            ${AURORE_PLATFORMS_PATH}/common/desktop/src
             ${AURORE_PATH}/lib/extern/nanovg/ps4)
-    file(GLOB_RECURSE PS4_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ps4/*.cpp")
+    file(GLOB_RECURSE PS4_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/ps4/src/*.cpp")
     list(APPEND AURORE_SRC ${PS4_PLATFORM_SRC})
     list(APPEND AURORE_INCLUDE /opt/OpenOrbis-PS4-Toolchain/include)
     list(APPEND AURORE_PLATFORM_LIBS SDL2::SDL2-static SceNetCtl SceImeDialog SceCommonDialog)
@@ -309,16 +312,16 @@ elseif(PLATFORM_PS5)
     if (USE_SDL3)
         # The prototype: SDL3 (its dummy video driver, patched by SDL-PS5) and
         # SDL_GPU on the console's Vulkan (RADV), the SDL platform's window and
-        # input, scePad and sceAudioOut through SDL-PS5's glue (lib/platforms/ps5/sdl)
-        include(${AURORE_PATH}/../platforms/ps5/cmake/sdl-ps5.cmake)
+        # input, scePad and sceAudioOut through SDL-PS5's glue (platforms/ps5/src/sdl)
+        include(${AURORE_PLATFORMS_PATH}/ps5/cmake/sdl-ps5.cmake)
         aurore_ps5_sdl3(${AURORE_PATH}/lib/extern/SDL3 aurore)
         list(APPEND AURORE_PLATFORM_LIBS ${AURORE_PS5_SDL_LIB})
-        list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/sdl)
-        file(GLOB PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ps5/sdl/*.cpp")
+        list(APPEND AURORE_SOURCE ${AURORE_PLATFORMS_PATH}/common/sdl/src)
+        file(GLOB PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/ps5/src/sdl/*.cpp")
         # SDLPlatform is a DesktopPlatform: its generic code (no D-Bus, no registry)
-        file(GLOB PS5_DESKTOP_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/desktop/*.cpp")
+        file(GLOB PS5_DESKTOP_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/common/desktop/src/*.cpp")
         list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PS5_SDL_GLUE}
-                ${AURORE_PATH}/lib/platforms/driver/sdlgpu.cpp
+                ${AURORE_PLATFORMS_PATH}/common/driver/src/sdlgpu.cpp
                 ${PS5_DESKTOP_SRC})
         # The console's Vulkan driver (PS5_Vulkan's RADV, static): the libraries
         # to link, given by the app. Without them the library compiles and an
@@ -330,10 +333,10 @@ elseif(PLATFORM_PS5)
         endif ()
     else ()
         # A native title: ps5-opengl's EGL window and OpenGL 4.6 Core under nanovg's
-        # GL3 renderer, scePad for the controller (lib/platforms/ps5), the
+        # GL3 renderer, scePad for the controller (platforms/ps5/src), the
         # desktop's font loader (the fonts are the library's and the app's)
-        file(GLOB PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ps5/*.cpp")
-        list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PATH}/lib/platforms/desktop/desktop_font.cpp)
+        file(GLOB PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/ps5/src/*.cpp")
+        list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PLATFORMS_PATH}/common/desktop/src/desktop_font.cpp)
         # NVG_PS5: nanovg's two-level mips, 0.4 ms instead of 41 ms for a texture update
         list(APPEND AURORE_PUBLIC_DEFINITIONS NVG_PS5)
         # ps5-opengl's SDK (the static EGL and OpenGL 4.6 library, its release's
@@ -353,9 +356,9 @@ elseif(PLATFORM_ANDROID)
     # The app's CMakeLists.txt adds SDL's project (platforms/android/app/jni):
     # SDL's Java activity loads the shared library it builds
     list(APPEND AURORE_SOURCE
-            ${AURORE_PATH}/lib/platforms/sdl
-            ${AURORE_PATH}/lib/platforms/desktop
-            ${AURORE_PATH}/lib/platforms/android)
+            ${AURORE_PLATFORMS_PATH}/common/sdl/src
+            ${AURORE_PLATFORMS_PATH}/common/desktop/src
+            ${AURORE_PLATFORMS_PATH}/android/src)
     if (USE_SDL3)
         list(APPEND AURORE_PLATFORM_LIBS SDL3::SDL3)
     else ()
@@ -378,10 +381,10 @@ elseif(PLATFORM_IOS OR PLATFORM_TVOS)
         list(APPEND AURORE_PLATFORM_LIBS SDL2-static SDL2main)
     endif ()
     list(APPEND AURORE_SOURCE
-            ${AURORE_PATH}/lib/platforms/sdl
-            ${AURORE_PATH}/lib/platforms/desktop)
+            ${AURORE_PLATFORMS_PATH}/common/sdl/src
+            ${AURORE_PLATFORMS_PATH}/common/desktop/src)
     list(APPEND AURORE_PLATFORM_LIBS "-framework CoreText" "-framework CoreFoundation")
-    list(APPEND AURORE_SRC ${AURORE_PATH}/lib/platforms/desktop/ios_darwin.mm)
+    list(APPEND AURORE_SRC ${AURORE_PLATFORMS_PATH}/common/desktop/src/ios_darwin.mm)
 
     if(PLATFORM_IOS)
         list(APPEND AURORE_PUBLIC_DEFINITIONS IOS)
@@ -389,7 +392,7 @@ elseif(PLATFORM_IOS OR PLATFORM_TVOS)
         list(APPEND AURORE_PUBLIC_DEFINITIONS TVOS)
     endif()
 elseif(PLATFORM_SWITCH)
-    file(GLOB_RECURSE SWITCH_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/switch/*.cpp")
+    file(GLOB_RECURSE SWITCH_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/switch/src/*.cpp")
     list(APPEND AURORE_SRC ${SWITCH_PLATFORM_SRC})
     list(APPEND AURORE_PUBLIC_OPTIONS $<$<COMPILE_LANGUAGE:CXX>:-Wno-volatile>)
     list(APPEND AURORE_PUBLIC_DEFINITIONS SWITCH __SWITCH__ STBI_NO_THREAD_LOCALS)
@@ -410,12 +413,12 @@ elseif(PLATFORM_SWITCH)
         endif ()
     elseif (USE_SDL2)
         find_package(SDL2 REQUIRED)
-        list(REMOVE_ITEM AURORE_SRC ${AURORE_PATH}/lib/platforms/switch/switch_video.cpp)
-        list(APPEND AURORE_SRC ${AURORE_PATH}/lib/platforms/sdl/sdl_video.cpp)
+        list(REMOVE_ITEM AURORE_SRC ${AURORE_PLATFORMS_PATH}/switch/src/switch_video.cpp)
+        list(APPEND AURORE_SRC ${AURORE_PLATFORMS_PATH}/common/sdl/src/sdl_video.cpp)
         list(APPEND AURORE_PLATFORM_LIBS ${SDL2_LIBRARIES} EGL glapi drm_nouveau nx m)
     else ()
-        list(REMOVE_ITEM AURORE_SRC ${AURORE_PATH}/lib/platforms/switch/switch_video.cpp)
-        list(APPEND AURORE_SRC ${AURORE_PATH}/lib/platforms/glfw/glfw_video.cpp)
+        list(REMOVE_ITEM AURORE_SRC ${AURORE_PLATFORMS_PATH}/switch/src/switch_video.cpp)
+        list(APPEND AURORE_SRC ${AURORE_PLATFORMS_PATH}/common/glfw/src/glfw_video.cpp)
         list(APPEND AURORE_PLATFORM_LIBS glfw3 EGL glapi drm_nouveau nx m)
     endif ()
     set(AURORE_PLATFORM_RESOURCES_PATH "\"romfs:/\"")
@@ -423,9 +426,9 @@ elseif(PLATFORM_SWITCH)
     # tinyxml2.h and a glad/gl.h, which must not hide the library's own
     list(APPEND AURORE_INCLUDE ${DEVKITPRO}/portlibs/switch/include)
 elseif(PLATFORM_3DS)
-    # The New 3DS through libctru (lib/platforms/ctr), drawn with citro3d by
+    # The New 3DS through libctru (platforms/ctr/src), drawn with citro3d by
     # nanovg's citro3d renderer (nanovg_citro3d.h)
-    file(GLOB_RECURSE CTR_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PATH}/lib/platforms/ctr/*.cpp")
+    file(GLOB_RECURSE CTR_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/ctr/src/*.cpp")
     list(APPEND AURORE_SRC ${CTR_PLATFORM_SRC})
     list(APPEND AURORE_PUBLIC_DEFINITIONS STBI_NO_THREAD_LOCALS)
     # The renderer's vertex shader, assembled by picasso and built into the
@@ -613,11 +616,18 @@ set_target_properties(aurore PROPERTIES
         # No C++ modules: no dependency scanning step (CMake >= 3.28)
         CXX_SCAN_FOR_MODULES OFF
 )
-set_source_files_properties(${AURORE_PATH}/lib/platforms/desktop/desktop_darwin.mm PROPERTIES
+set_source_files_properties(${AURORE_PLATFORMS_PATH}/common/desktop/src/desktop_darwin.mm PROPERTIES
         SKIP_UNITY_BUILD_INCLUSION ON)
 target_include_directories(aurore PUBLIC
         $<BUILD_INTERFACE:${AURORE_PATH}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+# The public headers of each platform (<aurore/platforms/<name>/...>), kept next
+# to its code; an install merges them with the others under include/
+file(GLOB AURORE_PLATFORM_INCLUDES LIST_DIRECTORIES true CONFIGURE_DEPENDS
+        "${AURORE_PLATFORMS_PATH}/*/include" "${AURORE_PLATFORMS_PATH}/common/*/include")
+foreach (dir ${AURORE_PLATFORM_INCLUDES})
+    target_include_directories(aurore PUBLIC $<BUILD_INTERFACE:${dir}>)
+endforeach ()
 # The headers of other projects shipped in include/aurore/extern, before
 # the ones found on the system
 set(AURORE_EXTERN_INCLUDE extern extern/nanovg extern/qrcodegen)

@@ -17,9 +17,8 @@ INPUT                  = library/include/aurore.hpp \
                          library/include/aurore
 FILE_PATTERNS          = *.hpp *.h
 RECURSIVE              = YES
-# Bundled libraries and the platforms' internals are not Aurore's API
-EXCLUDE                = library/include/aurore/extern \
-                         library/include/aurore/platforms
+# Bundled libraries are not Aurore's API (the platforms' headers are in platforms/, outside INPUT)
+EXCLUDE                = library/include/aurore/extern
 STRIP_FROM_PATH        = library/include
 STRIP_FROM_INC_PATH    = library/include
 
