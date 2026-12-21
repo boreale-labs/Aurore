@@ -17,11 +17,11 @@
 #include <aurore/core/cpu_boost.hpp>
 #include <aurore/core/font.hpp>
 #include <aurore/core/frame_context.hpp>
+#include <aurore/core/glyphs.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/notification_manager.hpp>
 #include <aurore/core/observable.hpp>
 #include <aurore/core/platform.hpp>
-#include <aurore/core/glyphs.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/screen_frame.hpp>
 #include <aurore/core/screen_rest.hpp>
