@@ -265,6 +265,14 @@ class Platform
     virtual AudioPlayer* getAudioPlayer() = 0;
 
     /**
+     * Whether getAudioPlayer() plays the system's own sounds (the Switch's
+     * interface sounds). Read by a profile's `[providers] sounds = system`:
+     * a platform that says false has none, so the next choice of the list
+     * serves. Default false.
+     */
+    virtual bool hasSystemSounds() { return false; }
+
+    /**
      * Returns the VideoContext for the platform.
      * Cannot return nullptr.
      */

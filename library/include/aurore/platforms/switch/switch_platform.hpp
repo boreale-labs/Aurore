@@ -30,6 +30,7 @@ class SwitchPlatform : public Platform
 
     std::string getName() override;
     std::string getNativeProfile() override;
+    bool hasSystemSounds() override { return true; }
 
     bool mainLoopIteration() override;
     ThemeVariant getThemeVariant() override;

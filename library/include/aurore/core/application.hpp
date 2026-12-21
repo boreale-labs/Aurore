@@ -153,6 +153,26 @@ class Application
     static void setAudioPlayer(AudioPlayer* player);
 
     /**
+     * An optional sound pack (free sounds the app ships), played when the
+     * profile's `[providers] sounds` names `pack` and no choice before it is
+     * available (docs/profiles.md, "Sounds"). The app keeps `pack` alive until
+     * it passes nullptr. Choose the sounds again with refreshProfile() when
+     * it is set after the profile was.
+     */
+    static void setSoundPack(AudioPlayer* pack);
+    /// Where the sounds come from now, by the profile's `[providers] sounds`.
+    enum class SoundSource
+    {
+        DEFAULT, ///< no profile choice: the app's player, or the platform's
+        SYSTEM, ///< `system`: the app's player, or the platform's
+        PACK, ///< `pack`: the player of setSoundPack()
+        NONE ///< `none`: silence
+    };
+    static SoundSource getSoundSource() { return Application::soundSource; }
+    /// Chooses the sound source again from the profile (called by refreshProfile).
+    static void applyProfileSounds();
+
+    /**
      * The Yoga configuration every view's node is created with
      * (web defaults, yoga's messages in the log).
      */
@@ -1025,6 +1045,8 @@ class Application
     inline static MouseState currentMouseState;
     inline static NotificationManager* notificationManager;
     inline static AudioPlayer* audioPlayerOverride = nullptr;
+    inline static AudioPlayer* soundPack           = nullptr;
+    inline static SoundSource soundSource          = SoundSource::DEFAULT;
 
     /// Return true if input type was changed
     static bool setInputType(InputType type);
