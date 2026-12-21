@@ -111,7 +111,7 @@ ctest --test-dir build --output-on-failure
 
 They need `AURORE_LIBROMFS=ON`, which configuring says: their reference screenshots are drawn with the resources built in, and from files the desktop build picks other fonts. With CMake 3.25 or later, `cmake --workflow --preset tests` configures, builds and runs them in `build/tests`.
 
-`tests/demo_tests.cpp`: focus moves through the rail and into a tab, a dialog opens and closes, keyboard and touch, the window resized, redraw on demand and its debug mode, no label cut short on any tab at the largest text size (in German, Russian, French and Japanese), the Welcome, Library and Themes tabs and an action sheet on a small screen (compact width), screenshots against `tests/references/`. CI runs them (`linux (tests)`).
+`tests/unit/demo_tests.cpp`: focus moves through the rail and into a tab, a dialog opens and closes, keyboard and touch, the window resized, redraw on demand and its debug mode, no label cut short on any tab at the largest text size (in German, Russian, French and Japanese), the Welcome, Library and Themes tabs and an action sheet on a small screen (compact width), screenshots against `tests/references/`. CI runs them (`linux (tests)`).
 
 `aurore-tour` (`tests/tour.cpp`) draws every screen of the demo to PNGs the same way, without a window: each tab of the rail and its content a few presses further down, then the screens and dialogs it opens (a game's page, the action sheet, the controller under test…), and prints the labels cut short on each. For looking at the whole demo in one language, theme and size:
 
@@ -124,7 +124,7 @@ aurore-tour --small -o shots                                  # a small screen's
 
 `--small` lays the demo out on 480x360 units at the dense density (as `AURORE_DESIGN_SIZE=480x360 AURORE_DENSITY=dense` does in a window), the compact width class, drawn on 960x720 pixels.
 
-`tests/async_tests.cpp` covers what crosses threads: a task coming back to a deleted view (`View::aliveToken()`, the `ASYNC_*` macros), the battery and Wi-Fi widgets read on the task thread (`HeadlessPlatform::showStatus` shows them), `delay()`/`cancelDelay()`, `Threading::stop()`/`start()`, `Threading::discardPending()` (what is queued at exit is dropped), events fired from another thread, logging from the task thread. Built with ThreadSanitizer they check the locking too:
+`tests/unit/async_tests.cpp` covers what crosses threads: a task coming back to a deleted view (`View::aliveToken()`, the `ASYNC_*` macros), the battery and Wi-Fi widgets read on the task thread (`HeadlessPlatform::showStatus` shows them), `delay()`/`cancelDelay()`, `Threading::stop()`/`start()`, `Threading::discardPending()` (what is queued at exit is dropped), events fired from another thread, logging from the task thread. Built with ThreadSanitizer they check the locking too:
 
 ```sh
 cmake -B build-tsan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DAURORE_PLATFORM=DESKTOP -DAURORE_WINDOW=GLFW -DAURORE_LIBROMFS=ON -DAURORE_BUILD_TESTS=ON \
@@ -135,11 +135,13 @@ TSAN_OPTIONS=suppressions=$PWD/tests/tsan.supp ctest --test-dir build-tsan -R au
 
 `tests/tsan.supp` leaves out what Mesa's software renderer, which draws the tests and is not built with the sanitizer, does in its own threads.
 
+The tests sit in `tests/`: `unit/` (the suites over the demo and the library, one `*_tests.cpp` each), `host/`, `consumer/`, `fuzz/`, `tools/` (the Python tests of the scripts under `tools/`), `references/` (the screenshots). The scripts sit in `tools/`: `check/`, `gen/`, `site/`, `release/`, `ci/` and `build/`; `tools/versions.env` stays at the top.
+
 `tests/host/`: Cadran's plain C++ parts without a window, each suite linked only to the sources it tests: the palettes' contrast (every pair of `cadran::palette::CONTRAST`, both themes), safe text and the Markdown parser, `ui::guarded`, and the text helpers (`cadran_text`, `format_text`) over the real `cadran.json` catalogs. `ctest -R host` runs them alone.
 
 ## The demo in a browser
 
-`tools/web_smoke.py` starts the demo's build for a browser in headless Chromium: its first screen, a key, the service worker GitHub Pages needs, the address' language, theme and console, the header's menus ([web/README.md](../platforms/web/README.md#testing-it)).
+`tools/ci/web_smoke.py` starts the demo's build for a browser in headless Chromium: its first screen, a key, the service worker GitHub Pages needs, the address' language, theme and console, the header's menus ([web/README.md](../platforms/web/README.md#testing-it)).
 
 ## Fuzzing
 

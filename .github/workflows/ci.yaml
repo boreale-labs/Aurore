@@ -206,7 +206,7 @@ jobs:
           restore-keys: ios-${{ matrix.window }}-cmake-build-dir-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake', '.github/workflows/ci.yaml') }}-
       - name: Build
         run: |
-          ./build_libromfs_generator.sh
+          ./tools/build/build_libromfs_generator.sh
           cmake -B build -G Xcode -DAURORE_PLATFORM=IOS -DAURORE_WINDOW=${{ matrix.window }} -DPLATFORM=OS64 -DDEPLOYMENT_TARGET=26.0
           cmake --build build
           ditto -ck --rsrc --sequesterRsrc --keepParent build/Debug-iphoneos/aurore_demo.app aurore_demo.zip
@@ -346,7 +346,7 @@ jobs:
       - name: Build
         run: |
           export WEBOS_SDK="$RUNNER_TEMP/webos-sdk/arm-webos-linux-gnueabi_sdk-buildroot"
-          ./build_libromfs_generator.sh
+          ./tools/build/build_libromfs_generator.sh
           cmake -B build -DAURORE_PLATFORM=WEBOS -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j$(nproc)
           file build/aurore_demo | grep -q 'ARM, EABI5'
@@ -519,7 +519,7 @@ jobs:
         continue-on-error: true
         run: |
           owner=${GITHUB_REPOSITORY_OWNER,,}
-          recipe=$(tools/image_tag.sh platforms/switch/scripts)
+          recipe=$(tools/ci/image_tag.sh platforms/switch/scripts)
           docker pull "ghcr.io/$owner/aurore-devkita64-r30:$recipe"
           docker tag "ghcr.io/$owner/aurore-devkita64-r30:$recipe" aurore-devkita64-r30
           echo "pulled=true" >> "$GITHUB_OUTPUT"
@@ -595,7 +595,7 @@ jobs:
         continue-on-error: true
         run: |
           owner=${GITHUB_REPOSITORY_OWNER,,}
-          recipe=$(tools/image_tag.sh platforms/switch2/scripts)
+          recipe=$(tools/ci/image_tag.sh platforms/switch2/scripts)
           docker pull "ghcr.io/$owner/ounce-devkit-drako3d:$recipe"
           docker tag "ghcr.io/$owner/ounce-devkit-drako3d:$recipe" aurore-switch2
           echo "pulled=true" >> "$GITHUB_OUTPUT"
@@ -730,7 +730,7 @@ jobs:
       - name: Build
         id: build
         run: |
-          ./build_libromfs_generator.sh
+          ./tools/build/build_libromfs_generator.sh
           cd platforms/android && ./gradlew assembleDebug -PauroreSdl=${{ matrix.sdl }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -951,13 +951,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/shadercross/bin
-          key: shadercross-ubuntu-26.04-${{ hashFiles('tools/build_shadercross.sh') }}
+          key: shadercross-ubuntu-26.04-${{ hashFiles('tools/build/build_shadercross.sh') }}
       - name: Check the SDL_GPU shaders
         if: ${{ matrix.window == 'sdlgpu' }}
         run: |
           # SPIR-V, and the MSL and DXIL SDL_shadercross makes from it
-          tools/build_shadercross.sh
-          python3 tools/make_sdlgpu_shaders.py --check
+          tools/build/build_shadercross.sh
+          python3 tools/gen/make_sdlgpu_shaders.py --check
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
@@ -999,7 +999,7 @@ jobs:
         if: always()
         run: cat demo.log || true
 
-  # The SDL driver's input on a virtual controller (tests/sdl_input_tests.cpp),
+  # The SDL driver's input on a virtual controller (tests/unit/sdl_input_tests.cpp),
   # under SDL2 and SDL3: no display needed
   linux-sdl-tests:
     needs: changes
@@ -1077,14 +1077,14 @@ jobs:
           cmake --build build-web
       # The demo started in headless Chromium: its first screen, a key, the
       # service worker of GitHub Pages, the address' language and theme
-      - name: The demo in Chromium (tools/web_smoke.py)
+      - name: The demo in Chromium (tools/ci/web_smoke.py)
         timeout-minutes: 15
         run: |
           python3 -m venv "$RUNNER_TEMP/playwright"
           "$RUNNER_TEMP/playwright/bin/pip" install -q "playwright==$PLAYWRIGHT_VERSION" "pillow==$PILLOW_VERSION"
           sudo "$RUNNER_TEMP/playwright/bin/python" -m playwright install-deps chromium
           "$RUNNER_TEMP/playwright/bin/python" -m playwright install chromium
-          "$RUNNER_TEMP/playwright/bin/python" -u tools/web_smoke.py build-web/web build-web/smoke
+          "$RUNNER_TEMP/playwright/bin/python" -u tools/ci/web_smoke.py build-web/web build-web/smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -1120,10 +1120,10 @@ jobs:
       - name: Build the reference
         run: |
           doxygen docs/Doxyfile
-          python3 tools/build_api.py build_docs/xml build_api
+          python3 tools/site/build_api.py build_docs/xml build_api
       - name: The website's own version
-        # tools/build_site.py puts Aurore's version from CHANGELOG.md in the menu, not boreale.dev's
-        run: python3 tests/site_versions_test.py
+        # tools/site/build_site.py puts Aurore's version from CHANGELOG.md in the menu, not boreale.dev's
+        run: python3 tests/tools/site_versions_test.py
 
   # The libFuzzer targets of tests/fuzz (docs/testing.md), a few minutes
   # each: Cadran's Markdown and a theme file, under AddressSanitizer and
@@ -1196,7 +1196,7 @@ jobs:
           # A system font for Chinese, Japanese and Korean, which the library
           # finds with fontconfig (the case cjk_from_the_system_fonts)
           sudo apt install -y --no-install-recommends fontconfig fonts-wqy-microhei
-          # tools/stack.py reads the workflows
+          # tools/ci/stack.py reads the workflows
           sudo apt install -y --no-install-recommends python3-yaml
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
@@ -1215,22 +1215,22 @@ jobs:
           cmake --build --preset tests
       - name: Third-party notices
         # Each vendored component and font listed, the versions they say (needs the submodules)
-        run: python3 tools/check_notices.py
+        run: python3 tools/check/check_notices.py
       - name: Platform members initialised
         # A number, a bool or a pointer of a platform class has an initial value (Aurore#145)
-        run: python3 tools/check_member_init.py
+        run: python3 tools/check/check_member_init.py
       - name: Pins published
         # Each Playwright and Pillow pin of tools/versions.env exists in the registries that install it (PyPI, and npm for the apps)
-        run: python3 tools/check_pins.py
+        run: python3 tools/check/check_pins.py
       - name: Kept deko3d shaders
         # Each compiled shader kept in shaders/prebuilt/ is of the GLSL next to it
-        run: python3 tools/dksh.py
+        run: python3 tools/gen/dksh.py
       - name: Under the hood
         # The README's versions and figures, as the repository has them
-        run: python3 tools/stack.py --check
+        run: python3 tools/ci/stack.py --check
       - name: Release page
-        # tools/release_notes.py lays out a release's notes; the summary of the next release is the one in .github/release-notes
-        run: python3 tests/release_notes_test.py
+        # tools/release/release_notes.py lays out a release's notes; the summary of the next release is the one in .github/release-notes
+        run: python3 tests/tools/release_notes_test.py
       - name: Test
         run: ctest --preset tests
       - name: Bench
@@ -1252,7 +1252,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # tools/ci_variant.sh says what each one builds
+        # tools/ci/ci_variant.sh says what each one builds
         include: ${{ fromJSON(needs.changes.outputs.m_linux_variants) }}
     steps:
       - name: Checkout
@@ -1272,12 +1272,12 @@ jobs:
           key: ${{ github.job }}-${{ matrix.variant }}
       - name: Vendored versions
         if: ${{ matrix.variant == 'fetch' }}
-        run: python3 tools/check_extern_versions.py
+        run: python3 tools/check/check_extern_versions.py
       - name: Build
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: tools/ci_variant.sh ${{ matrix.variant }}
+        run: tools/ci/ci_variant.sh ${{ matrix.variant }}
 
   # The one required check: every job above passed or was skipped on purpose.
   # A job that failed or was cancelled, or a `changes` that failed (everything

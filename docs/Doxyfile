@@ -1,9 +1,9 @@
 # Aurore's public headers, read by Doxygen into XML (build_docs/xml), which
-# tools/build_api.py turns into the API reference of the website (/api/,
+# tools/site/build_api.py turns into the API reference of the website (/api/,
 # site/README.md). From the repository's root:
 #
 #     doxygen docs/Doxyfile
-#     python3 tools/build_api.py build_docs/xml build_api
+#     python3 tools/site/build_api.py build_docs/xml build_api
 #
 # Only the settings that differ from doxygen's defaults are here
 # (`doxygen -x docs/Doxyfile` lists them).
@@ -45,7 +45,7 @@ EXPAND_AS_DEFINED      = AURORE_BIND \
                          CONTENT_FROM_XML_FILE \
                          CONTENT_FROM_XML_STR
 
-# XML only: the pages are the website's (tools/build_api.py)
+# XML only: the pages are the website's (tools/site/build_api.py)
 GENERATE_HTML          = NO
 GENERATE_LATEX         = NO
 GENERATE_XML           = YES

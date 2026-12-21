@@ -30,7 +30,7 @@ set(AURORE_PLATFORM ANDROID CACHE STRING "")
 SET(LIBROMFS_PREBUILT_GENERATOR "${CMAKE_CURRENT_SOURCE_DIR}/aurore/libromfs-generator" CACHE STRING "")
 
 if (NOT EXISTS "${LIBROMFS_PREBUILT_GENERATOR}")
-    message(FATAL_ERROR "libromfs-generator has not been built, please refer to aurore/build_libromfs_generator.sh for more information")
+    message(FATAL_ERROR "libromfs-generator has not been built, please refer to aurore/tools/build/build_libromfs_generator.sh for more information")
 endif()
 
 add_subdirectory(aurore)

@@ -70,6 +70,6 @@ The toasts (`Application::notify`) keep clear of the top and the right; a dialog
 
 ## Testing it
 
-`Harness::setSafeArea(insets)` has the harness' platform report a safe area (framebuffer pixels) and lays the screen out again; `tests/demo_tests.cpp` checks the demo's frame, a dialog and XML layouts with one, and their screenshots (`safe_area_main_screen`, `safe_area_xml`).
+`Harness::setSafeArea(insets)` has the harness' platform report a safe area (framebuffer pixels) and lays the screen out again; `tests/unit/demo_tests.cpp` checks the demo's frame, a dialog and XML layouts with one, and their screenshots (`safe_area_main_screen`, `safe_area_xml`).
 
 On a device, the safe area is logged when it changes (`Safe area: top …`).

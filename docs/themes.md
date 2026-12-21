@@ -141,7 +141,7 @@ When the check runs: a picture is decoded off the UI thread when a theme is used
 
 **Live**: a theme with a picture is used like any other, at once, without building the screens again; going back to a theme without one (or to none) gives every colour and every pixel back. A picture still loading leaves the one before on screen until it is ready.
 
-A complete theme folder, the demo's Aurora (`resources/themes/aurora`, its pictures drawn by `tools/make_aurora_background.py`):
+A complete theme folder, the demo's Aurora (`resources/themes/aurora`, its pictures drawn by `tools/gen/make_aurora_background.py`):
 
 ```ini
 # resources/themes/aurora/theme.theme
@@ -251,7 +251,7 @@ Apps that draw their logo themselves (a loading screen of their own, a splash) a
 
 ### The demo's Prism
 
-A theme folder with a logo per variant, three icons (two tinted masks, a coloured one), a preview, and the picture of the demo's image slot (`demo/about/art`, the About tab's picture), all drawn by `tools/make_prism_pictures.py`:
+A theme folder with a logo per variant, three icons (two tinted masks, a coloured one), a preview, and the picture of the demo's image slot (`demo/about/art`, the About tab's picture), all drawn by `tools/gen/make_prism_pictures.py`:
 
 ```ini
 # resources/themes/prism/theme.theme
@@ -315,7 +315,7 @@ backdrop.sidebar = frost-night.png
 backdrop.dialog = frost-night.png
 ```
 
-To see it: `aurore_demo -t @res/themes/winter/theme.theme` (`AURORE_THEME=LIGHT` for the day). Its pictures are drawn by `tools/make_winter_decor.py` (a few KB each).
+To see it: `aurore_demo -t @res/themes/winter/theme.theme` (`AURORE_THEME=LIGHT` for the day). Its pictures are drawn by `tools/gen/make_winter_decor.py` (a few KB each).
 
 ### Backdrops and strips
 

@@ -16,7 +16,7 @@ ctest --test-dir build --output-on-failure
 
 With CMake 3.25 or later, `cmake --workflow --preset tests` does the same in `build/tests`. The build configurations
 other jobs do not cover (install and `find_package`, `AURORE_FETCH_DEPS`, FreeType and FriBidi, the unity build, the
-template) are in `tools/ci_variant.sh`, which the `linux (variants)` job runs.
+template) are in `tools/ci/ci_variant.sh`, which the `linux (variants)` job runs.
 
 On Linux the tests draw with Mesa's software renderer and need no display (`libegl1 libegl-mesa0 libgl1-mesa-dri`).
 A compiler cache speeds rebuilds up: add `-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache`.
@@ -42,7 +42,7 @@ that changes meaning bumps it.
 | --- | --- | --- |
 | `*.theme` (and what it includes or inherits) | 1, `THEME_SCHEMA` in `library/lib/core/theme.cpp` | `Theme::load`, `loadFile`, `inspect`, `listThemes` ([docs/themes.md](docs/themes.md#the-format)) |
 | Profile files (`[profile]`, `[components]`, `[behavior]`, `[providers]`) | 1, `PROFILE_SCHEMA` in `library/include/aurore/core/profile.hpp` | `parseProfile`, `ProfileRegistry::addText` ([docs/profiles.md](docs/profiles.md)) |
-| `https://boreale.dev/versions.json` (Boréale's) | 1, `VERSIONS_SCHEMA` in boreale-site (`library/boreale-site`) | `latest_versions()` of boreale-site, called by `tools/build_site.py`, for the menu of Boréale's sites |
+| `https://boreale.dev/versions.json` (Boréale's) | 1, `VERSIONS_SCHEMA` in boreale-site (`library/boreale-site`) | `latest_versions()` of boreale-site, called by `tools/site/build_site.py`, for the menu of Boréale's sites |
 
 ## Pull requests
 
