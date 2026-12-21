@@ -19,6 +19,7 @@ focus = fill
 
 [providers]
 accent = system
+palette = tonal
 font = roboto, inter
 
 [metrics]

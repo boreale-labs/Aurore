@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -72,15 +72,24 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 
 | Platform | Where it is read | Dark or light |
 |---|---|---|
-| Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor` | `AppsUseLightTheme` (then the older undocumented switch) |
+| Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor`, and the system's seven shades (`HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent\AccentPalette`) | `AppsUseLightTheme` (then the older undocumented switch) |
 | macOS | `AppleAccentColor` (the eight system tints, approached) | `AppleInterfaceStyle` |
 | Linux (GLFW) | the desktop portal's `org.freedesktop.appearance` `accent-color` (portal 1.18 and later) | `color-scheme` |
-| Android | the dynamic colour `system_accent1_600` (`Resources.getIdentifier` then `getColor`, Android 12 and later; an older system has none) | SDL's |
+| Android | the dynamic colour `system_accent1_600`, then the tonal palette (`palette = tonal`) (`Resources.getIdentifier` then `getColor`, Android 12 and later; an older system has none) | SDL's |
 | iOS | the system's tint, its blue (the user has no accent to choose) | SDL's |
 | Web | the page's CSS custom property `--aurore-accent`, then `--accent`, on the root element (`#rgb`, `#rrggbb`, `rgb()`) | SDL3's `prefers-color-scheme` |
 | Linux (SDL), consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
 `aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/unit/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
+
+### The system's shades and tonal palettes (dynamic colour)
+
+The accent alone is one colour; the platforms that give more are followed:
+
+- **Windows** gives seven shades of the accent (light 3, 2, 1, the accent, dark 1, 2, 3: `AccentPalette`, eight RGBA colours). `accent = system` takes them as Fluent does: the fills use **dark 1** on a light background and **light 2** on a dark one (`AccentFillColorDefault`), still moved to 3:1 against the background when the user's colour needs it. Without the value (an older system, a policy), the base accent serves as before.
+- **`palette = tonal`** (`[providers]`, with `accent = system`) derives the whole palette from the accent the way Material You does, tone by tone, in the HCT space (CAM16 hue and chroma, L\* tone), written from the published algorithm of Material's colour utilities (Apache 2.0; no code copied). `aurore/core/dynamic_color.hpp` gives `hctFromRgb`, `rgbFromHct`, `TonalPalette`, `CorePalette` (Android 12's: accent 1 at the seed's hue with at least 48 of chroma, neutral 1 at 4, neutral 2 at 8) and `dynamicThemeText`. The accent is primary at tone 40 (light) or 80 (dark), the background neutral 98 or 6, the surface neutral 94 or 12, the text neutral 10 or 90: the surfaces take the wallpaper's tint, the roles keep their tone gaps, so they read on each other whatever the seed. The `android` profile asks for it; a user's theme still wins, as for the accent. Not read on a device yet: Android's tone 40 of accent 1 is `system_accent1_600`, which is why that colour is a good seed.
+
+`ctest -R host_dynamic_color` checks HCT against the values Material publishes (the primaries, the baseline purple's tones 40, 80 and 90), the gamut, the scheme and the Windows value; `tests/unit/profile_accent_tests.cpp` the two choices (the shades, the tonal surfaces).
 
 ## Sounds (`sounds = system, pack, none`)
 
@@ -142,6 +151,18 @@ aurore/button/corner_radius = 4
 - A key or a section this version does not know is kept (`Profile::unknown`) and logged at Verbose level; it is not an error.
 - A line without `key = value`, or a bad section, is skipped with a warning. A file without a valid `[profile] id` is ignored.
 - `inherit`: the child's keys win over the parent's. An unknown parent stops at the neutral profile, a cycle is cut, each with a warning.
+
+## Icons
+
+`[providers] icons` lists the icon fonts a profile wants, in order of preference; the first one the system has is used, and `material` (the bundled Material Icons, Apache 2.0) is always the last resort:
+
+| Id | Font | Where |
+|---|---|---|
+| `segoe-fluent` | Segoe Fluent Icons (`SegoeIcons.ttf`) | Windows 11, read from the system's `Fonts` folder |
+| `segoe-mdl2` | Segoe MDL2 Assets (`segmdl2.ttf`) | Windows 10, same |
+| `material` | Material Icons | bundled |
+
+Nothing of the Segoe fonts is in the repository: only the code points of about fifty logical icons (`core/icon_provider.cpp`, numbers, not artwork). The `windows` profile asks for `segoe-fluent, segoe-mdl2, material`; the other profiles keep Material for now. A Material code point (`"\uE5D4"`) or a logical name (`"more_vert"`, the Material names) given to `IconButton::setGlyph` or a context menu item is drawn with the active provider's glyph, so an app needs no change. A glyph the table does not know is drawn as written, in the Material font. `icon_provider::active()` says which provider is in use. The code points come from Microsoft's published list; `tests/host/icon_provider_tests.cpp` checks the table's logic only, and the drawing on Windows is still to be looked at on a machine.
 
 ## Component variants
 
