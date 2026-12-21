@@ -74,7 +74,7 @@ DynamicScheme dynamicScheme(const CorePalette& palette, bool dark);
 /// background, the surface and the text of both variants, from its palettes.
 std::string dynamicThemeText(uint32_t seed);
 
-/// Windows' `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent\AccentPalette`
+/// Windows' accent palette (the registry's `AccentPalette` value, under Explorer's Accent key)
 /// (32 bytes: eight RGBA colours): the accent's seven shades the system uses,
 /// light 3, 2, 1, the accent, dark 1, 2, 3.
 struct AccentShades
