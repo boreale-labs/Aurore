@@ -59,6 +59,8 @@ fonts)
     cmake -S . -B "${out}/fonts" "${desktop[@]}" -DAURORE_LIBROMFS=ON -DAURORE_FREETYPE=ON -DAURORE_FRIBIDI=ON \
         -DAURORE_BUILD_TESTS=ON
     cmake --build "${out}/fonts" -j "${jobs}"
+    # Only that test: other tests call stb_truetype, which a FreeType build leaves out
+    cmake --build "${out}/fonts" --target aurore_font_weight_tests -j "${jobs}"
     # The weight axes of a variable font only work with FreeType: their test runs here, not with the stb build's
     ctest --test-dir "${out}/fonts" -R font_weight --output-on-failure
     ;;
