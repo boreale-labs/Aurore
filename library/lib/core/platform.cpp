@@ -25,6 +25,10 @@
 #include <aurore/platforms/ctr/ctr_platform.hpp>
 #endif
 
+#ifdef __PS5__
+#include <aurore/platforms/ps5/ps5_platform.hpp>
+#endif
+
 #if defined(AURORE_USE_DEKO3D)
 #elif defined(__GLFW__)
 #include <aurore/platforms/glfw/glfw_platform.hpp>
@@ -50,6 +54,8 @@ Platform* Platform::createPlatform()
     return new Ps4Platform();
 #elif defined(__3DS__)
     return new CtrPlatform();
+#elif defined(__PS5__)
+    return new Ps5Platform();
 #elif defined(__SDL__)
     return new SDLPlatform();
 #elif defined(__GLFW__)

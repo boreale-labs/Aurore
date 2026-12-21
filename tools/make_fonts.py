@@ -80,6 +80,63 @@ BUTTONS = {
     0xE153: (0x1F6C8, "i"),
 }
 
+# The other glyph sets (core/glyphs.hpp): the buttons that differ from the
+# Switch's, at the Switch's code point plus the set's offset. The others are
+# the same in every set (D-pad, sticks) and the code falls back to the Switch's.
+SET_OFFSETS = {"playstation": 0x200, "xbox": 0x400, "keyboard": 0x600}
+SET_BUTTONS = {
+    "playstation": {
+        0xE0E0: (0x21E3, "cross"),
+        0xE0E1: (0x21E2, "circle"),
+        0xE0E2: (0x21E0, "square"),
+        0xE0E3: (0x21E1, "triangle"),
+        0xE0E4: (0x21B0, "L1"),
+        0xE0E5: (0x21B1, "R1"),
+        0xE0E6: (0x21B2, "L2"),
+        0xE0E7: (0x21B3, "R2"),
+        0xE0EF: (0x2208, "options"),
+        0xE0F0: (0x2206, "create"),
+        0xE104: (0x21EF, "L3"),
+        0xE105: (0x21F0, "R3"),
+    },
+    "xbox": {
+        0xE0E0: (0x21D3, "A"),
+        0xE0E1: (0x21D2, "B"),
+        0xE0E2: (0x21D0, "X"),
+        0xE0E3: (0x21D1, "Y"),
+        0xE0E4: (0x2198, "LB"),
+        0xE0E5: (0x2199, "RB"),
+        0xE0E6: (0x2196, "LT"),
+        0xE0E7: (0x2197, "RT"),
+        0xE0EF: (0x21FB, "menu"),
+        0xE0F0: (0x21FA, "view"),
+    },
+    "keyboard": {
+        0xE0E0: (0x242E, "Enter"),
+        0xE0E1: (0x242F, "Esc"),
+        0xE0E2: (0xFF38, "X"),
+        0xE0E3: (0xFF39, "Y"),
+        0xE0E4: (0xFF2C, "L"),
+        0xE0E5: (0xFF32, "R"),
+        0xE0EB: (0x23F6, "up"),
+        0xE0EC: (0x23F7, "down"),
+        0xE0ED: (0x23F4, "left"),
+        0xE0EE: (0x23F5, "right"),
+        0xE0EF: (0xFF30, "P"),
+        0xE0F0: (0xFF2D, "M"),
+    },
+}
+
+
+def all_buttons():
+    """The Switch's table, then every other set's, by output code point."""
+    table = dict(BUTTONS)
+    for name, buttons in SET_BUTTONS.items():
+        for code, source in buttons.items():
+            table[code + SET_OFFSETS[name]] = source
+    return table
+
+
 BUTTON_EM = 1000
 BUTTON_SIZE = 0.954  # the Switch font's round buttons, in em
 BUTTON_MAX_WIDTH = 0.96
@@ -164,7 +221,7 @@ def make_buttons(source, out):
     outlines = {".notdef": TTGlyphPen(None).glyph()}
     metrics = {".notdef": (BUTTON_EM, 0)}
     mapping = {}
-    for code, (source_code, _) in sorted(BUTTONS.items()):
+    for code, (source_code, _) in sorted(all_buttons().items()):
         glyph = glyphs[cmap[source_code]]
         pen = BoundsPen(glyphs)
         glyph.draw(pen)

@@ -1,0 +1,143 @@
+# The Switch profile: how Aurore looks on the console, which is what the core
+# draws by default (the borealis family). Every metric of the core's table is
+# written here, so the profile is the source of the Switch look and the code
+# only keeps the same numbers as a floor. Nothing here changes the rendering
+# of a build that does not choose this profile.
+schema = 1
+name = Switch
+inherit = builtin:aurore
+
+[profile]
+id = switch
+variants = light, dark
+
+[components]  # read by later parts (N5 and after)
+sidebar = list
+focus = ring
+hints = footer
+
+[behavior]  # the Switch font draws the buttons: Nintendo's, whatever pad is plugged in
+glyphs = nintendo
+
+[metrics]
+
+# Animations
+aurore/animations/show = 200
+aurore/animations/show_slide = 125
+aurore/animations/highlight = 200
+aurore/animations/highlight_shake = 15
+aurore/animations/label_scrolling_timer = 1500
+aurore/animations/label_scrolling_speed = 0.05
+aurore/animations/notification_timeout = 4000
+aurore/animations/notification_show = 300
+
+# Notification
+aurore/notification/width = 280
+aurore/notification/padding = 16
+aurore/notification/slide = 40
+aurore/notification/corner_radius = 0
+aurore/notification/margin_top = 0
+aurore/notification/margin_right = 0
+aurore/notification/spacing = 0
+
+# Highlight
+aurore/highlight/stroke_width = 5
+aurore/highlight/corner_radius = 6
+aurore/highlight/shadow_width = 2
+aurore/highlight/shadow_offset = 10
+aurore/highlight/shadow_feather = 10
+aurore/highlight/shadow_opacity = 128
+
+# AppletFrame
+aurore/applet_frame/padding_sides = 30
+aurore/applet_frame/header_height = 88
+aurore/applet_frame/header_padding_top_bottom = 15
+aurore/applet_frame/header_padding_sides = 35
+aurore/applet_frame/header_image_title_spacing = 18
+aurore/applet_frame/header_title_font_size = 28
+aurore/applet_frame/header_title_top_offset = 7
+aurore/applet_frame/footer_height = 73
+aurore/applet_frame/footer_padding_top_bottom = 20
+aurore/applet_frame/footer_padding_sides = 25
+
+# TabFrame
+aurore/tab_frame/sidebar_width = 410
+aurore/tab_frame/content_padding_top_bottom = 42
+aurore/tab_frame/content_padding_sides = 60
+
+# Sidebar
+aurore/sidebar/border_height = 16
+aurore/sidebar/padding_top = 32
+aurore/sidebar/padding_bottom = 47
+aurore/sidebar/padding_left = 80
+aurore/sidebar/padding_right = 40
+aurore/sidebar/item_height = 70
+aurore/sidebar/item_accent_margin_top_bottom = 9
+aurore/sidebar/item_accent_margin_sides = 8
+aurore/sidebar/item_accent_rect_width = 4
+aurore/sidebar/item_font_size = 22
+aurore/sidebar/separator_height = 30
+
+# Tab Details
+aurore/tab_details/padding_top = 32
+aurore/tab_details/padding_bottom = 47
+aurore/tab_details/padding_left = 60
+aurore/tab_details/padding_right = 80
+
+# Label
+aurore/label/default_font_size = 20
+aurore/label/default_line_height = 1.65
+aurore/label/scrolling_animation_spacing = 50
+aurore/label/highlight_padding = 2
+
+# Header
+aurore/header/padding_top_bottom = 11
+aurore/header/padding_right = 11
+aurore/header/rectangle_width = 5
+aurore/header/rectangle_height = 33
+aurore/header/rectangle_margin = 10
+aurore/header/font_size = 18
+
+# Button
+aurore/button/padding_top_bottom = 15
+aurore/button/padding_sides = 25
+aurore/button/corner_radius = 5
+aurore/button/text_size = 18
+aurore/button/primary_highlight_padding = 2
+aurore/button/border_thickness = 2
+
+# Generic shadow
+aurore/shadow/width = 2
+aurore/shadow/feather = 10
+aurore/shadow/opacity = 63.75
+aurore/shadow/offset = 10
+
+# Dropdown
+aurore/dropdown/listPadding = 40
+aurore/dropdown/listPaddingSides = 232
+aurore/dropdown/listItemHeight = 60
+aurore/dropdown/listItemTextSize = 20
+aurore/dropdown/header_height = 70
+aurore/dropdown/header_title_font_size = 24
+
+# ListItem
+aurore/listitem/descriptionIndent = 16
+aurore/listitem/indent = 40
+aurore/listitem/selectRadius = 15
+
+# Hints
+aurore/hints/footer_margin_sides = 30
+aurore/hints/footer_padding_sides = 25
+aurore/hints/footer_padding_top_bottom = 8
+
+# Spinner
+aurore/spinner/center_gap_multiplier_large = 0.207
+aurore/spinner/bar_width_multiplier_large = 0.034
+aurore/spinner/center_gap_multiplier = 0.2
+aurore/spinner/bar_width_multiplier = 0.06
+aurore/spinner/animation_duration = 1000
+
+# Dialog
+aurore/dialog/paddingTopBottom = 65
+aurore/dialog/paddingLeftRight = 115
+aurore/dialog/fontSize = 24

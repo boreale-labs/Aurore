@@ -23,8 +23,8 @@ set(_AURORE_OPTIONS_READ ON)
 include(CMakeDependentOption)
 
 # Target platform
-set(AURORE_PLATFORM "" CACHE STRING "Platform to build for: DESKTOP (Linux, macOS, Windows), SWITCH, SWITCH2 (beta), PSV, PS4, 3DS (New 3DS, citro3d), ANDROID, IOS, TVOS or WEBOS (LG webOS TV)")
-set_property(CACHE AURORE_PLATFORM PROPERTY STRINGS DESKTOP SWITCH SWITCH2 PSV PS4 3DS ANDROID IOS TVOS WEBOS)
+set(AURORE_PLATFORM "" CACHE STRING "Platform to build for: DESKTOP (Linux, macOS, Windows), SWITCH, SWITCH2 (beta), PSV, PS4, PS5 (EGL and OpenGL 4.6 of ps5-opengl), 3DS (New 3DS, citro3d), ANDROID, IOS, TVOS or WEBOS (LG webOS TV)")
+set_property(CACHE AURORE_PLATFORM PROPERTY STRINGS DESKTOP SWITCH SWITCH2 PSV PS4 PS5 3DS ANDROID IOS TVOS WEBOS)
 
 # Window and input. SDL3 by default on desktop, in a browser, on Android,
 # iOS and tvOS; SDL2 or GLFW (desktop) when asked for. The consoles have no
@@ -106,8 +106,8 @@ set(IOS_GUI_IDENTIFIER "" CACHE STRING "Package name.")
 
 string(TOUPPER "${AURORE_PLATFORM}" AURORE_PLATFORM)
 set_property(CACHE AURORE_PLATFORM PROPERTY VALUE "${AURORE_PLATFORM}")
-if (AURORE_PLATFORM AND NOT AURORE_PLATFORM MATCHES "^(DESKTOP|SWITCH|SWITCH2|PSV|PS4|3DS|ANDROID|IOS|TVOS|WEBOS)$")
-    message(FATAL_ERROR "AURORE_PLATFORM=${AURORE_PLATFORM}: DESKTOP, SWITCH, SWITCH2, PSV, PS4, 3DS, ANDROID, IOS, TVOS or WEBOS")
+if (AURORE_PLATFORM AND NOT AURORE_PLATFORM MATCHES "^(DESKTOP|SWITCH|SWITCH2|PSV|PS4|PS5|3DS|ANDROID|IOS|TVOS|WEBOS)$")
+    message(FATAL_ERROR "AURORE_PLATFORM=${AURORE_PLATFORM}: DESKTOP, SWITCH, SWITCH2, PSV, PS4, PS5, 3DS, ANDROID, IOS, TVOS or WEBOS")
 endif ()
 
 string(TOUPPER "${AURORE_WINDOW}" AURORE_WINDOW)
@@ -119,6 +119,14 @@ endif ()
 # citro3d (docs/platforms.md)
 if (AURORE_PLATFORM STREQUAL "3DS" AND (AURORE_WINDOW OR AURORE_GRAPHICS))
     message(FATAL_ERROR "AURORE_PLATFORM=3DS takes no AURORE_WINDOW nor AURORE_GRAPHICS: its window is libctru's, and its renderer citro3d")
+endif ()
+# The PS5 has its own window, EGL of ps5-opengl, and its renderer is nanovg's
+# OpenGL 3 one (OpenGL 4.6 Core underneath): no window library, no other driver
+if (AURORE_PLATFORM STREQUAL "PS5" AND AURORE_WINDOW)
+    message(FATAL_ERROR "AURORE_PLATFORM=PS5 takes no AURORE_WINDOW: its window is ps5-opengl's EGL surface")
+endif ()
+if (AURORE_PLATFORM STREQUAL "PS5" AND AURORE_GRAPHICS AND NOT AURORE_GRAPHICS STREQUAL "GL3")
+    message(FATAL_ERROR "AURORE_PLATFORM=PS5 draws with OpenGL 3 (AURORE_GRAPHICS=GL3, the default)")
 endif ()
 if (AURORE_WINDOW STREQUAL "SDL3" AND AURORE_PLATFORM MATCHES "^(SWITCH|SWITCH2|PSV|PS4|3DS|WEBOS)$")
     message(FATAL_ERROR "AURORE_WINDOW=SDL3 is for DESKTOP, ANDROID, IOS and TVOS: ${AURORE_PLATFORM} has no SDL3 yet")
@@ -146,7 +154,7 @@ endif ()
 # The plain variables the build files read. toolchain.cmake changes some of
 # them for the platforms that impose a choice (iOS and Android: SDL, and
 # libromfs).
-foreach (_aurore_p DESKTOP IOS TVOS ANDROID PSV PS4 SWITCH SWITCH2 3DS WEBOS)
+foreach (_aurore_p DESKTOP IOS TVOS ANDROID PSV PS4 PS5 SWITCH SWITCH2 3DS WEBOS)
     if (AURORE_PLATFORM STREQUAL _aurore_p)
         set(PLATFORM_${_aurore_p} ON)
     else ()

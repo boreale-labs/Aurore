@@ -66,8 +66,8 @@ aurore::Box* dialogs()
     buttons->addView(show::button("demo/cadran/marked"_i18n, []
         {
         static std::vector<bool> marks = { true, false, true, false };
-        static std::function<void(int)> open;
-        open = [](int focus)
+        static std::function<void(int)> reopen_marked;
+        reopen_marked = [](int focus)
         {
             ui::pick_marked("demo/cadran/marked"_i18n,
                 { "demo/library/genres/adventure"_i18n, "demo/library/genres/racing"_i18n,
@@ -75,10 +75,10 @@ aurore::Box* dialogs()
                 marks, focus, [](int i)
                 {
                     marks[i] = !marks[i];
-                    open(i);
+                    reopen_marked(i);
                 });
         };
-        open(0); }));
+        reopen_marked(0); }));
     buttons->addView(show::button("demo/cadran/checklist"_i18n, []
         {
         aurore::Box* body = ui::checklist_body("demo/cadran/checklist"_i18n,

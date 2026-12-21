@@ -215,7 +215,8 @@ StyleValues::StyleValues(std::initializer_list<StyleMetric> list)
 void StyleValues::addMetric(const std::string& key, float metric)
 {
     this->revision++;
-    this->base[key] = metric;
+    this->base[key]  = metric;
+    this->added[key] = metric;
     if (!this->overlay.contains(key))
         this->values[key] = metric;
 }
@@ -242,8 +243,26 @@ void StyleValues::setOverlay(const std::unordered_map<std::string, float>& overl
     this->revision++;
     this->overlay.clear();
     this->overlay.insert(overlay.begin(), overlay.end());
+    this->rebuild();
+}
+
+void StyleValues::setProfileLayer(const std::unordered_map<std::string, float>& layer)
+{
+    this->revision++;
+    this->profile.clear();
+    this->profile.insert(layer.begin(), layer.end());
+    this->rebuild();
+}
+
+void StyleValues::rebuild()
+{
     this->values = this->base;
-    for (auto& [name, metric] : overlay)
+    for (auto& [name, metric] : this->profile)
+        this->values[name] = metric;
+    // What the code or the app set on purpose (Cadran's sizes...) wins over the profile
+    for (auto& [name, metric] : this->added)
+        this->values[name] = metric;
+    for (auto& [name, metric] : this->overlay)
         this->values[name] = metric;
 }
 

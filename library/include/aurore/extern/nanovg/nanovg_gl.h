@@ -51,6 +51,17 @@ enum NVGcreateFlags {
 
 #define NANOVG_GL_USE_STATE_FILTER (1)
 
+// Two-level mip storage for plain textures (GL3/GLES3 only). On the PS5 a single-level
+// texture costs about 41 ms per update; two levels with sampling kept on level 0 cost
+// 0.4 ms. Opt-in with NANOVG_GL_TWO_MIPS, implied by NVG_PS5. Needs glTexStorage2D
+// (GL 4.2, ARB_texture_storage or GLES 3), so it is never implied on a desktop GL 3.3 context.
+#if defined(NVG_PS5) && !defined(NANOVG_GL_TWO_MIPS) && (defined(NANOVG_GL3) || defined(NANOVG_GLES3))
+#  define NANOVG_GL_TWO_MIPS 1
+#endif
+#if defined(NANOVG_GL_TWO_MIPS) && !(defined(NANOVG_GL3) || defined(NANOVG_GLES3))
+#  error "NANOVG_GL_TWO_MIPS needs the GL3 or GLES3 backend"
+#endif
+
 // Creates NanoVG contexts for different OpenGL (ES) versions.
 // Flags should be combination of the create flags above.
 
@@ -773,6 +784,19 @@ static int glnvg__renderCreateTexture(void* uptr, int type, int w, int h, int im
 	}
 #endif
 
+#if defined(NANOVG_GL_TWO_MIPS)
+	if (!(imageFlags & NVG_IMAGE_GENERATE_MIPMAPS)) {
+		// Two-level immutable storage, sampling restricted to level 0 (see PATCHES.md).
+		glTexStorage2D(GL_TEXTURE_2D, 2, type == NVG_TEXTURE_RGBA ? GL_RGBA8 : GL_R8, w, h);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+		if (data != NULL) {
+			if (type == NVG_TEXTURE_RGBA)
+				glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, data);
+			else
+				glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RED, GL_UNSIGNED_BYTE, data);
+		}
+	} else
+#endif
 	if (type == NVG_TEXTURE_RGBA)
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 	else

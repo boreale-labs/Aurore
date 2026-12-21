@@ -4,6 +4,8 @@
 // Host tests for core/profile.hpp: the file format (absent, newer schema,
 // unknown keys), the registry, inheritance and the choice order.
 #include <string>
+#include <string_view>
+#include <vector>
 #include "check.h"
 
 #include <aurore/core/profile.hpp>
@@ -136,6 +138,24 @@ static void test_choice_order()
     CHECK(chooseProfile(registry, "ghost", "", "", "ghost2", &why) == "aurore");
 }
 
+static void test_builtin_switch()
+{
+    std::vector<std::string_view> texts = builtinProfileTexts();
+    CHECK(!texts.empty());
+    ProfileRegistry registry;
+    for (std::string_view text : texts)
+        CHECK(registry.addText(text).ok);
+    const Profile* sw = registry.find("switch");
+    CHECK(sw != nullptr);
+    if (!sw)
+        return;
+    CHECK(sw->schema == PROFILE_SCHEMA);
+    CHECK(sw->inherit == "builtin:aurore");
+    CHECK(sw->components.at("sidebar") == "list");
+    CHECK(sw->metrics.at("aurore/tab_frame/sidebar_width") == "410");
+    CHECK(sw->unknown.empty());
+}
+
 int main()
 {
     test_parse();
@@ -146,5 +166,6 @@ int main()
     test_cycle_and_unknown_parent();
     test_neutral_not_replaced();
     test_choice_order();
+    test_builtin_switch();
     CHECK_DONE("profile");
 }
