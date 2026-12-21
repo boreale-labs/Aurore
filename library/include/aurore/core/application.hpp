@@ -354,8 +354,8 @@ class Application
      * choice), Platform::getNativeProfile(), then the neutral `aurore`. An id
      * that is not registered is skipped and logged. All of them before init()
      * (setUserProfile() and registerProfile() also after, then call
-     * refreshProfile()). Nothing reads a profile's keys yet: it changes no
-     * rendering.
+     * refreshProfile()). The `[components]` variants are read (getVariant());
+     * the other keys not yet.
      */
     static void setProfile(const std::string& id) { appProfile = id; }
     static void setUserProfile(const std::string& id) { userProfile = id; }
@@ -399,6 +399,9 @@ class Application
     static const std::string& getProfileId() { return Application::profileId; }
     static const Profile& getProfile() { return Application::currentProfile; }
     static const ProfileRegistry& getProfiles() { return Application::profileRegistry; }
+    /// The variant the profile in use picks for a component slot (`[components]`: "sidebar", "dialog", "toast", "button", "focus"),
+    /// or "" for the core's own look. Read when a view is built (the focus ring: when it is drawn).
+    static const std::string& getVariant(const std::string& slot);
     /// The text scale of the preset in use (1 without one): what Cadran's text
     /// size setting multiplies.
     static float getPresetTextScale() { return Application::presetTextScale; }

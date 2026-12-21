@@ -53,6 +53,28 @@ SidebarItem::SidebarItem()
 
     this->setFocusSound(SOUND_FOCUS_SIDEBAR);
 
+    // The profile's sidebar variant
+    this->variant = Application::getVariant("sidebar");
+    if (this->variant == "rail")
+    {
+        this->label->setFontSize(16);
+        this->label->setHorizontalAlign(HorizontalAlign::CENTER);
+        this->label->setSingleLine(true);
+    }
+    else if (this->variant == "tabbar")
+    {
+        // The active tab is underlined (draw()), not marked by the side bar
+        this->accent->setWidth(0);
+        this->accent->setMarginLeft(0);
+        this->accent->setMarginRight(0);
+        this->label->setHorizontalAlign(HorizontalAlign::CENTER);
+        this->label->setSingleLine(true);
+        this->label->setMarginLeft(24);
+        this->label->setMarginRight(24);
+        this->setGrow(1.0f);
+        this->setWidth(View::AUTO);
+    }
+
     this->registerAction(
         "hints/ok"_i18n, BUTTON_A, [](View* view)
         {
@@ -106,6 +128,19 @@ void SidebarItem::setActive(bool active)
     this->active = active;
 }
 
+void SidebarItem::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    Box::draw(vg, x, y, width, height, style, ctx);
+
+    if (this->variant == "tabbar" && this->active)
+    {
+        nvgBeginPath(vg);
+        nvgFillColor(vg, a(ctx->theme["aurore/sidebar/active_item"]));
+        nvgRoundedRect(vg, x + 16, y + height - 6, width - 32, 4, 2);
+        nvgFill(vg);
+    }
+}
+
 void SidebarItem::onFocusGained()
 {
     Box::onFocusGained();
@@ -146,13 +181,20 @@ Sidebar::Sidebar()
     this->setThemeArea(ThemeArea::SIDEBAR);
 
     // Create content box
-    this->contentBox = new Box(Axis::COLUMN);
+    const std::string& variant = Application::getVariant("sidebar");
+    this->horizontal           = variant == "tabbar";
+    this->contentBox           = new Box(this->horizontal ? Axis::ROW : Axis::COLUMN);
 
-    this->contentBox->setPadding(
-        style["aurore/sidebar/padding_top"],
-        style["aurore/sidebar/padding_right"],
-        style["aurore/sidebar/padding_bottom"],
-        style["aurore/sidebar/padding_left"]);
+    if (variant == "rail")
+        this->contentBox->setPadding(16, 8, 16, 8);
+    else if (this->horizontal)
+        this->contentBox->setPadding(0, 16, 0, 16);
+    else
+        this->contentBox->setPadding(
+            style["aurore/sidebar/padding_top"],
+            style["aurore/sidebar/padding_right"],
+            style["aurore/sidebar/padding_bottom"],
+            style["aurore/sidebar/padding_left"]);
 
     this->setContentView(this->contentBox);
     this->setScrollingIndicatorVisible(false);
@@ -179,6 +221,8 @@ SidebarItem* Sidebar::getItem(int position)
 
 void Sidebar::addSeparator()
 {
+    if (this->horizontal)
+        return; // a row of tabs has no rule between groups
     this->contentBox->addView(new SidebarSeparator());
 }
 

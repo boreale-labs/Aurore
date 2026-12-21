@@ -135,6 +135,7 @@ class Button : public Box
     Button();
 
     void onFocusGained() override;
+    void onLayout() override;
     void onFocusLost() override;
 
     static View* create();
@@ -192,6 +193,7 @@ class Button : public Box
 
     NVGcolor textColor;
     bool textColorOverritten = false;
+    bool pill                = false; ///< the profile's "pill" button variant (see onLayout)
 
     void applyStyle();
 

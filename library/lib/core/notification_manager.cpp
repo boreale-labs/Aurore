@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2024 xfangfang
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <algorithm>
 #include <aurore/core/application.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/notification_manager.hpp>
@@ -23,7 +24,13 @@ void NotificationManager::notify(const std::string& text, View* leading)
     aurore::Logger::debug("Showing notification \"{}\"", text);
 
     auto* notification = new Notification(text, leading);
-    this->addView(notification, 0);
+    // The newest on top (default) or, from the bottom edge, at the bottom
+    const std::string& stackVariant = Application::getVariant("toast");
+    const bool fromBottom           = stackVariant == "bottom-center" || stackVariant == "bottom-right";
+    if (fromBottom)
+        this->addView(notification);
+    else
+        this->addView(notification, 0);
 
     // Where the stack sits, from the style as it is now (an app may set it
     // after the manager is made),
@@ -32,8 +39,28 @@ void NotificationManager::notify(const std::string& text, View* leading)
     this->setWidth(width);
     // and clear of the safe area
     const Insets safe = Application::getSafeArea();
-    this->setTranslationX(Application::ORIGINAL_WINDOW_WIDTH - width - style.getMetric("aurore/notification/margin_right") - safe.right);
-    this->setTranslationY(style.getMetric("aurore/notification/margin_top") + safe.top);
+    // The profile's toast variant: "bottom-center" and "bottom-right" stack
+    // from the bottom edge up; "top-right", or none, is the core's corner
+    const std::string& variant = Application::getVariant("toast");
+    const float screenHeight   = (float)Application::ORIGINAL_WINDOW_HEIGHT;
+    if (variant == "bottom-center" || variant == "bottom-right")
+    {
+        const float margin = std::max(style.getMetric("aurore/notification/margin_right"), 24.0f);
+        const float x      = variant == "bottom-center" ? (Application::ORIGINAL_WINDOW_WIDTH - width) / 2.0f
+                                                        : Application::ORIGINAL_WINDOW_WIDTH - width - margin - safe.right;
+        this->setTranslationX(x);
+        this->setTranslationY(0.0f);
+        this->setHeight(screenHeight - safe.bottom - margin);
+        this->setJustifyContent(JustifyContent::FLEX_END);
+    }
+    else
+    {
+        this->setHeight(View::AUTO);
+        this->setJustifyContent(JustifyContent::FLEX_START);
+        this->setTranslationX(Application::ORIGINAL_WINDOW_WIDTH - width - style.getMetric("aurore/notification/margin_right") - safe.right);
+        this->setTranslationY(style.getMetric("aurore/notification/margin_top") + safe.top);
+    }
+    Logger::verbose("Toast variant \"{}\"", variant.empty() ? "default" : variant);
 
     // Timeout timer
     float timeout = style.getMetric("aurore/animations/notification_timeout");
@@ -45,7 +72,7 @@ void NotificationManager::notify(const std::string& text, View* leading)
     notification->timeoutTimer.addStep(slide, (int)show, EasingFunction::quadraticOut);
 
     // Reduced motion: the toast fades in and out where it stays
-    const bool still = Application::getReduceMotion();
+    const bool still = Application::getReduceMotion() || stackVariant == "bottom-center"; // a centered toast only fades
     notification->timeoutTimer.setTickCallback([notification, slide, still]()
         {
             float position = notification->timeoutTimer.getValue();

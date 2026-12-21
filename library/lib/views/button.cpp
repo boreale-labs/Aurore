@@ -71,6 +71,14 @@ Button::Button()
 
     this->applyStyle();
 
+    // The profile's button variant: "pill" rounds the ends fully (half the
+    // height, set when laid out); "rect", or none, keeps the style's corner
+    // radius.
+    if (Application::getVariant("button") == "pill")
+    {
+        this->pill = true;
+    }
+
     this->addGestureRecognizer(new TapGestureRecognizer(this));
 }
 
@@ -131,6 +139,16 @@ void Button::applyStyle()
         this->setThemeColor("borderColor", borderColor);
     else
         this->setThemeColor("borderColor", "");
+}
+
+void Button::onLayout()
+{
+    Box::onLayout();
+    if (!this->pill)
+        return;
+    const float radius = this->getHeight() / 2;
+    this->setCornerRadius(radius);
+    this->setHighlightCornerRadius(radius);
 }
 
 void Button::onFocusGained()
