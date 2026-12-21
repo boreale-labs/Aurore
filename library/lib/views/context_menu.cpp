@@ -40,7 +40,7 @@ namespace
         }
 
         auto* glyph = new Label();
-        int font = Application::getFont(icon_provider::activeFont());
+        int font    = Application::getFont(icon_provider::activeFont());
         glyph->setFont(font != FONT_INVALID ? font : Application::getFont(FONT_MATERIAL_ICONS));
         glyph->setFontSize(ICON_SIZE);
         glyph->setSingleLine(true);

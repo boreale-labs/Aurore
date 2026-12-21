@@ -47,7 +47,7 @@ void IconButton::setIcon(const std::string& path)
 void IconButton::setGlyph(const std::string& text)
 {
     auto* label = new Label();
-    int font = Application::getFont(icon_provider::activeFont());
+    int font    = Application::getFont(icon_provider::activeFont());
     label->setFont(font != FONT_INVALID ? font : Application::getFont(FONT_MATERIAL_ICONS));
     label->setFontSize(this->iconSize);
     label->setSingleLine(true);

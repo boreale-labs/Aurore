@@ -104,11 +104,16 @@ namespace icon_provider
         {
             if (s.empty())
                 return 0;
-            auto b0 = (unsigned char)s[0];
-            size_t n = b0 < 0x80 ? 1 : (b0 >> 5) == 0x6 ? 2 : (b0 >> 4) == 0xE ? 3 : (b0 >> 3) == 0x1E ? 4 : 0;
+            auto b0  = (unsigned char)s[0];
+            size_t n = b0 < 0x80 ? 1 : (b0 >> 5) == 0x6 ? 2
+                : (b0 >> 4) == 0xE                      ? 3
+                : (b0 >> 3) == 0x1E                     ? 4
+                                                        : 0;
             if (n == 0 || s.size() != n)
                 return 0;
-            char32_t cp = n == 1 ? b0 : n == 2 ? (b0 & 0x1F) : n == 3 ? (b0 & 0x0F) : (b0 & 0x07);
+            char32_t cp = n == 1 ? b0 : n == 2 ? (b0 & 0x1F)
+                : n == 3                       ? (b0 & 0x0F)
+                                               : (b0 & 0x07);
             for (size_t i = 1; i < n; i++)
             {
                 auto b = (unsigned char)s[i];
