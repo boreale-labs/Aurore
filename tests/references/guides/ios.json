@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "profile": "ios",
+  "guide": "Apple Human Interface Guidelines (iOS)",
+  "guide_name": "Apple Human Interface Guidelines",
+  "guide_url": "https://developer.apple.com/design/human-interface-guidelines/",
+  "kit": [
+    "Apple Design Resources, Figma and Sketch templates (not read yet; SF and SF Symbols are not redistributable)"
+  ],
+  "checked": "2026-12-21",
+  "unit": "1 logical px (dp, pt) at 100 % scale",
+  "note": "",
+  "components": {
+    "sidebar": "tabbar",
+    "dialog": "sheet",
+    "button": "pill",
+    "focus": "ring-thin"
+  },
+  "checks": [],
+  "known_gaps": [
+    {
+      "key": "aurore/label/default_font_size",
+      "guide": 17,
+      "current": 20,
+      "status": "documented",
+      "source": "HIG, Typography: iOS body is 17 pt (documented)",
+      "why": "drawn at the console scale; the type scale by role (M4) brings it to 100 %",
+      "lot": "M4"
+    },
+    {
+      "key": "aurore/dropdown/listItemHeight",
+      "guide": 44,
+      "current": 52,
+      "status": "documented",
+      "source": "HIG, Layout: a touch target is at least 44 x 44 pt (documented)",
+      "why": "same",
+      "lot": "M7b"
+    }
+  ],
+  "motion": {
+    "status": "documented",
+    "source": "HIG, Motion (documented)",
+    "durations_ms": {
+      "short": 250,
+      "long": 350
+    },
+    "springs": {
+      "smooth": {
+        "duration_s": 0.5,
+        "bounce": 0.0
+      }
+    },
+    "reduced_motion": "UIAccessibility.isReduceMotionEnabled (documented)",
+    "note": "Navigation push: the page below moves back by about a third of the width."
+  }
+}
