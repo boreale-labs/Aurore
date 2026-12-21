@@ -6,6 +6,11 @@
 #include <aurore/core/logger.hpp>
 #include <aurore/core/thread.hpp>
 
+// MSVC has no pthread.h: the standard threads do the same
+#if defined(_MSC_VER) && !defined(AURORE_USE_STD_THREAD)
+#define AURORE_USE_STD_THREAD
+#endif
+
 #ifdef AURORE_USE_STD_THREAD
 #include <thread>
 #elif defined(__3DS__)

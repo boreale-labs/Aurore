@@ -10,7 +10,7 @@
 #include <aurore/core/thread.hpp>
 #include <aurore/platforms/sdl/sdl_input.hpp>
 #if defined(__SDL3__) && !defined(ANDROID) && !defined(IOS) && !defined(TVOS)
-#include <unistd.h>
+#include <aurore/core/unistd_compat.hpp>
 
 #include <aurore/platforms/desktop/desktop_platform.hpp>
 #define AURORE_SDL_GAMEPAD_DB
