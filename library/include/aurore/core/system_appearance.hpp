@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <aurore/core/dynamic_color.hpp>
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -24,6 +26,7 @@ struct SystemAppearance
     /// ("Show animations" off on Windows, "Reduce motion" on macOS and iOS, Android's
     /// animator duration scale, KDE's AnimationDurationFactor, the web's prefers-reduced-motion)
     std::optional<float> motionScale;
+    std::optional<AccentShades> accentShades; ///< the shades the system gives that accent (Windows)
 };
 
 /// Windows' `SPI_GETCLIENTAREAANIMATION`: animations on or off (1 or 0)
