@@ -131,7 +131,7 @@ def jobs(workflow):
 def figures():
     """What the tests and the CI check, counted"""
     tests = sum(len(re.findall(r"^AURORE_TEST\(", p.read_text(encoding="utf-8"), re.M))
-                for p in (ROOT / "tests").glob("*.cpp"))
+                for p in (ROOT / "tests" / "unit").glob("*.cpp"))
     checks = sum(len(re.findall(r"\bCHECK\(", p.read_text(encoding="utf-8")))
                  for p in (ROOT / "tests" / "host").glob("*.cpp"))
     workflows = sorted(p.name for p in (ROOT / ".github" / "workflows").glob("*.y*ml"))

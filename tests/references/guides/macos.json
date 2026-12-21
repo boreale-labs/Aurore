@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "profile": "macos",
+  "guide": "Apple Human Interface Guidelines (macOS)",
+  "guide_name": "Apple Human Interface Guidelines",
+  "guide_url": "https://developer.apple.com/design/human-interface-guidelines/",
+  "kit": [
+    "Apple Design Resources, Figma and Sketch templates (not read yet; SF and SF Symbols are not redistributable)"
+  ],
+  "checked": "2026-12-21",
+  "unit": "1 logical px (dp, pt) at 100 % scale",
+  "note": "A sheet in AppKit attaches to the top edge of its window and slides down (HIG, Sheets).",
+  "components": {
+    "sidebar": "list",
+    "dialog": "sheet-top",
+    "toast": "top-right",
+    "button": "pill",
+    "focus": "ring-thin"
+  },
+  "checks": [
+    {
+      "key": "aurore/label/default_font_size",
+      "value": 13,
+      "status": "documented",
+      "source": "HIG, Typography: macOS body and control text are 13 pt (documented, the page needs a browser to read)"
+    },
+    {
+      "key": "aurore/button/text_size",
+      "value": 13,
+      "status": "documented",
+      "source": "same"
+    },
+    {
+      "key": "aurore/sidebar/item_font_size",
+      "value": 13,
+      "status": "documented",
+      "source": "same"
+    }
+  ],
+  "known_gaps": [],
+  "motion": {
+    "status": "documented",
+    "source": "HIG, Motion (documented)",
+    "durations_ms": {
+      "short": 250,
+      "long": 350
+    },
+    "springs": {
+      "smooth": {
+        "duration_s": 0.5,
+        "bounce": 0.0
+      },
+      "snappy": {
+        "duration_s": 0.5,
+        "bounce": 0.15
+      },
+      "bouncy": {
+        "duration_s": 0.5,
+        "bounce": 0.3
+      }
+    },
+    "reduced_motion": "accessibilityDisplayShouldReduceMotion (documented)",
+    "note": "HIG gives no fixed curves: motion is spring-based; a sheet hangs from the top of the window."
+  }
+}

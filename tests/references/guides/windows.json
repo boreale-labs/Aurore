@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "profile": "windows",
+  "guide": "Fluent 2 / WinUI 3",
+  "guide_name": "Fluent 2 (design, motion, typography); Windows app design",
+  "guide_url": "https://fluent2.microsoft.design/",
+  "kit": [
+    "Fluent 2 Figma kit (not read yet)",
+    "Fluent UI tokens, microsoft/fluentui (read)",
+    "WinUI 3 XAML styles, microsoft-ui-xaml (read)"
+  ],
+  "checked": "2026-12-21",
+  "unit": "1 logical px (dp, pt) at 100 % scale",
+  "note": "",
+  "components": {
+    "sidebar": "list",
+    "dialog": "center",
+    "toast": "bottom-right",
+    "button": "rect",
+    "focus": "ring-thin"
+  },
+  "checks": [
+    {
+      "key": "aurore/button/corner_radius",
+      "value": 4,
+      "status": "documented",
+      "source": "Fluent 2 shape guidance: 4 px corners on controls, 8 px on overlays (documented, not re-read in a file)"
+    },
+    {
+      "key": "aurore/listitem/selectRadius",
+      "value": 4,
+      "status": "documented",
+      "source": "Fluent 2 shape guidance: 4 px corners on controls, 8 px on overlays (documented, not re-read in a file)"
+    },
+    {
+      "key": "aurore/sidebar/item_height",
+      "value": 40,
+      "status": "official",
+      "source": "WinUI 3 default styles (microsoft-ui-xaml, dxaml/xcp/dxaml/themes/generic.xaml), read 2026-12-21: ListViewItemMinHeight 40"
+    },
+    {
+      "key": "aurore/label/default_font_size",
+      "value": 14,
+      "status": "official",
+      "source": "WinUI 3 default styles (microsoft-ui-xaml, dxaml/xcp/dxaml/themes/generic.xaml), read 2026-12-21: ControlContentThemeFontSize 14"
+    },
+    {
+      "key": "aurore/button/text_size",
+      "value": 14,
+      "status": "official",
+      "source": "WinUI 3 default styles (microsoft-ui-xaml, dxaml/xcp/dxaml/themes/generic.xaml), read 2026-12-21: ControlContentThemeFontSize 14"
+    },
+    {
+      "key": "aurore/sidebar/item_font_size",
+      "value": 14,
+      "status": "official",
+      "source": "WinUI 3 default styles (microsoft-ui-xaml, dxaml/xcp/dxaml/themes/generic.xaml), read 2026-12-21: ControlContentThemeFontSize 14"
+    }
+  ],
+  "known_gaps": [
+    {
+      "key": "aurore/tab_frame/sidebar_width",
+      "guide": 320,
+      "current": 300,
+      "status": "documented",
+      "source": "WinUI NavigationView: OpenPaneLength defaults to 320 (documented)",
+      "why": "20 px narrower keeps the content column wide on the 1280 layout; the navigation pane is reworked with M7b",
+      "lot": "M7b"
+    }
+  ],
+  "motion": {
+    "status": "official",
+    "source": "Fluent 2 design tokens (microsoft/fluentui, packages/tokens/src/global/{durations,curves}.ts), read 2026-12-21",
+    "durations_ms": {
+      "ultra_fast": 50,
+      "faster": 100,
+      "fast": 150,
+      "normal": 200,
+      "gentle": 250,
+      "slow": 300,
+      "slower": 400,
+      "ultra_slow": 500
+    },
+    "curves": {
+      "decelerate_max": [
+        0.1,
+        0.9,
+        0.2,
+        1
+      ],
+      "decelerate_mid": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "decelerate_min": [
+        0.33,
+        0,
+        0.1,
+        1
+      ],
+      "accelerate_max": [
+        0.9,
+        0.1,
+        1,
+        0.2
+      ],
+      "accelerate_mid": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "accelerate_min": [
+        0.8,
+        0,
+        0.78,
+        1
+      ],
+      "easy_ease_max": [
+        0.8,
+        0,
+        0.2,
+        1
+      ],
+      "easy_ease": [
+        0.33,
+        0,
+        0.67,
+        1
+      ],
+      "linear": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "reduced_motion": "SPI_GETCLIENTAREAANIMATION (documented)",
+    "note": "Fluent 2 says top-level page changes use a quick fade, not a slide (fluent2.microsoft.design/motion)."
+  }
+}

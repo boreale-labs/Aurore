@@ -89,7 +89,7 @@ AURORE_TEST(desktop_profiles_are_built_in_and_well_formed)
         for (const auto& [name, text] : profile->metrics)
             AURORE_CHECK(values->hasMetric(name));
         // Every slot and variant is one this version draws
-        const std::set<std::string> sidebars { "list", "rail", "tabbar" }, dialogs { "center", "sheet" },
+        const std::set<std::string> sidebars { "list", "rail", "tabbar" }, dialogs { "center", "sheet", "sheet-top" },
             toasts { "top-right", "bottom-center", "bottom-right" }, buttons { "rect", "pill" },
             focuses { "ring", "ring-thin", "fill", "hover" };
         AURORE_CHECK(sidebars.count(profile->components.at("sidebar")));
@@ -113,7 +113,7 @@ AURORE_TEST(desktop_profiles_each_pick_their_own_look)
     { return aurore::Application::getProfiles().find(id)->components.at(slot); };
     AURORE_CHECK_EQ(get("windows", "toast"), std::string("bottom-right"));
     AURORE_CHECK_EQ(get("windows", "button"), std::string("rect"));
-    AURORE_CHECK_EQ(get("macos", "dialog"), std::string("sheet"));
+    AURORE_CHECK_EQ(get("macos", "dialog"), std::string("sheet-top"));
     AURORE_CHECK_EQ(get("macos", "button"), std::string("pill"));
     AURORE_CHECK_EQ(get("gnome", "toast"), std::string("bottom-center"));
     AURORE_CHECK_EQ(get("gnome", "button"), std::string("pill"));

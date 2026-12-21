@@ -13,7 +13,7 @@ variants = light, dark
 
 [components]
 sidebar = list
-dialog = sheet
+dialog = sheet-top
 toast = top-right
 button = pill
 focus = ring-thin

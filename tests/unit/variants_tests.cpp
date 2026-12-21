@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // The profile's component variants (docs/profiles.md): sidebar (list, rail,
-// tabbar), dialog (center, sheet), toast (top-right, bottom-center,
+// tabbar), dialog (center, sheet, sheet-top), toast (top-right, bottom-center,
 // bottom-right), button (rect, pill), focus (ring, ring-thin, fill, hover).
 // Each is picked by a registered profile; an unknown variant, or none, is the
 // core's own look. The screens Cadran dresses (an AppletFrame with a header)
@@ -91,6 +91,22 @@ AURORE_TEST(sidebar_tabbar_is_a_row_on_top)
     h.tap(aurore::BUTTON_RIGHT);
     AURORE_CHECK(h.focus() != first);
     AURORE_CHECK(h.matchesReference("variants_sidebar_tabbar"));
+    resetProfile();
+}
+
+AURORE_TEST(dialog_sheet_top_hangs_from_the_top)
+{
+    Harness h;
+    useVariant("dialog", "sheet-top");
+    auto* dialog = new aurore::Dialog("Delete this profile?");
+    dialog->addButton("Cancel", [] {});
+    dialog->addButton("Delete", [] {});
+    dialog->open();
+    h.settle();
+    auto* applet = dialog->getView("aurore/dialog/applet");
+    AURORE_CHECK(applet->getY() <= dialog->getY() + 1.0f);
+    AURORE_CHECK(applet->getWidth() < dialog->getWidth() - 1.0f);
+    AURORE_CHECK(h.matchesReference("variants_dialog_sheet_top"));
     resetProfile();
 }
 
