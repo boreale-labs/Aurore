@@ -67,6 +67,15 @@ When something is a platform's own (a Switch service, an Android intent), keep i
 - The consoles are slower than a desktop: long lists in a `RecyclerFrame` or `RecyclingGrid`, pictures no larger than shown (Aurore refuses those over 4096×4096), `setImageFromFileAsync` for covers. `-DAURORE_SIMPLE_HIGHLIGHT=ON` and `Application::setRedrawOnDemand(true)` save frames on a Vita or on a battery.
 - Quitting differs: the Switch's apps leave through the Home menu or `+` (`setGlobalQuit`), a desktop through its window, a phone never quits on its own.
 
+## Where a platform's files go
+
+This is the layout Aurore is moving to, one step per pull request. Until a step lands, the existing folders stay where they are.
+
+- Each platform gets one folder, `platforms/<platform>/`, holding its code (`src/`, `include/`), its packaging (`package/`: project files, icons, the `.nro`, `.vpk` or `.pkg` recipe), its scripts (`scripts/`) and its CMake files (`cmake/`).
+- Code shared by several platforms goes under `platforms/common/` (`desktop`, `glfw`, `sdl`, `driver`).
+- No new platform folder is created at the root of the repository. A new platform starts under `platforms/<platform>/`, with the same subfolders.
+- Renames keep their history (`git mv`) and are added to `.git-blame-ignore-revs`. Apps that build on Aurore take a new path only through a version bump, never through an alias to the old one.
+
 ## Licence
 
 Cadran, Aurore's look, is GPLv3: an app built with Aurore is GPLv3 on every platform, stores included.
