@@ -310,7 +310,7 @@ elseif(PLATFORM_PS5)
         # The prototype: SDL3 (its dummy video driver, patched by SDL-PS5) and
         # SDL_GPU on the console's Vulkan (RADV), the SDL platform's window and
         # input, scePad and sceAudioOut through SDL-PS5's glue (lib/platforms/ps5/sdl)
-        include(${AURORE_PATH}/../ps5/cmake/sdl-ps5.cmake)
+        include(${AURORE_PATH}/../platforms/ps5/cmake/sdl-ps5.cmake)
         aurore_ps5_sdl3(${AURORE_PATH}/lib/extern/SDL3 aurore)
         list(APPEND AURORE_PLATFORM_LIBS ${AURORE_PS5_SDL_LIB})
         list(APPEND AURORE_SOURCE ${AURORE_PATH}/lib/platforms/sdl)

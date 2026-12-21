@@ -73,9 +73,9 @@ endif ()
 
 add_subdirectory(library)
 
-# The New 3DS: its test card (ctr/), next to the demo
+# The New 3DS: its test card (platforms/ctr/), next to the demo
 if (PLATFORM_3DS)
-    add_subdirectory(ctr)
+    add_subdirectory(platforms/ctr ctr)
 endif ()
 
 find_package(Threads REQUIRED)
@@ -149,12 +149,12 @@ if (PLATFORM_DESKTOP)
 elseif (PLATFORM_PSV)
     set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12") # max heap size mode
     vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME} UNSAFE)
-    set(PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/psv/sce_sys sce_sys)
+    set(PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/platforms/psv/sce_sys sce_sys)
     if (NOT USE_LIBROMFS)
         list(APPEND PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/resources resources)
     endif ()
     if (NOT USE_GXM)
-        list(APPEND PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/psv/module/ module)
+        list(APPEND PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/platforms/psv/module/ module)
     endif ()
     if (USE_VITA_SHARK)
         list(APPEND PSV_ASSETS_FILES "${CMAKE_BINARY_DIR}/vendor/SceShaccCg" module)
@@ -185,7 +185,7 @@ elseif (PLATFORM_PS4)
         )
     endif()
     add_custom_target(${PROJECT_NAME}.data
-        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/ps4 ${CMAKE_BINARY_DIR}/ps4
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/platforms/ps4 ${CMAKE_BINARY_DIR}/ps4
         COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_RESOURCES} ${CMAKE_BINARY_DIR}/ps4/resources
     )
     add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.data)
@@ -206,11 +206,11 @@ elseif (PLATFORM_SWITCH)
     )
 elseif (PLATFORM_PS5)
     # A title folder (eboot.bin, sce_sys, libc.prx) and the resources in its
-    # assets/, which the program reads at /app0/assets/ (ps5/cmake/ps5-title.cmake)
-    include(${PROJECT_SOURCE_DIR}/ps5/cmake/ps5-title.cmake)
+    # assets/, which the program reads at /app0/assets/ (platforms/ps5/cmake/ps5-title.cmake)
+    include(${PROJECT_SOURCE_DIR}/platforms/ps5/cmake/ps5-title.cmake)
     ps5_title(${PROJECT_NAME}
             TITLE_ID PPSA99999
-            SCE_SYS ${PROJECT_SOURCE_DIR}/ps5/sce_sys
+            SCE_SYS ${PROJECT_SOURCE_DIR}/platforms/ps5/sce_sys
             ASSETS ${PROJECT_RESOURCES})
     # ps5-opengl's SDK gives the program its EGL and OpenGL, or with SDL3
     # (AURORE_WINDOW=SDL3) PS5_Vulkan's libraries its Vulkan: without them (the

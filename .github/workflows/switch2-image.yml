@@ -1,4 +1,4 @@
-# Publishes the Switch 2 toolchain image (switch2/scripts/Dockerfile) to GitHub's
+# Publishes the Switch 2 toolchain image (platforms/switch2/scripts/Dockerfile) to GitHub's
 # container registry, for the repositories that build for the Switch 2 (the
 # apps, lantern-sdk, the forks). By hand: they pin the image by the digest this
 # prints, never by its tag.
@@ -34,7 +34,7 @@ jobs:
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: switch2/scripts
+          context: platforms/switch2/scripts
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/ounce-devkit-drako3d:latest
           cache-from: type=gha,scope=switch2

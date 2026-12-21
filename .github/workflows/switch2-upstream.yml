@@ -1,4 +1,4 @@
-# Every week, the commits that switch2/scripts/Dockerfile builds (drakotools,
+# Every week, the commits that platforms/switch2/scripts/Dockerfile builds (drakotools,
 # drako3d, uam2) against the heads of their repositories. One issue, "Switch 2
 # toolchain behind its upstream", is opened or updated when one moved and
 # closed when none did. Moving a pin is a change of the Dockerfile and of its
@@ -30,7 +30,7 @@ jobs:
           : > behind.md
           for pair in drakotools:DRAKOTOOLS drako3d:DRAKO3D uam2:UAM2; do
             repo=${pair%%:*}; var=${pair##*:}_COMMIT
-            pinned=$(sed -n "s/^ARG $var=//p" switch2/scripts/Dockerfile)
+            pinned=$(sed -n "s/^ARG $var=//p" platforms/switch2/scripts/Dockerfile)
             head=$(git ls-remote "https://github.com/ouncebrew/$repo" HEAD | cut -f1)
             echo "$repo: pinned $pinned, head $head"
             [ -n "$pinned" ] && [ -n "$head" ] || { echo "::error::$repo: pin or head not found"; exit 1; }
@@ -44,7 +44,7 @@ jobs:
           title="Switch 2 toolchain behind its upstream"
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -s behind.md ]; then
-            body=$(printf 'These pins of `switch2/scripts/Dockerfile` are behind:\n\n%s\n\nMove them in the Dockerfile, check the `switch2` job, then run `switch2-image` to publish the image.' "$(cat behind.md)")
+            body=$(printf 'These pins of `platforms/switch2/scripts/Dockerfile` are behind:\n\n%s\n\nMove them in the Dockerfile, check the `switch2` job, then run `switch2-image` to publish the image.' "$(cat behind.md)")
             if [ -n "$number" ]; then gh issue edit "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           elif [ -n "$number" ]; then
             gh issue close "$number" --comment "All pins are at their upstream's head."
