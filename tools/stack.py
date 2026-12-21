@@ -6,8 +6,10 @@
 # the versions from the build files and resources/THIRD_PARTY_NOTICES.md
 # (tools/check_notices.py checks those against the sources), the figures
 # from the tests and the CI's workflows. The README's "Under the hood"
-# (between its under-the-hood markers) and the site's home page
-# (tools/build_site.py) show them, so neither says more than the code.
+# (between its under-the-hood markers) shows the versions only, and the
+# site's home page (tools/build_site.py) shows versions and figures. The
+# figures change with almost every pull request, so they stay out of the
+# README: they made every pull request conflict there.
 #
 #     python3 tools/stack.py            the README's section, written again
 #     python3 tools/stack.py --check    fails when the README's is not that
@@ -155,14 +157,13 @@ def facts():
 
 
 def readme_section(data):
-    f = data["figures"]
     rows = "\n".join(f"| {name} | {version} |" for name, version in data["versions"])
     return f"""{BEGIN}
 | | Version |
 | --- | --- |
 {rows}
 
-Checked on every pull request: {f["tests"]} test cases in the headless harness, {f["references"]} reference screenshots compared pixel by pixel, and {f["host_checks"]} checks of Cadran's text code; {f["ci_jobs"]} CI jobs build every platform, consoles included; the demo runs under AddressSanitizer and UndefinedBehaviorSanitizer, and in headless Chromium for its build in a browser; Markdown and theme files are fuzzed; a build fails on a deprecated API; every file says its licence (REUSE); {f["actions_pinned"]} of the {f["actions"]} GitHub Actions used are pinned to a commit; every Monday, `tools/check_upstream.py` compares the bundled components with their upstream's latest release and keeps an issue open with those behind. The versions are those of the build files and [`THIRD_PARTY_NOTICES.md`](resources/THIRD_PARTY_NOTICES.md), which `tools/check_notices.py` checks against the sources; `tools/stack.py` writes this section.
+Every pull request is checked by the headless test harness, pixel-by-pixel comparison against reference screenshots, and the checks of Cadran's text code; CI jobs build every platform, consoles included; the demo runs under AddressSanitizer and UndefinedBehaviorSanitizer, and in headless Chromium for its build in a browser; Markdown and theme files are fuzzed; a build fails on a deprecated API; every file says its licence (REUSE); every GitHub Action used is pinned to a commit; every Monday, `tools/check_upstream.py` compares the bundled components with their upstream's latest release and keeps an issue open with those behind. The versions are those of the build files and [`THIRD_PARTY_NOTICES.md`](resources/THIRD_PARTY_NOTICES.md), which `tools/check_notices.py` checks against the sources; `tools/stack.py` writes this section. The counts (tests, references, CI jobs, pinned actions) change with almost every pull request, so they are not kept here: `python3 tools/stack.py --json` prints them, and the site shows them.
 {END}"""
 
 
