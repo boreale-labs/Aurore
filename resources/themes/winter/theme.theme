@@ -1,7 +1,7 @@
 # A theme folder with decorations: icicles along the top of the screen, a
 # snowdrift along its bottom, frost on the sidebar and the dialogs, snow
 # falling behind the screens. The pictures are drawn by
-# tools/make_winter_decor.py. Built on the Winter preset, which gives the
+# tools/gen/make_winter_decor.py. Built on the Winter preset, which gives the
 # colours (and already lets snow fall).
 name = Winter decor
 author = Aurore demo

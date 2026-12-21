@@ -25,7 +25,7 @@
 #include <CoreText/CoreText.h>
 #endif
 
-// Inter and PromptFont's buttons, made by tools/make_fonts.py
+// Inter and PromptFont's buttons, made by tools/gen/make_fonts.py
 #define INTER_FONT_PATH AURORE_ASSET("font/aurore_text.ttf")
 #define INTER_ICON_PATH AURORE_ASSET("font/aurore_buttons.ttf")
 // An app's own font for Chinese, Japanese and Korean (.ttc, .ttf or .otf)

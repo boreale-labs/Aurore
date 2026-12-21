@@ -17,3 +17,5 @@ f773613eabdafe86fa27b70a330929babcdd82c4
 439ba81cf39c22f1b594a4f068a5037ac3431f94
 # refactor(layout): the Android project moves under platforms/android (#291)
 33af8435002c4257a5dadd6f295903b2e39ed6b2
+# refactor(layout): the platforms code and headers move under platforms/ (#294)
+a01e10bd1979273f6c6792cb7a0835072926510c

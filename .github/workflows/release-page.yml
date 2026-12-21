@@ -1,7 +1,7 @@
 name: release-page
 
 # By hand (Actions › release-page › Run workflow): the page the release job
-# lays out (tools/release_page.sh: "Aurore X.Y.Z", the figures, the summary,
+# lays out (tools/release/release_page.sh: "Aurore X.Y.Z", the figures, the summary,
 # the commit list folded, how to use it, the build report) for an existing
 # release. By default it only shows it on the run page; with "apply", it
 # updates the release (one laid out before this existed, or after editing its
@@ -32,8 +32,8 @@ jobs:
         with:
           sparse-checkout: |
             .github/release-notes
-            tools/release_notes.py
-            tools/release_page.sh
+            tools/release/release_notes.py
+            tools/release/release_page.sh
           sparse-checkout-cone-mode: false
       - name: Release page
         env:
@@ -43,4 +43,4 @@ jobs:
           APPLY: ${{ inputs.apply && '--apply' || '' }}
         run: |
           [ -n "$TAG" ] || TAG=$(gh release view --json tagName --jq .tagName)
-          tools/release_page.sh "$TAG" $APPLY
+          tools/release/release_page.sh "$TAG" $APPLY

@@ -3,7 +3,7 @@
 
 # A project that uses an installed Aurore (AURORE_INSTALL=ON), as a packager's
 # user would: CI installs the library, moves the prefix elsewhere and builds
-# this against it (tools/ci_variant.sh install).
+# this against it (tools/ci/ci_variant.sh install).
 #
 #   cmake -S tests/consumer -B build-consumer -DCMAKE_PREFIX_PATH=<prefix>
 cmake_minimum_required(VERSION 3.20...3.31)
