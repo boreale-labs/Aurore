@@ -279,6 +279,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # nanovg's sources: the library compiles them (the other submodules are not needed here)
+      - name: nanovg submodule
+        run: git submodule update --init --depth 1 library/lib/extern/nanovg
       # The image from its recipe (SDK, runtimes and tools built from pinned
       # sources, 20 minutes); GitHub's cache keeps it while platforms/ps5/scripts/ stays the same
       - name: Set up Buildx
