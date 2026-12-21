@@ -22,8 +22,28 @@ struct SystemAppearance
 {
     std::optional<bool> dark; ///< the system prefers a dark appearance
     std::optional<uint32_t> accent; ///< its accent colour, 0xRRGGBB
+    /// The speed of its animations: 1 as usual, 0.5 twice as fast, 0 when it asks for none
+    /// ("Show animations" off on Windows, "Reduce motion" on macOS and iOS, Android's
+    /// animator duration scale, KDE's AnimationDurationFactor, the web's prefers-reduced-motion)
+    std::optional<float> motionScale;
     std::optional<AccentShades> accentShades; ///< the shades the system gives that accent (Windows)
 };
+
+/// Windows' `SPI_GETCLIENTAREAANIMATION`: animations on or off (1 or 0)
+float motionScaleFromWindows(bool animationsOn);
+
+/// macOS and iOS: the "Reduce motion" accessibility setting
+float motionScaleFromReduceMotion(bool reduce);
+
+/// Android's `Settings.Global.ANIMATOR_DURATION_SCALE` (1 by default, 0 when
+/// animations are off, 0.5 and 2 ...): the duration factor itself
+std::optional<float> motionScaleFromAndroid(float animatorDurationScale);
+
+/// KDE's `AnimationDurationFactor` in the `[KDE]` group of `kdeglobals` (the
+/// text of the file): the factor, 0 turning animations off. Nothing when the
+/// key is absent or not a number from 0 to 10. The system's own slider goes
+/// from 0 (instant) to 1 (default) and below it, "slower" settings.
+std::optional<float> motionScaleFromKdeglobals(std::string_view text);
 
 /// The portal's `accent-color` (org.freedesktop.appearance): three doubles in
 /// [0, 1]. Anything else (out of range, NaN: the portal's way to say "none")

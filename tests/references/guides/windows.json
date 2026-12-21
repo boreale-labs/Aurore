@@ -138,7 +138,57 @@
       ]
     },
     "reduced_motion": "SPI_GETCLIENTAREAANIMATION (documented)",
-    "note": "Fluent 2 says top-level page changes use a quick fade, not a slide (fluent2.microsoft.design/motion)."
+    "note": "Fluent 2 says top-level page changes use a quick fade, not a slide (fluent2.microsoft.design/motion).",
+    "roles": {
+      "show": {
+        "duration": "normal",
+        "curve": "decelerate_mid"
+      },
+      "hide": {
+        "duration": "fast",
+        "curve": "accelerate_mid"
+      },
+      "highlight": {
+        "duration": "faster",
+        "curve": "decelerate_mid"
+      },
+      "press": {
+        "duration": "faster",
+        "curve": "decelerate_mid"
+      },
+      "collapse": {
+        "duration": "normal",
+        "curve": "easy_ease"
+      },
+      "scroll": {
+        "duration": "gentle",
+        "curve": "decelerate_mid"
+      },
+      "toast": {
+        "duration": "gentle",
+        "curve": "decelerate_mid"
+      },
+      "dropdown": {
+        "duration": "normal",
+        "curve": "decelerate_mid"
+      },
+      "page_in": {
+        "duration": "normal",
+        "curve": "decelerate_mid"
+      },
+      "page_out": {
+        "duration": "faster",
+        "curve": "accelerate_mid"
+      },
+      "dialog": {
+        "duration": "normal",
+        "curve": "decelerate_mid"
+      },
+      "sheet": {
+        "duration": "gentle",
+        "curve": "decelerate_mid"
+      }
+    }
   },
   "type": [
     {

@@ -46,10 +46,56 @@
       "smooth": {
         "duration_s": 0.5,
         "bounce": 0.0
+      },
+      "snappy": {
+        "duration_s": 0.5,
+        "bounce": 0.15
+      },
+      "bouncy": {
+        "duration_s": 0.5,
+        "bounce": 0.3
       }
     },
     "reduced_motion": "UIAccessibility.isReduceMotionEnabled (documented)",
-    "note": "Navigation push: the page below moves back by about a third of the width."
+    "note": "Navigation push: the page below moves back by about a third of the width.",
+    "roles": {
+      "show": {
+        "spring": "smooth"
+      },
+      "hide": {
+        "spring": "smooth"
+      },
+      "highlight": {
+        "spring": "snappy"
+      },
+      "press": {
+        "spring": "snappy"
+      },
+      "collapse": {
+        "spring": "smooth"
+      },
+      "scroll": {
+        "spring": "smooth"
+      },
+      "toast": {
+        "spring": "snappy"
+      },
+      "dropdown": {
+        "spring": "snappy"
+      },
+      "page_in": {
+        "spring": "smooth"
+      },
+      "page_out": {
+        "spring": "smooth"
+      },
+      "dialog": {
+        "spring": "snappy"
+      },
+      "sheet": {
+        "spring": "smooth"
+      }
+    }
   },
   "type": [
     {

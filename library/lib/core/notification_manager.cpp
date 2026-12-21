@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <aurore/core/application.hpp>
 #include <aurore/core/logger.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/core/notification_manager.hpp>
 
 namespace aurore
@@ -67,9 +68,10 @@ void NotificationManager::notify(const std::string& text, View* leading)
     float show    = style.getMetric("aurore/animations/notification_show");
     float slide   = style.getMetric("aurore/notification/slide");
     notification->timeoutTimer.reset(slide);
-    notification->timeoutTimer.addStep(0.0f, (int)show, EasingFunction::quadraticOut);
+    const int showTime = (int)Motion::duration(MotionRole::TOAST, show);
+    notification->timeoutTimer.addStep(0.0f, showTime, Motion::curve(MotionRole::TOAST, EasingFunction::quadraticOut));
     notification->timeoutTimer.addStep(0.0f, (int)timeout, EasingFunction::linear);
-    notification->timeoutTimer.addStep(slide, (int)show, EasingFunction::quadraticOut);
+    notification->timeoutTimer.addStep(slide, showTime, Motion::curve(MotionRole::TOAST, EasingFunction::quadraticOut));
 
     // Reduced motion: the toast fades in and out where it stays
     const bool still = Application::getReduceMotion() || stackVariant == "bottom-center"; // a centered toast only fades

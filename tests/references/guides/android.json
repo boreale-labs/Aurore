@@ -98,7 +98,72 @@
       ]
     },
     "reduced_motion": "ANIMATOR_DURATION_SCALE (documented)",
-    "note": "Material 3 Expressive replaces easing and duration with a spring system; the old tokens are no longer maintained (same page)."
+    "note": "Material 3 Expressive replaces easing and duration with a spring system; the old tokens are no longer maintained (same page).",
+    "springs": {
+      "default_effects": {
+        "stiffness": 1600,
+        "ratio": 1
+      },
+      "fast_effects": {
+        "stiffness": 3800,
+        "ratio": 1
+      },
+      "slow_effects": {
+        "stiffness": 800,
+        "ratio": 1
+      },
+      "default_spatial": {
+        "stiffness": 700,
+        "ratio": 0.9
+      },
+      "fast_spatial": {
+        "stiffness": 1400,
+        "ratio": 0.9
+      },
+      "slow_spatial": {
+        "stiffness": 300,
+        "ratio": 0.9
+      }
+    },
+    "springs_source": "androidx.compose.material3 StandardMotionTokens.kt (SpringDefault/Fast/Slow Spatial/Effects Stiffness and Damping), read 2026-12-21",
+    "roles": {
+      "show": {
+        "spring": "default_effects"
+      },
+      "hide": {
+        "spring": "fast_effects"
+      },
+      "highlight": {
+        "spring": "fast_effects"
+      },
+      "press": {
+        "spring": "fast_effects"
+      },
+      "collapse": {
+        "spring": "default_spatial"
+      },
+      "scroll": {
+        "spring": "default_spatial"
+      },
+      "toast": {
+        "spring": "default_spatial"
+      },
+      "dropdown": {
+        "spring": "fast_spatial"
+      },
+      "page_in": {
+        "spring": "default_spatial"
+      },
+      "page_out": {
+        "spring": "fast_spatial"
+      },
+      "dialog": {
+        "spring": "default_spatial"
+      },
+      "sheet": {
+        "spring": "default_spatial"
+      }
+    }
   },
   "type": [
     {

@@ -378,9 +378,37 @@ SystemAppearance AndroidPlatform::getSystemAppearance()
         env->DeleteLocalRef(resources);
     if (resourcesClass != nullptr)
         env->DeleteLocalRef(resourcesClass);
+
+    // Developer options' animation speed, and "Remove animations" (Settings.Global
+    // animator_duration_scale: 1 by default, 0 when off)
+    jclass globalClass    = env->FindClass("android/provider/Settings$Global");
+    jmethodID getFloat    = globalClass ? env->GetStaticMethodID(globalClass, "getFloat",
+                                              "(Landroid/content/ContentResolver;Ljava/lang/String;F)F")
+                                        : nullptr;
+    jmethodID getResolver = activityClass ? env->GetMethodID(activityClass, "getContentResolver", "()Landroid/content/ContentResolver;")
+                                          : nullptr;
+    if (!clearException(env) && getFloat && getResolver)
+    {
+        jobject resolver = env->CallObjectMethod(activity, getResolver);
+        if (!clearException(env) && resolver != nullptr)
+        {
+            jstring key  = env->NewStringUTF("animator_duration_scale");
+            jfloat scale = env->CallStaticFloatMethod(globalClass, getFloat, resolver, key, 1.0f);
+            if (!clearException(env))
+                appearance.motionScale = motionScaleFromAndroid(scale);
+            env->DeleteLocalRef(key);
+        }
+        if (resolver != nullptr)
+            env->DeleteLocalRef(resolver);
+    }
+    if (globalClass != nullptr)
+        env->DeleteLocalRef(globalClass);
+
     if (activityClass != nullptr)
         env->DeleteLocalRef(activityClass);
     env->DeleteLocalRef(activity);
+    if (appearance.motionScale)
+        Logger::verbose("Motion: the system's animation scale is {}", *appearance.motionScale);
     if (appearance.accent)
         Logger::verbose("Accent: the system's is {}", colorText(*appearance.accent));
     return appearance;

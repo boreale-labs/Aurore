@@ -38,6 +38,20 @@ subtitle = 20, 28, 600
 title = 28, 36, 600
 title_large = 40, 52, 600
 
+[motion]
+show = 200 bezier(0, 0, 0, 1)
+hide = 150 bezier(1, 0, 1, 1)
+highlight = 100 bezier(0, 0, 0, 1)
+press = 100 bezier(0, 0, 0, 1)
+collapse = 200 bezier(0.33, 0, 0.67, 1)
+scroll = 250 bezier(0, 0, 0, 1)
+toast = 250 bezier(0, 0, 0, 1)
+dropdown = 200 bezier(0, 0, 0, 1)
+page_in = 200 bezier(0, 0, 0, 1)
+page_out = 100 bezier(1, 0, 1, 1)
+dialog = 200 bezier(0, 0, 0, 1)
+sheet = 250 bezier(0, 0, 0, 1)
+
 [metrics]
 
 # Notification

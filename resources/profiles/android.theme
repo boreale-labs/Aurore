@@ -34,6 +34,20 @@ subtitle = 22, 28, 400
 title = 28, 36, 400
 title_large = 32, 40, 400
 
+[motion]
+show = spring(1600, 1)
+hide = spring(3800, 1)
+highlight = spring(3800, 1)
+press = spring(3800, 1)
+collapse = spring(700, 0.9)
+scroll = spring(700, 0.9)
+toast = spring(700, 0.9)
+dropdown = spring(1400, 0.9)
+page_in = spring(700, 0.9)
+page_out = spring(1400, 0.9)
+dialog = spring(700, 0.9)
+sheet = spring(700, 0.9)
+
 [metrics]
 # Larger touch targets, rounded shapes
 aurore/button/padding_top_bottom = 14
