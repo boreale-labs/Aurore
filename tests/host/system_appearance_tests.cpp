@@ -102,5 +102,5 @@ int main()
     test_css();
     test_contrast_fallback();
     test_text();
-    CHECK_DONE("system_appearance");
+    return CHECK_DONE("system_appearance");
 }

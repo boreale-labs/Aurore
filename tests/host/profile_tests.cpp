@@ -167,5 +167,5 @@ int main()
     test_neutral_not_replaced();
     test_choice_order();
     test_builtin_switch();
-    CHECK_DONE("profile");
+    return CHECK_DONE("profile");
 }

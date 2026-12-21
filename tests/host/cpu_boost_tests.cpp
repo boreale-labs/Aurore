@@ -92,5 +92,5 @@ int main()
     test_release_all();
     test_no_sink();
     test_threads();
-    CHECK_DONE("cpu_boost");
+    return CHECK_DONE("cpu_boost");
 }
