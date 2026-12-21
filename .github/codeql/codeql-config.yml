@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# What CodeQL reads. Yoga (library/lib/extern/yoga) is Meta's layout engine, embedded as released with the small
+# patches PATCHES.md lists: it is not analysed here, so that neither today's alerts nor tomorrow's land on code
+# this repository does not write. Everything else is read, tests included.
+name: Aurore CodeQL
+
+paths-ignore:
+  - library/lib/extern/yoga

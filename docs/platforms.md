@@ -67,7 +67,7 @@ cmake --build build
 
 ## Nintendo Switch
 
-With [devkitPro](https://devkitpro.org/wiki/Getting_Started): the `switch-dev` group, and for the OpenGL build `switch-glfw`, `switch-mesa` and `switch-glm` (or `switch-sdl2` with `-DAURORE_WINDOW=SDL2`). The CI uses the `devkitpro/devkita64` image (devkitA64 r29.2, GCC 15.2). Its `switch (gcc 16)` job builds the demo with devkitA64 r30 (GCC 16.1), which devkitPro published as packages but not yet as an image: [`platforms/switch/scripts/Dockerfile`](../switch/scripts/Dockerfile) installs them over the pinned image (`docker build -t aurore-devkita64-r30 platforms/switch/scripts`). Not required until a build has run on a console.
+With [devkitPro](https://devkitpro.org/wiki/Getting_Started): the `switch-dev` group, and for the OpenGL build `switch-glfw`, `switch-mesa` and `switch-glm` (or `switch-sdl2` with `-DAURORE_WINDOW=SDL2`). The CI uses the `devkitpro/devkita64` image (devkitA64 r29.2, GCC 15.2). Its `switch (gcc 16)` job builds the demo with devkitA64 r30 (GCC 16.1), which devkitPro published as packages but not yet as an image: [`platforms/switch/scripts/Dockerfile`](../platforms/switch/scripts/Dockerfile) installs them over the pinned image (`docker build -t aurore-devkita64-r30 platforms/switch/scripts`). Not required until a build has run on a console.
 
 ```sh
 export DEVKITPRO=/opt/devkitpro
@@ -240,7 +240,7 @@ What is set from reading the SDL-webOS source and a webOS launcher that is a web
 
 ## In a browser
 
-Aurore runs on its SDL platform under [Emscripten](https://emscripten.org/), SDL3 or SDL2 (`emcmake cmake -DAURORE_WINDOW=SDL2`): the window stays at 1280×720 (the page scales the canvas), and `aurore_web_button(button, down)`, exported to the page, presses a controller button, for an on-screen pad or keys SDL does not map. The demo builds for it under `emcmake cmake` and runs on the website, [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=docs) ([web/README.md](https://github.com/boreale-labs/Aurore/blob/main/web/README.md) says how); [PlayGuard's web simulator](https://github.com/boreale-labs/playguard/blob/main/web/README.md) is an app's complete example. In short, under `emcmake cmake`:
+Aurore runs on its SDL platform under [Emscripten](https://emscripten.org/), SDL3 or SDL2 (`emcmake cmake -DAURORE_WINDOW=SDL2`): the window stays at 1280×720 (the page scales the canvas), and `aurore_web_button(button, down)`, exported to the page, presses a controller button, for an on-screen pad or keys SDL does not map. The demo builds for it under `emcmake cmake` and runs on the website, [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=docs) ([web/README.md](https://github.com/boreale-labs/Aurore/blob/main/platforms/web/README.md) says how); [PlayGuard's web simulator](https://github.com/boreale-labs/playguard/blob/main/web/README.md) is an app's complete example. In short, under `emcmake cmake`:
 
 - set `AURORE_PLATFORM=DESKTOP`, `AURORE_WINDOW=SDL3`, `AURORE_GRAPHICS=GLES3` and `USE_SYSTEM_SDL3` before including `commonOption.cmake`, and compile with `-pthread -sUSE_SDL=3 -sUSE_ZLIB=1 -fexceptions`, SDL3 coming from Emscripten's ports (a `SDL3Config.cmake` that makes an empty `SDL3::SDL3`); for SDL2, `AURORE_WINDOW=SDL2`, `USE_SYSTEM_SDL2`, `-sUSE_SDL=2` and a `SDL2Config.cmake` that finds nothing to link (`web/cmake/` has both);
 - package the resources into the page's file system (`--preload-file`) and set `AURORE_RESOURCES_ROOT` to where they land;
