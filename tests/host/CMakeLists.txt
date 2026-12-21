@@ -69,3 +69,7 @@ aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 
 # Font providers: a profile's `font` list per platform, and the variable-font check
 aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/font_provider.cpp)
+
+# The system's accent: what each provider reads (portal, registry, macOS index),
+# a value that makes no colour, the contrast fallback, the derived theme's text
+aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
