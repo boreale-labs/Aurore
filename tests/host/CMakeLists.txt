@@ -72,3 +72,6 @@ aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 # The system's accent: what each provider reads (portal, registry, macOS index),
 # a value that makes no colour, the contrast fallback, the derived theme's text
 aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
+
+# The on-screen keyboard's model: pages, limits, the keys a mask removes, UTF-8
+aurore_host_test(osk_model osk_model_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/osk_model.cpp)
