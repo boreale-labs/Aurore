@@ -115,12 +115,17 @@ elseif(PLATFORM_PS4)
     list(APPEND AURORE_TOOLCHAIN_DEFINITIONS PS4 __PS4__)
 elseif (PLATFORM_PS5)
     message(STATUS "building for PS5")
-    # No SDL, no GLFW: the platform has its own window (EGL) and input (scePad).
+    # By default no SDL, no GLFW: the platform has its own window (EGL) and input
+    # (scePad). With AURORE_WINDOW=SDL3 (and SDLGPU, commonOption.cmake) it is the
+    # SDL3 prototype: SDL's dummy video driver, patched by SDL-PS5 to hand the
+    # console's Vulkan to SDL_GPU (ps5/cmake/sdl-ps5.cmake).
     # The toolchain file is the image's (ps5/scripts/Dockerfile, docs/platforms.md);
     # one given on the command line is kept
     set(USE_GLFW OFF)
     set(USE_SDL2 OFF)
-    set(USE_SDL3 OFF)
+    if (USE_SDL3)
+        list(APPEND AURORE_TOOLCHAIN_DEFINITIONS AURORE_PS5_SDL)
+    endif ()
     if (NOT CMAKE_TOOLCHAIN_FILE AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../ps5/cmake/toolchain.cmake")
         set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/../../ps5/cmake/toolchain.cmake" CACHE PATH "toolchain file")
     endif ()

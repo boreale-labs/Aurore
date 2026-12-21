@@ -44,10 +44,13 @@ SOURCES = {
 # rest; the SDK and the boilerplate by commit, which upstream does not tag, so
 # the table says how many commits they are behind and does not count as behind
 PS5_ENV = "ps5/scripts/toolchain.env"
+# The SDL3 prototype's kit (ps5/cmake/sdl-ps5.env): a commit too
+PS5_SDL_ENV = "ps5/cmake/sdl-ps5.env"
 PS5_LLVM = ("gh", "llvm/llvm-project", "llvmorg-")
 PS5_COMMITS = {
     "PS5 payload SDK": ("commit", "ps5-payload-dev/sdk", "PS5_SDK_COMMIT"),
     "PS5 native app boilerplate": ("commit", "drakmor/ps5-native-app-boilerplate", "PS5_BOILERPLATE_COMMIT"),
+    "SDL-PS5 (SDL3 prototype)": ("commit", "tibelchior/SDL-PS5", "SDL_PS5_COMMIT"),
 }
 HOMES = {
     "commit": "https://github.com/{}/commits",
@@ -110,11 +113,12 @@ def latest(source):
 
 def ps5_pins():
     pins = {}
-    with open(PS5_ENV, encoding="utf-8") as env:
-        for line in env:
-            m = re.match(r"([A-Z_0-9]+)=(\S+)", line)
-            if m:
-                pins[m.group(1)] = m.group(2)
+    for path in (PS5_ENV, PS5_SDL_ENV):
+        with open(path, encoding="utf-8") as env:
+            for line in env:
+                m = re.match(r"([A-Z_0-9]+)=(\S+)", line)
+                if m:
+                    pins[m.group(1)] = m.group(2)
     return pins
 
 
