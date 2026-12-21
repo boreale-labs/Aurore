@@ -14,3 +14,14 @@ copy), `stb_truetype.h` (bitmap and pack buffers), `nanovg_dk.h` and
 (framebuffer clear). Same results for sizes that fitted; no wrap-around for
 those that did not. The nanovg fork fixed the same lines (nanovg#10);
 re-apply here when the headers are updated from it.
+
+## `nanovg_gl.h`: two-level mips (PS5), from nanovg#12 (2026-12-21)
+
+Not an upstream change; the fork's patch, applied here. With `NANOVG_GL_TWO_MIPS` (implied
+by `NVG_PS5`, GL3 and GLES3 only), a texture created without `NVG_IMAGE_GENERATE_MIPMAPS`
+gets immutable two-level storage (`glTexStorage2D`, `GL_TEXTURE_MAX_LEVEL` 0) instead of a
+single `glTexImage2D` level, then level 0 is uploaded with `glTexSubImage2D`. On the PS5 a
+single-level texture costs about 41 ms per update (block layout, pixel-by-pixel CPU
+conversion); two levels cost about 0.4 ms. Sampling stays on level 0, so the picture is the
+same. Off by default: the library defines `NVG_PS5` for `AURORE_PLATFORM=PS5` only. Not
+tested on a PS5 (no console).

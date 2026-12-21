@@ -266,7 +266,8 @@ jobs:
 
   # PS5: ps5-payload-dev's SDK, LLVM 23 and the boilerplate's converter (ps5/scripts).
   # Compiles only: the demo is a title folder nothing has run, as nobody here has a
-  # console (docs/platforms.md). The platform itself is not in Aurore yet.
+  # console (docs/platforms.md). Also compiles the library for AURORE_PLATFORM=PS5
+  # (no link: the ps5-opengl SDK is not in the image).
   ps5:
     runs-on: ubuntu-26.04
     timeout-minutes: 45
@@ -293,6 +294,13 @@ jobs:
             "cmake -S ps5/demo -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
                 -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && \
                 cmake --build build"
+      - name: Build the library for the PS5 platform
+        run: |
+          docker run --rm -v $(pwd):/src/ aurore-ps5 \
+            "cmake -S . -B build-lib -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DAURORE_PLATFORM=PS5 \
+                -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && \
+                cmake --build build-lib --target aurore"
       - name: Upload the title folder
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
