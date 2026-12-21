@@ -234,7 +234,7 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 | Tweeny | 4.2.0 |
 | Twemoji | 17.0.3 |
 | Android Gradle Plugin | 9.5.3 |
-| Gradle | 9.9.3 |
+| Gradle | 9.9.4 |
 | Android NDK | r30 |
 | Android API | 36 |
 | Emscripten | 7.0.5 |
