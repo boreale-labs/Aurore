@@ -20,7 +20,7 @@ RUN apt-get update && \
 COPY SHA256SUMS /tmp/r30/SHA256SUMS
 RUN set -e && \
     cd /tmp/r30 && \
-    dkp-pacman -Sy && \
+    { for try in 1 2 3 4 5; do dkp-pacman -Sy && break; echo "dkp-pacman failed (try $try), waiting"; sleep $((try * 20)); test $try -lt 5; done; } && \
     dkp-pacman -Sw --noconfirm --cachedir /tmp/r30 devkitA64 devkita64-gcc devkita64-binutils && \
     sha256sum *.pkg.tar.zst && \
     sha256sum -c SHA256SUMS && \

@@ -1,0 +1,97 @@
+# Publishes the Switch toolchain images built from this repository's recipes to
+# GitHub's container registry: the Switch demo with devkitA64 r30
+# (platforms/switch/scripts, `aurore-devkita64-r30`) and the Switch 2 toolchain
+# (platforms/switch2/scripts, `ounce-devkit-drako3d`, also pinned by digest by
+# the other repositories that build for the Switch 2).
+#
+# Why: both recipes run `dkp-pacman -Sy`, and pkg.devkitpro.org answers 403 to
+# CI runners from time to time. ci.yaml pulls the image tagged with the hash of
+# its recipe (tools/image_tag.sh) and builds it only when there is none, so the
+# live sync happens here, once per recipe, with retries, and never in a pull
+# request. A tag that exists is not built again; the schedule retries a build
+# that the 403 stopped, then does nothing.
+name: Toolchain images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "platforms/switch/scripts/**"
+      - "platforms/switch2/scripts/**"
+      - "tools/image_tag.sh"
+      - ".github/workflows/toolchain-images.yml"
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - context: platforms/switch/scripts
+            image: aurore-devkita64-r30
+            scope: devkita64-r30
+          - context: platforms/switch2/scripts
+            image: ounce-devkit-drako3d
+            scope: switch2
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag of the recipe
+        id: recipe
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.image }}"
+          tag=$(tools/image_tag.sh "${{ matrix.context }}")
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect "$repo:$tag" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$repo:$tag is published already" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # The build syncs with pkg.devkitpro.org: try again a few times, a few
+      # minutes apart, before giving up until the next run of the schedule
+      - name: Build and push
+        id: push
+        if: steps.recipe.outputs.exists != 'true'
+        env:
+          REPO: ${{ steps.recipe.outputs.repo }}
+          TAG: ${{ steps.recipe.outputs.tag }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          for try in 1 2 3; do
+            if docker buildx build "${{ matrix.context }}" \
+                --push --metadata-file meta.json \
+                --tag "$REPO:$TAG" --tag "$REPO:latest" \
+                --label "org.opencontainers.image.source=$SOURCE" \
+                --cache-from type=gha,scope=${{ matrix.scope }} \
+                --cache-to type=gha,scope=${{ matrix.scope }},mode=max; then
+              digest=$(jq -r '."containerimage.digest"' meta.json)
+              echo "$REPO@$digest (tag $TAG)" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            [ "$try" -lt 3 ] || break
+            echo "::warning::the build failed (try $try of 3), waiting 5 minutes"
+            sleep 300
+          done
+          echo "::error::${{ matrix.image }} was not built: pkg.devkitpro.org answers 403? The schedule tries again."
+          exit 1

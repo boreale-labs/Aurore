@@ -5,7 +5,7 @@
 # and uam2 (its shader compiler, which builds Mesa's NAK backend). One image
 # for every Boréale repository that builds for the Switch 2. By hand:
 #   docker build -t ounce-devkit-drako3d switch2/scripts
-# Built by the CI's `switch2` job (Aurore), published by `switch2-image.yml`,
+# Built by the CI's `switch2` job (Aurore), published by `toolchain-images.yml`,
 # its pins watched by `switch2-upstream.yml`.
 # The ounce packages are the repository's current ones: the image is pinned by
 # its digest once published, not by this file alone.
