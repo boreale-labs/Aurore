@@ -17,7 +17,7 @@ Input: the overlay reads the pads and the touch screen itself (`padUpdate()`, `h
 
 ## What Aurore has today
 
-Aurore's Switch platform (`library/lib/platforms/switch/`) is an application: it draws with deko3d (or Mesa's OpenGL) on `nwindowGetDefault()` at 1280×720 or 1920×1080, follows the operation mode through applet events, plays sounds with audren, and its resources come from romfs. Its memory is that of an application (hundreds of MB): the deko3d pools alone take 5 MB (`switch_video.cpp`: 4 MB of images, where the framebuffers and the depth buffer also go, 1 MB of data, 128 KB of code), the nanovg font atlas starts at 512×512 and grows up to 4096×4096 (16 MB in A8), and then come the textures, the Yoga nodes and the views.
+Aurore's Switch platform (`platforms/switch/src/`) is an application: it draws with deko3d (or Mesa's OpenGL) on `nwindowGetDefault()` at 1280×720 or 1920×1080, follows the operation mode through applet events, plays sounds with audren, and its resources come from romfs. Its memory is that of an application (hundreds of MB): the deko3d pools alone take 5 MB (`switch_video.cpp`: 4 MB of images, where the framebuffers and the depth buffer also go, 1 MB of data, 128 KB of code), the nanovg font atlas starts at 512×512 and grows up to 4096×4096 (16 MB in A8), and then come the textures, the Yoga nodes and the views.
 
 ## What a VI-layer platform needs
 

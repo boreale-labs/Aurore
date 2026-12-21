@@ -50,7 +50,7 @@ find_package(Threads REQUIRED)
 
 file(GLOB_RECURSE APP_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 if (PLATFORM_SWITCH)
-    list(APPEND APP_SRC ${AURORE_LIBRARY}/lib/platforms/switch/switch_wrapper.c)
+    list(APPEND APP_SRC ${AURORE_LIBRARY}/../platforms/switch/src/switch_wrapper.c)
 endif ()
 
 program_target(${PROJECT_NAME} "${APP_SRC}")

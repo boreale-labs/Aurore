@@ -5,7 +5,7 @@ What to mind when an app on Aurore runs on more than the platform it was written
 ## The build
 
 - One `CMakeLists.txt` for every platform: `commonOption.cmake` and `toolchain.cmake` before `project()`, the platform picked with `-DAURORE_PLATFORM=…`. Make the program with `program_target(name sources)` rather than `add_executable`: on Android it is a shared library SDL's Java activity loads, on Windows a GUI program unless `AURORE_WIN32_TERMINAL`.
-- Add the platform's own source where it has one: `library/lib/platforms/switch/switch_wrapper.c` on the Switch (as [`template/`](../template/CMakeLists.txt) does), `library/lib/platforms/ps4/crashlog.c` on the PS4 for a backtrace when the app crashes.
+- Add the platform's own source where it has one: `platforms/switch/src/switch_wrapper.c` on the Switch (as [`template/`](../template/CMakeLists.txt) does), `platforms/ps4/src/crashlog.c` on the PS4 for a backtrace when the app crashes.
 - The packaging is per platform: the `.nro` and its romfs, the `.vpk` and its LiveArea, the PS4's `.pkg`, the macOS and iOS bundles, the Android project. Copy each from the demo's `CMakeLists.txt` (and `platforms/android/`), with the app's name, IDs and icon.
 - Keep `main()` as it is everywhere: `init()`, `createWindow()`, a first activity, `while (mainLoop())`. Android and iOS start it through SDL: include `<SDL3/SDL_main.h>` (`<SDL2/SDL_main.h>` on SDL2) before it there; UWP includes `<aurore/core/main.hpp>` after it. The demo's `demo/src/main.cpp` does both:
 
@@ -69,7 +69,7 @@ When something is a platform's own (a Switch service, an Android intent), keep i
 
 ## Where a platform's files go
 
-This is the layout Aurore is moving to, one step per pull request. Until a step lands, the existing folders stay where they are.
+This is the layout of the repository. The code and headers of each platform moved into it in the last step; the library's own folders hold the core, the views, Cadran and the vendored code.
 
 - Each platform gets one folder, `platforms/<platform>/`, holding its code (`src/`, `include/`), its packaging (`package/`: project files, icons, the `.nro`, `.vpk` or `.pkg` recipe), its scripts (`scripts/`) and its CMake files (`cmake/`).
 - Code shared by several platforms goes under `platforms/common/` (`desktop`, `glfw`, `sdl`, `driver`).

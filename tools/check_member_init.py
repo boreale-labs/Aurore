@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: 2026 JigSawFr
 # SPDX-License-Identifier: Apache-2.0
 #
-# Checks that the data members of the platform classes (library/include/aurore/
-# platforms/*/) have an initial value: a number, a pointer, a bool, a plain C
+# Checks that the data members of the platform classes (the headers in
+# platforms/<name>/include/aurore/platforms/ and in platforms/common/<name>/include/...)
+# have an initial value: a number, a pointer, a bool, a plain C
 # struct or an array of them left without one is read as garbage by whatever
 # runs before the code that sets it (Aurore#145: the Switch's video context read
 # `videoContext` from its own constructor and crashed at the first start).
@@ -17,7 +18,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HEADERS = sorted((ROOT / "library" / "include" / "aurore" / "platforms").glob("*/*.hpp"))
+HEADERS = sorted(
+    list((ROOT / "platforms").glob("*/include/aurore/platforms/*/*.hpp"))
+    + list((ROOT / "platforms" / "common").glob("*/include/aurore/platforms/*/*.hpp"))
+)
 
 # A member line: `type name;`, `type name[N];`, `type a, b;` (no `=`, no `{`, no
 # parentheses) whose type is a number, a bool or a pointer. Class types have a
