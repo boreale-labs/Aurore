@@ -54,7 +54,7 @@ GlyphSet glyphSetFromControllerName(std::string_view name)
 }
 
 // The Switch font's code point of each button, then each set's offset from it
-// (tools/make_fonts.py: SET_OFFSETS).
+// (tools/gen/make_fonts.py: SET_OFFSETS).
 static int baseCodePoint(ControllerButton button)
 {
     switch (button)

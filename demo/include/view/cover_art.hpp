@@ -49,7 +49,7 @@ std::string playtime(int minutes);
 } // namespace library
 
 /// A game's cover: one of its genre's pictures (resources/img/covers, key art
-/// made up by tools/make_covers.py), mirrored for half the games, its title in
+/// made up by tools/gen/make_covers.py), mirrored for half the games, its title in
 /// the display face over a shade at the foot. Rounded at Cadran's icon
 /// radius (or `setRadius`); nothing it draws leaves the rounded shape.
 class CoverArt : public aurore::View

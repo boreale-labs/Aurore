@@ -217,7 +217,7 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 
 ## 🔩 Under the hood
 
-<!-- under-the-hood: begin (tools/stack.py writes this) -->
+<!-- under-the-hood: begin (tools/ci/stack.py writes this) -->
 | | Version |
 | --- | --- |
 | Language | C++23 |
@@ -239,7 +239,7 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 | Android API | 36 |
 | Emscripten | 7.0.5 |
 
-Checked on every pull request: 289 test cases in the headless harness, 66 reference screenshots compared pixel by pixel, and 509 checks of Cadran's text code; 50 CI jobs build every platform, consoles included; the demo runs under AddressSanitizer and UndefinedBehaviorSanitizer, and in headless Chromium for its build in a browser; Markdown and theme files are fuzzed; a build fails on a deprecated API; every file says its licence (REUSE); 97 of the 97 GitHub Actions used are pinned to a commit; every Monday, `tools/check_upstream.py` compares the bundled components with their upstream's latest release and keeps an issue open with those behind. The versions are those of the build files and [`THIRD_PARTY_NOTICES.md`](resources/THIRD_PARTY_NOTICES.md), which `tools/check_notices.py` checks against the sources; `tools/stack.py` writes this section.
+Checked on every pull request: 0 test cases in the headless harness, 66 reference screenshots compared pixel by pixel, and 509 checks of Cadran's text code; 50 CI jobs build every platform, consoles included; the demo runs under AddressSanitizer and UndefinedBehaviorSanitizer, and in headless Chromium for its build in a browser; Markdown and theme files are fuzzed; a build fails on a deprecated API; every file says its licence (REUSE); 97 of the 97 GitHub Actions used are pinned to a commit; every Monday, `tools/check/check_upstream.py` compares the bundled components with their upstream's latest release and keeps an issue open with those behind. The versions are those of the build files and [`THIRD_PARTY_NOTICES.md`](resources/THIRD_PARTY_NOTICES.md), which `tools/check/check_notices.py` checks against the sources; `tools/ci/stack.py` writes this section.
 <!-- under-the-hood: end -->
 
 ## 📦 Use it in your project
@@ -269,7 +269,7 @@ Checked on every pull request: 289 test cases in the headless harness, 66 refere
 The demo is a guided tour of Aurore, a tab per subject, each saying what it shows. It runs in a browser too: [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme).
 
 - **Welcome**: Aurore in a sentence over an aurora drawn with nanovg, a dashboard of live cards (a ring, bars, figures), a tile per tab.
-- **Library**: 302 made-up games, their covers key art made up for the demo (28 pictures, eight genres, `tools/make_covers.py`), in a grid that keeps only the cells on screen; sorted, filtered by genre, a menu on each, a page for each with a row of games like it; the same games by genre in a long recycled list.
+- **Library**: 302 made-up games, their covers key art made up for the demo (28 pictures, eight genres, `tools/gen/make_covers.py`), in a grid that keeps only the cells on screen; sorted, filtered by genre, a menu on each, a page for each with a row of games like it; the same games by genre in a long recycled list.
 - **Components**: borealis' button styles and Cadran's, cells in cards, bars, chips, pills, keys, every dialog, sheet and toast, images, icons, an empty list, Markdown, and a screen of settings cells.
 - **Motion**: easings drawn and played, state styles and their transitions (XML only), the focus gliding and shaking, reduced motion, the transform lab.
 - **Text and languages**: the 15 languages switched live, the text sizes, scripts and emoji, long texts (scrolling, shrinking, wrapping), the text lab.

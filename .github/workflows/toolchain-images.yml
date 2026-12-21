@@ -6,7 +6,7 @@
 #
 # Why: both recipes run `dkp-pacman -Sy`, and pkg.devkitpro.org answers 403 to
 # CI runners from time to time. ci.yaml pulls the image tagged with the hash of
-# its recipe (tools/image_tag.sh) and builds it only when there is none, so the
+# its recipe (tools/ci/image_tag.sh) and builds it only when there is none, so the
 # live sync happens here, once per recipe, with retries, and never in a pull
 # request. A tag that exists is not built again; the schedule retries a build
 # that the 403 stopped, then does nothing.
@@ -18,7 +18,7 @@ on:
     paths:
       - "platforms/switch/scripts/**"
       - "platforms/switch2/scripts/**"
-      - "tools/image_tag.sh"
+      - "tools/ci/image_tag.sh"
       - ".github/workflows/toolchain-images.yml"
   schedule:
     - cron: '17 */6 * * *'
@@ -61,7 +61,7 @@ jobs:
         id: recipe
         run: |
           repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.image }}"
-          tag=$(tools/image_tag.sh "${{ matrix.context }}")
+          tag=$(tools/ci/image_tag.sh "${{ matrix.context }}")
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if docker manifest inspect "$repo:$tag" > /dev/null 2>&1; then

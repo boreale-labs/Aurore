@@ -1,5 +1,5 @@
 // nanovg's vertex shader for SDL_GPU (nanovg_sdlgpu.h), the GL3 one's in
-// Vulkan GLSL. tools/make_sdlgpu_shaders.py compiles it to SPIR-V and MSL.
+// Vulkan GLSL. tools/gen/make_sdlgpu_shaders.py compiles it to SPIR-V and MSL.
 #version 450
 
 layout(location = 0) in vec2 vertex;

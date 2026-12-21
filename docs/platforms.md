@@ -79,7 +79,7 @@ make -C build_switch aurore_demo.nro -j$(nproc)
 
 `-DAURORE_DEKO3D_DEBUG=ON` links deko3d's debug library (`libdeko3dd`) instead: every call is checked, and when the console would abort with `2359-xxxx` (a deko3d error), the reason goes to stderr and onto the screen first; a queue in error state also says why (a GPU page fault and its address, a method error, a timeout). An app that has no terminal sends stderr to a file (`freopen`). For a diagnostic build only: it is slower.
 
-With the deko3d driver, nanovg's shaders are built into the library from `library/lib/extern/nanovg/deko3d/shaders/prebuilt/`: `uam` does not always give the same bytes for the same GLSL, so an app built twice from one commit would not be byte for byte the same. Each `.dksh` there is kept with the hash of the `.glsl` it came from; the build uses it while they match, and compiles with `uam` (with a warning) when they do not. After changing a shader, `python3 tools/dksh.py --update` with devkitPro's `uam` compiles them again, and `python3 tools/dksh.py` (run by CI) checks them.
+With the deko3d driver, nanovg's shaders are built into the library from `library/lib/extern/nanovg/deko3d/shaders/prebuilt/`: `uam` does not always give the same bytes for the same GLSL, so an app built twice from one commit would not be byte for byte the same. Each `.dksh` there is kept with the hash of the `.glsl` it came from; the build uses it while they match, and compiles with `uam` (with a warning) when they do not. After changing a shader, `python3 tools/gen/dksh.py --update` with devkitPro's `uam` compiles them again, and `python3 tools/gen/dksh.py` (run by CI) checks them.
 
 **Services that do not start**: `userAppInit` (`switch_wrapper.c`) starts romfs, `pl`, `setsys`, `set`, `psm`, `nifm` and `lbl`, and records each one that answers with an error in `aurore::ServiceFailures` instead of ignoring it. On the first frame, `Application::showServiceFailures()` shows one dialog with each service and the error code the console shows for it (`2168-0001`, from `ServiceFailures::codeText`), then logs each failure at `Error`. When none is needed the dialog offers **Continue** and **Exit** (the app goes on with what it has: no battery level, the light theme); romfs and `pl` (the system font) are needed, and then **Exit** is the only button. A firmware newer than the library knows, or a Switch 2, is where this shows up first. An app adds a line of help for a known result with `ServiceFailures::setHintProvider` (a table of results, like boreale-kit's error hints), and one that handles a failure itself reads `ServiceFailures::list()` before the first frame and `clear()`s what it handled. The dialog's four texts are in `resources/i18n/<language>/hints.json` (`service_failed`, `service_failed_critical`, `service_failed_optional`, `continue`). The same code runs on any platform that calls `ServiceFailures::report`.
 
@@ -177,7 +177,7 @@ The result is the title folder `build/title/PPSA99999/` (`eboot.bin`, `sce_sys/`
 
 What this does not prove: the converter accepts the program, but whether the console starts it, and whether `libc.prx` carries every function a C++23 program calls, is not known. The boilerplate was tried on firmware 6.02 and 12.70 with a C++20 program without exceptions or the full libc++; ours has both. The next lot (the platform: EGL, nanovg's OpenGL 3 drawing, the controller) is what a console will answer.
 
-Both pinned commits and LLVM are watched by `tools/check_upstream.py`. To raise a pin, change `platforms/ps5/scripts/toolchain.env` (for LLVM, the two digests of the release's binary and source archives) and let the `ps5` job build it. The image carries GPL-3.0 parts, so what it builds is GPL-3.0, as Cadran already is; Aurore stays Apache 2.0.
+Both pinned commits and LLVM are watched by `tools/check/check_upstream.py`. To raise a pin, change `platforms/ps5/scripts/toolchain.env` (for LLVM, the two digests of the release's binary and source archives) and let the `ps5` job build it. The image carries GPL-3.0 parts, so what it builds is GPL-3.0, as Cadran already is; Aurore stays Apache 2.0.
 
 ## New 3DS, New 3DS XL, New 2DS XL
 
@@ -192,14 +192,14 @@ The results are `build_3ds/aurore_demo.3dsx`, the demo, and `build_3ds/ctr/auror
 
 The two screens are the app's, as in the homebrews made for the console: the bottom one (the touch screen) to act, the top one (400x240) to look. The activity's content is on the bottom one; what the top one shows is the activity's too, its top screen view (`Activity::setTopScreenView()`, `aurore/core/top_screen.hpp`): the item chosen, its details. A view can give one too (`View::setTopScreenView()`), shown while it or a view inside it has the focus: a list at the bottom, the item chosen at the top (a cell's preview, or the list's own view it updates as the focus moves). The one nearest to the focus wins, then the activity's. Either is laid out at the top screen's size in the app's units (600x360 with the small screen preset: a text is as big on both screens) and drawn there only, no focus nor touch goes to it. With none, the screen shows `TopScreenHeader`: the activity's title (its AppletFrame's), the battery, the Wi-Fi and the time. The AppletFrame's header goes up there with it, giving its room to the screen below, when it shows the title alone: one with views added to it (tools, a hint view, Cadran's pill) stays below, as does a popup's, and `AppletFrame::setHeaderOnTopScreen(false)` (XML `headerOnTopScreen="false"`) keeps any below. The hints stay on the screen below, with the controls. The demo splits itself so: the tab shown, on the night with the aurora, at the top (the Welcome tab's night, name and pitch go up there, its two buttons stay below), and in the Library the game focused, its cover and details (`demo/src/view/top_screens.cpp`). On the console a frame is drawn only when something changed (`Application::setRedrawOnDemand(true)` by default there): its CPU is short for a full redraw at 60 frames a second. The platform says the screen is there (`TopScreen::setSize()`) and draws it after the app, on its own render target (`VideoContext::beginTopScreen()`); the demo's simulated New 3DS draws it in the window with `TopScreen::draw()`. Elsewhere `TopScreen::isAvailable()` is false and a top screen view is never drawn.
 
-The renderer has no fragment shader to work with (the PICA200 has none): the paint's coordinates are computed per vertex by its vertex shader (`library/lib/extern/nanovg/citro3d/nanovg_citro3d.v.pica`, assembled by picasso and built into the library), colours are the texture combiners' constants, a linear gradient reads a shared ramp texture, and radial and box gradients read a small alpha texture of their distance field, kept in a cache. Nonzero fills go through the stencil in two passes, the scissor is the hardware's. The edges are antialiased as nanovg's GL shader does it, the coverage per pixel read from a texture instead (`nanovg_citro3d_aa.h`: 1024 places across an edge, 64 stroke widths) and multiplied in a third combiner; `tests/demo_tests.cpp` (`citro3d_coverage`) checks it against nanovg's formula. Text has its own, the glyph atlas'. Textures are padded to powers of two, at most 1024 (a larger image is scaled down).
+The renderer has no fragment shader to work with (the PICA200 has none): the paint's coordinates are computed per vertex by its vertex shader (`library/lib/extern/nanovg/citro3d/nanovg_citro3d.v.pica`, assembled by picasso and built into the library), colours are the texture combiners' constants, a linear gradient reads a shared ramp texture, and radial and box gradients read a small alpha texture of their distance field, kept in a cache. Nonzero fills go through the stencil in two passes, the scissor is the hardware's. The edges are antialiased as nanovg's GL shader does it, the coverage per pixel read from a texture instead (`nanovg_citro3d_aa.h`: 1024 places across an edge, 64 stroke widths) and multiplied in a third combiner; `tests/unit/demo_tests.cpp` (`citro3d_coverage`) checks it against nanovg's formula. Text has its own, the glyph atlas'. Textures are padded to powers of two, at most 1024 (a larger image is scaled down).
 
 ## Android
 
 The Gradle project in [`platforms/android/`](../platforms/android/), on SDL3's Android port, or SDL2's with `-PauroreSdl=2`:
 
 ```sh
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 cd platforms/android && ./gradlew assembleDebug        # or: ./gradlew assembleDebug -PauroreSdl=2
 ```
 
@@ -214,7 +214,7 @@ The window is fullscreen; the system bars, the display cutout and the rounded co
 On macOS with Xcode:
 
 ```sh
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 cmake -B build -G Xcode -DAURORE_PLATFORM=IOS -DPLATFORM=OS64 -DDEPLOYMENT_TARGET=27.0
 cmake --build build
 ```
@@ -229,7 +229,7 @@ A webOS TV is a 32-bit ARM Linux with SDL2 and OpenGL ES 2, and LG offers no pub
 
 ```sh
 export WEBOS_SDK=/path/to/arm-webos-linux-gnueabi_sdk-buildroot
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 cmake -B build -DAURORE_PLATFORM=WEBOS -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 ```
@@ -266,17 +266,17 @@ The demo shows on the desktop how it looks on a console: its screen at the conso
 
 The Home tab shows the consoles (*On every screen*, `demo::simulation::drawPreview`) and the Developers tab lists them (*Simulated platform*): choosing one while the demo runs shows it there, the screens made again for it. The consoles are Boréale's, drawn as on its sites (PlayGuard's `site.css`, `.device` and its `DEVICE_GRIPS`, the reference): a body in the night's blues with a glow of aurora under it, dark controls, the sticks' caps ringed in teal; plain shapes, without a maker's logo, name or colours. The touches and the mouse are read on the screen only, and the window is sized for the console; the New 3DS's top screen is the app's (`aurore::TopScreen`, below), drawn as the console's second target draws it. The screen is drawn at the window's resolution, not the console's pixels.
 
-An app does the same with `aurore::ScreenFrame` (`aurore/core/screen_frame.hpp`) and `Application::setScreenFrame()`: the frame says where the screen goes in the window and draws itself around it, the app is laid out and drawn in the screen, and its input read there. `tests/demo_tests.cpp` (`simulated_consoles`) checks each console against its picture in `tests/references/`.
+An app does the same with `aurore::ScreenFrame` (`aurore/core/screen_frame.hpp`) and `Application::setScreenFrame()`: the frame says where the screen goes in the window and draws itself around it, the app is laid out and drawn in the screen, and its input read there. `tests/unit/demo_tests.cpp` (`simulated_consoles`) checks each console against its picture in `tests/references/`.
 
 ## SDL_GPU on the desktop (prototype)
 
-`-DAURORE_GRAPHICS=SDLGPU` draws with SDL3's GPU API instead of OpenGL: Direct3D 12 on Windows, Metal on macOS, Vulkan on Linux (and on Windows with `SDL_GPU_DRIVER=vulkan`). It needs the SDL3 window (the default). nanovg's renderer for it is `nanovg_sdlgpu.h`, a port of the OpenGL 3 one with the same shaders and passes; `driver/sdlgpu.cpp` draws each frame into a texture of the window's size, then onto the window, and reads it back for the screenshots. Its shaders are compiled ahead into `nvg_shader/sdlgpu/sdlgpu_shaders.h`, so that building Aurore needs no shader compiler: SPIR-V by glslang, then MSL and DXIL by [SDL_shadercross](https://github.com/libsdl-org/SDL_shadercross), SDL's own translator (`tools/build_shadercross.sh` builds it at pinned versions, `tools/make_sdlgpu_shaders.py` writes the header, and CI checks it is up to date). Not there yet: mobile, and the test harness, which stays on OpenGL. `SDL_GPU_DRIVER` (`direct3d12`, `vulkan`, `metal`) picks the driver, `AURORE_GPU_DEBUG=1` turns its validation on. CI runs the demo on Mesa's software Vulkan (lavapipe) and on Windows' software Direct3D 12 (WARP), and builds it on macOS.
+`-DAURORE_GRAPHICS=SDLGPU` draws with SDL3's GPU API instead of OpenGL: Direct3D 12 on Windows, Metal on macOS, Vulkan on Linux (and on Windows with `SDL_GPU_DRIVER=vulkan`). It needs the SDL3 window (the default). nanovg's renderer for it is `nanovg_sdlgpu.h`, a port of the OpenGL 3 one with the same shaders and passes; `driver/sdlgpu.cpp` draws each frame into a texture of the window's size, then onto the window, and reads it back for the screenshots. Its shaders are compiled ahead into `nvg_shader/sdlgpu/sdlgpu_shaders.h`, so that building Aurore needs no shader compiler: SPIR-V by glslang, then MSL and DXIL by [SDL_shadercross](https://github.com/libsdl-org/SDL_shadercross), SDL's own translator (`tools/build/build_shadercross.sh` builds it at pinned versions, `tools/gen/make_sdlgpu_shaders.py` writes the header, and CI checks it is up to date). Not there yet: mobile, and the test harness, which stays on OpenGL. `SDL_GPU_DRIVER` (`direct3d12`, `vulkan`, `metal`) picks the driver, `AURORE_GPU_DEBUG=1` turns its validation on. CI runs the demo on Mesa's software Vulkan (lavapipe) and on Windows' software Direct3D 12 (WARP), and builds it on macOS.
 
 ## Options for every platform
 
 | Option | Effect |
 | --- | --- |
-| `AURORE_LIBROMFS` | Builds the resources into the program (`build_libromfs_generator.sh` first when cross-compiling) |
+| `AURORE_LIBROMFS` | Builds the resources into the program (`tools/build/build_libromfs_generator.sh` first when cross-compiling) |
 | `AURORE_FREETYPE`, `AURORE_FRIBIDI` | FreeType for the glyphs, FriBidi for right-to-left text ([fonts.md](fonts.md)) |
 | `AURORE_INSPECTOR` | The inspector on from the start ([inspector.md](inspector.md)) |
 | `AURORE_DEV_TOOLS` | `AUTO` (default), `ON` or `OFF`: the debugging aids read from the environment, left out of `Release` and `MinSizeRel` builds by default ([environment.md](environment.md)) |

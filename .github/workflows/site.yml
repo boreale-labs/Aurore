@@ -48,12 +48,12 @@ jobs:
           "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
           "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
       # Japanese, Korean and Chinese drawn with a font cut out of Noto Sans
-      # CJK (tools/web_cjk_font.py): a browser has none Aurore can read.
+      # CJK (tools/gen/web_cjk_font.py): a browser has none Aurore can read.
       - name: Dependencies
         run: |
           sudo apt-get update -y -q
           sudo apt-get install -y -q --no-install-recommends ninja-build fonts-noto-cjk python3-fonttools
-          python3 tools/web_cjk_font.py /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc "$RUNNER_TEMP/cjk.otf" .
+          python3 tools/gen/web_cjk_font.py /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc "$RUNNER_TEMP/cjk.otf" .
       - name: The demo
         env:
           REF: ${{ github.head_ref || github.ref_name }}
@@ -78,14 +78,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       # The demo started in headless Chromium: its first screen, a key, the
       # service worker of GitHub Pages, the address' language and theme
-      - name: The demo in Chromium (tools/web_smoke.py)
+      - name: The demo in Chromium (tools/ci/web_smoke.py)
         timeout-minutes: 15
         run: |
           python3 -m venv "$RUNNER_TEMP/playwright"
           "$RUNNER_TEMP/playwright/bin/pip" install -q "playwright==$PLAYWRIGHT_VERSION" "pillow==$PILLOW_VERSION"
           sudo "$RUNNER_TEMP/playwright/bin/python" -m playwright install-deps chromium
           "$RUNNER_TEMP/playwright/bin/python" -m playwright install chromium
-          "$RUNNER_TEMP/playwright/bin/python" -u tools/web_smoke.py build-web/web build-web/smoke
+          "$RUNNER_TEMP/playwright/bin/python" -u tools/ci/web_smoke.py build-web/web build-web/smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -112,16 +112,16 @@ jobs:
       download_artifact: demo
       download_path: demo
       # Doxygen reads the headers into XML (fails on a warning, WARN_AS_ERROR
-      # in docs/Doxyfile), which tools/build_api.py makes the site's pages
+      # in docs/Doxyfile), which tools/site/build_api.py makes the site's pages
       # (SITE_DEMO: their header's link to the demo, as the other pages').
       setup: |
         doxygen docs/Doxyfile
-        SITE_DEMO=demo python3 tools/build_api.py build_docs/xml build_api
+        SITE_DEMO=demo python3 tools/site/build_api.py build_docs/xml build_api
       directory: out
-      build: SITE_API=build_api SITE_DEMO=demo python3 tools/build_site.py out .
+      build: SITE_API=build_api SITE_DEMO=demo python3 tools/site/build_site.py out .
       # The catalogs (boreale-site's too), every link and #anchor, links out
       # and their UTM tags, what the CSP would block.
-      check: python3 tools/check_site.py out "$SITE_URL"
+      check: python3 tools/site/check_site.py out "$SITE_URL"
       # Every page on an iPhone, the widest also on the four other screens,
       # in each language; axe on the English pages and each language's home
       # page; the demo, built apart, left out.

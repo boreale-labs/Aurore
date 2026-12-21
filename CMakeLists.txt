@@ -286,9 +286,9 @@ if (AURORE_WEB)
         -sPTHREAD_POOL_SIZE=8 -sEXIT_RUNTIME=0
         -sEXPORTED_RUNTIME_METHODS=ENV,ccall
         "SHELL:--preload-file ${PROJECT_RESOURCES}@/app/resources")
-    # A browser has no font with han, kana or hangul: tools/web_cjk_font.py
+    # A browser has no font with han, kana or hangul: tools/gen/web_cjk_font.py
     # cuts one out of Noto Sans CJK, packaged as the app's font/cjk.otf
-    set(AURORE_WEB_CJK_FONT "" CACHE FILEPATH "Web: the CJK font to package (tools/web_cjk_font.py)")
+    set(AURORE_WEB_CJK_FONT "" CACHE FILEPATH "Web: the CJK font to package (tools/gen/web_cjk_font.py)")
     if (AURORE_WEB_CJK_FONT)
         target_link_options(${PROJECT_NAME} PRIVATE "SHELL:--preload-file ${AURORE_WEB_CJK_FONT}@/app/resources/font/cjk.otf")
     endif ()

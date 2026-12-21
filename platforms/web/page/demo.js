@@ -19,7 +19,7 @@
 //   Light instead, kept for the next visits. The demo reads its own at start:
 //   when the page's changes, the page offers to start it again.
 // - <body data-demo> says where it is: loading, running, ready or error
-//   (tools/web_smoke.py waits on it).
+//   (tools/ci/web_smoke.py waits on it).
 'use strict';
 
 const LANGUAGES = [
@@ -28,14 +28,14 @@ const LANGUAGES = [
   ['pt', 'Português'], ['pt-BR', 'Português (Brasil)'], ['ru', 'Русский'], ['ja', '日本語'],
   ['ko', '한국어'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'],
 ];
-// Each language's flag, as on the website (tools/build_site.py's FLAGS;
+// Each language's flag, as on the website (tools/site/build_site.py's FLAGS;
 // twemoji-flags.woff2 draws them the same everywhere, Windows included).
 const FLAGS = {
   'en-US': 'US', fr: 'FR', 'fr-CA': 'CA', de: 'DE', es: 'ES', 'es-419': 'MX', it: 'IT', nl: 'NL',
   pt: 'PT', 'pt-BR': 'BR', ru: 'RU', ja: 'JP', ko: 'KR', 'zh-Hans': 'CN', 'zh-Hant': 'TW',
 };
 const flag = (code) => [...(FLAGS[code] || '')].map((c) => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65)).join('');
-// The website's folder of each language (tools/build_site.py's LANGUAGES).
+// The website's folder of each language (tools/site/build_site.py's LANGUAGES).
 const folder = (code) => (code === 'en-US' ? '' : `${code.toLowerCase()}/`);
 const VARIANTS = ['auto', 'light', 'dark'];
 const DEFAULT_VARIANT = 'dark';
@@ -62,7 +62,7 @@ const t = (key) => text[key] ?? key;
 // A first visit loads the page twice: once to install sw.js, once under it
 // (start()). Umami's tracker (on the published site) counts the second only:
 // it asks auroreAudience() before each send (data-before-send, added by
-// tools/build_site.py), which drops what this first load would send. Decided
+// tools/site/build_site.py), which drops what this first load would send. Decided
 // now, before the tracker's first page view, and as start() will decide.
 function coiTried() {
   try { return sessionStorage.getItem('aurore-coi') === '1'; } catch { return false; }
@@ -204,7 +204,7 @@ function chooseVariant(choice) {
 
 // ---- The header ------------------------------------------------------------
 
-// The website's pages in the page's language (tools/build_site.py's
+// The website's pages in the page's language (tools/site/build_site.py's
 // folders): its home, and the header's links as on the website.
 // A link to another of Boréale's sites says where the visit comes from, for
 // Umami (workbench's "Mesure d'audience"); the demo is part of aurore.boreale.dev.
