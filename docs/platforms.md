@@ -146,6 +146,17 @@ The platform (`platforms/ps5`) follows the 3DS model: its own window, input and 
 - **Not there yet**: sound (a null player).
 - Resources are read from `/app0/assets/`.
 
+### The SDL3 and SDL_GPU prototype
+
+A second way to draw on the console, beside the EGL one, for when SDL_GPU leaves its own prototype stage on the desktop: `-DAURORE_PLATFORM=PS5 -DAURORE_WINDOW=SDL3 -DAURORE_GRAPHICS=SDLGPU` (the two go together; neither alone is accepted). Its gain would be one Vulkan path shared with the desktop (SDL_GPU, the same nanovg driver) instead of OpenGL 4.6 on Mesa; its cost is a heavier driver (RADV) and an SDL that has to be patched. It has never run on a console either, and nothing says it draws: the CI only compiles the library.
+
+- **SDL3** is the `library/lib/extern/SDL3` submodule, copied into the build folder and patched there by [SDL-PS5](https://github.com/tibelchior/SDL-PS5) (BSD-2-Clause, pinned in `ps5/cmake/sdl-ps5.env`, fetched by CMake, its `patches/sdl3.py` run with `python3 -I`; it imports nothing but `argparse`, `pathlib` and `sys`). The patch turns SDL's dummy video driver into one that hands SDL_GPU the console's Vulkan, accepts RADV (conformance version 0) and lets the virtual joystick build without HIDAPI. `ps5/cmake/sdl-ps5.cmake` builds SDL static with what the console lacks switched off.
+- **Glue**: the kit's `glue/sdl_vulkan.cpp` (Vulkan loader, `VK_KHR_display` surface, the display mode, the launch splash dismissed after the first frame, frame pacing in the log) and `glue/sdl_io.cpp` (scePad mirrored into an SDL virtual gamepad, sound, leaving through the system) are compiled into the library with the hook prefix `aurore`: SDL declares the hooks weak, which a static library would never pull in.
+- **Platform**: the SDL platform and the SDL_GPU driver as on the desktop (`SDLPlatform`, `SDLGPUContext`), plus `lib/platforms/ps5/sdl/ps5_sdl.cpp`: the dummy drivers by hint (a `setenv` is ignored), the virtual gamepad, full screen at the display's mode, and leaving through `sceSystemServiceLoadExec` before the destructors run (tearing Vulkan down faults inside RADV). The pad is the SDL gamepad: Cross is A, Circle B.
+- **Link**: the console's Vulkan (PS5_Vulkan's RADV, static, `vk_icdGetInstanceProcAddr`) is not in the image. Give the libraries as `-DPS5_VULKAN_LIBRARIES="…"` to link a program (what that project ships has not been looked at); without them the library compiles and the demo is left out of `all`.
+- **Not there yet** compared with the EGL platform: the on-screen keyboard (the SDL platform's IME has no window to type in), the system's language (SDL reads none: the fallback is used), the buffered log, rumble and the touchpad, and the 120 Hz and 4K modes (`SDLPS5_OUTPUT_HEIGHT` is the glue's switch for 1440 or 2160 lines). Shaders are nanovg's SPIR-V.
+- **Decision**: the EGL platform stays the default. This one becomes a candidate when SDL_GPU is a default on the desktop and a console shows it drawing; until then it is not mentioned on the sites.
+
 The toolchain:
 
 

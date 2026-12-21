@@ -212,9 +212,10 @@ elseif (PLATFORM_PS5)
             TITLE_ID PPSA99999
             SCE_SYS ${PROJECT_SOURCE_DIR}/ps5/sce_sys
             ASSETS ${PROJECT_RESOURCES})
-    # ps5-opengl's SDK gives the program its EGL and OpenGL: without it (the
+    # ps5-opengl's SDK gives the program its EGL and OpenGL, or with SDL3
+    # (AURORE_WINDOW=SDL3) PS5_Vulkan's libraries its Vulkan: without them (the
     # CI's image has none) the demo cannot link, so it is left out of "all"
-    if (NOT PS5_OPENGL_PREFIX)
+    if ((USE_SDL3 AND NOT PS5_VULKAN_LIBRARIES) OR (NOT USE_SDL3 AND NOT PS5_OPENGL_PREFIX))
         set_target_properties(${PROJECT_NAME} PROPERTIES EXCLUDE_FROM_ALL ON)
     endif ()
 elseif (PLATFORM_3DS)
