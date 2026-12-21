@@ -172,7 +172,10 @@ jobs:
           "$RUNNER_TEMP/reuse/bin/reuse" lint
   ios:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    # Suspended while GitHub's macOS runners are short (2026-12-21): runs only
+    # when the repository (or organisation) variable MACOS_CI is 'on'; ci-ok
+    # does not wait for this job. See CONTRIBUTING.md.
+    if: ${{ vars.MACOS_CI == 'on' && needs.changes.outputs.code == 'true' }}
     # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
     # given a machine. The build still targets 26.0 here; the code defaults to 27.
     runs-on: macos-26
@@ -737,7 +740,10 @@ jobs:
 
   macos:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    # Suspended while GitHub's macOS runners are short (2026-12-21): runs only
+    # when the repository (or organisation) variable MACOS_CI is 'on'; ci-ok
+    # does not wait for this job. See CONTRIBUTING.md.
+    if: ${{ vars.MACOS_CI == 'on' && needs.changes.outputs.code == 'true' }}
     # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
     # given a machine. The build still targets 26.0 here; the code defaults to 27.
     runs-on: macos-26
@@ -1283,7 +1289,6 @@ jobs:
       - changes
       - format
       - licenses
-      - ios
       - ps4
       - webos
       - psv
@@ -1292,7 +1297,6 @@ jobs:
       - ctr
       - gradle-wrapper
       - android
-      - macos
       - windows
       - windows-msvc
       - linux
@@ -1308,7 +1312,7 @@ jobs:
     steps:
       - name: Check the results
         env:
-          # Not the jobs that do not fail the run (macos, ios, switch (gcc 16),
+          # Not the jobs that do not fail the run (switch (gcc 16),
           # windows (msvc)): a machine they never got can leave them cancelled
           RESULTS: ${{ needs.format.result }} ${{ needs.licenses.result }} ${{ needs.ps4.result }} ${{ needs.webos.result }} ${{ needs.psv.result }} ${{ needs.switch.result }} ${{ needs.ctr.result }} ${{ needs.gradle-wrapper.result }} ${{ needs.android.result }} ${{ needs.windows.result }} ${{ needs.linux.result }} ${{ needs.linux-run.result }} ${{ needs.linux-sdl-tests.result }} ${{ needs.web-sdl2.result }} ${{ needs.docs.result }} ${{ needs.fuzz.result }} ${{ needs.linux-tests.result }} ${{ needs.linux-variants.result }}
           CHANGES: ${{ needs.changes.result }}
