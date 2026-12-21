@@ -12,7 +12,9 @@
  * REQUIRE(expr) is for the few that must stop at once (a mock fed a bad
  * pointer, a setup step everything else needs).
  * CHECK_DONE("...") ends main(): prints the success line when nothing failed,
- * the failure count otherwise, and returns the exit status. */
+ * the failure count otherwise, and returns the exit status: main() must
+ * `return CHECK_DONE(...)`, a bare call is refused at build time ([[nodiscard]])
+ * because a suite that exits 0 whatever happened never turns the CI red. */
 #ifndef AURORE_TESTS_HOST_CHECK_H
 #define AURORE_TESTS_HOST_CHECK_H
 
@@ -45,7 +47,7 @@ static inline void check_require_(int ok, const char* file, int line, const char
     }
 }
 
-static inline int check_done_(const char* success)
+[[nodiscard]] static inline int check_done_(const char* success)
 {
     const int failures = *check_failures_();
     if (failures == 0)

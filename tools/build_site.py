@@ -20,7 +20,7 @@ others each in its folder (/fr/, /de/, /zh-hant/…).
 - SITE_API names a folder holding the API reference tools/build_api.py
   built (from Doxygen's XML): it is published in /api/, and the pages
   link to it. Without it, they do not.
-- SITE_DEMO names the folder of the demo built for a browser (web/README.md,
+- SITE_DEMO names the folder of the demo built for a browser (platforms/web/README.md,
   <build>/web/): it is published in /demo/, and the pages offer to try it.
   Without it, they do not.
 - SITE_URL is the site's address (https://aurore.boreale.dev/ by default), for the links that must be absolute: the canonical page, the

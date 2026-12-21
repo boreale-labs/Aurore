@@ -56,20 +56,20 @@ function drawn(kind, size) {
 }
 
 // What each platform reads: [file, size, kind].
-const ios = readdirSizes("demo/ios/Images.xcassets/AppIcon.appiconset");
+const ios = readdirSizes("platforms/ios/Images.xcassets/AppIcon.appiconset");
 const ICONS = [
   ["resources/icon/icon.png", 256, "tile"],
   ["resources/img/aurore_256.png", 288, "tile"],
   ["resources/img/aurore_96.png", 96, "tile"],
   ["resources/img/demo_icon.jpg", 256, "full"],
   ["template/icon.jpg", 256, "full"],
-  ["ps4/sce_sys/icon0.png", 512, "full"],
-  ["psv/sce_sys/icon0.png", 128, "full"],
-  ["webos/icon.png", 80, "tile"],
-  ["webos/largeIcon.png", 130, "tile"],
+  ["platforms/ps4/sce_sys/icon0.png", 512, "full"],
+  ["platforms/psv/sce_sys/icon0.png", 128, "full"],
+  ["platforms/webos/icon.png", 80, "tile"],
+  ["platforms/webos/largeIcon.png", 130, "tile"],
   ...[["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]
     .map(([d, n]) => [`android-project/app/src/main/res/mipmap-${d}/ic_launcher.png`, n, "tile"]),
-  ...ios.map((n) => [`demo/ios/Images.xcassets/AppIcon.appiconset/${n}.png`, n, "full"]),
+  ...ios.map((n) => [`platforms/ios/Images.xcassets/AppIcon.appiconset/${n}.png`, n, "full"]),
 ];
 
 // Android's adaptive icon: a 108 dp canvas of which the system shows a
@@ -141,9 +141,9 @@ for (const [file, size, kind] of ICONS) {
   writeFileSync(at(file), await render(drawn(kind, size), size, size, type, kind === "full"));
   console.log(file);
 }
-writeFileSync(at("psv/sce_sys/livearea/contents/bg.png"), await render(LIVEAREA_BG, 840, 500, "png", true));
-writeFileSync(at("psv/sce_sys/livearea/contents/startup.png"), await render(LIVEAREA_GATE, 280, 158, "png", true));
-console.log("psv/sce_sys/livearea/contents/{bg,startup}.png");
+writeFileSync(at("platforms/psv/sce_sys/livearea/contents/bg.png"), await render(LIVEAREA_BG, 840, 500, "png", true));
+writeFileSync(at("platforms/psv/sce_sys/livearea/contents/startup.png"), await render(LIVEAREA_GATE, 280, 158, "png", true));
+console.log("platforms/psv/sce_sys/livearea/contents/{bg,startup}.png");
 
 for (const [d, k] of DENSITIES) {
   const res = `android-project/app/src/main/res/mipmap-${d}`;
@@ -171,10 +171,10 @@ for (const n of [16, 32, 48, 64, 128, 256, 512, 1024]) tiles[n] = await render(d
 const winSizes = [16, 32, 48, 256];
 const ico = [];
 for (const n of winSizes) ico.push(await render(drawn("tile", n), n, n));
-writeFileSync(at("demo/aurore.ico"), icoFile(ico, winSizes));
-writeFileSync(at("demo/aurore.icns"), icnsFile([["icp4", 16], ["icp5", 32], ["icp6", 64], ["ic07", 128], ["ic08", 256], ["ic09", 512], ["ic10", 1024]]
+writeFileSync(at("platforms/windows/aurore.ico"), icoFile(ico, winSizes));
+writeFileSync(at("platforms/macos/aurore.icns"), icnsFile([["icp4", 16], ["icp5", 32], ["icp6", 64], ["ic07", 128], ["ic08", 256], ["ic09", 512], ["ic10", 1024]]
   .map(([type, n]) => [type, tiles[n]])));
-console.log("demo/aurore.ico, demo/aurore.icns");
+console.log("platforms/windows/aurore.ico, platforms/macos/aurore.icns");
 await browser.close();
 
 function icoFile(pngs, sizes) {
@@ -207,5 +207,5 @@ import sys
 from PIL import Image
 for f in sys.argv[1:]:
     Image.open(f).convert("RGB").quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(f, optimize=True)
-`, ...["psv/sce_sys/icon0.png", "psv/sce_sys/livearea/contents/bg.png", "psv/sce_sys/livearea/contents/startup.png"].map(at)]);
+`, ...["platforms/psv/sce_sys/icon0.png", "platforms/psv/sce_sys/livearea/contents/bg.png", "platforms/psv/sce_sys/livearea/contents/startup.png"].map(at)]);
 console.log("psv: 8-bit indexed");

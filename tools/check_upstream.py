@@ -40,12 +40,12 @@ SOURCES = {
     "Emscripten": ("gh", "emscripten-core/emsdk", ""),
     "Android NDK": ("ndk",),
 }
-# The PS5 image's pins (ps5/scripts/toolchain.env): LLVM by release like the
+# The PS5 image's pins (platforms/ps5/scripts/toolchain.env): LLVM by release like the
 # rest; the SDK and the boilerplate by commit, which upstream does not tag, so
 # the table says how many commits they are behind and does not count as behind
-PS5_ENV = "ps5/scripts/toolchain.env"
-# The SDL3 prototype's kit (ps5/cmake/sdl-ps5.env): a commit too
-PS5_SDL_ENV = "ps5/cmake/sdl-ps5.env"
+PS5_ENV = "platforms/ps5/scripts/toolchain.env"
+# The SDL3 prototype's kit (platforms/ps5/cmake/sdl-ps5.env): a commit too
+PS5_SDL_ENV = "platforms/ps5/cmake/sdl-ps5.env"
 PS5_LLVM = ("gh", "llvm/llvm-project", "llvmorg-")
 PS5_COMMITS = {
     "PS5 payload SDK": ("commit", "ps5-payload-dev/sdk", "PS5_SDK_COMMIT"),

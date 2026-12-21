@@ -25,6 +25,6 @@ BEGIN
     END
 END
 
-101 ICON DISCARDABLE "${CMAKE_SOURCE_DIR}/demo/aurore.ico"
+101 ICON DISCARDABLE "${CMAKE_SOURCE_DIR}/platforms/windows/aurore.ico"
 
-1 24 "${CMAKE_SOURCE_DIR}/demo/resource.manifest"
+1 24 "${CMAKE_SOURCE_DIR}/platforms/windows/resource.manifest"

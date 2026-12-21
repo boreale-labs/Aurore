@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.20...3.31)
 
 set(AURORE_LIBRARY ${CMAKE_CURRENT_SOURCE_DIR}/library)
 
-# The demo in a browser (web/README.md): the desktop build, compiled by
+# The demo in a browser (platforms/web/README.md): the desktop build, compiled by
 # Emscripten (emcmake), with SDL3 (or SDL2: -DAURORE_WINDOW=SDL2) and
 # OpenGL ES 3 (WebGL 2) from Emscripten's own ports. Its toolchain file is
 # only read by project(), below.
@@ -21,7 +21,7 @@ if (CMAKE_TOOLCHAIN_FILE MATCHES "Emscripten\\.cmake$")
     string(REPLACE "SDL" "" AURORE_WEB_SDL ${AURORE_WINDOW})
     set(AURORE_GRAPHICS GLES3 CACHE STRING "" FORCE)
     set(USE_SYSTEM_${AURORE_WINDOW} ON CACHE BOOL "" FORCE)
-    set(${AURORE_WINDOW}_DIR ${CMAKE_CURRENT_SOURCE_DIR}/web/cmake)
+    set(${AURORE_WINDOW}_DIR ${CMAKE_CURRENT_SOURCE_DIR}/platforms/web/cmake)
     # Packaged into the page's file system at /app/resources (below)
     set(AURORE_RESOURCES_ROOT /app CACHE STRING "" FORCE)
     add_compile_options(-pthread -sUSE_SDL=${AURORE_WEB_SDL} -sUSE_ZLIB=1 -fexceptions)
@@ -73,9 +73,9 @@ endif ()
 
 add_subdirectory(library)
 
-# The New 3DS: its test card (ctr/), next to the demo
+# The New 3DS: its test card (platforms/ctr/), next to the demo
 if (PLATFORM_3DS)
-    add_subdirectory(ctr)
+    add_subdirectory(platforms/ctr ctr)
 endif ()
 
 find_package(Threads REQUIRED)
@@ -85,10 +85,10 @@ file(GLOB_RECURSE MAIN_SRC CONFIGURE_DEPENDS demo/*.cpp)
 set(PLATFORM_OPTION)
 if (PLATFORM_DESKTOP)
     if (WIN32)
-        configure_file("${PROJECT_SOURCE_DIR}/demo/resource.rc.in" "${CMAKE_BINARY_DIR}/resource.rc")
+        configure_file("${PROJECT_SOURCE_DIR}/platforms/windows/resource.rc.in" "${CMAKE_BINARY_DIR}/resource.rc")
         list(APPEND MAIN_SRC ${CMAKE_BINARY_DIR}/resource.rc)
     elseif (BUNDLE_MACOS_APP)
-        list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/demo/aurore.icns)
+        list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/platforms/macos/aurore.icns)
     endif ()
 elseif (PLATFORM_SWITCH)
     list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/library/lib/platforms/switch/switch_wrapper.c)
@@ -105,7 +105,7 @@ if (PLATFORM_DESKTOP)
     aurore_app_link_options(${PROJECT_NAME})
 endif ()
 if (PLATFORM_DESKTOP AND MSVC)
-    # resource.rc already embeds demo/resource.manifest: no second one from the linker
+    # resource.rc already embeds platforms/windows/resource.manifest: no second one from the linker
     target_link_options(${PROJECT_NAME} PRIVATE /MANIFEST:NO)
     if (NOT WIN32_TERMINAL)
         # the WIN32 subsystem expects WinMain; the demo has main()
@@ -133,7 +133,7 @@ if (PLATFORM_DESKTOP)
             MACOSX_BUNDLE_SHORT_VERSION_STRING "${VERSION_MAJOR}.${VERSION_MINOR}"
             MACOSX_BUNDLE_ICON_FILE "aurore.icns"
             MACOSX_BUNDLE_COPYRIGHT "Copyright 2026 ${PROJECT_AUTHOR}"
-            RESOURCE "${PROJECT_SOURCE_DIR}/demo/aurore.icns"
+            RESOURCE "${PROJECT_SOURCE_DIR}/platforms/macos/aurore.icns"
         )
         add_custom_target(${PROJECT_NAME}.data
                 COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_RESOURCES} ${PROJECT_NAME}.app/Contents/Resources/resources
@@ -149,12 +149,12 @@ if (PLATFORM_DESKTOP)
 elseif (PLATFORM_PSV)
     set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12") # max heap size mode
     vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME} UNSAFE)
-    set(PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/psv/sce_sys sce_sys)
+    set(PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/platforms/psv/sce_sys sce_sys)
     if (NOT USE_LIBROMFS)
         list(APPEND PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/resources resources)
     endif ()
     if (NOT USE_GXM)
-        list(APPEND PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/psv/module/ module)
+        list(APPEND PSV_ASSETS_FILES ${PROJECT_SOURCE_DIR}/platforms/psv/module/ module)
     endif ()
     if (USE_VITA_SHARK)
         list(APPEND PSV_ASSETS_FILES "${CMAKE_BINARY_DIR}/vendor/SceShaccCg" module)
@@ -185,7 +185,7 @@ elseif (PLATFORM_PS4)
         )
     endif()
     add_custom_target(${PROJECT_NAME}.data
-        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/ps4 ${CMAKE_BINARY_DIR}/ps4
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/platforms/ps4 ${CMAKE_BINARY_DIR}/ps4
         COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_RESOURCES} ${CMAKE_BINARY_DIR}/ps4/resources
     )
     add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.data)
@@ -206,11 +206,11 @@ elseif (PLATFORM_SWITCH)
     )
 elseif (PLATFORM_PS5)
     # A title folder (eboot.bin, sce_sys, libc.prx) and the resources in its
-    # assets/, which the program reads at /app0/assets/ (ps5/cmake/ps5-title.cmake)
-    include(${PROJECT_SOURCE_DIR}/ps5/cmake/ps5-title.cmake)
+    # assets/, which the program reads at /app0/assets/ (platforms/ps5/cmake/ps5-title.cmake)
+    include(${PROJECT_SOURCE_DIR}/platforms/ps5/cmake/ps5-title.cmake)
     ps5_title(${PROJECT_NAME}
             TITLE_ID PPSA99999
-            SCE_SYS ${PROJECT_SOURCE_DIR}/ps5/sce_sys
+            SCE_SYS ${PROJECT_SOURCE_DIR}/platforms/ps5/sce_sys
             ASSETS ${PROJECT_RESOURCES})
     # ps5-opengl's SDK gives the program its EGL and OpenGL, or with SDL3
     # (AURORE_WINDOW=SDL3) PS5_Vulkan's libraries its Vulkan: without them (the
@@ -229,16 +229,16 @@ elseif (PLATFORM_3DS)
             ROMFS ${PROJECT_RESOURCES})
 elseif (PLATFORM_IOS)
     ios_bundle(
-            "${CMAKE_CURRENT_SOURCE_DIR}/demo/ios/iphoneos/Splash.storyboard"
-            "${CMAKE_CURRENT_SOURCE_DIR}/demo/ios/Images.xcassets"
-            "${CMAKE_CURRENT_SOURCE_DIR}/demo/ios/iOSBundleInfo.plist.in"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platforms/ios/iphoneos/Splash.storyboard"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platforms/ios/Images.xcassets"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platforms/ios/iOSBundleInfo.plist.in"
             "Aurore"
             "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}")
 elseif (PLATFORM_TVOS)
     ios_bundle(
-            "${CMAKE_CURRENT_SOURCE_DIR}/demo/ios/tvos/Splash.storyboard"
-            "${CMAKE_CURRENT_SOURCE_DIR}/demo/ios/Images.xcassets"
-            "${CMAKE_CURRENT_SOURCE_DIR}/demo/ios/iOSBundleInfo.plist.in"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platforms/ios/tvos/Splash.storyboard"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platforms/ios/Images.xcassets"
+            "${CMAKE_CURRENT_SOURCE_DIR}/platforms/ios/iOSBundleInfo.plist.in"
             "Aurore"
             "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}")
 endif ()
@@ -252,13 +252,13 @@ if (PLATFORM_WEBOS)
     set(WEBOS_APP_VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}")
     set(WEBOS_APP_MAIN ${PROJECT_NAME})
     set(WEBOS_APP_DIR ${CMAKE_BINARY_DIR}/webos/${WEBOS_APP_ID})
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/webos/appinfo.json.in ${CMAKE_BINARY_DIR}/webos/appinfo.json @ONLY)
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/platforms/webos/appinfo.json.in ${CMAKE_BINARY_DIR}/webos/appinfo.json @ONLY)
     add_custom_target(${PROJECT_NAME}_webos ALL DEPENDS ${PROJECT_NAME}
         COMMAND ${CMAKE_COMMAND} -E make_directory ${WEBOS_APP_DIR}
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PROJECT_NAME}>
                 ${CMAKE_BINARY_DIR}/webos/appinfo.json
-                ${CMAKE_CURRENT_SOURCE_DIR}/webos/icon.png
-                ${CMAKE_CURRENT_SOURCE_DIR}/webos/largeIcon.png
+                ${CMAKE_CURRENT_SOURCE_DIR}/platforms/webos/icon.png
+                ${CMAKE_CURRENT_SOURCE_DIR}/platforms/webos/largeIcon.png
                 ${WEBOS_APP_DIR}
         COMMENT "Assembling the webOS app in ${WEBOS_APP_DIR}")
     find_program(ARES_PACKAGE ares-package)
@@ -271,7 +271,7 @@ if (PLATFORM_WEBOS)
     endif ()
 endif ()
 
-# The demo in a browser (web/README.md): threads (a pool started with the
+# The demo in a browser (platforms/web/README.md): threads (a pool started with the
 # page: a thread asked for later waits for the browser, which a busy main
 # thread never lets it have), WebGL 2, the resources packaged (aurore_demo.data),
 # then the page around it in <build>/web/, with the website's fonts and
@@ -299,7 +299,7 @@ if (AURORE_WEB)
     endif ()
     add_custom_target(${PROJECT_NAME}_web ALL DEPENDS ${PROJECT_NAME}
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${AURORE_WEB_SITE}
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/web/page ${AURORE_WEB_SITE}
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/platforms/web/page ${AURORE_WEB_SITE}
         COMMAND ${CMAKE_COMMAND} -E copy
                 ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.js ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.wasm
                 ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.data

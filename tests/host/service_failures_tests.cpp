@@ -97,5 +97,5 @@ int main()
     test_the_code_is_the_one_the_console_shows();
     test_the_text_lists_each_service_with_its_hint();
     test_c_entry_point();
-    CHECK_DONE("service_failures");
+    return CHECK_DONE("service_failures");
 }

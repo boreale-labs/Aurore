@@ -302,5 +302,5 @@ int main()
     test_trace_lines();
     test_threads();
     test_frame_hook_slow_warning();
-    CHECK_DONE("hooks_tests");
+    return CHECK_DONE("hooks_tests");
 }
