@@ -1248,6 +1248,20 @@ void DesktopPlatform::followSystemTheme()
     this->themeFollowsSystem = !this->themeFromEnvironment;
 }
 
+std::string DesktopPlatform::getSystemProfile()
+{
+#if defined(_WIN32)
+    return desktopProfileFor("windows", "");
+#elif defined(__APPLE__)
+    return desktopProfileFor("macos", "");
+#elif defined(__linux__) && !defined(ANDROID)
+    const char* desktop = getenv("XDG_CURRENT_DESKTOP");
+    return desktopProfileFor("linux", desktop ? desktop : "");
+#else
+    return "";
+#endif
+}
+
 SystemAppearance DesktopPlatform::getSystemAppearance()
 {
     SystemAppearance appearance;

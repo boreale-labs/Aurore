@@ -359,6 +359,9 @@ class Application
      */
     static void setProfile(const std::string& id) { appProfile = id; }
     static void setUserProfile(const std::string& id) { userProfile = id; }
+    /// The profile that looks like the desktop the app runs on ("windows", "macos", "gnome"), empty when none
+    /// (Platform::getSystemProfile()). For an "Appearance: Native" choice: `setUserProfile(getSystemProfile())`.
+    static std::string getSystemProfile() { return platform ? platform->getSystemProfile() : std::string(); }
     static void forceProfile(const std::string& id) { forcedProfile = id; }
     /// Adds a profile file's text to the registry; false (and logged) when it is not one this version reads.
     static bool registerProfile(const std::string& text);

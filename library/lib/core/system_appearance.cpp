@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 JigSawFr
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cctype>
 #include <aurore/core/system_appearance.hpp>
 
 #include <algorithm>
@@ -118,6 +119,22 @@ std::string accentThemeText(uint32_t lightAccent, uint32_t darkAccent)
 {
     return "schema = 1\nname = System accent\n[light]\naccent = " + colorText(lightAccent) + "\n[dark]\naccent = " + colorText(darkAccent)
         + "\n";
+}
+
+std::string desktopProfileFor(std::string_view os, std::string_view xdgCurrentDesktop)
+{
+    if (os == "windows")
+        return "windows";
+    if (os == "macos")
+        return "macos";
+    if (os != "linux")
+        return "";
+    std::string desktop;
+    for (char c : xdgCurrentDesktop)
+        desktop.push_back((char)std::tolower((unsigned char)c));
+    if (desktop.find("kde") != std::string::npos || desktop.find("plasma") != std::string::npos)
+        return "";
+    return "gnome";
 }
 
 } // namespace aurore

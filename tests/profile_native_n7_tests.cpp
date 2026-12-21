@@ -1,0 +1,178 @@
+// SPDX-FileCopyrightText: 2026 JigSawFr
+// SPDX-License-Identifier: Apache-2.0
+
+// The desktop profiles `windows`, `macos` and `gnome` (resources/profiles/*.theme,
+// built into the library): they exist, say only what this version reads, ask
+// the system only for what the loaders know, and draw their own look. Also the
+// choice of the profile that matches the desktop (desktopProfileFor).
+
+#include <aurore.hpp>
+#include <aurore/core/font_provider.hpp>
+#include <aurore/core/profile.hpp>
+#include <aurore/core/system_appearance.hpp>
+#include <aurore/test/harness.hpp>
+
+#include <cmath>
+#include <set>
+#include <string>
+
+using aurore::test::Harness;
+
+namespace
+{
+
+const char* const PROFILES[] = { "windows", "macos", "gnome" };
+
+struct ForcedProfile
+{
+    explicit ForcedProfile(const std::string& id)
+    {
+        aurore::Application::forceProfile(id);
+        aurore::Application::refreshProfile();
+    }
+    ~ForcedProfile()
+    {
+        aurore::Application::forceProfile("");
+        aurore::Application::refreshProfile();
+    }
+};
+
+aurore::TabFrame* makeTabs()
+{
+    auto* tabs = new aurore::TabFrame();
+    for (const char* name : { "Overview", "Network", "Storage", "About" })
+        tabs->addTab(name, [name]
+            {
+            auto* box = new aurore::Box(aurore::Axis::COLUMN);
+            box->setPadding(24);
+            auto* label = new aurore::Label();
+            label->setText(std::string(name) + " settings");
+            box->addView(label);
+            auto* button = new aurore::Button();
+            button->setText("Apply");
+            button->setWidth(200);
+            box->addView(button);
+            return box; });
+    return tabs;
+}
+
+} // namespace
+
+AURORE_TEST(desktop_profile_follows_the_system)
+{
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("windows", ""), std::string("windows"));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("macos", "anything"), std::string("macos"));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "GNOME"), std::string("gnome"));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "ubuntu:GNOME"), std::string("gnome"));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "X-Cinnamon"), std::string("gnome"));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", ""), std::string("gnome")); // no variable: the common look
+    // KDE and an unknown system have no profile of this lot
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "KDE"), std::string(""));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "plasma"), std::string(""));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("haiku", "GNOME"), std::string(""));
+}
+
+AURORE_TEST(desktop_profiles_are_built_in_and_well_formed)
+{
+    Harness harness;
+    aurore::StyleValues* values = aurore::getStyle().getValues();
+    for (const char* id : PROFILES)
+    {
+        const aurore::Profile* profile = aurore::Application::getProfiles().find(id);
+        AURORE_CHECK(profile != nullptr);
+        if (!profile)
+            continue;
+        AURORE_CHECK_EQ(profile->id, std::string(id));
+        AURORE_CHECK(profile->unknown.empty());
+        // Every metric is a key of the core's table
+        AURORE_CHECK(profile->metrics.size() > 40);
+        for (const auto& [name, text] : profile->metrics)
+            AURORE_CHECK(values->hasMetric(name));
+        // Every slot and variant is one this version draws
+        const std::set<std::string> sidebars { "list", "rail", "tabbar" }, dialogs { "center", "sheet" },
+            toasts { "top-right", "bottom-center", "bottom-right" }, buttons { "rect", "pill" },
+            focuses { "ring", "ring-thin", "fill", "hover" };
+        AURORE_CHECK(sidebars.count(profile->components.at("sidebar")));
+        AURORE_CHECK(dialogs.count(profile->components.at("dialog")));
+        AURORE_CHECK(toasts.count(profile->components.at("toast")));
+        AURORE_CHECK(buttons.count(profile->components.at("button")));
+        AURORE_CHECK(focuses.count(profile->components.at("focus")));
+        // The system is asked for known providers only, the accent included
+        for (const auto& choice : profile->providers.at("font"))
+            AURORE_CHECK(aurore::font_provider::isKnown(choice));
+        AURORE_CHECK_EQ(profile->providers.at("accent").front(), std::string("system"));
+        // The bundled font is the last resort
+        AURORE_CHECK_EQ(profile->providers.at("font").back(), std::string("inter"));
+    }
+}
+
+AURORE_TEST(desktop_profiles_each_pick_their_own_look)
+{
+    Harness harness;
+    auto get = [](const char* id, const char* slot)
+    { return aurore::Application::getProfiles().find(id)->components.at(slot); };
+    AURORE_CHECK_EQ(get("windows", "toast"), std::string("bottom-right"));
+    AURORE_CHECK_EQ(get("windows", "button"), std::string("rect"));
+    AURORE_CHECK_EQ(get("macos", "dialog"), std::string("sheet"));
+    AURORE_CHECK_EQ(get("macos", "button"), std::string("pill"));
+    AURORE_CHECK_EQ(get("gnome", "toast"), std::string("bottom-center"));
+    AURORE_CHECK_EQ(get("gnome", "button"), std::string("pill"));
+    // The default never changes by itself
+    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("aurore"));
+}
+
+AURORE_TEST(desktop_profiles_change_the_metrics_and_the_variants)
+{
+    Harness harness;
+    aurore::StyleValues* values = aurore::getStyle().getValues();
+    const float neutral         = values->getRawMetric("aurore/highlight/stroke_width");
+    for (const char* id : PROFILES)
+    {
+        {
+            ForcedProfile forced(id);
+            AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string(id));
+            AURORE_CHECK(values->getRawMetric("aurore/highlight/stroke_width") < neutral);
+            AURORE_CHECK(!aurore::Application::getVariant("button").empty());
+        }
+        AURORE_CHECK(std::fabs(values->getRawMetric("aurore/highlight/stroke_width") - neutral) < 0.0001f);
+    }
+}
+
+AURORE_TEST(windows_look)
+{
+    Harness h;
+    ForcedProfile forced("windows");
+    h.push(new aurore::Activity(makeTabs()));
+    h.settle();
+    AURORE_CHECK(h.matchesReference("profile_windows_tabs"));
+}
+
+AURORE_TEST(macos_look)
+{
+    Harness h;
+    ForcedProfile forced("macos");
+    h.push(new aurore::Activity(makeTabs()));
+    h.settle();
+    auto* dialog = new aurore::Dialog("Remove this item?");
+    dialog->addButton("Cancel", [] {});
+    dialog->addButton("Remove", [] {});
+    dialog->open();
+    h.settle();
+    AURORE_CHECK(h.matchesReference("profile_macos_tabs_sheet"));
+}
+
+AURORE_TEST(gnome_look)
+{
+    Harness h;
+    ForcedProfile forced("gnome");
+    h.push(new aurore::Activity(makeTabs()));
+    h.settle();
+    aurore::Application::notify("Settings saved");
+    h.step(20);
+    AURORE_CHECK(h.matchesReference("profile_gnome_tabs_toast"));
+}
+
+int main(int argc, char** argv)
+{
+    return aurore::test::runTests(argc, argv);
+}
