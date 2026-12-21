@@ -14,6 +14,22 @@
 
 #include "sdl_compat.hpp"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+
+// The page's accent colour as the browser computes it: the custom property
+// --aurore-accent, else --accent, on the root element; "" when neither is set
+EM_JS(char*, aurore_page_accent, (), {
+    const style = getComputedStyle(document.documentElement);
+    const value = (style.getPropertyValue('--aurore-accent') || style.getPropertyValue('--accent') || '').trim();
+    return stringToNewUTF8(value);
+});
+#endif
+
+#ifdef AURORE_PS5_SDL
+#include <aurore/platforms/ps5/ps5_sdl.hpp>
+#endif
+
 #if defined(IOS) || defined(TVOS)
 #include <sys/utsname.h>
 
@@ -49,6 +65,12 @@ static bool sdlTerminatingWatcher(void*, SDL_Event* event)
 
 SDLPlatform::SDLPlatform()
 {
+#ifdef AURORE_PS5_SDL
+    // Before SDL starts: the dummy video and audio drivers the console runs on
+    aurore::ps5sdl::prepare();
+    // The display's mode (1080p), as a title does
+    VideoContext::FULLSCREEN = true;
+#endif
 #ifdef ANDROID
     // Enable Fullscreen on Android
     VideoContext::FULLSCREEN = true;
@@ -104,6 +126,10 @@ SDLPlatform::SDLPlatform()
     }
 #if defined(__SDL3__) && (defined(IOS) || defined(ANDROID))
     SDL_AddEventWatch(sdlTerminatingWatcher, nullptr);
+#endif
+#ifdef AURORE_PS5_SDL
+    // The DualSense, as a virtual gamepad
+    aurore::ps5sdl::start();
 #endif
 
     // Platform impls
@@ -221,6 +247,32 @@ void SDLPlatform::disableScreenDimming(bool disable, const std::string& reason, 
     {
         SDL_EnableScreenSaver();
     }
+}
+
+std::string SDLPlatform::getSystemProfile()
+{
+#ifdef __EMSCRIPTEN__
+    return "web";
+#else
+    return DesktopPlatform::getSystemProfile();
+#endif
+}
+
+SystemAppearance SDLPlatform::getSystemAppearance()
+{
+    SystemAppearance appearance = DesktopPlatform::getSystemAppearance();
+#ifdef __EMSCRIPTEN__
+    char* css = aurore_page_accent();
+    if (css)
+    {
+        std::string text = css;
+        free(css);
+        appearance.accent = accentFromCss(text);
+        if (!appearance.accent)
+            Logger::debug("Accent: the page gives no usable colour (\"{}\")", text);
+    }
+#endif
+    return appearance;
 }
 
 #if !defined(IOS) && !defined(TVOS) && !defined(__EMSCRIPTEN__)
@@ -473,6 +525,11 @@ ImeManager* SDLPlatform::getImeManager()
 
 SDLPlatform::~SDLPlatform()
 {
+#ifdef AURORE_PS5_SDL
+    // The app has saved: leave through the system, before the destructors tear
+    // Vulkan down (it faults inside the console's driver)
+    aurore::ps5sdl::quit(0);
+#endif
 #if defined(__SDL3__) && (defined(IOS) || defined(ANDROID))
     SDL_RemoveEventWatch(sdlTerminatingWatcher, nullptr);
 #endif

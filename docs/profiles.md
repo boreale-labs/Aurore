@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[metrics]` (the built-in `switch` profile), `[providers] accent` and `sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The other profiles (`windows`, `macos`...) and the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)) and `[providers] sounds` and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -20,7 +20,32 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 `switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
+## Windows, macOS, GNOME
+
+Three profiles that look like the desktop they are named after, **inspired by** it: proportions, hierarchy and behavior, never a logo, an icon, a sound or a font of the system bundled (the fonts are read from the system, with Inter as the last resort). None is the default: the default stays `aurore`, and an app offers them as the user's "Appearance: Native" choice with `Application::setUserProfile(Application::getSystemProfile())` (then `refreshProfile()`), or the demo's `--profile windows`.
+
+| Profile | Components | Look | Font and accent |
+|---|---|---|---|
+| `windows` | sidebar `list`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
+| `macos` | sidebar `list`, dialog `sheet`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet from the bottom, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
+| `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
+
+Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
+
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
+
+## KDE, Android, iOS and web
+
+Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), each named by its platform's `getSystemProfile()` (never applied by itself: an app's "Appearance: Native" choice passes it to `setUserProfile()`, and `AURORE_PROFILE` forces any of them). They are **inspired by** the system's own interface, with none of its fonts, icons, sounds or logos: the fonts are the ones the system gives at run time, the icons Material's.
+
+| Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
+|---|---|---|---|---|
+| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (3 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
+| `android` | the Android platform | `sidebar = tabbar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
+| `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
+| `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
+
+Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
 
 ## The system's accent (`accent = system`)
 
@@ -36,7 +61,10 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 | Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor` | `AppsUseLightTheme` (then the older undocumented switch) |
 | macOS | `AppleAccentColor` (the eight system tints, approached) | `AppleInterfaceStyle` |
 | Linux (GLFW) | the desktop portal's `org.freedesktop.appearance` `accent-color` (portal 1.18 and later) | `color-scheme` |
-| Linux (SDL), Android, iOS, web, consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
+| Android | the dynamic colour `system_accent1_600` (`Resources.getIdentifier` then `getColor`, Android 12 and later; an older system has none) | SDL's |
+| iOS | the system's tint, its blue (the user has no accent to choose) | SDL's |
+| Web | the page's CSS custom property `--aurore-accent`, then `--accent`, on the root element (`#rgb`, `#rrggbb`, `rgb()`) | SDL3's `prefers-color-scheme` |
+| Linux (SDL), consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
 `aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
 
@@ -100,6 +128,20 @@ aurore/button/corner_radius = 4
 - A key or a section this version does not know is kept (`Profile::unknown`) and logged at Verbose level; it is not an error.
 - A line without `key = value`, or a bad section, is skipped with a warning. A file without a valid `[profile] id` is ignored.
 - `inherit`: the child's keys win over the parent's. An unknown parent stops at the neutral profile, a cycle is cut, each with a warning.
+
+## Component variants
+
+`[components]` picks, per slot, one of the variants the core draws. A slot left out, or a variant this version does not know, is the core's own look (nothing is logged for an unknown name: a newer profile still loads). Read by `Application::getVariant(slot)`.
+
+| Slot | Variants | What changes |
+|---|---|---|
+| `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators) |
+| `dialog` | `center` (default), `sheet` | `Dialog`: the centered card, or a sheet docked to the bottom edge, full width, rounded on top |
+| `toast` | `top-right` (default), `bottom-center`, `bottom-right` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades |
+| `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
+| `focus` | `ring` (default), `ring-thin`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, the accent tinted behind the view (no ring), or a lighter tint |
+
+The sidebar, dialog, toast and button are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
 
 ## Code
 

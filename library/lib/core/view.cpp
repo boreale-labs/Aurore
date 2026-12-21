@@ -39,6 +39,8 @@ using namespace aurore::literals;
 namespace aurore
 {
 
+static bool focusFillsBackground();
+
 // The roots whose layout is to be made (see flushLayout()).
 static std::vector<View*> pendingLayoutRoots;
 
@@ -246,7 +248,7 @@ void View::frame(FrameContext* ctx)
         this->drawLine(ctx, frame);
 
         // Draw highlight background
-        if (this->highlightAlpha > 0.0f && !this->hideHighlightBackground && !this->hideHighlight)
+        if (this->highlightAlpha > 0.0f && (!this->hideHighlightBackground || focusFillsBackground()) && !this->hideHighlight)
             this->drawHighlight(ctx->vg, ctx->theme, this->highlightAlpha, style, true);
 
         // Draw click animation
@@ -692,6 +694,13 @@ void View::setHighlightGlide(bool glide)
     gliding        = false;
 }
 
+// The "fill" and "hover" focus variants mark the focus by the background alone
+static bool focusFillsBackground()
+{
+    const std::string& variant = Application::getVariant("focus");
+    return variant == "fill" || variant == "hover";
+}
+
 void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, bool background)
 {
     if (Application::getInputType() == InputType::TOUCH)
@@ -700,14 +709,28 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     nvgSave(vg);
     nvgResetScissor(vg);
 
+    // The profile's focus variant (docs/profiles.md): "" or "ring" is the
+    // core's pulsing ring; "ring-thin" a thin solid ring; "fill" a filled
+    // background only; "hover" a light fill only, like a pointer hover
+    const std::string& focusVariant = Application::getVariant("focus");
+    const bool thin                 = focusVariant == "ring-thin";
+    const bool fillOnly             = focusVariant == "fill" || focusVariant == "hover";
+    if (fillOnly && !background)
+        return nvgRestore(vg);
+    if (thin && background)
+        return nvgRestore(vg);
+
     float padding      = this->highlightPadding;
     float cornerRadius = this->highlightCornerRadius;
     float strokeWidth  = style["aurore/highlight/stroke_width"];
+    if (thin)
+        strokeWidth = std::max(1.5f, strokeWidth * 0.4f);
 
     float x      = this->getX() - padding - strokeWidth / 2;
     float y      = this->getY() - padding - strokeWidth / 2;
     float width  = this->getWidth() + padding * 2 + strokeWidth;
     float height = this->getHeight() + padding * 2 + strokeWidth;
+    cornerRadius = std::min(cornerRadius, std::min(width, height) / 2); // a pill's radius is "as large as possible"
 
     if (!background)
     {
@@ -788,13 +811,31 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     {
         // Background
         NVGcolor highlightBackgroundColor = theme["aurore/highlight/background"];
-        nvgFillColor(vg, RGBAf(highlightBackgroundColor.r, highlightBackgroundColor.g, highlightBackgroundColor.b, this->highlightAlpha));
+        if (fillOnly)
+        {
+            // The accent, as a tint (a button hides the core's background; the variant is the whole focus mark)
+            highlightBackgroundColor = theme["aurore/highlight/color1"];
+            alpha *= focusVariant == "hover" ? 0.14f : 0.28f;
+        }
+        nvgFillColor(vg, RGBAf(highlightBackgroundColor.r, highlightBackgroundColor.g, highlightBackgroundColor.b, alpha));
         nvgBeginPath(vg);
         nvgRoundedRect(vg, x, y, width, height, cornerRadius);
         nvgFill(vg);
     }
     else
     {
+        if (thin)
+        {
+            // A thin solid ring: no shadow, no pulse
+            NVGcolor ring = theme["aurore/highlight/color1"];
+            nvgBeginPath(vg);
+            nvgStrokeColor(vg, RGBAf(ring.r, ring.g, ring.b, alpha * this->getAlpha()));
+            nvgStrokeWidth(vg, strokeWidth);
+            nvgRoundedRect(vg, x, y, width, height, cornerRadius);
+            nvgStroke(vg);
+            nvgRestore(vg);
+            return;
+        }
 #ifdef SIMPLE_HIGHLIGHT
         // Border
         nvgBeginPath(vg);

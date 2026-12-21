@@ -1,0 +1,16 @@
+# The web profile: the neutral look with the page's own tint. The browser
+# gives no system font the canvas can use (`system-ui` is not reachable from
+# it), so the text is Inter, and the accent is the page's CSS custom property
+# `--aurore-accent` (then `--accent`); the light or dark variant follows the
+# browser's prefers-color-scheme.
+schema = 1
+name = Web
+inherit = builtin:aurore
+
+[profile]
+id = web
+variants = light, dark
+
+[providers]
+accent = system
+font = inter

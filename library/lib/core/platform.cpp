@@ -25,7 +25,7 @@
 #include <aurore/platforms/ctr/ctr_platform.hpp>
 #endif
 
-#ifdef __PS5__
+#if defined(__PS5__) && !defined(AURORE_PS5_SDL)
 #include <aurore/platforms/ps5/ps5_platform.hpp>
 #endif
 
@@ -54,7 +54,7 @@ Platform* Platform::createPlatform()
     return new Ps4Platform();
 #elif defined(__3DS__)
     return new CtrPlatform();
-#elif defined(__PS5__)
+#elif defined(__PS5__) && !defined(AURORE_PS5_SDL)
     return new Ps5Platform();
 #elif defined(__SDL__)
     return new SDLPlatform();

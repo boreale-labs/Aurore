@@ -1,0 +1,47 @@
+# The iOS profile: the look of Apple's mobile apps, as an inspiration, no asset
+# of Apple's (no SF Symbols: the icons are Material's): a tab bar on top,
+# sheets, rounded buttons and a thin focus ring for a keyboard or a pad. The
+# accent is the system's blue and the font is the system's, read through
+# CoreText.
+schema = 1
+name = iOS
+inherit = builtin:aurore
+
+[profile]
+id = ios
+variants = light, dark
+
+[components]
+sidebar = tabbar
+dialog = sheet
+button = pill
+focus = ring-thin
+
+[providers]
+accent = system
+font = system-ui, inter
+
+[metrics]
+aurore/button/padding_top_bottom = 14
+aurore/button/padding_sides = 24
+aurore/button/text_size = 18
+aurore/button/border_thickness = 1
+aurore/highlight/corner_radius = 10
+aurore/highlight/stroke_width = 2
+aurore/shadow/width = 1
+aurore/shadow/opacity = 30
+
+aurore/tab_frame/content_padding_top_bottom = 24
+aurore/tab_frame/content_padding_sides = 32
+aurore/label/default_font_size = 20
+aurore/listitem/selectRadius = 10
+aurore/listitem/indent = 20
+aurore/dropdown/listItemHeight = 52
+aurore/dropdown/listItemTextSize = 20
+
+aurore/notification/corner_radius = 14
+aurore/notification/margin_top = 12
+aurore/notification/margin_right = 12
+aurore/dialog/paddingTopBottom = 32
+aurore/dialog/paddingLeftRight = 44
+aurore/dialog/fontSize = 22

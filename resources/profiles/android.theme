@@ -1,0 +1,50 @@
+# The Android profile: the look of Material 3, as an inspiration, no asset of
+# Google's: tabs on top, bottom sheets for dialogs, pill buttons, a snackbar
+# at the bottom, and the system's dynamic accent. The text font is Roboto, read
+# from the system.
+schema = 1
+name = Android
+inherit = builtin:aurore
+
+[profile]
+id = android
+variants = light, dark
+
+[components]
+sidebar = tabbar
+dialog = sheet
+toast = bottom-center
+button = pill
+focus = fill
+
+[providers]
+accent = system
+font = roboto, inter
+
+[metrics]
+# Larger touch targets, rounded shapes
+aurore/button/padding_top_bottom = 14
+aurore/button/padding_sides = 28
+aurore/button/text_size = 18
+aurore/button/border_thickness = 1
+aurore/highlight/corner_radius = 12
+aurore/highlight/stroke_width = 2
+aurore/shadow/width = 1
+aurore/shadow/opacity = 40
+
+aurore/tab_frame/content_padding_top_bottom = 24
+aurore/tab_frame/content_padding_sides = 32
+aurore/label/default_font_size = 20
+aurore/listitem/selectRadius = 16
+aurore/listitem/indent = 24
+aurore/dropdown/listItemHeight = 56
+aurore/dropdown/listItemTextSize = 20
+
+# A snackbar and a sheet
+aurore/notification/corner_radius = 8
+aurore/notification/margin_top = 16
+aurore/notification/margin_right = 16
+aurore/notification/spacing = 8
+aurore/dialog/paddingTopBottom = 36
+aurore/dialog/paddingLeftRight = 48
+aurore/dialog/fontSize = 22

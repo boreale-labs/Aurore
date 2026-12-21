@@ -266,8 +266,8 @@ jobs:
 
   # PS5: ps5-payload-dev's SDK, LLVM 23 and the boilerplate's converter (ps5/scripts).
   # Compiles only: the demo is a title folder nothing has run, as nobody here has a
-  # console (docs/platforms.md). Also compiles the library for AURORE_PLATFORM=PS5
-  # (no link: the ps5-opengl SDK is not in the image).
+  # console (docs/platforms.md). Also compiles the library for AURORE_PLATFORM=PS5,
+  # with EGL and with SDL3 (no link: neither ps5-opengl nor PS5_Vulkan is in the image).
   ps5:
     runs-on: ubuntu-26.04
     timeout-minutes: 45
@@ -301,6 +301,18 @@ jobs:
                 -DAURORE_PLATFORM=PS5 \
                 -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && \
                 cmake --build build-lib --target aurore"
+      # The SDL3 prototype (AURORE_WINDOW=SDL3, SDL_GPU on the console's Vulkan):
+      # SDL3 from its submodule, patched by SDL-PS5 (the pin in ps5/cmake/sdl-ps5.env,
+      # fetched by CMake) and built for the console. Compiles only, like the rest
+      - name: SDL3 submodule
+        run: git submodule update --init --depth 1 library/lib/extern/SDL3
+      - name: Build the library for the PS5 platform with SDL3 and SDL_GPU
+        run: |
+          docker run --rm -v $(pwd):/src/ aurore-ps5 \
+            "cmake -S . -B build-lib-sdl -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DAURORE_PLATFORM=PS5 -DAURORE_WINDOW=SDL3 -DAURORE_GRAPHICS=SDLGPU \
+                -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && \
+                cmake --build build-lib-sdl --target aurore"
       - name: Upload the title folder
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

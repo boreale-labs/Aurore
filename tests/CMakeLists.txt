@@ -39,6 +39,11 @@ add_executable(aurore_quit_deferred_tests quit_deferred_tests.cpp)
 target_link_libraries(aurore_quit_deferred_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_quit_deferred_tests)
 
+# A profile's font providers: no system font under the harness, text still drawn with them
+add_executable(aurore_font_provider_tests font_provider_tests.cpp)
+target_link_libraries(aurore_font_provider_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_font_provider_tests)
+
 # The on-screen keyboard (the PS5's): the pad, a tap, the limit, submit and cancel
 add_executable(aurore_osk_tests osk_tests.cpp)
 target_link_libraries(aurore_osk_tests PRIVATE Aurore::test)
@@ -65,6 +70,11 @@ add_executable(aurore_focus_tests focus_tests.cpp)
 target_link_libraries(aurore_focus_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_focus_tests)
 
+# The profile's component variants (sidebar, dialog, toast, button, focus)
+add_executable(aurore_variants_tests variants_tests.cpp)
+target_link_libraries(aurore_variants_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_variants_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # XML layouts: bounds, errors
 add_executable(aurore_parser_tests parser_tests.cpp)
 target_link_libraries(aurore_parser_tests PRIVATE Aurore::test)
@@ -80,10 +90,20 @@ add_executable(aurore_profile_switch_tests profile_switch_tests.cpp)
 target_link_libraries(aurore_profile_switch_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_switch_tests)
 
+# The kde, android, ios and web profiles: forms, metrics, a drawn screen and dialog
+add_executable(aurore_profile_kde_android_ios_web_tests profile_kde_android_ios_web_tests.cpp)
+target_link_libraries(aurore_profile_kde_android_ios_web_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_kde_android_ios_web_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The system's accent as a derived theme, by profile (`[providers] accent = system`)
 add_executable(aurore_profile_accent_tests profile_accent_tests.cpp)
 target_link_libraries(aurore_profile_accent_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_accent_tests)
+
+# The desktop profiles (windows, macos, gnome) and the choice of the one that matches the desktop
+add_executable(aurore_profile_native_n7_tests profile_native_n7_tests.cpp)
+target_link_libraries(aurore_profile_native_n7_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_native_n7_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # The controller's button pictures by profile and by controller (`[behavior] glyphs`, `confirm`)
 add_executable(aurore_profile_glyphs_tests profile_glyphs_tests.cpp)

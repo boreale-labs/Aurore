@@ -41,6 +41,7 @@ class SidebarItem : public Box
 
     void onFocusGained() override;
     void onFocusLost() override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
 
     void setGroup(SidebarItemGroup* group);
 
@@ -65,8 +66,17 @@ class SidebarItem : public Box
     SidebarItemGroup* group;
 
     bool active = false;
+
+    /// The profile's sidebar variant when this item was made: "" (list), "rail" or "tabbar"
+    std::string variant;
 };
 
+/**
+ * The profile's `sidebar` variant (docs/profiles.md): "list" (or none), the
+ * column of labels beside the content; "rail", a narrow column of short,
+ * centered labels; "tabbar", a row of tabs above the content. Read when the
+ * sidebar and its items are made.
+ */
 class Sidebar : public ScrollingFrame
 {
   public:
@@ -96,6 +106,8 @@ class Sidebar : public ScrollingFrame
     SidebarItemGroup group;
 
     Box* contentBox;
+
+    bool horizontal = false; ///< the "tabbar" variant: items in a row, no separators
 };
 
 } // namespace aurore

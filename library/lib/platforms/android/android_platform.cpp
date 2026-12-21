@@ -14,6 +14,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/logger.hpp>
+#include <aurore/core/system_appearance.hpp>
 #include <aurore/platforms/android/android_platform.hpp>
 #include <aurore/platforms/sdl/sdl.hpp>
 
@@ -322,6 +323,67 @@ Insets AndroidPlatform::getSafeAreaInsets()
     env->DeleteLocalRef(activity);
     env->DeleteLocalRef(utilsClass);
     return insets;
+}
+
+std::string AndroidPlatform::getSystemProfile()
+{
+    return "android";
+}
+
+// The dynamic colour of the system (Android 12 and later): the accent tone
+// `system_accent1_600`, which the wallpaper gives. Resources.getIdentifier
+// finds it by name, so an older system, which has none, answers 0 and the
+// default accent stays; the dark preference is SDL's, read by the base class.
+SystemAppearance AndroidPlatform::getSystemAppearance()
+{
+    SystemAppearance appearance = SDLPlatform::getSystemAppearance();
+    auto env                    = static_cast<JNIEnv*>(sdlJNIEnv());
+    auto activity               = (jobject)sdlActivity();
+    if (env == nullptr || activity == nullptr)
+    {
+        if (activity != nullptr && env != nullptr)
+            env->DeleteLocalRef(activity);
+        return appearance;
+    }
+    jobject resources       = nullptr;
+    jclass activityClass    = env->GetObjectClass(activity);
+    jclass resourcesClass   = env->FindClass("android/content/res/Resources");
+    jmethodID getResources  = activityClass ? env->GetMethodID(activityClass, "getResources", "()Landroid/content/res/Resources;") : nullptr;
+    jmethodID getIdentifier = resourcesClass ? env->GetMethodID(resourcesClass, "getIdentifier",
+                                                   "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I")
+                                             : nullptr;
+    jmethodID getColor      = resourcesClass ? env->GetMethodID(resourcesClass, "getColor", "(ILandroid/content/res/Resources$Theme;)I") : nullptr;
+    if (!clearException(env) && getResources && getIdentifier && getColor)
+        resources = env->CallObjectMethod(activity, getResources);
+    if (!clearException(env) && resources != nullptr)
+    {
+        jstring name = env->NewStringUTF("system_accent1_600");
+        jstring type = env->NewStringUTF("color");
+        jstring pkg  = env->NewStringUTF("android");
+        jint id      = env->CallIntMethod(resources, getIdentifier, name, type, pkg);
+        bool ok      = !clearException(env);
+        env->DeleteLocalRef(name);
+        env->DeleteLocalRef(type);
+        env->DeleteLocalRef(pkg);
+        if (ok && id != 0)
+        {
+            jint argb = env->CallIntMethod(resources, getColor, id, (jobject) nullptr);
+            if (!clearException(env))
+                appearance.accent = accentFromAndroid((uint32_t)argb);
+        }
+        else
+            Logger::debug("Accent: this Android has no system_accent1_600 (dynamic colour)");
+    }
+    if (resources != nullptr)
+        env->DeleteLocalRef(resources);
+    if (resourcesClass != nullptr)
+        env->DeleteLocalRef(resourcesClass);
+    if (activityClass != nullptr)
+        env->DeleteLocalRef(activityClass);
+    env->DeleteLocalRef(activity);
+    if (appearance.accent)
+        Logger::verbose("Accent: the system's is {}", colorText(*appearance.accent));
+    return appearance;
 }
 
 } // namespace aurore

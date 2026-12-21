@@ -2143,6 +2143,13 @@ bool Application::registerProfile(const std::string& text)
     return parsed.ok;
 }
 
+const std::string& Application::getVariant(const std::string& slot)
+{
+    static const std::string none;
+    auto it = Application::currentProfile.components.find(slot);
+    return it == Application::currentProfile.components.end() ? none : it->second;
+}
+
 // The profile's [metrics] go under the theme file's and over the core's table
 void Application::applyProfileMetrics()
 {

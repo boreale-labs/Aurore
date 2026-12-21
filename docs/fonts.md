@@ -67,6 +67,22 @@ The face of a font collection (`.ttc`) is the language's own (Noto Sans CJK KR f
 
 On Linux, `fonts-noto-cjk` (Debian, Ubuntu), `noto-fonts-cjk` (Arch) or `google-noto-sans-cjk-fonts` (Fedora) gives the four; `fonts-wqy-microhei` is a lighter one.
 
+## The text font of a profile
+
+A [profile](profiles.md) can ask the system for its text font: `[providers] font = segoe-ui-variable, segoe-ui, inter`, in order of preference (`font_provider::expand`, `aurore/core/font_provider.hpp`). The ids:
+
+| Id | Font |
+|---|---|
+| `system-ui` | the platform's own interface font: Segoe UI Variable then Segoe UI on Windows, SF through CoreText on macOS and iOS, fontconfig's `sans-serif` on Linux, Roboto on Android |
+| `segoe-ui-variable`, `segoe-ui` | `SegUIVar.ttf`, `segoeui.ttf` in the system's `Fonts\` |
+| `sans-serif` | fontconfig's choice with no language (Cantarell, Adwaita Sans, Noto Sans...) |
+| `roboto` | `/system/fonts/Roboto-Regular.ttf` |
+| `inter` | the bundled font: the list stops there |
+
+The first one found becomes `FONT_REGULAR`, with Inter behind it for the characters it lacks. Nothing is found, or the list is empty (the neutral profile's): Inter, as before. An id this version does not know is skipped with a warning. The app's own `font/font.ttf` wins over any profile, and the test harness reads no system font, so its pictures do not change.
+
+**Variable fonts.** fontstash does not vary axes: a variable font (`fvar` table: Segoe UI Variable, SF, Roboto's variable file) is drawn at its **default instance**, the regular weight with the default optical size. That is what the system calls "regular", so the text looks right, but bold text is synthesized by the rasterizer. The loader checks `fvar` and says at Info level that the font is drawn at its default instance. Not verified on a Windows 11 or macOS machine: the profiles that use these providers (N7) check it on captures.
+
 ## In tests
 
 The test harness reads no system font unless `Options::systemFonts` is set: its pictures are the same on every machine, with the app's fonts only (`DesktopFontLoader::useSystemFonts`).
