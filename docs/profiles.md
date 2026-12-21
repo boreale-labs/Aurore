@@ -20,6 +20,18 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 `switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
+## Windows, macOS, GNOME
+
+Three profiles that look like the desktop they are named after, **inspired by** it: proportions, hierarchy and behavior, never a logo, an icon, a sound or a font of the system bundled (the fonts are read from the system, with Inter as the last resort). None is the default: the default stays `aurore`, and an app offers them as the user's "Appearance: Native" choice with `Application::setUserProfile(Application::getSystemProfile())` (then `refreshProfile()`), or the demo's `--profile windows`.
+
+| Profile | Components | Look | Font and accent |
+|---|---|---|---|
+| `windows` | sidebar `list`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
+| `macos` | sidebar `list`, dialog `sheet`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet from the bottom, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
+| `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
+
+Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `gnome` on Linux (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`; KDE has none yet and gets an empty id), empty elsewhere. It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
+
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
 
 ## The system's accent (`accent = system`)
