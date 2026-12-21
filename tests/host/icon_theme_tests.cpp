@@ -4,10 +4,9 @@
 // Host tests for core/icon_theme.hpp: the search folders, and looking a
 // logical icon up in a theme written in a temporary folder (Adwaita's and
 // Breeze's layouts).
-#include <sys/stat.h>
-#include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -20,8 +19,7 @@ using V = std::vector<std::string>;
 
 static void touch(const std::string& path)
 {
-    for (size_t at = path.find('/', 1); at != std::string::npos; at = path.find('/', at + 1))
-        mkdir(path.substr(0, at).c_str(), 0755);
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path());
     std::ofstream(path) << "<svg/>";
 }
 
@@ -90,8 +88,7 @@ static void test_find()
     icon_theme::find(dirs, "breeze", "more_horiz", &e);
     CHECK(e.rotate == 90);
 
-    std::string cmd = "rm -rf " + root;
-    CHECK(std::system(cmd.c_str()) == 0);
+    std::filesystem::remove_all(root);
 }
 
 int main()

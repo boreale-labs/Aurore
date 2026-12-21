@@ -4,6 +4,14 @@
 #include <aurore/core/icon_theme.hpp>
 
 #include <sys/stat.h>
+
+// MSVC has no S_ISREG and S_ISDIR
+#ifndef S_ISREG
+#define S_ISREG(mode) (((mode) & _S_IFMT) == _S_IFREG)
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(mode) (((mode) & _S_IFMT) == _S_IFDIR)
+#endif
 #include <cstdlib>
 
 namespace aurore
