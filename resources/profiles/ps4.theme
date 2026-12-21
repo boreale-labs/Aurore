@@ -1,0 +1,26 @@
+# The PS4 profile: the system's home screen and settings, inspired by them and
+# nothing more (no logo, no icon, no sound of the console). A dark ground and a
+# row of tabs on top (as the XMB's row of icons), the focus filled, on the
+# 1920x1080 screen. The glyph set is PlayStation's; the validate button is the
+# platform's choice (the system's region).
+schema = 1
+name = PS4
+inherit = builtin:aurore
+
+[profile]
+id = ps4
+variants = dark
+
+[components]
+sidebar = tabbar
+dialog = center
+button = rect
+focus = fill
+toast = top-right
+
+[behavior]
+glyphs = playstation
+
+[metrics]
+aurore/highlight/corner_radius = 4
+aurore/button/corner_radius = 4

@@ -14,6 +14,7 @@ class Ps4Platform : public SDLPlatform
     Ps4Platform();
     ~Ps4Platform() override;
     std::string getName() override;
+    std::string getNativeProfile() override { return "ps4"; }
     void createWindow(std::string windowTitle, uint32_t windowWidth, uint32_t windowHeight, float windowXPos, float windowYPos) override;
     bool canShowWirelessLevel() override;
     bool hasWirelessConnection() override;

@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent` and `[providers] font` (see [fonts](fonts.md)) and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent` and `[providers] font` (see [fonts](fonts.md)) and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -19,6 +19,16 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 ## Built-in profiles
 
 `switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
+
+`vita`, `3ds` and `ps4` (`resources/profiles/vita.theme`, `3ds.theme`, `ps4.theme`) are the consoles' profiles, inspired by their system interface and nothing more (no logo, no icon, no sound, no console font). Each platform returns its own from `getNativeProfile()`, so an app on the console gets it by default (the app's or the user's choice still wins), and `--profile vita`, `3ds` or `ps4` draws it on the desktop, with `--simulate` for the screen:
+
+| Profile | Forms (`[components]`) | Glyphs | What fits the hardware |
+|---|---|---|---|
+| `vita` | `sidebar = list`, `dialog = center`, `button = pill`, `focus = fill`, `toast = top-right` | `playstation` | The LiveArea's rounded bubbles on a dark ground; a narrower list (330) for the 960x544 screen |
+| `3ds` | `sidebar = list`, `dialog = sheet`, `button = rect`, `focus = fill`, `toast = bottom-center` | `nintendo` | The one 320x240 touch screen at the small-screen preset: a 150 list, tight paddings, 48-unit touch rows, the dialog docked to the bottom. The header title already goes to the top screen ([platforms.md](platforms.md)) |
+| `ps4` | `sidebar = tabbar`, `dialog = center`, `button = rect`, `focus = fill`, `toast = top-right` | `playstation` | A row of tabs on top, as the system's row of icons, on the 1920x1080 screen; a small corner radius |
+
+None writes `confirm`: the validate button stays the platform's (the console's region). `tests/profile_hardware_tests.cpp` checks the forms, the glyph set, that every metric is one the core has, and a picture of each at its console's size (`tests/references/profile_vita.png`, `profile_3ds.png`, `profile_ps4.png`).
 
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
 

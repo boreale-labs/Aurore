@@ -1,0 +1,40 @@
+# The 3DS profile: the HOME menu and settings' look, inspired by it and nothing
+# more. One small touch screen (320x240, laid out at the small-screen preset),
+# so a narrow list, tight paddings and bigger touch rows; the sheet of a
+# dialog docks to the bottom, near the thumb. The header title is on the top
+# screen already (AppletFrame::setHeaderOnTopScreen). The pad has
+# A B X Y: the Nintendo glyph set.
+schema = 1
+name = 3DS
+inherit = builtin:aurore
+
+[profile]
+id = 3ds
+variants = light, dark
+
+[components]
+sidebar = list
+dialog = sheet
+button = rect
+focus = fill
+toast = bottom-center
+
+[behavior]
+glyphs = nintendo
+
+[metrics]
+aurore/applet_frame/padding_sides = 12
+aurore/applet_frame/header_height = 56
+aurore/applet_frame/footer_height = 48
+aurore/tab_frame/sidebar_width = 150
+aurore/tab_frame/content_padding_top_bottom = 16
+aurore/tab_frame/content_padding_sides = 16
+aurore/sidebar/padding_left = 16
+aurore/sidebar/padding_right = 12
+aurore/sidebar/item_height = 48
+aurore/sidebar/item_font_size = 18
+aurore/button/padding_sides = 16
+aurore/button/padding_top_bottom = 12
+aurore/dialog/paddingTopBottom = 24
+aurore/dialog/paddingLeftRight = 24
+aurore/dialog/fontSize = 18
