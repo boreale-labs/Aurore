@@ -31,14 +31,14 @@ From the repository's root, the resources generator first: libromfs turns the re
 It leaves `libromfs-generator` at the root of the repository, where `app/jni/CMakeLists.txt` finds it (`app/jni/aurore` is a link to the root). Then, with the Android SDK and NDK installed (Android Studio's SDK Manager, or `sdkmanager`):
 
 ```sh
-cd android-project
+cd platforms/android
 export ANDROID_SDK_ROOT=~/Android/Sdk          # macOS: ~/Library/Android/sdk
 ./gradlew assembleDebug                        # app/build/outputs/apk/debug/*.apk
 ./gradlew assembleDebug -PauroreSdl=2          # the same on SDL2
 ./gradlew installDebug                         # onto a device or emulator connected with adb
 ```
 
-Android Studio opens `android-project/` as it is. On macOS, its own JDK works: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
+Android Studio opens `platforms/android/` as it is. On macOS, its own JDK works: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
 
 A release build (`./gradlew assembleRelease`) is signed with `app/aurore.jks`, which is not in the repository: make one (the `keytool` line in `app/build.gradle`), or point `signingConfigs.release` at your own key.
 

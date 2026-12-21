@@ -104,7 +104,7 @@ jobs:
           single web '^platforms/web/'
           single gcc16 '^platforms/switch/'
           single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
-          single gradle '^android-project/'
+          single gradle '^platforms/android/'
           single fuzz '^tests/fuzz/|^library/lib/cadran/'
           # The matrices: the pilots, more on main, all at night; a platform's
           # folder in the diff builds all of that platform's entries
@@ -120,7 +120,7 @@ jobs:
               ios) pat='^platforms/ios/' ;;
               psv) pat='^platforms/psv/|^library/lib/platforms/psv/' ;;
               switch) pat='^platforms/switch/|^library/lib/platforms/switch/' ;;
-              android) pat='^android-project/|^library/lib/platforms/android/' ;;
+              android) pat='^platforms/android/|^library/lib/platforms/android/' ;;
               windows) pat='^platforms/windows/|^library/lib/platforms/desktop/win' ;;
               *) pat='' ;;
             esac
@@ -722,18 +722,18 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android-project/**/*.gradle*', 'android-project/gradle/wrapper/gradle-wrapper.properties', 'android-project/gradle/libs.versions.toml') }}
+          key: gradle-${{ hashFiles('platforms/android/**/*.gradle*', 'platforms/android/gradle/wrapper/gradle-wrapper.properties', 'platforms/android/gradle/libs.versions.toml') }}
           restore-keys: gradle-
       - name: Build
         id: build
         run: |
           ./build_libromfs_generator.sh
-          cd android-project && ./gradlew assembleDebug -PauroreSdl=${{ matrix.sdl }}
+          cd platforms/android && ./gradlew assembleDebug -PauroreSdl=${{ matrix.sdl }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aurore-android-sdl${{ matrix.sdl }}
-          path: android-project/app/build/outputs/apk/debug/*.apk
+          path: platforms/android/app/build/outputs/apk/debug/*.apk
 
   macos:
     needs: changes

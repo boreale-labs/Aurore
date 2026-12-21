@@ -196,16 +196,16 @@ The renderer has no fragment shader to work with (the PICA200 has none): the pai
 
 ## Android
 
-The Gradle project in [`android-project/`](../android-project/), on SDL3's Android port, or SDL2's with `-PauroreSdl=2`:
+The Gradle project in [`platforms/android/`](../platforms/android/), on SDL3's Android port, or SDL2's with `-PauroreSdl=2`:
 
 ```sh
 ./build_libromfs_generator.sh
-cd android-project && ./gradlew assembleDebug        # or: ./gradlew assembleDebug -PauroreSdl=2
+cd platforms/android && ./gradlew assembleDebug        # or: ./gradlew assembleDebug -PauroreSdl=2
 ```
 
-The APK is in `android-project/app/build/outputs/apk/debug/`. The page in `android-project/` has the SDK and NDK it needs, and how to turn it into an app of your own.
+The APK is in `platforms/android/app/build/outputs/apk/debug/`. The page in `platforms/android/` has the SDK and NDK it needs, and how to turn it into an app of your own.
 
-The window is fullscreen; the system bars, the display cutout and the rounded corners are the [safe area](safe-areas.md), read through `PlatformUtils.getSafeAreaInsets` (an app's own copy of `android-project/` keeps that method).
+The window is fullscreen; the system bars, the display cutout and the rounded corners are the [safe area](safe-areas.md), read through `PlatformUtils.getSafeAreaInsets` (an app's own copy of `platforms/android/` keeps that method).
 
 **Controllers**: a controller paired with the phone over Bluetooth (an Xbox, DualSense or Switch Pro controller, an 8BitDo…) or plugged in over USB reaches SDL through Android's input, with no permission. The two Bluetooth permissions left commented out in `AndroidManifest.xml` are for one thing only: SDL's own driver for the Steam Controller over Bluetooth LE (HIDAPI), which runs when the app sets `SDL_HINT_JOYSTICK_HIDAPI_STEAM`. An app that wants it uncomments them, and from Android 12 also asks the user for `BLUETOOTH_CONNECT` ("Nearby devices") at run time, which SDL does not do.
 

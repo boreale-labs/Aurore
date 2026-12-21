@@ -11,3 +11,7 @@ f608bc2f86a5c33d00f582133b2222722c0bf461
 24a62e95efc04b6a478500acd83d204adb016062
 # refactor(names): Aurore in the comments and messages of the code
 4d61fc35f26bb78d1727b1fe4e4f74b4bee9d33b
+# refactor(layout): the console folders move under platforms/ (#286)
+f773613eabdafe86fa27b70a330929babcdd82c4
+# refactor(layout): web, webos, iOS, Windows and macOS move under platforms/ (#288)
+439ba81cf39c22f1b594a4f068a5037ac3431f94

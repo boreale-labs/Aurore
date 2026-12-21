@@ -350,7 +350,7 @@ elseif(PLATFORM_PS5)
     # The title folder's assets/ (ps5_title ASSETS) is /app0/assets/
     set(AURORE_PLATFORM_RESOURCES_PATH "\"/app0/assets/\"")
 elseif(PLATFORM_ANDROID)
-    # The app's CMakeLists.txt adds SDL's project (android-project/app/jni):
+    # The app's CMakeLists.txt adds SDL's project (platforms/android/app/jni):
     # SDL's Java activity loads the shared library it builds
     list(APPEND AURORE_SOURCE
             ${AURORE_PATH}/lib/platforms/sdl

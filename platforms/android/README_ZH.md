@@ -31,14 +31,14 @@ NDK 决定应用能运行的最低安卓版本：r30 支持到 API 21。面向 A
 生成的 `libromfs-generator` 位于仓库根目录，`app/jni/CMakeLists.txt` 会在那里找到它（`app/jni/aurore` 是指向根目录的链接）。然后在安装好 Android SDK 和 NDK 之后（通过 Android Studio 的 SDK Manager 或 `sdkmanager`）：
 
 ```sh
-cd android-project
+cd platforms/android
 export ANDROID_SDK_ROOT=~/Android/Sdk          # macOS: ~/Library/Android/sdk
 ./gradlew assembleDebug                        # app/build/outputs/apk/debug/*.apk
 ./gradlew assembleDebug -PauroreSdl=2          # 同上，基于 SDL2
 ./gradlew installDebug                         # 安装到通过 adb 连接的设备或模拟器
 ```
 
-也可以直接用 Android Studio 打开 `android-project/`。在 macOS 上可以使用其自带的 JDK：`export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`。
+也可以直接用 Android Studio 打开 `platforms/android/`。在 macOS 上可以使用其自带的 JDK：`export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`。
 
 release 构建（`./gradlew assembleRelease`）使用 `app/aurore.jks` 签名，该文件不在仓库中：请自行生成（参见 `app/build.gradle` 中的 `keytool` 命令），或让 `signingConfigs.release` 指向你自己的密钥。
 
