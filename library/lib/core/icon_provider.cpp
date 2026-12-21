@@ -12,65 +12,67 @@ namespace icon_provider
 {
     namespace
     {
-        // A logical icon: its code point in Material Icons and in the Segoe
-        // icon fonts (Fluent keeps MDL2's code points). Numbers only.
+        // A logical icon: its code point in Material Icons (Material Symbols
+        // keeps them), in the Segoe icon fonts (Fluent keeps MDL2's code
+        // points) and in Phosphor. Numbers only.
         struct Icon
         {
             std::string_view name;
             char32_t material;
             char32_t segoe;
+            char32_t phosphor;
         };
 
         constexpr Icon ICONS[] = {
-            { "home", 0xE88A, 0xE80F },
-            { "settings", 0xE8B8, 0xE713 },
-            { "search", 0xE8B6, 0xE721 },
-            { "close", 0xE5CD, 0xE711 },
-            { "check", 0xE5CA, 0xE73E },
-            { "arrow_back", 0xE5C4, 0xE72B },
-            { "arrow_forward", 0xE5C8, 0xE72A },
-            { "more_horiz", 0xE5D3, 0xE712 },
-            { "more_vert", 0xE5D4, 0xE712 },
-            { "add", 0xE145, 0xE710 },
-            { "remove", 0xE15B, 0xE738 },
-            { "delete", 0xE872, 0xE74D },
-            { "edit", 0xE3C9, 0xE70F },
-            { "info", 0xE88E, 0xE946 },
-            { "warning", 0xE002, 0xE7BA },
-            { "error", 0xE000, 0xEA39 },
-            { "help", 0xE887, 0xE897 },
-            { "refresh", 0xE5D5, 0xE72C },
-            { "sync", 0xE627, 0xE895 },
-            { "menu", 0xE5D2, 0xE700 },
-            { "star", 0xE838, 0xE734 },
-            { "folder", 0xE2C7, 0xE8B7 },
-            { "file_download", 0xE2C4, 0xE896 },
-            { "file_upload", 0xE2C6, 0xE898 },
-            { "share", 0xE80D, 0xE72D },
-            { "lock", 0xE897, 0xE72E },
-            { "wifi", 0xE63E, 0xE701 },
-            { "play_arrow", 0xE037, 0xE768 },
-            { "pause", 0xE034, 0xE769 },
-            { "stop", 0xE047, 0xE71A },
-            { "content_copy", 0xE14D, 0xE8C8 },
-            { "save", 0xE161, 0xE74E },
-            { "mail", 0xE158, 0xE715 },
-            { "event", 0xE878, 0xE787 },
-            { "person", 0xE7FD, 0xE77B },
-            { "link", 0xE157, 0xE71B },
-            { "filter_list", 0xE152, 0xE71C },
-            { "sort", 0xE164, 0xE8CB },
-            { "expand_more", 0xE5CF, 0xE70D },
-            { "expand_less", 0xE5CE, 0xE70E },
-            { "chevron_right", 0xE5CC, 0xE76C },
-            { "chevron_left", 0xE5CB, 0xE76B },
-            { "photo_camera", 0xE412, 0xE722 },
-            { "print", 0xE8AD, 0xE749 },
-            { "zoom_in", 0xE8FF, 0xE8A3 },
-            { "volume_up", 0xE050, 0xE767 },
-            { "volume_off", 0xE04F, 0xE74F },
-            { "language", 0xE894, 0xE774 },
-            { "power_settings_new", 0xE8AC, 0xE7E8 },
+            { "home", 0xE88A, 0xE80F, 0xE2C2 },
+            { "settings", 0xE8B8, 0xE713, 0xE270 },
+            { "search", 0xE8B6, 0xE721, 0xE30C },
+            { "close", 0xE5CD, 0xE711, 0xE4F6 },
+            { "check", 0xE5CA, 0xE73E, 0xE182 },
+            { "arrow_back", 0xE5C4, 0xE72B, 0xE058 },
+            { "arrow_forward", 0xE5C8, 0xE72A, 0xE06C },
+            { "more_horiz", 0xE5D3, 0xE712, 0xE1FE },
+            { "more_vert", 0xE5D4, 0xE712, 0xE208 },
+            { "add", 0xE145, 0xE710, 0xE3D4 },
+            { "remove", 0xE15B, 0xE738, 0xE32A },
+            { "delete", 0xE872, 0xE74D, 0xE4A6 },
+            { "edit", 0xE3C9, 0xE70F, 0xE3B4 },
+            { "info", 0xE88E, 0xE946, 0xE2CE },
+            { "warning", 0xE002, 0xE7BA, 0xE4E0 },
+            { "error", 0xE000, 0xEA39, 0xE4E2 },
+            { "help", 0xE887, 0xE897, 0xE3E8 },
+            { "refresh", 0xE5D5, 0xE72C, 0xE036 },
+            { "sync", 0xE627, 0xE895, 0xE094 },
+            { "menu", 0xE5D2, 0xE700, 0xE2F0 },
+            { "star", 0xE838, 0xE734, 0xE46A },
+            { "folder", 0xE2C7, 0xE8B7, 0xE24A },
+            { "file_download", 0xE2C4, 0xE896, 0xE20C },
+            { "file_upload", 0xE2C6, 0xE898, 0xE4C0 },
+            { "share", 0xE80D, 0xE72D, 0xEAF0 },
+            { "lock", 0xE897, 0xE72E, 0xE2FA },
+            { "wifi", 0xE63E, 0xE701, 0xE4EA },
+            { "play_arrow", 0xE037, 0xE768, 0xE3D0 },
+            { "pause", 0xE034, 0xE769, 0xE39E },
+            { "stop", 0xE047, 0xE71A, 0xE46C },
+            { "content_copy", 0xE14D, 0xE8C8, 0xE1CA },
+            { "save", 0xE161, 0xE74E, 0xE248 },
+            { "mail", 0xE158, 0xE715, 0xE218 },
+            { "event", 0xE878, 0xE787, 0xE10A },
+            { "person", 0xE7FD, 0xE77B, 0xE4C2 },
+            { "link", 0xE157, 0xE71B, 0xE2E2 },
+            { "filter_list", 0xE152, 0xE71C, 0xE266 },
+            { "sort", 0xE164, 0xE8CB, 0xE098 },
+            { "expand_more", 0xE5CF, 0xE70D, 0xE136 },
+            { "expand_less", 0xE5CE, 0xE70E, 0xE13C },
+            { "chevron_right", 0xE5CC, 0xE76C, 0xE13A },
+            { "chevron_left", 0xE5CB, 0xE76B, 0xE138 },
+            { "photo_camera", 0xE412, 0xE722, 0xE10E },
+            { "print", 0xE8AD, 0xE749, 0xE3DC },
+            { "zoom_in", 0xE8FF, 0xE8A3, 0xE310 },
+            { "volume_up", 0xE050, 0xE767, 0xE44A },
+            { "volume_off", 0xE04F, 0xE74F, 0xE45A },
+            { "language", 0xE894, 0xE774, 0xE288 },
+            { "power_settings_new", 0xE8AC, 0xE7E8, 0xE3DA },
         };
 
         std::string utf8(char32_t cp)
@@ -145,6 +147,12 @@ namespace icon_provider
             return id == "segoe-fluent" || id == "segoe-mdl2";
         }
 
+        // The providers whose font ships with Aurore (resources/iconfont)
+        constexpr std::string_view BUNDLED_FILES[][2] = {
+            { "material-symbols", "iconfont/material-symbols.ttf" },
+            { "phosphor", "iconfont/phosphor.ttf" },
+        };
+
         std::string activeId   = "material";
         std::string activeName = "material";
     } // namespace
@@ -184,13 +192,23 @@ namespace icon_provider
         return {};
     }
 
+    std::string_view bundledFontFile(std::string_view id)
+    {
+        for (const auto& b : BUNDLED_FILES)
+            if (b[0] == id)
+                return b[1];
+        return {};
+    }
+
     std::string glyph(std::string_view provider, std::string_view name)
     {
         const Icon* icon = byName(name);
         if (!icon)
             return {};
-        if (provider == "material")
+        if (provider == "material" || provider == "material-symbols")
             return utf8(icon->material);
+        if (provider == "phosphor")
+            return utf8(icon->phosphor);
         if (isSegoe(provider))
             return utf8(icon->segoe);
         return {};

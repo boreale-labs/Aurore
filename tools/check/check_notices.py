@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 NOTICES = ROOT / "resources" / "THIRD_PARTY_NOTICES.md"
 EXTERN = [ROOT / "library" / "lib" / "extern", ROOT / "library" / "include" / "aurore" / "extern"]
-FONTS = [ROOT / "resources" / "font", ROOT / "resources" / "material"]
+FONTS = [ROOT / "resources" / "font", ROOT / "resources" / "material", ROOT / "resources" / "iconfont"]
 # Names that must not be in a font's file: proprietary system fonts
 FORBIDDEN = ["Nintendo", "Morisawa"]
 

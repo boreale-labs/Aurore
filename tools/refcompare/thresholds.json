@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "note": "Thresholds of tools/refcompare, by level (docs/reference-bench.md). A reference graded below A is judged with the looser margins of `grades`, because its pixels are not the system's own (a lossy copy, a guessed scale, a crop).",
+  "levels": {
+    "T0": { "what": "rectangles and baselines", "max_px": 0, "radius_px": 1 },
+    "T1": { "what": "flat colours", "max_delta_e2000": 1.0 },
+    "T2": { "what": "edges and shapes outside text", "min_ssim": 0.98, "max_edge_px": 1.0 },
+    "T3": { "what": "text: bounding box and baseline, the pixels are not compared", "max_px": 1 },
+    "T4": { "what": "zones the system draws (frame, material): masked" }
+  },
+  "curves": {
+    "max_duration_frames": 1,
+    "max_rms_error": 0.02
+  },
+  "grades": {
+    "A": { "what": "the system's own pixels, scale known, lossless", "margin": 1.0 },
+    "B": { "what": "official app or kit, lossless, scale known", "margin": 1.5 },
+    "C": { "what": "lossy or resampled copy, or a guessed scale", "margin": 2.5 },
+    "D": { "what": "indicative only: counted in the report, never fails a build", "margin": null }
+  }
+}

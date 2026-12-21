@@ -18,7 +18,9 @@ namespace aurore
  * points. Plain code, no window: tests/host/icon_provider_tests.cpp covers it.
  *
  * Nothing proprietary is stored here but code points (numbers, not artwork):
- * the Segoe fonts are read from the system at run time, never bundled.
+ * the Segoe fonts are read from the system at run time, never bundled. The
+ * `material-symbols` and `phosphor` fonts are free ones, cut down to these
+ * icons (tools/gen/make_icon_fonts.py) and bundled in resources/iconfont.
  */
 namespace icon_provider
 {
@@ -27,6 +29,8 @@ namespace icon_provider
         "material", // the bundled Material Icons (Apache 2.0): always there
         "segoe-fluent", // Segoe Fluent Icons, Windows 11 (SegoeIcons.ttf), read from the system
         "segoe-mdl2", // Segoe MDL2 Assets, Windows 10 (segmdl2.ttf), read from the system
+        "material-symbols", // Material Symbols Outlined (Apache 2.0), the icons of Android's Material 3: bundled
+        "phosphor", // Phosphor Regular (MIT), a free set close to Apple's SF Symbols: bundled
     };
 
     bool isKnown(std::string_view id);
@@ -42,6 +46,9 @@ namespace icon_provider
 
     /// The font file name on Windows' Fonts folder for a provider ("" for `material`)
     std::string_view windowsFontFile(std::string_view id);
+
+    /// The path, under the resources, of the font a provider ships with ("" for the others)
+    std::string_view bundledFontFile(std::string_view id);
 
     /// The glyph (UTF-8) of a logical name in a provider; empty when the provider has none for it
     std::string glyph(std::string_view provider, std::string_view name);

@@ -195,3 +195,7 @@ redraw debug: a skipped frame differs from the last one presented (412 pixels in
 ```
 
 `Application::getMissedRedrawCount()` and `getLastMissedRedrawArea()` give the same to a test. It reads every frame back: slow, for debugging, OpenGL drivers only (`VideoContext::readPixels`).
+
+## The pixel bench
+
+`aurore-scenes` draws fixed reference scenes (buttons in their states, settings cells, a dialog, a toast) on any profile, as stills and as films on a clock driven by hand, and `tools/refcompare` compares them with the references of a system, by level, with thresholds. See [the pixel bench](reference-bench.md).

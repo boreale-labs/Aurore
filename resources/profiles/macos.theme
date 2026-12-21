@@ -25,6 +25,7 @@ glyphs = auto
 [providers]
 font = system-ui, inter
 accent = system
+icons = phosphor, material
 
 [metrics]
 

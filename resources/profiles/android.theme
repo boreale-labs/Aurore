@@ -21,6 +21,7 @@ focus = fill
 accent = system
 palette = tonal
 font = roboto, inter
+icons = material-symbols, material
 
 [metrics]
 # Larger touch targets, rounded shapes
