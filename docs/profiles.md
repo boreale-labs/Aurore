@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry lets profiles be written, registered, chosen and inspected. Today only `[metrics]` is read (the first built-in profile, `switch`, uses it); `[components]`, `[behavior]`, `[providers]` and `[colors]` are kept and not read yet. The other profiles (`windows`, `macos`...) and the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[metrics]` (the built-in `switch` profile) and `[providers] accent` are read so far (below); the others change no rendering yet. The other profiles (`windows`, `macos`...) and the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -21,6 +21,24 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 `switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
+
+## The system's accent (`accent = system`)
+
+A profile whose `[providers]` lists `accent = system` asks the platform for its accent colour (`Platform::getSystemAppearance()`, which also says whether the system prefers dark). `Application::refreshProfile()` turns it into a **derived theme** with that accent for the light and the dark variant (the palette key `accent` of [themes.md](themes.md): every key that follows from it is derived), applied as if the user had loaded it. The profile gives the default tint, the user's choice still wins:
+
+- **A theme in use stays.** A theme file or text (`Theme::loadFile`, `Theme::load`) chosen before, or after, is never replaced; the derived one goes only if nothing touched the theme since, and when the profile no longer asks for `system`.
+- **Readable whatever the accent.** Each variant's accent is moved toward white or black until it reaches 3:1 against that variant's background (`accentWithContrast`), then the theme derivation makes the inks readable at 4.5:1.
+- **A provider that fails breaks nothing.** No provider on the platform, nothing readable (no portal, no registry key), or a value that makes no colour: the default accent (`aurore/accent`) stays, and the reason is logged at Debug level.
+- The accent is read when the profile is chosen; call `Application::applySystemAccent()` again to follow a change made while the app runs.
+
+| Platform | Where it is read | Dark or light |
+|---|---|---|
+| Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor` | `AppsUseLightTheme` (then the older undocumented switch) |
+| macOS | `AppleAccentColor` (the eight system tints, approached) | `AppleInterfaceStyle` |
+| Linux (GLFW) | the desktop portal's `org.freedesktop.appearance` `accent-color` (portal 1.18 and later) | `color-scheme` |
+| Linux (SDL), Android, iOS, web, consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
+
+`aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
 
 ## The format
 

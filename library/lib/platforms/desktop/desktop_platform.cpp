@@ -548,6 +548,62 @@ bool DesktopPlatform::localeFromEnvironmentVariable(std::string* locale)
     return true;
 }
 
+#if defined(__linux__) && !defined(__SDL__) && !defined(ANDROID)
+// The desktop portal's org.freedesktop.appearance accent-color: (ddd) in [0, 1],
+// out of range when the user has none. False without a session bus, a portal
+// or a version that has the key; at most half a second is waited.
+static bool portalAccent(DBusConnection* connection, double rgb[3])
+{
+    if (!connection)
+        return false;
+    DBusMessage* msg = dbus_message_new_method_call("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+        "org.freedesktop.portal.Settings", "Read");
+    if (!msg)
+        return false;
+    const char* space = "org.freedesktop.appearance";
+    const char* key   = "accent-color";
+    dbus_message_append_args(msg, DBUS_TYPE_STRING, &space, DBUS_TYPE_STRING, &key, DBUS_TYPE_INVALID);
+
+    DBusError error;
+    dbus_error_init(&error);
+    DBusMessage* reply = dbus_connection_send_with_reply_and_block(connection, msg, 500, &error);
+    dbus_message_unref(msg);
+    if (!reply)
+    {
+        aurore::Logger::debug("dbus: no accent colour from the desktop portal: {}", error.message ? error.message : "?");
+        dbus_error_free(&error);
+        return false;
+    }
+
+    // A variant, in a variant with older portals, holding a struct of three doubles
+    bool ok = false;
+    DBusMessageIter iter;
+    if (dbus_message_iter_init(reply, &iter))
+    {
+        while (dbus_message_iter_get_arg_type(&iter) == DBUS_TYPE_VARIANT)
+        {
+            DBusMessageIter inner;
+            dbus_message_iter_recurse(&iter, &inner);
+            iter = inner;
+        }
+        if (dbus_message_iter_get_arg_type(&iter) == DBUS_TYPE_STRUCT)
+        {
+            DBusMessageIter fields;
+            dbus_message_iter_recurse(&iter, &fields);
+            int count = 0;
+            while (count < 3 && dbus_message_iter_get_arg_type(&fields) == DBUS_TYPE_DOUBLE)
+            {
+                dbus_message_iter_get_basic(&fields, &rgb[count++]);
+                dbus_message_iter_next(&fields);
+            }
+            ok = count == 3;
+        }
+    }
+    dbus_message_unref(reply);
+    return ok;
+}
+#endif
+
 DesktopPlatform::DesktopPlatform()
 {
     // Theme
@@ -580,16 +636,31 @@ DesktopPlatform::DesktopPlatform()
             aurore::Logger::info("Set app theme: Dark");
         }
 #elif defined(_WIN32)
-        HMODULE hUxtheme = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-        if (hUxtheme)
+        // The documented switch first, the undocumented one when the key is missing
+        DWORD appsUseLight = 1, lightSize = sizeof appsUseLight;
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme",
+                RRF_RT_REG_DWORD, nullptr, &appsUseLight, &lightSize)
+            == ERROR_SUCCESS)
         {
-            auto fnSystemUseDarkMode = reinterpret_cast<BOOL(WINAPI*)()>(GetProcAddress(hUxtheme, MAKEINTRESOURCEA(138)));
-            if (fnSystemUseDarkMode != nullptr && fnSystemUseDarkMode())
+            if (appsUseLight == 0)
             {
                 this->themeVariant = ThemeVariant::DARK;
                 aurore::Logger::info("Set app theme: Dark");
             }
-            FreeLibrary(hUxtheme);
+        }
+        else
+        {
+            HMODULE hUxtheme = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+            if (hUxtheme)
+            {
+                auto fnSystemUseDarkMode = reinterpret_cast<BOOL(WINAPI*)()>(GetProcAddress(hUxtheme, MAKEINTRESOURCEA(138)));
+                if (fnSystemUseDarkMode != nullptr && fnSystemUseDarkMode())
+                {
+                    this->themeVariant = ThemeVariant::DARK;
+                    aurore::Logger::info("Set app theme: Dark");
+                }
+                FreeLibrary(hUxtheme);
+            }
         }
 #elif defined(__linux__) && !defined(__SDL__)
         if (portalPrefersDark(dbus_conn.get()))
@@ -1175,6 +1246,41 @@ void DesktopPlatform::followSystemTheme()
     this->themeVariant = this->systemThemeVariant;
     // Under SDL3, its changes from now on (AURORE_THEME's never change)
     this->themeFollowsSystem = !this->themeFromEnvironment;
+}
+
+SystemAppearance DesktopPlatform::getSystemAppearance()
+{
+    SystemAppearance appearance;
+    appearance.dark = this->systemThemeVariant == ThemeVariant::DARK;
+#if defined(IOS) || defined(TVOS) || defined(__WINRT__)
+    // No provider yet: the default accent stays
+#elif __APPLE__
+    // AppleAccentColor, absent while the accent is the default blue
+    int index = 4;
+    if (CFPropertyListRef value = CFPreferencesCopyValue(
+            CFSTR("AppleAccentColor"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost))
+    {
+        if (CFGetTypeID(value) == CFNumberGetTypeID())
+            CFNumberGetValue((CFNumberRef)value, kCFNumberIntType, &index);
+        CFRelease(value);
+    }
+    appearance.accent = accentFromMacIndex(index);
+#elif defined(_WIN32)
+    DWORD abgr = 0, size = sizeof abgr;
+    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\DWM", L"AccentColor", RRF_RT_REG_DWORD, nullptr, &abgr,
+        &size);
+    if (status == ERROR_SUCCESS)
+        appearance.accent = accentFromWindows(abgr);
+    else
+        aurore::Logger::debug("Accent: no AccentColor in the registry (error {})", (long)status);
+#elif defined(__linux__) && !defined(__SDL__) && !defined(ANDROID)
+    double rgb[3] = {};
+    if (portalAccent(dbus_conn.get(), rgb))
+        appearance.accent = accentFromPortal(rgb[0], rgb[1], rgb[2]);
+#endif
+    if (appearance.accent)
+        aurore::Logger::verbose("Accent: the system's is {}", colorText(*appearance.accent));
+    return appearance;
 }
 
 std::string DesktopPlatform::getLocale()

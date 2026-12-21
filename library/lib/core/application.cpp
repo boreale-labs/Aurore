@@ -6,6 +6,7 @@
 
 #include <yoga/Yoga.h>
 #include <yoga/event/event.h>
+#include <cctype>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -261,8 +262,15 @@ bool Application::init()
     for (std::string_view text : builtinProfileTexts())
         Application::registerProfile(std::string(text));
     if (const char* profileEnv = environmentVariable("PROFILE"))
-        if (*profileEnv)
+    {
+        // AURORE_PROFILE=1 is the Profiler's switch (docs/environment.md), not an id: an id
+        // starts with a letter
+        if (std::isalpha((unsigned char)*profileEnv))
             Application::forcedProfile = profileEnv;
+        else if (*profileEnv)
+            Logger::debug("AURORE_PROFILE=\"{}\" is not a profile id (the Profiler's switch): not forced", profileEnv);
+    }
+    Application::systemAccentGeneration = 0; // a new init(): the theme starts over
     Application::refreshProfile();
 
     // The design size, to try a small screen's on the desktop (480x360)
@@ -2177,6 +2185,63 @@ void Application::refreshProfile()
     Application::applyProfileMetrics();
     Logger::debug("Profile \"{}\": {} registered ({} components, {} providers)", id, Application::profileRegistry.ids().size(),
         Application::currentProfile.components.size(), Application::currentProfile.providers.size());
+    Application::applySystemAccent();
+}
+
+static uint32_t rgbOf(NVGcolor color)
+{
+    auto byte = [](float v)
+    { return (uint32_t)std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f); };
+    return (byte(color.r) << 16) | (byte(color.g) << 8) | byte(color.b);
+}
+
+void Application::applySystemAccent()
+{
+    if (!Application::platform)
+        return;
+    const auto& providers = Application::currentProfile.providers;
+    auto it               = providers.find("accent");
+    const bool wanted     = it != providers.end() && std::find(it->second.begin(), it->second.end(), "system") != it->second.end();
+    const bool applied    = Application::systemAccentGeneration != 0;
+    // A theme chosen since (a file, a text, a colour) is not ours to touch
+    const bool untouched = !applied || Theme::getGeneration() == Application::systemAccentGeneration;
+
+    if (!wanted)
+    {
+        if (applied && untouched)
+        {
+            Logger::debug("Accent: the profile \"{}\" no longer asks for the system's, back to the default", Application::profileId);
+            Theme::reset();
+        }
+        Application::systemAccentGeneration = 0;
+        return;
+    }
+    if (!untouched || (!applied && Theme::isActive()))
+    {
+        Logger::debug("Accent: a theme is in use, the system's accent is not applied");
+        return;
+    }
+
+    SystemAppearance appearance = Application::platform->getSystemAppearance();
+    if (!appearance.accent)
+    {
+        Logger::debug("Accent: the platform gives none, the default stays ({})", Application::platform->getName());
+        return;
+    }
+    // Visible against each variant's background, whatever the user picked
+    auto background = [](ThemeVariant variant)
+    { return rgbOf(Theme::get(variant).getValues()->getBaseColors().at("aurore/background")); };
+    uint32_t light = accentWithContrast(*appearance.accent, background(ThemeVariant::LIGHT));
+    uint32_t dark  = accentWithContrast(*appearance.accent, background(ThemeVariant::DARK));
+    if (light != *appearance.accent || dark != *appearance.accent)
+        Logger::verbose("Accent: {} adjusted for contrast ({} light, {} dark)", colorText(*appearance.accent), colorText(light), colorText(dark));
+    if (!Theme::load(accentThemeText(light, dark)))
+    {
+        Logger::warning("Accent: the derived theme for {} was refused", colorText(*appearance.accent));
+        return;
+    }
+    Application::systemAccentGeneration = Theme::getGeneration();
+    Logger::info("Accent: the system's {} applied ({})", colorText(*appearance.accent), Application::profileId);
 }
 
 void Application::usePreset(const LayoutPreset& preset)

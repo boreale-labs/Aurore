@@ -13,6 +13,7 @@
 #include <aurore/core/ime.hpp>
 #include <aurore/core/input.hpp>
 #include <aurore/core/safe_area.hpp>
+#include <aurore/core/system_appearance.hpp>
 #include <aurore/core/theme.hpp>
 #include <aurore/core/video.hpp>
 
@@ -103,6 +104,15 @@ class Platform
      * AURORE_PROFILE chose; an id with no registered profile is skipped.
      */
     virtual std::string getNativeProfile() { return "aurore"; }
+
+    /**
+     * What the system says about its own look: whether it prefers a dark
+     * appearance and its accent colour. Read by Application::refreshProfile()
+     * for a profile whose `[providers] accent` asks for `system`. A field the
+     * platform cannot read stays empty (and the profile's fallback, the teal
+     * of `aurore/accent`, serves); never throws, never blocks for long.
+     */
+    virtual SystemAppearance getSystemAppearance() { return {}; }
 
     /**
      * Returns true if device has wireless connection.

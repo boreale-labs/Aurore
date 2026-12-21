@@ -1991,6 +1991,11 @@ bool Theme::styles(ThemeVariant variant)
     return !currentTheme || (variant == ThemeVariant::LIGHT ? currentTheme->light : currentTheme->dark);
 }
 
+bool Theme::isActive()
+{
+    return currentTheme != nullptr;
+}
+
 const std::string& Theme::getCurrentPath()
 {
     return currentPath;

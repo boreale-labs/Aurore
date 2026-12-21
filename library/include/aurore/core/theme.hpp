@@ -360,6 +360,12 @@ class Theme
     static std::string seasonalTheme(std::time_t when);
 
     /**
+     * A theme (file or text, load/loadFile) is in use, not just the look
+     * without one (reset).
+     */
+    static bool isActive();
+
+    /**
      * The file in use ("" without one), as given to loadFile.
      */
     static const std::string& getCurrentPath();
