@@ -21,12 +21,22 @@ focus = ring-thin
 accent = system
 font = sans-serif, inter
 
+[type]
+# Plasma at 100 %: its 10 pt font is 13 px, small text 8 pt, Kirigami headings bigger: size, line
+# height, weight. The text metrics below follow it.
+caption = 11, 15, 400
+label = 13, 18, 400
+body = 13, 18, 400
+body_strong = 13, 18, 600
+subtitle = 16, 22, 400
+title = 18, 24, 600
+title_large = 24, 30, 600
+
 [metrics]
 # Dense controls with a 5 px radius (Breeze's frame radius)
 aurore/button/corner_radius = 5
-aurore/button/padding_top_bottom = 9
+aurore/button/padding_top_bottom = 6
 aurore/button/padding_sides = 18
-aurore/button/text_size = 16
 aurore/button/border_thickness = 1
 aurore/highlight/corner_radius = 5
 aurore/highlight/stroke_width = 2
@@ -42,16 +52,12 @@ aurore/sidebar/padding_left = 24
 aurore/sidebar/padding_right = 16
 aurore/sidebar/padding_top = 16
 aurore/sidebar/item_height = 48
-aurore/sidebar/item_font_size = 18
 aurore/sidebar/item_accent_rect_width = 3
 
 # Lists and labels
-aurore/label/default_font_size = 18
 aurore/listitem/selectRadius = 5
 aurore/listitem/indent = 24
 aurore/dropdown/listItemHeight = 44
-aurore/dropdown/listItemTextSize = 18
-aurore/header/font_size = 16
 
 # Toasts and dialogs
 aurore/notification/corner_radius = 4
@@ -59,4 +65,4 @@ aurore/notification/margin_right = 12
 aurore/notification/spacing = 8
 aurore/dialog/paddingTopBottom = 40
 aurore/dialog/paddingLeftRight = 64
-aurore/dialog/fontSize = 20
+aurore/dialog/fontSize = 14

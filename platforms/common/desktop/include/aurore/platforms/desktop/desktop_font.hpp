@@ -46,12 +46,15 @@ class DesktopFontLoader : public FontLoader
      * The system's text font for a font provider of a profile
      * (core/font_provider.hpp): "segoe-ui-variable", "segoe-ui", "system-ui"
      * (macOS), "sans-serif" (fontconfig), "roboto". An empty path when the
-     * system has none, or the provider is not for this platform.
+     * system has none, or the provider is not for this platform. `weight`
+     * (300, 500, 600, 700, 900) asks for the face of that weight where the
+     * system has a file for it; 400 is the regular one.
      */
-    static FontFile findSystemTextFont(const std::string& provider);
+    static FontFile findSystemTextFont(const std::string& provider, int weight = 400);
 
   private:
     bool loadProfileTextFont(NVGcontext* vg);
+    void loadTextWeights(const std::string& provider, const FontFile& regular);
     [[nodiscard]] bool loadFont(const std::string& name, const std::string& path);
     [[nodiscard]] bool loadFontFile(const std::string& name, const FontFile& file);
     bool loadAppCjkFont(NVGcontext* vg);

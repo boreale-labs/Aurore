@@ -16,17 +16,15 @@
     "button": "pill",
     "focus": "ring-thin"
   },
-  "checks": [],
-  "known_gaps": [
+  "checks": [
     {
       "key": "aurore/label/default_font_size",
-      "guide": 17,
-      "current": 20,
+      "value": 17,
       "status": "documented",
-      "source": "HIG, Typography: iOS body is 17 pt (documented)",
-      "why": "drawn at the console scale; the type scale by role (M4) brings it to 100 %",
-      "lot": "M4"
-    },
+      "source": "HIG, Typography: iOS body is 17 pt (documented)"
+    }
+  ],
+  "known_gaps": [
     {
       "key": "aurore/dropdown/listItemHeight",
       "guide": 44,
@@ -52,5 +50,63 @@
     },
     "reduced_motion": "UIAccessibility.isReduceMotionEnabled (documented)",
     "note": "Navigation push: the page below moves back by about a third of the width."
-  }
+  },
+  "type": [
+    {
+      "role": "caption",
+      "size": 12.0,
+      "line": 16.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
+    },
+    {
+      "role": "label",
+      "size": 17.0,
+      "line": 22.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
+    },
+    {
+      "role": "body",
+      "size": 17.0,
+      "line": 22.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
+    },
+    {
+      "role": "body_strong",
+      "size": 17.0,
+      "line": 22.0,
+      "weight": 600,
+      "status": "documented",
+      "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
+    },
+    {
+      "role": "subtitle",
+      "size": 20.0,
+      "line": 25.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
+    },
+    {
+      "role": "title",
+      "size": 28.0,
+      "line": 34.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
+    },
+    {
+      "role": "title_large",
+      "size": 34.0,
+      "line": 41.0,
+      "weight": 700,
+      "status": "documented",
+      "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
+    }
+  ]
 }

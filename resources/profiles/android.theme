@@ -21,11 +21,21 @@ focus = fill
 accent = system
 font = roboto, inter
 
+[type]
+# Material 3 type scale: bodySmall 12/16, labelLarge 14/20 medium, bodyLarge 16/24, titleMedium
+# 16/24 medium, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40.
+caption = 12, 16, 400
+label = 14, 20, 500
+body = 16, 24, 400
+body_strong = 16, 24, 500
+subtitle = 22, 28, 400
+title = 28, 36, 400
+title_large = 32, 40, 400
+
 [metrics]
 # Larger touch targets, rounded shapes
 aurore/button/padding_top_bottom = 14
 aurore/button/padding_sides = 28
-aurore/button/text_size = 18
 aurore/button/border_thickness = 1
 aurore/highlight/corner_radius = 12
 aurore/highlight/stroke_width = 2
@@ -34,11 +44,9 @@ aurore/shadow/opacity = 40
 
 aurore/tab_frame/content_padding_top_bottom = 24
 aurore/tab_frame/content_padding_sides = 32
-aurore/label/default_font_size = 20
 aurore/listitem/selectRadius = 16
 aurore/listitem/indent = 24
 aurore/dropdown/listItemHeight = 56
-aurore/dropdown/listItemTextSize = 20
 
 # A snackbar and a sheet
 aurore/notification/corner_radius = 8
@@ -47,4 +55,4 @@ aurore/notification/margin_right = 16
 aurore/notification/spacing = 8
 aurore/dialog/paddingTopBottom = 36
 aurore/dialog/paddingLeftRight = 48
-aurore/dialog/fontSize = 22
+aurore/dialog/fontSize = 14

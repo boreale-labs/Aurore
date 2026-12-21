@@ -214,11 +214,13 @@ Any attribute prefixed with `compact:`, `medium:` or `expanded:` applies on a sc
 | `fontFamily` | text (`@i18n/…`) |
 | `fontQuality` | number |
 | `fontSize` | number |
+| `fontWeight` | number |
 | `horizontalAlign` | `center` · `left` · `right` |
 | `lineHeight` | number |
 | `singleLine` | `true` / `false` |
 | `text` | text (`@i18n/…`) |
 | `textColor` | colour (`#rrggbb`, `@theme/…`) |
+| `typeRole` | text (`@i18n/…`) |
 | `verticalAlign` | `baseline` · `bottom` · `center` · `top` |
 
 ## `<aurore:ProgressSpinner>`

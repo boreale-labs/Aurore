@@ -185,7 +185,33 @@ namespace
 
 #if defined(__linux__) && !defined(ANDROID)
     // fontconfig, opened when there: a program that runs without it
-    bool fontconfigMatch(const std::string& language, uint32_t sample, DesktopFontLoader::FontFile* out)
+    // fontconfig's FC_WEIGHT of an OpenType weight (100 to 900)
+    int fontconfigWeight(int weight)
+    {
+        switch (weight)
+        {
+            case 100:
+                return 0; // thin
+            case 200:
+                return 40; // extra light
+            case 300:
+                return 50; // light
+            case 500:
+                return 100; // medium
+            case 600:
+                return 180; // semi bold
+            case 700:
+                return 200; // bold
+            case 800:
+                return 205; // extra bold
+            case 900:
+                return 210; // black
+            default:
+                return 80; // regular
+        }
+    }
+
+    bool fontconfigMatch(const std::string& language, uint32_t sample, DesktopFontLoader::FontFile* out, int weight = 400)
     {
         static void* library = dlopen("libfontconfig.so.1", RTLD_LAZY | RTLD_LOCAL);
         if (!library)
@@ -225,6 +251,8 @@ namespace
         if (!language.empty()) // none: the user's sans-serif, whatever its languages
             query += std::string(":lang=") + (language == "zh-Hans" ? "zh-cn" : language == "zh-Hant" ? "zh-tw"
                                                                                                       : language);
+        if (weight != 400)
+            query += ":weight=" + std::to_string(fontconfigWeight(weight));
         void* pattern = parse((const unsigned char*)query.c_str());
         if (!pattern)
             return false;
@@ -430,30 +458,57 @@ DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string&
     return file;
 }
 
-DesktopFontLoader::FontFile DesktopFontLoader::findSystemTextFont(const std::string& provider)
+DesktopFontLoader::FontFile DesktopFontLoader::findSystemTextFont(const std::string& provider, int weight)
 {
     FontFile file;
 #if defined(_WIN32)
     std::string fonts = "C:\\Windows\\Fonts\\";
     if (char* windows = getenv("systemroot"))
         fonts = std::string { windows } + "\\Fonts\\";
+    // Segoe UI Variable is one file with a weight axis; Segoe UI has a file per weight
     if (provider == "segoe-ui-variable")
-        findCandidate({ { fonts + "SegUIVar.ttf", "" } }, &file);
+    {
+        if (weight == 400)
+            findCandidate({ { fonts + "SegUIVar.ttf", "" } }, &file);
+    }
     else if (provider == "segoe-ui")
-        findCandidate({ { fonts + "segoeui.ttf", "" } }, &file);
+    {
+        const char* name = weight == 300 ? "segoeuil.ttf" : weight == 600 ? "seguisb.ttf"
+            : weight == 700                                               ? "segoeuib.ttf"
+            : weight == 900                                               ? "seguibl.ttf"
+            : weight == 400                                               ? "segoeui.ttf"
+                                                                          : nullptr;
+        if (name)
+            findCandidate({ { fonts + name, "" } }, &file);
+    }
 #elif defined(__APPLE__)
-    if (provider == "system-ui")
+    // SF is a variable font on the systems that have it: the weights are its axis
+    if (provider == "system-ui" && weight == 400)
         coreTextSystemFont(&file);
 #elif defined(ANDROID)
     if (provider == "roboto")
-        findCandidate({ { "/system/fonts/Roboto-Regular.ttf", "" }, { "/system/fonts/RobotoStatic-Regular.ttf", "" },
-                          { "/system/fonts/Roboto[wdth,wght].ttf", "" } },
-            &file);
+    {
+        // Roboto of the system: a file per weight, or one variable file (its axis serves the weights)
+        const char* style = weight == 300 ? "Light" : weight == 500 ? "Medium"
+            : weight == 700                                         ? "Bold"
+            : weight == 900                                         ? "Black"
+            : weight == 400                                         ? "Regular"
+                                                                    : nullptr;
+        if (style && weight != 400)
+            findCandidate({ { std::string("/system/fonts/Roboto-") + style + ".ttf", "" },
+                              { std::string("/system/fonts/RobotoStatic-") + style + ".ttf", "" } },
+                &file);
+        else if (weight == 400)
+            findCandidate({ { "/system/fonts/Roboto-Regular.ttf", "" }, { "/system/fonts/RobotoStatic-Regular.ttf", "" },
+                              { "/system/fonts/Roboto[wdth,wght].ttf", "" } },
+                &file);
+    }
 #elif defined(__linux__)
     if (provider == "sans-serif")
-        fontconfigMatch("", 'A', &file);
+        fontconfigMatch("", 'A', &file, weight);
 #endif
     (void)provider;
+    (void)weight;
     return file;
 }
 
@@ -497,15 +552,45 @@ bool DesktopFontLoader::loadProfileTextFont(NVGcontext* vg)
             continue;
         }
         aurore::Logger::info("Text font of profile {}: {} ({}) from {}", Application::getProfileId(), id, file.index, file.path);
-        if (font_provider::isVariableFile(file.path))
-            aurore::Logger::info("{} is a variable font: drawn at its default instance (no axes)", file.path);
         // Inter behind it, for what the system font has not
         if (loadFont("default", INTER_FONT_PATH))
             nvgAddFallbackFontId(vg, Application::getFont(FONT_REGULAR), Application::getFont("default"));
+        loadTextWeights(id, file);
         return true;
     }
     aurore::Logger::info("Profile {}: no system text font among {}, using the internal one", Application::getProfileId(), it->second.size());
     return false;
+}
+
+// The other weights of the text font: a variable font's axis serves them by itself
+// (Application::getFontForWeight); a system with a file per weight (Segoe UI,
+// Roboto, fontconfig's bold and semi bold) gets them registered
+void DesktopFontLoader::loadTextWeights(const std::string& provider, const FontFile& regular)
+{
+    if (font_provider::isVariableFile(regular.path))
+    {
+        aurore::Logger::info("{} is a variable font: the weights are its axis", regular.path);
+        return;
+    }
+    int registered = 0;
+    for (int weight : { 300, 500, 600, 700, 900 })
+    {
+        FontFile file = findSystemTextFont(provider, weight);
+        if (file.path.empty() || (file.path == regular.path && file.index == regular.index))
+        {
+            aurore::Logger::verbose("Font provider {}: no face of its own at weight {}", provider, weight);
+            continue;
+        }
+        std::vector<unsigned char>* data = readFontFile(file.path);
+        if (!data || !Application::loadFontWeight(FONT_REGULAR, weight, data->data(), data->size(), file.index))
+        {
+            aurore::Logger::warning("Font provider {}: could not read the face at weight {} ({})", provider, weight, file.path);
+            continue;
+        }
+        aurore::Logger::debug("Font provider {}: weight {} is {} ({})", provider, weight, file.path, file.index);
+        registered++;
+    }
+    aurore::Logger::info("Font provider {}: {} static weight(s) besides the regular one", provider, registered);
 }
 
 bool DesktopFontLoader::loadFont(const std::string& name, const std::string& path)

@@ -26,7 +26,7 @@ inline constexpr const char* PROFILE_NEUTRAL = "aurore";
  * `[providers]` it asks the system for (font, icons, accent, sounds), and
  * `[colors]`/`[metrics]` tokens in the format of a theme file.
  *
- * Read so far: `[metrics]`, `[providers] accent`, `[behavior] glyphs` and
+ * Read so far: `[metrics]`, `[type]`, `[providers] accent`, `[behavior] glyphs` and
  * `confirm`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
  * (section.key) and logged, so a newer file loses nothing.
  */
@@ -42,6 +42,7 @@ struct Profile
     std::map<std::string, std::vector<std::string>> providers; ///< `[providers]`: resource -> choices, in order
     std::map<std::string, std::string> colors; ///< `[colors]` (a theme's keys)
     std::map<std::string, std::string> metrics; ///< `[metrics]` (a theme's keys)
+    std::map<std::string, std::string> type; ///< `[type]`: role -> `size, line, weight` (core/type_scale.hpp)
     std::map<std::string, std::string> unknown; ///< what no section above knows
 };
 

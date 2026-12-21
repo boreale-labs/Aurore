@@ -25,3 +25,11 @@ single-level texture costs about 41 ms per update (block layout, pixel-by-pixel 
 conversion); two levels cost about 0.4 ms. Sampling stays on level 0, so the picture is the
 same. Off by default: the library defines `NVG_PS5` for `AURORE_PLATFORM=PS5` only. Not
 tested on a PS5 (no console).
+
+## `fontstash.h`, `nanovg.h`: variable font axes (2026-12-21)
+
+`fonsFontAxis` / `fonsSetFontVariation` and `nvgFontAxis` / `nvgSetFontVariation` read and set an
+OpenType variation axis (`wght`, `opsz`) of a loaded face through FreeType's
+`FT_Set_Var_Design_Coordinates`; without `FONS_USE_FREETYPE` they return 0 and change nothing.
+Aurore loads one face per weight from the same bytes and sets `wght` before the first glyph is drawn.
+To send upstream with the other fontstash changes.

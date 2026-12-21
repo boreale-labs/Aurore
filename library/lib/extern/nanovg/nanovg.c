@@ -2428,6 +2428,27 @@ int nvgCreateFontMemAtIndex(NVGcontext* ctx, const char* name, unsigned char* da
 	return fonsAddFontMem(ctx->fs, name, data, ndata, freeData, fontIndex);
 }
 
+int nvgFontAxis(NVGcontext* ctx, int font, const char* tag, float* minValue, float* defaultValue, float* maxValue)
+{
+	return fonsFontAxis(ctx->fs, font, tag, minValue, defaultValue, maxValue);
+}
+
+const unsigned char* nvgGetFontData(NVGcontext* ctx, int font, int* size, int* faceIndex)
+{
+	return fonsGetFontData(ctx->fs, font, size, faceIndex);
+}
+
+int nvgCopyFallbackFonts(NVGcontext* ctx, int from, int to)
+{
+	return fonsCopyFallbacks(ctx->fs, from, to);
+}
+
+int nvgSetFontVariation(NVGcontext* ctx, int font, const char* tag, float value)
+{
+	nvg__textCacheClear(ctx);
+	return fonsSetFontVariation(ctx->fs, font, tag, value);
+}
+
 int nvgFindFont(NVGcontext* ctx, const char* name)
 {
 	if (name == NULL) return -1;

@@ -71,8 +71,11 @@ aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 
 # The gap test: each native profile against its design guide's reference table
 # (tests/references/guides/<id>.json)
-aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
+aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/type_scale.cpp ${AURORE_PROFILES_SRC})
 target_compile_definitions(aurore_host_profile_reference PRIVATE AURORE_GUIDE_REFERENCES="${PROJECT_SOURCE_DIR}/tests/references/guides/")
+
+# The type scale of a profile: the `[type]` roles, their reading and the metrics they set
+aurore_host_test(type_scale type_scale_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/type_scale.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp)
 
 # Font providers: a profile's `font` list per platform, and the variable-font check
 aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/font_provider.cpp)

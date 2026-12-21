@@ -24,6 +24,7 @@
 #include "check.h"
 
 #include <aurore/core/profile.hpp>
+#include <aurore/core/type_scale.hpp>
 #include <aurore/extern/nlohmann/json.hpp>
 
 using aurore::parseProfile;
@@ -54,7 +55,15 @@ static const std::set<std::string> STATUSES { "official", "kit", "documented", "
 static void test_profile(const std::string& id)
 {
     const std::string where = std::string("profile ") + id;
-    json ref                = json::parse(slurp(std::string(AURORE_GUIDE_REFERENCES) + id + ".json"), nullptr, false);
+    const auto withRoles    = [](const Profile& profile)
+    {
+        // What the profile writes in [metrics], and under it what its [type] sets
+        std::map<std::string, std::string> all = profile.metrics;
+        for (const auto& [key, value] : aurore::type_scale::derivedMetrics(aurore::type_scale::read(profile.type)))
+            all.emplace(key, std::to_string(value));
+        return all;
+    };
+    json ref = json::parse(slurp(std::string(AURORE_GUIDE_REFERENCES) + id + ".json"), nullptr, false);
     if (!CHECK(!ref.is_discarded()))
         return;
     CHECK(ref.value("schema", 0) == 1);
@@ -66,7 +75,8 @@ static void test_profile(const std::string& id)
     aurore::ProfileParse parsed = parseProfile(slurp(std::string(AURORE_SOURCE_RESOURCES) + "profiles/" + id + ".theme"));
     if (!CHECK(parsed.ok))
         return;
-    const Profile& profile = parsed.profile;
+    const Profile& profile                          = parsed.profile;
+    const std::map<std::string, std::string> values = withRoles(profile);
 
     for (const auto& [slot, variant] : ref["components"].items())
     {
@@ -86,7 +96,7 @@ static void test_profile(const std::string& id)
         CHECK(STATUSES.count(entry.value("status", "")) == 1);
         CHECK(!entry.value("source", "").empty());
         double got = 0;
-        if (!CHECK(number(profile.metrics, key, &got)))
+        if (!CHECK(number(values, key, &got)))
         {
             fprintf(stderr, "  %s: %s is not written by the profile\n", where.c_str(), key.c_str());
             continue;
@@ -103,7 +113,7 @@ static void test_profile(const std::string& id)
         CHECK(!gap.value("why", "").empty());
         CHECK(!gap.value("lot", "").empty());
         double got = 0;
-        if (!CHECK(number(profile.metrics, key, &got)))
+        if (!CHECK(number(values, key, &got)))
         {
             fprintf(stderr, "  %s: known gap %s is not written by the profile\n", where.c_str(), key.c_str());
             continue;
@@ -113,6 +123,30 @@ static void test_profile(const std::string& id)
         if (!CHECK(std::fabs(got - gap.value("guide", 0.0)) >= 0.001))
             fprintf(stderr, "  %s: %s now matches the guide, move it to checks\n", where.c_str(), key.c_str());
     }
+
+    // The type scale: each role the guide lists is the profile's, size, line height and weight
+    const auto roles = aurore::type_scale::read(profile.type);
+    CHECK(roles.size() == profile.type.size()); // none rejected
+    for (const json& entry : ref["type"])
+    {
+        const std::string name = entry.value("role", "");
+        CHECK(STATUSES.count(entry.value("status", "")) == 1);
+        CHECK(!entry.value("source", "").empty());
+        auto it = roles.find(name);
+        if (!CHECK(it != roles.end()))
+        {
+            fprintf(stderr, "  %s: type role %s is not written\n", where.c_str(), name.c_str());
+            continue;
+        }
+        if (!CHECK(std::fabs(it->second.size - entry.value("size", 0.0)) < 0.001 && std::fabs(it->second.line - entry.value("line", 0.0)) < 0.001
+                && it->second.weight == entry.value("weight", 0)))
+            fprintf(stderr, "  %s: type role %s is %g/%g at %d, the guide says %g/%g at %d\n", where.c_str(), name.c_str(), it->second.size,
+                it->second.line, it->second.weight, entry.value("size", 0.0), entry.value("line", 0.0), entry.value("weight", 0));
+    }
+    // A profile with a type scale has every role
+    if (!profile.type.empty())
+        for (std::string_view role : aurore::type_scale::ROLES)
+            CHECK(roles.count(std::string(role)) == 1);
 
     // The motion data is well formed: positive durations, curves of four
     // numbers whose x stay in [0, 1]
