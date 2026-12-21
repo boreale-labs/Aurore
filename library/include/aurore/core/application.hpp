@@ -169,6 +169,9 @@ class Application
     inline static std::string profileId = PROFILE_NEUTRAL; ///< the one in use
     inline static ProfileRegistry profileRegistry;
     inline static Profile currentProfile = neutralProfile();
+    /// The generation of the theme just after the system's accent was applied
+    /// (0: not applied): a theme chosen since is not ours to replace.
+    inline static uint64_t systemAccentGeneration = 0;
 
     /// The app's screen's size in pixels: the window's, or the screen's in
     /// it when there is a ScreenFrame.
@@ -356,7 +359,20 @@ class Application
     /// Adds a profile file's text to the registry; false (and logged) when it is not one this version reads.
     static bool registerProfile(const std::string& text);
     /// Chooses the profile again after a change of the app's, the user's or the registry.
+    /// Also applies the system's accent when the profile's `[providers] accent`
+    /// is `system` (applySystemAccent()).
     static void refreshProfile();
+    /**
+     * The provider for `[providers] accent = system`: the platform's accent
+     * (Platform::getSystemAppearance) as a derived theme, one per variant
+     * (docs/profiles.md). Only while no theme file or theme text is in use: a
+     * theme the app or the user chose is never replaced, and the one applied
+     * here goes when the profile no longer asks for it. Nothing to read (no
+     * provider on this platform, a profile without `system`): nothing changes.
+     * Called by refreshProfile(); also call it after the system's accent
+     * changed (it is read again each time).
+     */
+    static void applySystemAccent();
     /// The id of the profile in use ("aurore" by default) and the profile itself, its inheritance filled in.
     static const std::string& getProfileId() { return Application::profileId; }
     static const Profile& getProfile() { return Application::currentProfile; }

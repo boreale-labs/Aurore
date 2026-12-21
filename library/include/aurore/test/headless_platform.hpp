@@ -117,6 +117,10 @@ class HeadlessPlatform : public DesktopPlatform
     InputManager* getInputManager() override { return &inputManager; }
     ImeManager* getImeManager() override { return &headlessImeManager; }
 
+    /// What the system says about its look: nothing until a test gives it
+    SystemAppearance getSystemAppearance() override { return systemAppearance; }
+    void setSystemAppearance(SystemAppearance appearance) { systemAppearance = appearance; }
+
     /// The system's variant changes, as SDL3 tells it
     void setSystemTheme(ThemeVariant theme) { this->systemThemeChanged(theme); }
 
@@ -167,6 +171,7 @@ class HeadlessPlatform : public DesktopPlatform
 
   private:
     int width, height;
+    SystemAppearance systemAppearance;
     NullAudioPlayer audioPlayer;
     HeadlessVideoContext* videoContext = nullptr;
     HeadlessInputManager inputManager;

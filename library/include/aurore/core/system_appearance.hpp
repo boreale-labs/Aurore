@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 JigSawFr
+// SPDX-License-Identifier: Apache-2.0
+
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+
+namespace aurore
+{
+
+/**
+ * What the system says about its own look, when it says anything
+ * (Platform::getSystemAppearance). Every field is optional: a provider that
+ * cannot read one leaves it empty and the profile's fallback serves.
+ */
+struct SystemAppearance
+{
+    std::optional<bool> dark; ///< the system prefers a dark appearance
+    std::optional<uint32_t> accent; ///< its accent colour, 0xRRGGBB
+};
+
+/// The portal's `accent-color` (org.freedesktop.appearance): three doubles in
+/// [0, 1]. Anything else (out of range, NaN: the portal's way to say "none")
+/// gives nothing.
+std::optional<uint32_t> accentFromPortal(double red, double green, double blue);
+
+/// Windows' `HKCU\Software\Microsoft\Windows\DWM\AccentColor`: a DWORD, 0xAABBGGRR.
+std::optional<uint32_t> accentFromWindows(uint32_t abgr);
+
+/// macOS's `AppleAccentColor` (-1 graphite, 0 red, 1 orange, 2 yellow, 3 green,
+/// 4 blue, 5 purple, 6 pink); nothing for another number. The tints are the
+/// system's own, approached, not read from it.
+std::optional<uint32_t> accentFromMacIndex(int index);
+
+/// `accent` moved toward black or white until it reaches `minimum`:1 against
+/// `background` (WCAG contrast), so the focus ring and the accent's fills
+/// stay visible whatever the user's accent. Unchanged when it already does.
+uint32_t accentWithContrast(uint32_t accent, uint32_t background, float minimum = 3.0f);
+
+/// "#rrggbb"
+std::string colorText(uint32_t rgb);
+
+/// A theme file's text (docs/themes.md) that gives the accent only, a
+/// version for each variant: the derived theme a profile's `accent = system`
+/// applies when no theme was chosen.
+std::string accentThemeText(uint32_t lightAccent, uint32_t darkAccent);
+
+} // namespace aurore
