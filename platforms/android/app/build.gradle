@@ -61,7 +61,7 @@ android {
     sourceSets {
         main {
             java.srcDir(auroreSdl == '3'
-                    ? '../../library/lib/extern/SDL3/android-project/app/src/main/java'
+                    ? '../../../library/lib/extern/SDL3/android-project/app/src/main/java'
                     : 'src/sdl2/java')
         }
     }

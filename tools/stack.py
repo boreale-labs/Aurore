@@ -66,11 +66,11 @@ def versions():
         if name not in listed:
             sys.exit(f"stack: {name} not in resources/THIRD_PARTY_NOTICES.md")
         rows.append((name, listed[name]))
-    gradle = read("android-project", "app", "build.gradle")
+    gradle = read("platforms", "android", "app", "build.gradle")
     rows += [("Android Gradle Plugin", search(r"com\.android\.application' version '([\d.]+)'",
-                                              read("android-project", "build.gradle"), "AGP's version")),
+                                              read("platforms", "android", "build.gradle"), "AGP's version")),
              ("Gradle", search(r"gradle-([\d.]+)-bin\.zip",
-                               read("android-project", "gradle", "wrapper", "gradle-wrapper.properties"),
+                               read("platforms", "android", "gradle", "wrapper", "gradle-wrapper.properties"),
                                "Gradle's version")),
              ("Android NDK", "r" + search(r"ndkVersion = '(\d+)\.", gradle, "the NDK")),
              ("Android API", search(r"targetSdk = (\d+)", gradle, "the target API")),

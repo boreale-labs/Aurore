@@ -68,7 +68,7 @@ const ICONS = [
   ["platforms/webos/icon.png", 80, "tile"],
   ["platforms/webos/largeIcon.png", 130, "tile"],
   ...[["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]]
-    .map(([d, n]) => [`android-project/app/src/main/res/mipmap-${d}/ic_launcher.png`, n, "tile"]),
+    .map(([d, n]) => [`platforms/android/app/src/main/res/mipmap-${d}/ic_launcher.png`, n, "tile"]),
   ...ios.map((n) => [`platforms/ios/Images.xcassets/AppIcon.appiconset/${n}.png`, n, "full"]),
 ];
 
@@ -146,14 +146,14 @@ writeFileSync(at("platforms/psv/sce_sys/livearea/contents/startup.png"), await r
 console.log("platforms/psv/sce_sys/livearea/contents/{bg,startup}.png");
 
 for (const [d, k] of DENSITIES) {
-  const res = `android-project/app/src/main/res/mipmap-${d}`;
+  const res = `platforms/android/app/src/main/res/mipmap-${d}`;
   const px = Math.round(108 * k);
   writeFileSync(at(`${res}/ic_launcher_background.png`), await render(sized(NIGHT_BACKGROUND, px), px, px, "png", true));
   writeFileSync(at(`${res}/ic_launcher_foreground.png`), await render(sized(layer(mark), px), px, px, "png"));
   writeFileSync(at(`${res}/ic_launcher_monochrome.png`), await render(sized(layer(mono), px), px, px, "png"));
 }
-mkdirSync(at("android-project/app/src/main/res/mipmap-anydpi-v26"), { recursive: true });
-writeFileSync(at("android-project/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"), `<?xml version="1.0" encoding="utf-8"?>
+mkdirSync(at("platforms/android/app/src/main/res/mipmap-anydpi-v26"), { recursive: true });
+writeFileSync(at("platforms/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"), `<?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-FileCopyrightText: 2026 JigSawFr -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Written by tools/render_icons.mjs. -->
