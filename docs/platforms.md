@@ -142,7 +142,8 @@ The platform (`platforms/ps5`) follows the 3DS model: its own window, input and 
 - **Input**: `scePad` (the ABI is declared in `ps5_sce.hpp`, the SDK has no header). Cross is A, Circle B, Triangle X, Square Y, L1/R1 LB/RB, L2/R2 LT/RT, Options START, the touchpad BACK. Rumble is supported.
 - **Language** comes from the system's language setting; no battery or Wi-Fi information; the theme is dark.
 - **Log**: a 64 KiB buffered file flushed once a second, because an unbuffered line costs 0.35 to 3 s on the console. Quitting goes through `sceSystemServiceLoadExec`, as a plain `exit()` raises SIGSYS.
-- **Not there yet**: sound (a null player) and the on-screen keyboard (text input is refused).
+- **Keyboard**: no system keyboard is known to be callable from a title, so text and number input open Aurore's own `OnScreenKeyboard` (`views/on_screen_keyboard.hpp`): letters, shift, symbols and a number pad, the length limit and the key mask (`KeyboardKeyDisableBitmask`) honoured. The D-pad moves between keys, A types, X deletes, Y types a space, LB is shift, RB the symbols, Options submits, B cancels; touches work too. Its logic (`OskModel`, `core/osk_model.hpp`) has no window and is tested on the host. The text is Latin: no IME for other scripts yet.
+- **Not there yet**: sound (a null player).
 - Resources are read from `/app0/assets/`.
 
 The toolchain:

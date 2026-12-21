@@ -18,6 +18,7 @@
 #include <aurore/core/logger.hpp>
 #include <aurore/platforms/ps5/ps5_platform.hpp>
 #include <aurore/platforms/ps5/ps5_sce.hpp>
+#include <aurore/views/on_screen_keyboard.hpp>
 
 namespace aurore
 {
@@ -149,16 +150,31 @@ void Ps5InputManager::sendRumble(unsigned short controller, unsigned short lowFr
 bool Ps5ImeManager::openForText(std::function<void(std::string)> f, std::string headerText, std::string subText,
     int maxStringLength, std::string initialText, int kbdDisableBitmask)
 {
-    Logger::warning("ps5: no system keyboard for \"{}\"", headerText);
-    return false;
+    // No keyboard of the system's is callable from a title: Aurore's own
+    auto* keyboard     = new OnScreenKeyboard(OskModel(std::move(initialText), maxStringLength, kbdDisableBitmask, false),
+            std::move(headerText), std::move(subText));
+    keyboard->onSubmit = [f = std::move(f)](const std::string& text)
+    { f(text); };
+    keyboard->open();
+    return true;
 }
 
 bool Ps5ImeManager::openForNumber(std::function<void(long)> f, std::string headerText, std::string subText,
     int maxStringLength, std::string initialText, std::string leftButton, std::string rightButton,
     int kbdDisableBitmask)
 {
-    Logger::warning("ps5: no system number pad for \"{}\"", headerText);
-    return false;
+    auto* keyboard = new OnScreenKeyboard(OskModel(std::move(initialText), maxStringLength, kbdDisableBitmask, true),
+        std::move(headerText), std::move(subText));
+    // A number the text does not spell (empty, "-") is a cancel
+    keyboard->onSubmit = [f = std::move(f)](const std::string& text)
+    {
+        OskModel parsed(text, 0, 0, true);
+        long value = 0;
+        if (parsed.number(&value))
+            f(value);
+    };
+    keyboard->open();
+    return true;
 }
 
 // The platform

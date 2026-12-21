@@ -44,6 +44,11 @@ add_executable(aurore_font_provider_tests font_provider_tests.cpp)
 target_link_libraries(aurore_font_provider_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_font_provider_tests)
 
+# The on-screen keyboard (the PS5's): the pad, a tap, the limit, submit and cancel
+add_executable(aurore_osk_tests osk_tests.cpp)
+target_link_libraries(aurore_osk_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_osk_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The core's hooks: one registry, and what they write to the log
 add_executable(aurore_hooks_tests hooks_tests.cpp)
 target_link_libraries(aurore_hooks_tests PRIVATE Aurore::test)
