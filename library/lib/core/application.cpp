@@ -1004,6 +1004,12 @@ class HookedAudioPlayer : public AudioPlayer
 
     bool play(enum Sound sound, float pitch = 1) override
     {
+        if (Application::getSoundSource() == Application::SoundSource::NONE)
+        {
+            Logger::verbose("sound: {} not played, the profile \"{}\" asks for none", toString(sound), Application::getProfileId());
+            return false;
+        }
+
         auto& hook = Application::hooks().on_sound;
         if (hook.active())
         {
@@ -1047,6 +1053,8 @@ class HookedAudioPlayer : public AudioPlayer
 
     AudioPlayer* target()
     {
+        if (Application::getSoundSource() == Application::SoundSource::PACK)
+            return Application::soundPack;
         if (Application::audioPlayerOverride)
             return Application::audioPlayerOverride;
         return Application::platform ? Application::platform->getAudioPlayer() : nullptr;
@@ -2227,6 +2235,65 @@ void Application::applyProfileBehavior()
     }
 
     Application::chooseGlyphSet();
+    Application::applyProfileSounds();
+}
+
+void Application::setSoundPack(AudioPlayer* pack)
+{
+    Application::soundPack = pack;
+    Logger::info("sound: {}", pack ? "a sound pack is set" : "the sound pack is gone");
+    if (pack)
+        for (enum Sound sound : { SOUND_FOCUS_CHANGE, SOUND_FOCUS_ERROR, SOUND_CLICK })
+            pack->load(sound);
+}
+
+// `[providers] sounds = system, pack, none`: the first choice that is
+// available wins. No such key: nothing changes.
+void Application::applyProfileSounds()
+{
+    const auto& providers = Application::currentProfile.providers;
+    auto it               = providers.find("sounds");
+    SoundSource chosen    = SoundSource::DEFAULT;
+    if (it != providers.end() && !it->second.empty())
+    {
+        chosen = SoundSource::NONE; // nothing on the list is available: silence, not a surprise sound
+        for (const std::string& choice : it->second)
+        {
+            if (choice == "system")
+            {
+                if (Application::audioPlayerOverride || (Application::platform && Application::platform->hasSystemSounds()))
+                {
+                    chosen = SoundSource::SYSTEM;
+                    break;
+                }
+                Logger::debug("Profile \"{}\": sounds = system, this platform has none, next choice", Application::profileId);
+            }
+            else if (choice == "pack")
+            {
+                if (Application::soundPack)
+                {
+                    chosen = SoundSource::PACK;
+                    break;
+                }
+                Logger::debug("Profile \"{}\": sounds = pack, no sound pack is set, next choice", Application::profileId);
+            }
+            else if (choice == "none")
+            {
+                chosen = SoundSource::NONE;
+                break;
+            }
+            else
+            {
+                Logger::warning("Profile \"{}\": sounds = \"{}\" is not system, pack or none, skipped", Application::profileId, choice);
+            }
+        }
+    }
+
+    if (chosen == Application::soundSource)
+        return;
+    static const char* const NAMES[] = { "default", "system", "pack", "none" };
+    Logger::info("Sounds: {} (profile \"{}\")", NAMES[static_cast<int>(chosen)], Application::profileId);
+    Application::soundSource = chosen;
 }
 
 void Application::setControllerGlyphs(std::optional<GlyphSet> set)

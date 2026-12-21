@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent` and `[providers] font` (see [fonts](fonts.md)) and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -77,6 +77,20 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 | Linux (SDL), consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
 `aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
+
+## Sounds (`sounds = system, pack, none`)
+
+`[providers] sounds` says where the interface sounds (focus, click, back, error...) come from, as a list: the first choice that is available wins.
+
+| Choice | Plays | Available when |
+|---|---|---|
+| `system` | the app's player (`Application::setAudioPlayer`), or the platform's | the app set a player, or the platform says `hasSystemSounds()` (the Switch: its own interface sounds) |
+| `pack` | the app's optional free sound pack (`Application::setSoundPack`, CC0 sounds the app ships) | the app set one |
+| `none` | nothing | always |
+
+A profile without a `sounds` key changes nothing (the app's player, or the platform's, as before). A list with no available choice is silent rather than a surprise sound, and an unknown word is skipped with a warning. The `on_sound` hook is asked after the choice: `none` mutes before it. The `switch` profile says `sounds = system`; the other platforms play nothing by default (a PC does not expect a sound), an app that wants a pack puts `sounds = pack, none` in its profile and calls `setSoundPack`. Aurore ships no recording of any console or system: the sounds are the system's at run time, or the app's own free ones.
+
+`getSoundSource()` tells which one is in use. `tests/profile_sounds_tests.cpp` covers the default, `none`, `system` without and with a player, `pack` and its fallback, and an unknown word.
 
 ## Controller glyphs and the validate button
 

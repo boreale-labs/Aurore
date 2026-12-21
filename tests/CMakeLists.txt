@@ -115,6 +115,10 @@ add_executable(aurore_profile_glyphs_tests profile_glyphs_tests.cpp)
 target_link_libraries(aurore_profile_glyphs_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_glyphs_tests)
 
+add_executable(aurore_profile_sounds_tests profile_sounds_tests.cpp)
+target_link_libraries(aurore_profile_sounds_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_sounds_tests)
+
 # The classes of width: compact:, medium:, expanded: in XML
 add_executable(aurore_width_tests width_tests.cpp)
 target_link_libraries(aurore_width_tests PRIVATE Aurore::test)
