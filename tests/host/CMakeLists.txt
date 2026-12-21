@@ -79,7 +79,8 @@ aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/lib
 
 # Icon providers: a profile's `icons` list per platform, a logical name's glyph,
 # a Material code point translated to the active provider's
-aurore_host_test(icon_provider icon_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_provider.cpp)
+aurore_host_test(icon_provider icon_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_provider.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_theme.cpp)
+aurore_host_test(icon_theme icon_theme_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_theme.cpp)
 
 # The system's accent: what each provider reads (portal, registry, macOS index),
 # a value that makes no colour, the contrast fallback, the derived theme's text

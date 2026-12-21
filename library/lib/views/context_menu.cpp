@@ -11,6 +11,7 @@
 #include <aurore/views/context_menu.hpp>
 #include <aurore/views/image.hpp>
 #include <aurore/views/rectangle.hpp>
+#include <aurore/views/theme_icon.hpp>
 
 using namespace aurore::literals;
 
@@ -39,15 +40,7 @@ namespace
             return image;
         }
 
-        auto* glyph = new Label();
-        int font    = Application::getFont(icon_provider::activeFont());
-        glyph->setFont(font != FONT_INVALID ? font : Application::getFont(FONT_MATERIAL_ICONS));
-        glyph->setFontSize(ICON_SIZE);
-        glyph->setSingleLine(true);
-        glyph->setHorizontalAlign(HorizontalAlign::CENTER);
-        glyph->setVerticalAlign(VerticalAlign::CENTER);
-        glyph->setText(font != FONT_INVALID ? icon_provider::translate(icon_provider::active(), icon) : icon);
-        return glyph;
+        return makeIconLabel(icon, ICON_SIZE);
     }
 }
 

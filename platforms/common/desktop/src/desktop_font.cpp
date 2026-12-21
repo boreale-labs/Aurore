@@ -15,6 +15,7 @@
 #include <aurore/core/assets.hpp>
 #include <aurore/core/font_provider.hpp>
 #include <aurore/core/icon_provider.hpp>
+#include <aurore/core/icon_theme.hpp>
 #include <aurore/platforms/desktop/desktop_font.hpp>
 
 #if defined(__linux__) && !defined(ANDROID)
@@ -503,6 +504,21 @@ void DesktopFontLoader::loadProfileIconFont()
     {
         if (id == "material")
             break; // the bundled font, loaded after
+        if (icon_provider::isTheme(id))
+        {
+#ifdef AURORE_ICON_THEMES
+            auto dirs = icon_theme::searchDirs();
+            if (icon_theme::available(dirs, id))
+            {
+                // Drawn as SVG by makeIconLabel; the Material font stays for what the theme lacks
+                icon_provider::setActive(id, FONT_MATERIAL_ICONS);
+                aurore::Logger::info("Icons of profile {}: the {} theme, read from {} folder(s)", Application::getProfileId(), id, dirs.size());
+                return;
+            }
+#endif
+            aurore::Logger::debug("Icon provider {}: theme not installed", id);
+            continue;
+        }
         if (std::string_view bundled = icon_provider::bundledFontFile(id); !bundled.empty())
         {
             if (loadBundledFont(FONT_SYSTEM_ICONS, std::string(bundled)))
