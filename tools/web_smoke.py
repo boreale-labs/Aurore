@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 JigSawFr
 # SPDX-License-Identifier: Apache-2.0
 #
-# The demo in a browser (web/README.md), started in headless Chromium: fails
+# The demo in a browser (platforms/web/README.md), started in headless Chromium: fails
 # when the page throws, says the demo cannot start or has stopped, or when
 # the demo does not draw its first screen or answer the keyboard.
 #
@@ -87,7 +87,7 @@ def scenario(browser, site, out, name, isolate, query="", title=""):
     try:
         page.goto(url)
         # <body data-demo> is "ready" on the demo's first frame, "error" when
-        # it cannot start or has stopped (web/page/demo.js)
+        # it cannot start or has stopped (platforms/web/page/demo.js)
         page.wait_for_function(
             "() => document.body && ['ready', 'error'].includes(document.body.dataset.demo)",
             timeout=START_S * 1000)
@@ -141,7 +141,7 @@ def main(args):
         sys.exit("usage: tools/web_smoke.py <the built page, build-web/web> <out-dir>")
     site, out = args
     if not os.path.isfile(os.path.join(site, "aurore_demo.wasm")):
-        sys.exit(f"web_smoke: no aurore_demo.wasm in {site}: build the demo for a browser first (web/README.md)")
+        sys.exit(f"web_smoke: no aurore_demo.wasm in {site}: build the demo for a browser first (platforms/web/README.md)")
     os.makedirs(out, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM") or None,

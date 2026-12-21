@@ -99,9 +99,9 @@ jobs:
             if [ "$mode" != pr ] || has "$2"; then flag "$1" true; else flag "$1" false; fi
           }
           single ps4 '^platforms/ps4/|^library/lib/platforms/ps4/'
-          single webos '^webos/'
+          single webos '^platforms/webos/'
           single ctr '^platforms/ctr/|^library/lib/platforms/ctr/'
-          single web '^web/'
+          single web '^platforms/web/'
           single gcc16 '^platforms/switch/'
           single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
           single gradle '^android-project/'
@@ -117,11 +117,11 @@ jobs:
           }
           for k in ios psv switch android macos windows linux linux_run linux_sdl_tests linux_variants; do
             case "$k" in
-              ios) pat='^demo/ios/' ;;
+              ios) pat='^platforms/ios/' ;;
               psv) pat='^platforms/psv/|^library/lib/platforms/psv/' ;;
               switch) pat='^platforms/switch/|^library/lib/platforms/switch/' ;;
               android) pat='^android-project/|^library/lib/platforms/android/' ;;
-              windows) pat='^library/lib/platforms/desktop/win' ;;
+              windows) pat='^platforms/windows/|^library/lib/platforms/desktop/win' ;;
               *) pat='' ;;
             esac
             echo "m_$k=$(pick "$k" "$pat")" >> "$GITHUB_OUTPUT"

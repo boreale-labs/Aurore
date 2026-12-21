@@ -2,7 +2,7 @@ name: site
 
 # Aurore's website (site/README.md): the home page, the documentation, the
 # changelog, the API reference (Doxygen) and the demo in a browser
-# (web/README.md), built and checked for each pull request and for main, and
+# (platforms/web/README.md), built and checked for each pull request and for main, and
 # main's published on GitHub Pages (Settings › Pages › Source: GitHub Actions).
 # The site's job is boreale-site's reusable workflow (library/boreale-site's
 # README, "Reusable workflow"); the demo and the deployment are this one's.
@@ -65,7 +65,7 @@ jobs:
           export EM_CACHE="$HOME/.emscripten_cache"
           emcmake cmake -B build-web -G Ninja -DCMAKE_BUILD_TYPE=Release -DAURORE_WEB_CJK_FONT="$RUNNER_TEMP/cjk.otf"
           cmake --build build-web
-          # The build the page's header names (web/page/demo.js' showBuild())
+          # The build the page's header names (platforms/web/page/demo.js' showBuild())
           python3 -c 'import json, os; json.dump({"repo": os.environ["GITHUB_REPOSITORY"], "ref": os.environ["REF"], "sha": os.environ["SHA"], "pr": int(os.environ["PR"]) if os.environ["PR"] else None}, open("build-web/web/build.json", "w"))'
           {
             echo "### The demo in a browser"
