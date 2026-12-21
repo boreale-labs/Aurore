@@ -1,0 +1,29 @@
+# The Vita profile: the LiveArea's look, inspired by it and nothing more (no
+# logo, no icon, no sound of the console). A dark ground, rounded "bubble"
+# buttons and a side list, on the 960x544 screen at the standard layout.
+# The glyph set is PlayStation's (the console's pad), the validate button is
+# the platform's choice (the system's region).
+schema = 1
+name = Vita
+inherit = builtin:aurore
+
+[profile]
+id = vita
+variants = dark
+
+[components]
+sidebar = list
+dialog = center
+button = pill
+focus = fill
+toast = top-right
+
+[behavior]
+glyphs = playstation
+
+[metrics]
+aurore/button/corner_radius = 20
+aurore/highlight/corner_radius = 20
+aurore/sidebar/item_height = 64
+aurore/sidebar/item_font_size = 22
+aurore/tab_frame/sidebar_width = 330

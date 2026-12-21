@@ -25,6 +25,7 @@ class PsvPlatform : public SDLPlatform
     PsvPlatform();
     ~PsvPlatform() override;
     std::string getName() override;
+    std::string getNativeProfile() override { return "vita"; }
     void createWindow(std::string windowTitle, uint32_t windowWidth, uint32_t windowHeight, float windowXPos, float windowYPos) override;
     bool canShowBatteryLevel() override;
     bool canShowWirelessLevel() override;

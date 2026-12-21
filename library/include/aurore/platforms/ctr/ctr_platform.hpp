@@ -67,6 +67,7 @@ class CtrPlatform : public Platform
     // A New model (804 MHz, the L2 cache, the extra cores)
     bool isNewModel() const { return this->newModel; }
     const LayoutPreset* getLayoutPreset() override;
+    std::string getNativeProfile() override { return "3ds"; }
 
     bool mainLoopIteration() override;
     ThemeVariant getThemeVariant() override { return this->themeVariant; }
