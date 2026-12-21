@@ -100,6 +100,11 @@ add_executable(aurore_profile_accent_tests profile_accent_tests.cpp)
 target_link_libraries(aurore_profile_accent_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_accent_tests)
 
+# The desktop profiles (windows, macos, gnome) and the choice of the one that matches the desktop
+add_executable(aurore_profile_native_n7_tests profile_native_n7_tests.cpp)
+target_link_libraries(aurore_profile_native_n7_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_native_n7_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The controller's button pictures by profile and by controller (`[behavior] glyphs`, `confirm`)
 add_executable(aurore_profile_glyphs_tests profile_glyphs_tests.cpp)
 target_link_libraries(aurore_profile_glyphs_tests PRIVATE Aurore::test)

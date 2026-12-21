@@ -249,12 +249,12 @@ void SDLPlatform::disableScreenDimming(bool disable, const std::string& reason, 
     }
 }
 
-std::string SDLPlatform::getNativeProfile()
+std::string SDLPlatform::getSystemProfile()
 {
 #ifdef __EMSCRIPTEN__
     return "web";
 #else
-    return DesktopPlatform::getNativeProfile();
+    return DesktopPlatform::getSystemProfile();
 #endif
 }
 

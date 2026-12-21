@@ -66,18 +66,6 @@ static void test_css()
     CHECK(!accentFromCss("hsl(10, 10%, 10%)"));
 }
 
-static void test_desktop_environment()
-{
-    CHECK(profileFromDesktopEnvironment("KDE") == "kde");
-    CHECK(profileFromDesktopEnvironment("kde") == "kde");
-    CHECK(profileFromDesktopEnvironment("GNOME") == "gnome");
-    CHECK(profileFromDesktopEnvironment("ubuntu:GNOME") == "gnome");
-    CHECK(profileFromDesktopEnvironment("X-Cinnamon:KDE") == "kde");
-    CHECK(profileFromDesktopEnvironment("XFCE").empty());
-    CHECK(profileFromDesktopEnvironment("").empty());
-    CHECK(profileFromDesktopEnvironment(":::").empty());
-}
-
 static void test_contrast_fallback()
 {
     // A light accent on a light background goes darker, a dark one on a dark background lighter
@@ -112,7 +100,6 @@ int main()
     test_mac();
     test_android();
     test_css();
-    test_desktop_environment();
     test_contrast_fallback();
     test_text();
     CHECK_DONE("system_appearance");

@@ -106,6 +106,15 @@ class Platform
     virtual std::string getNativeProfile() { return "aurore"; }
 
     /**
+     * The profile that looks like the desktop the app runs on ("windows",
+     * "macos", "gnome"), empty when there is none. Unlike getNativeProfile() it
+     * is never applied by itself: it is what an app's "Appearance: Native"
+     * choice passes to Application::setUserProfile()
+     * (Application::getSystemProfile()), so the default stays the neutral profile.
+     */
+    virtual std::string getSystemProfile() { return ""; }
+
+    /**
      * What the system says about its own look: whether it prefers a dark
      * appearance and its accent colour. Read by Application::refreshProfile()
      * for a profile whose `[providers] accent` asks for `system`. A field the

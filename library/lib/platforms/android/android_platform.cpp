@@ -325,7 +325,7 @@ Insets AndroidPlatform::getSafeAreaInsets()
     return insets;
 }
 
-std::string AndroidPlatform::getNativeProfile()
+std::string AndroidPlatform::getSystemProfile()
 {
     return "android";
 }

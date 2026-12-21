@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 JigSawFr
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cctype>
 #include <aurore/core/system_appearance.hpp>
 
 #include <algorithm>
@@ -164,26 +165,6 @@ std::optional<uint32_t> accentFromCss(std::string_view text)
     return std::nullopt;
 }
 
-std::string profileFromDesktopEnvironment(std::string_view xdgCurrentDesktop)
-{
-    size_t start = 0;
-    while (start <= xdgCurrentDesktop.size())
-    {
-        size_t end = xdgCurrentDesktop.find(':', start);
-        if (end == std::string_view::npos)
-            end = xdgCurrentDesktop.size();
-        std::string name;
-        for (char c : xdgCurrentDesktop.substr(start, end - start))
-            name += (char)std::tolower((unsigned char)c);
-        if (name == "kde")
-            return "kde";
-        if (name == "gnome" || name == "gnome-classic" || name == "gnome-flashback")
-            return "gnome";
-        start = end + 1;
-    }
-    return {};
-}
-
 uint32_t accentWithContrast(uint32_t accent, uint32_t background, float minimum)
 {
     if (contrast(accent, background) >= minimum)
@@ -211,6 +192,22 @@ std::string accentThemeText(uint32_t lightAccent, uint32_t darkAccent)
 {
     return "schema = 1\nname = System accent\n[light]\naccent = " + colorText(lightAccent) + "\n[dark]\naccent = " + colorText(darkAccent)
         + "\n";
+}
+
+std::string desktopProfileFor(std::string_view os, std::string_view xdgCurrentDesktop)
+{
+    if (os == "windows")
+        return "windows";
+    if (os == "macos")
+        return "macos";
+    if (os != "linux")
+        return "";
+    std::string desktop;
+    for (char c : xdgCurrentDesktop)
+        desktop.push_back((char)std::tolower((unsigned char)c));
+    if (desktop.find("kde") != std::string::npos || desktop.find("plasma") != std::string::npos)
+        return "kde";
+    return "gnome";
 }
 
 } // namespace aurore

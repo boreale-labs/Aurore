@@ -44,16 +44,18 @@ std::optional<uint32_t> accentFromAndroid(uint32_t argb);
 /// else (a name, `hsl()`, a variable that is not set) gives nothing.
 std::optional<uint32_t> accentFromCss(std::string_view text);
 
-/// The profile that looks like a Linux desktop, from `XDG_CURRENT_DESKTOP` (a
-/// list separated by `:`, the first known entry wins, case ignored): "kde" for
-/// KDE, "gnome" for GNOME (also `ubuntu:GNOME`); empty for any other, so the
-/// neutral profile serves.
-std::string profileFromDesktopEnvironment(std::string_view xdgCurrentDesktop);
-
 /// `accent` moved toward black or white until it reaches `minimum`:1 against
 /// `background` (WCAG contrast), so the focus ring and the accent's fills
 /// stay visible whatever the user's accent. Unchanged when it already does.
 uint32_t accentWithContrast(uint32_t accent, uint32_t background, float minimum = 3.0f);
+
+/// The built-in profile that looks like the desktop the app runs on, from the
+/// operating system ("windows", "macos", "linux") and, on Linux,
+/// `XDG_CURRENT_DESKTOP` (a colon-separated list, any case). "gnome" for GNOME
+/// and the desktops built on it (Unity, Budgie, Pantheon, Cinnamon, COSMIC...
+/// and any other one: libadwaita is what most Linux apps look like), empty for
+/// KDE (its own profile comes later) and for an unknown system.
+std::string desktopProfileFor(std::string_view os, std::string_view xdgCurrentDesktop);
 
 /// "#rrggbb"
 std::string colorText(uint32_t rgb);

@@ -21,7 +21,7 @@ class SDLPlatform : public DesktopPlatform
 
     std::string getName() override;
     /// "web" in a browser, else the desktop platform's choice
-    std::string getNativeProfile() override;
+    std::string getSystemProfile() override;
     /// In a browser, the page's accent (CSS `--aurore-accent`, then `--accent`)
     SystemAppearance getSystemAppearance() override;
     void createWindow(std::string windowTitle, uint32_t windowWidth, uint32_t windowHeight, float windowXPos, float windowYPos) override;
