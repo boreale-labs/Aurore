@@ -44,38 +44,38 @@ constexpr int32_t PAD_DATA_MAX           = 0x40;
 // which has room, and look at the fields through this view
 struct PadData
 {
-    uint32_t buttons;
-    uint8_t leftStickX, leftStickY;
-    uint8_t rightStickX, rightStickY;
-    uint8_t analogL2, analogR2;
-    uint16_t padding;
-    float orientation[4];
-    float acceleration[3];
-    float angularVelocity[3];
-    uint8_t touchFingers;
-    uint8_t touchPad1[3];
-    uint32_t touchPad2;
+    uint32_t buttons {};
+    uint8_t leftStickX {}, leftStickY {};
+    uint8_t rightStickX {}, rightStickY {};
+    uint8_t analogL2 {}, analogR2 {};
+    uint16_t padding {};
+    float orientation[4] {};
+    float acceleration[3] {};
+    float angularVelocity[3] {};
+    uint8_t touchFingers {};
+    uint8_t touchPad1[3] {};
+    uint32_t touchPad2 {};
     struct Touch
     {
-        uint16_t x, y;
-        uint8_t finger;
-        uint8_t pad[3];
-    } touch[2];
-    uint8_t connected;
-    uint64_t timestamp;
+        uint16_t x {}, y {};
+        uint8_t finger {};
+        uint8_t pad[3] {};
+    } touch[2] {};
+    uint8_t connected {};
+    uint64_t timestamp {};
 };
 
 // A buffer the system can write a whole record into, whatever its length
 struct alignas(16) PadRecord
 {
-    unsigned char bytes[512];
+    unsigned char bytes[512] {};
 };
 
 // OrbisPadVibeParam
 struct PadVibeParam
 {
-    uint8_t largeMotor;
-    uint8_t smallMotor;
+    uint8_t largeMotor {};
+    uint8_t smallMotor {};
 };
 
 constexpr int32_t SYSTEM_SERVICE_PARAM_ID_LANG = 1;
