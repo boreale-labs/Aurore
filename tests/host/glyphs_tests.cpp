@@ -66,5 +66,5 @@ int main()
     test_names();
     test_controller_names();
     test_glyphs();
-    CHECK_DONE("glyphs");
+    return CHECK_DONE("glyphs");
 }

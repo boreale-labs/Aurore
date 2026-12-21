@@ -137,5 +137,5 @@ int main()
     test_mask_removes_keys();
     test_a_full_text_keeps_its_keys();
     test_number_pad();
-    CHECK_DONE("osk model: all checks passed");
+    return CHECK_DONE("osk model: all checks passed");
 }

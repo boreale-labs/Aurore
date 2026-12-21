@@ -73,5 +73,5 @@ int main()
 {
     test_expand();
     test_variable();
-    CHECK_DONE("font_provider");
+    return CHECK_DONE("font_provider");
 }
