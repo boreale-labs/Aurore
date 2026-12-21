@@ -192,7 +192,7 @@ int main(int argc, char* argv[])
 
     // Run the app
 #ifdef __EMSCRIPTEN__
-    // In a browser a frame hands the thread back to the page (web/README.md):
+    // In a browser a frame hands the thread back to the page (platforms/web/README.md):
     // the browser calls one per display refresh, and main() returns at once
     emscripten_set_main_loop(webFrame, 0, false);
     return EXIT_SUCCESS;

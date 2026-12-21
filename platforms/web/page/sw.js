@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 JigSawFr
 // SPDX-License-Identifier: Apache-2.0
 
-// The demo's service worker (web/README.md): the headers GitHub Pages cannot
+// The demo's service worker (platforms/web/README.md): the headers GitHub Pages cannot
 // send and threads need (Cross-Origin-Opener-Policy and -Embedder-Policy),
 // added to every response of the page's folder, as coi-serviceworker does
 // (MIT, Guido Zuidhof: https://github.com/gzuidhof/coi-serviceworker).
