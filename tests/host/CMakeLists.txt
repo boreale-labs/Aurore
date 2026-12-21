@@ -95,4 +95,4 @@ aurore_host_test(osk_model osk_model_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib
 # Controller glyph sets: the controller's name to a set, `[behavior] glyphs`,
 # and each button's glyph in each set (input.hpp wants nanovg's header)
 aurore_host_test(glyphs glyphs_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/glyphs.cpp)
-target_include_directories(aurore_host_glyphs PRIVATE ${PROJECT_SOURCE_DIR}/library/include/aurore/extern/nanovg ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
+target_include_directories(aurore_host_glyphs PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/nanovg/src ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)

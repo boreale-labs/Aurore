@@ -5,9 +5,10 @@
 # Compiles nanovg's SDL_GPU shaders (AURORE_GRAPHICS=SDLGPU) into the header
 # nanovg_sdlgpu.h includes, so that building Aurore needs no shader compiler:
 #
-#   library/include/aurore/extern/nanovg/nvg_shader/sdlgpu/nanovg.vert
-#   library/include/aurore/extern/nanovg/nvg_shader/sdlgpu/nanovg.frag
-#     -> library/include/aurore/extern/nanovg/nvg_shader/sdlgpu/sdlgpu_shaders.h
+#   library/lib/extern/nanovg/shaders/sdlgpu/nanovg.vert
+#   library/lib/extern/nanovg/shaders/sdlgpu/nanovg.frag
+#     -> library/lib/extern/nanovg/shaders/sdlgpu/sdlgpu_shaders.h (in the nanovg submodule:
+# a change goes to boreale-labs/nanovg by a PR, then Aurore bumps the pin)
 #
 #     python3 tools/make_sdlgpu_shaders.py
 #     python3 tools/make_sdlgpu_shaders.py --check   the header is up to date
@@ -26,7 +27,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIR = ROOT / "library/include/aurore/extern/nanovg/nvg_shader/sdlgpu"
+DIR = ROOT / "library/lib/extern/nanovg/shaders/sdlgpu"
 HEADER = DIR / "sdlgpu_shaders.h"
 SHADERCROSS = os.environ.get("SHADERCROSS", str(ROOT / "build/shadercross/bin/shadercross"))
 

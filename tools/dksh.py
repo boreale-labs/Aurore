@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The deko3d shaders compiled once and kept
-# (library/lib/extern/nanovg/deko3d/shaders/prebuilt/): uam does not always
+# (library/lib/extern/nanovg/shaders/deko3d/prebuilt/): uam does not always
 # give the same bytes for the same GLSL, so library/CMakeLists.txt takes the
 # kept copy while the GLSL still hashes to the one it was compiled from, and
 # runs uam only when it does not. uam reads an uninitialised field, so it runs
@@ -22,7 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SHADERS = Path(__file__).resolve().parent.parent / "library" / "lib" / "extern" / "nanovg" / "deko3d" / "shaders"
+SHADERS = Path(__file__).resolve().parent.parent / "library" / "lib" / "extern" / "nanovg" / "shaders" / "deko3d"
 PREBUILT = SHADERS / "prebuilt"
 # The shaders and their stage, as library/CMakeLists.txt compiles them
 STAGES = {"fill_vsh": "vert", "fill_aa_fsh": "frag", "fill_fsh": "frag"}

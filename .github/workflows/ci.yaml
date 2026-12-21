@@ -103,7 +103,7 @@ jobs:
           single ctr '^platforms/ctr/'
           single web '^platforms/web/'
           single gcc16 '^platforms/switch/'
-          single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/extern/nanovg/deko3d/'
+          single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/extern/nanovg/backends/deko3d/|^library/lib/extern/nanovg/shaders/deko3d/'
           single gradle '^platforms/android/'
           single fuzz '^tests/fuzz/|^library/lib/cadran/'
           # The matrices: the pilots, more on main, all at night; a platform's
@@ -469,7 +469,7 @@ jobs:
           for name in fill_vsh fill_aa_fsh fill_fsh; do
             built=$(find build -path "*/dksh/$name.dksh" | head -n 1)
             test -n "$built" || { echo "::error::$name.dksh was not built"; exit 1; }
-            cmp "$built" "library/lib/extern/nanovg/deko3d/shaders/prebuilt/$name.dksh"
+            cmp "$built" "library/lib/extern/nanovg/shaders/deko3d/prebuilt/$name.dksh"
           done
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -622,7 +622,7 @@ jobs:
           for name in fill_vsh fill_aa_fsh fill_fsh; do
             built=$(find build -path "*/dksh/$name.dksh" | head -n 1)
             test -n "$built" || { echo "::error::$name.dksh was not built"; exit 1; }
-            if cmp -s "$built" "library/lib/extern/nanovg/deko3d/shaders/prebuilt/$name.dksh"; then
+            if cmp -s "$built" "library/lib/extern/nanovg/shaders/deko3d/prebuilt/$name.dksh"; then
               echo "::error::$name.dksh is the Maxwell one, not uam2's"; exit 1
             fi
             echo "$name.dksh: $(stat -c %s "$built") bytes, built by uam2"
