@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "profile": "kde",
+  "guide": "Breeze / Kirigami",
+  "checked": "2026-12-21",
+  "unit": "1 logical px (dp, pt) at 100 % scale",
+  "note": "",
+  "components": {
+    "sidebar": "list",
+    "dialog": "center",
+    "toast": "bottom-right",
+    "button": "rect",
+    "focus": "ring-thin"
+  },
+  "checks": [
+    {
+      "key": "aurore/button/corner_radius",
+      "value": 5,
+      "status": "official",
+      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Frame_FrameRadius 5"
+    },
+    {
+      "key": "aurore/highlight/corner_radius",
+      "value": 5,
+      "status": "official",
+      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Frame_FrameRadius 5"
+    },
+    {
+      "key": "aurore/listitem/selectRadius",
+      "value": 5,
+      "status": "official",
+      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Frame_FrameRadius 5"
+    },
+    {
+      "key": "aurore/sidebar/item_accent_rect_width",
+      "value": 3,
+      "status": "official",
+      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: TabBar_ActiveEffectSize 3"
+    }
+  ],
+  "known_gaps": [
+    {
+      "key": "aurore/label/default_font_size",
+      "guide": 13,
+      "current": 18,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px (documented)",
+      "why": "drawn at the console scale like android and ios; the type scale by role (M4) brings it to 100 %",
+      "lot": "M4"
+    },
+    {
+      "key": "aurore/button/text_size",
+      "guide": 13,
+      "current": 16,
+      "status": "documented",
+      "source": "same",
+      "why": "same",
+      "lot": "M4"
+    },
+    {
+      "key": "aurore/button/padding_top_bottom",
+      "guide": 6,
+      "current": 9,
+      "status": "official",
+      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Button_MarginWidth 6",
+      "why": "same",
+      "lot": "M4"
+    }
+  ],
+  "motion": {
+    "status": "documented",
+    "source": "Kirigami.Units (documented)",
+    "durations_ms": {
+      "very_short": 50,
+      "short": 100,
+      "long": 200,
+      "very_long": 400
+    },
+    "curves": {
+      "out_cubic": [
+        0.215,
+        0.61,
+        0.355,
+        1
+      ],
+      "in_out_quad": [
+        0.455,
+        0.03,
+        0.515,
+        0.955
+      ]
+    },
+    "reduced_motion": "AnimationDurationFactor (kdeglobals), 0 turns animations off (documented)"
+  }
+}

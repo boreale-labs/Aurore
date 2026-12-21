@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "profile": "android",
+  "guide": "Material 3",
+  "checked": "2026-12-21",
+  "unit": "1 logical px (dp, pt) at 100 % scale",
+  "note": "",
+  "components": {
+    "sidebar": "tabbar",
+    "dialog": "sheet",
+    "toast": "bottom-center",
+    "button": "pill",
+    "focus": "fill"
+  },
+  "checks": [],
+  "known_gaps": [
+    {
+      "key": "aurore/button/padding_sides",
+      "guide": 24,
+      "current": 28,
+      "status": "official",
+      "source": "Material Components for Android (button/res/values/dimens.xml), read 2026-12-21: m3_btn_padding_left/right 24dp",
+      "why": "drawn at the console scale; reworked with the Material buttons in M7a",
+      "lot": "M7a"
+    },
+    {
+      "key": "aurore/button/text_size",
+      "guide": 14,
+      "current": 18,
+      "status": "official",
+      "source": "Material Components for Android (button/res/values/dimens.xml), read 2026-12-21: mtrl_btn_text_size 14sp",
+      "why": "same",
+      "lot": "M4"
+    },
+    {
+      "key": "aurore/label/default_font_size",
+      "guide": 16,
+      "current": 20,
+      "status": "documented",
+      "source": "Material 3 body large is 16 sp (documented)",
+      "why": "same",
+      "lot": "M4"
+    }
+  ],
+  "motion": {
+    "status": "official",
+    "source": "Material 3 easing and duration tokens (m3.material.io/styles/motion/easing-and-duration/tokens-specs), read 2026-12-21",
+    "durations_ms": {
+      "short1": 50,
+      "short2": 100,
+      "short3": 150,
+      "short4": 200,
+      "medium1": 250,
+      "medium2": 300,
+      "medium3": 350,
+      "medium4": 400,
+      "long1": 450,
+      "long2": 500,
+      "long3": 550,
+      "long4": 600,
+      "extra_long1": 700,
+      "extra_long2": 800,
+      "extra_long3": 900,
+      "extra_long4": 1000
+    },
+    "curves": {
+      "standard": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "standard_decelerate": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "standard_accelerate": [
+        0.3,
+        0,
+        1,
+        1
+      ],
+      "emphasized_decelerate": [
+        0.05,
+        0.7,
+        0.1,
+        1
+      ],
+      "emphasized_accelerate": [
+        0.3,
+        0,
+        0.8,
+        0.15
+      ]
+    },
+    "reduced_motion": "ANIMATOR_DURATION_SCALE (documented)",
+    "note": "Material 3 Expressive replaces easing and duration with a spring system; the old tokens are no longer maintained (same page)."
+  }
+}

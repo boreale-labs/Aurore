@@ -69,6 +69,11 @@ include(${PROJECT_SOURCE_DIR}/library/cmake/AuroreProfiles.cmake)
 aurore_generate_profiles(AURORE_PROFILES_SRC ${PROJECT_SOURCE_DIR}/resources/profiles)
 aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
 
+# The gap test: each native profile against its design guide's reference table
+# (tests/references/guides/<id>.json)
+aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
+target_compile_definitions(aurore_host_profile_reference PRIVATE AURORE_GUIDE_REFERENCES="${PROJECT_SOURCE_DIR}/tests/references/guides/")
+
 # Font providers: a profile's `font` list per platform, and the variable-font check
 aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/font_provider.cpp)
 

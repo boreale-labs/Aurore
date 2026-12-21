@@ -37,7 +37,7 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
 | `windows` | sidebar `list`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
-| `macos` | sidebar `list`, dialog `sheet`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet from the bottom, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
+| `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
 Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
@@ -50,12 +50,16 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
-| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (3 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
+| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (5 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
 | `android` | the Android platform | `sidebar = tabbar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
 | `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
 Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
+
+## The gap to the design guides (`tests/references/guides/<id>.json`)
+
+Each native profile (`windows`, `macos`, `gnome`, `kde`, `android`, `ios`) has a reference table (`schema` 1) with the values of its platform's own design guide (Fluent 2 and WinUI 3, the HIG, Material 3, libadwaita, Breeze), each with a `status` and a `source`: `official` when read in a machine-readable file of the guide's authors, `documented` when the guide states it and nobody re-read it in a file yet (the maintainer's readings on the real systems confirm or correct those). `checks` are values the profile must match; `known_gaps` are deviations that are known and put off to a lot (`lot`): the profile must still say `current` and still differ from `guide`, so a gap that closes or drifts without the table being updated fails. `motion` holds the guide's durations, curves, springs and the system's "reduce motion" setting, as data for the motion engine (lot M1); it is only checked to be well formed. `ctest -R host_profile_reference` runs the test. A new native profile arrives with its table.
 
 ## The system's accent (`accent = system`)
 
@@ -146,7 +150,7 @@ aurore/button/corner_radius = 4
 | Slot | Variants | What changes |
 |---|---|---|
 | `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators) |
-| `dialog` | `center` (default), `sheet` | `Dialog`: the centered card, or a sheet docked to the bottom edge, full width, rounded on top |
+| `dialog` | `center` (default), `sheet`, `sheet-top` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet) |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades |
 | `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
 | `focus` | `ring` (default), `ring-thin`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, the accent tinted behind the view (no ring), or a lighter tint |

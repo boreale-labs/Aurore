@@ -1,5 +1,5 @@
 # The KDE profile: the look of Plasma's apps (Breeze), as an inspiration, no
-# asset of KDE's: denser than the neutral profile, a small corner radius, a
+# asset of KDE's: denser than the neutral profile, a 5 px corner radius, a
 # thin focus ring, and the notifications at the bottom right. The accent and the
 # font are the desktop's (the portal's accent-color, fontconfig's sans-serif).
 schema = 1
@@ -22,13 +22,13 @@ accent = system
 font = sans-serif, inter
 
 [metrics]
-# Dense controls with a 3 px radius
-aurore/button/corner_radius = 3
+# Dense controls with a 5 px radius (Breeze's frame radius)
+aurore/button/corner_radius = 5
 aurore/button/padding_top_bottom = 9
 aurore/button/padding_sides = 18
 aurore/button/text_size = 16
 aurore/button/border_thickness = 1
-aurore/highlight/corner_radius = 3
+aurore/highlight/corner_radius = 5
 aurore/highlight/stroke_width = 2
 aurore/highlight/shadow_width = 0
 aurore/shadow/width = 1
@@ -47,7 +47,7 @@ aurore/sidebar/item_accent_rect_width = 3
 
 # Lists and labels
 aurore/label/default_font_size = 18
-aurore/listitem/selectRadius = 3
+aurore/listitem/selectRadius = 5
 aurore/listitem/indent = 24
 aurore/dropdown/listItemHeight = 44
 aurore/dropdown/listItemTextSize = 18
