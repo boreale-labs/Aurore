@@ -24,6 +24,21 @@ glyphs = auto
 [providers]
 font = sans-serif, inter
 accent = system
+icons = adwaita, material
+
+[motion]
+show = 200 bezier(0.215, 0.61, 0.355, 1)
+hide = 200 bezier(0.215, 0.61, 0.355, 1)
+highlight = 200 bezier(0.215, 0.61, 0.355, 1)
+press = 200 bezier(0.215, 0.61, 0.355, 1)
+collapse = 250 bezier(0.215, 0.61, 0.355, 1)
+scroll = 250 bezier(0.215, 0.61, 0.355, 1)
+toast = 250 bezier(0.215, 0.61, 0.355, 1)
+dropdown = 200 bezier(0.215, 0.61, 0.355, 1)
+page_in = 250 bezier(0.215, 0.61, 0.355, 1)
+page_out = 250 bezier(0.215, 0.61, 0.355, 1)
+dialog = 250 bezier(0.215, 0.61, 0.355, 1)
+sheet = 250 bezier(0.215, 0.61, 0.355, 1)
 
 [metrics]
 

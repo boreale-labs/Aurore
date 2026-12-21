@@ -15,6 +15,7 @@
 #include <aurore/core/box.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/logger.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/core/observable.hpp>
 #include <aurore/core/util.hpp>
 #include <aurore/core/view.hpp>
@@ -368,7 +369,7 @@ void View::notePress(bool pressed, bool releaseLater)
 
     Animatable& release = this->extras->pressRelease;
     release.reset(0.0f);
-    release.addStep(1.0f, Application::getStyle()["aurore/animations/highlight"]);
+    release.addStep(1.0f, Motion::duration(MotionRole::PRESS, Application::getStyle()["aurore/animations/highlight"]));
     release.setEndCallback([this](bool finished)
         {
         if (finished)
@@ -617,7 +618,7 @@ bool View::startTransition(const char* name, const StyleValue& to)
     };
 
     run->progress.reset(0.0f);
-    run->progress.addStep(1.0f, spec->duration, spec->easing);
+    run->progress.addStep(1.0f, Motion::scaled(spec->duration), spec->easing);
     run->progress.setTickCallback([run, apply]
         { apply(StyleValue::mix(run->from, run->to, run->progress.getValue())); });
     run->progress.setEndCallback([run, apply](bool finished)

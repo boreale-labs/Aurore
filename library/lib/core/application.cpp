@@ -28,6 +28,7 @@
 #include <aurore/core/hot_reload.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/inspector.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/profiler.hpp>
 #include <aurore/core/service_failures.hpp>
@@ -2081,7 +2082,7 @@ void Application::setReduceMotion(bool reduce)
 
 bool Application::getReduceMotion()
 {
-    return Application::reduceMotion || !effects::motion();
+    return Application::reduceMotion || Motion::systemReduced() || !effects::motion();
 }
 
 // Each label measured again (and what else measures text), and the roots to
@@ -2177,6 +2178,37 @@ void Application::applyProfileMetrics()
     getStyle().getValues()->setProfileLayer(layer);
 }
 
+void Application::applyProfileMotion()
+{
+    std::vector<std::string> warnings;
+    Motion::load(Application::currentProfile.motion, &warnings);
+    for (const std::string& warning : warnings)
+        Logger::warning("Profile \"{}\": {}", Application::profileId, warning);
+    Application::applySystemMotion();
+}
+
+void Application::applySystemMotion()
+{
+    // By hand first: a capture, a test, a user who wants it
+    if (const char* forced = environmentVariable("REDUCE_MOTION"); forced && *forced && *forced != '0')
+    {
+        Logger::debug("Motion: AURORE_REDUCE_MOTION asks for no movement");
+        Motion::setSystemScale(0.0f);
+        return;
+    }
+    if (!Application::platform)
+        return;
+    SystemAppearance appearance = Application::platform->getSystemAppearance();
+    if (!appearance.motionScale)
+    {
+        Logger::debug("Motion: the platform gives no animation setting ({}), the usual speed", Application::platform->getName());
+        Motion::setSystemScale(1.0f);
+        return;
+    }
+    Logger::debug("Motion: the system's animation speed is {}x", *appearance.motionScale);
+    Motion::setSystemScale(*appearance.motionScale);
+}
+
 void Application::refreshProfile()
 {
     const std::string native = Application::platform ? Application::platform->getNativeProfile() : std::string();
@@ -2198,6 +2230,7 @@ void Application::refreshProfile()
     else
         Logger::info("Profile \"{}\" in use, from {}", id, why);
     Application::applyProfileMetrics();
+    Application::applyProfileMotion();
     Logger::debug("Profile \"{}\": {} registered ({} components, {} providers)", id, Application::profileRegistry.ids().size(),
         Application::currentProfile.components.size(), Application::currentProfile.providers.size());
     Application::applySystemAccent();

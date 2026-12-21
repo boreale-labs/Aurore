@@ -13,7 +13,7 @@ function(check_libromfs_generator)
             # directory of the caller.
             set(LIBROMFS_PREBUILT_GENERATOR "${AURORE_LIBRARY}/../libromfs-generator" PARENT_SCOPE)
         else ()
-            message(FATAL_ERROR "libromfs-generator has not been built: run build_libromfs_generator.sh at the root of Aurore's checkout")
+            message(FATAL_ERROR "libromfs-generator has not been built: run tools/build/build_libromfs_generator.sh at the root of Aurore's checkout")
         endif ()
     endif()
 endfunction()

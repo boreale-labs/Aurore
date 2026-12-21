@@ -69,9 +69,19 @@ include(${PROJECT_SOURCE_DIR}/library/cmake/AuroreProfiles.cmake)
 aurore_generate_profiles(AURORE_PROFILES_SRC ${PROJECT_SOURCE_DIR}/resources/profiles)
 aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
 
+# The motion engine: Bezier and spring curves, the text a profile writes them in,
+# the roles and the system's animation speed, and the native profiles' `[motion]`
+aurore_host_test(motion motion_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/curve.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/motion.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/logger.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp ${AURORE_PROFILES_SRC})
+target_include_directories(aurore_host_motion PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
+
 # The gap test: each native profile against its design guide's reference table
 # (tests/references/guides/<id>.json)
-aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
+aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/motion.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/curve.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/logger.cpp
+    ${AURORE_PROFILES_SRC})
+target_include_directories(aurore_host_profile_reference PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
 target_compile_definitions(aurore_host_profile_reference PRIVATE AURORE_GUIDE_REFERENCES="${PROJECT_SOURCE_DIR}/tests/references/guides/")
 
 # Font providers: a profile's `font` list per platform, and the variable-font check
@@ -79,7 +89,8 @@ aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/lib
 
 # Icon providers: a profile's `icons` list per platform, a logical name's glyph,
 # a Material code point translated to the active provider's
-aurore_host_test(icon_provider icon_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_provider.cpp)
+aurore_host_test(icon_provider icon_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_provider.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_theme.cpp)
+aurore_host_test(icon_theme icon_theme_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_theme.cpp)
 
 # The system's accent: what each provider reads (portal, registry, macOS index),
 # a value that makes no colour, the contrast fallback, the derived theme's text

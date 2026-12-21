@@ -2,8 +2,8 @@
 
 `X.Y.Z.md` (no `v`) is the hand-written summary of a release. When the
 `chore(main): release X.Y.Z` pull request is merged, the release-please
-workflow lays out the release's page (`tools/release_page.sh`,
-`tools/release_notes.py`), as PlayGuard's is, under the title `Aurore X.Y.Z`
+workflow lays out the release's page (`tools/release/release_page.sh`,
+`tools/release/release_notes.py`), as PlayGuard's is, under the title `Aurore X.Y.Z`
 and the heading `## X.Y.Z · <date>`:
 
 1. a line of links (the source, the documentation, the migration guide) and

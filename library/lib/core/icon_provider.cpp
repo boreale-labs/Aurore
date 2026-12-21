@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <aurore/core/icon_provider.hpp>
+#include <aurore/core/icon_theme.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -175,6 +176,8 @@ namespace icon_provider
             }
             if (isSegoe(id) && platform != "windows")
                 continue;
+            if (icon_theme::isTheme(id) && platform != "linux")
+                continue;
             if (std::find(out.begin(), out.end(), id) == out.end())
                 out.push_back(id);
         }
@@ -190,6 +193,21 @@ namespace icon_provider
         if (id == "segoe-mdl2")
             return "segmdl2.ttf";
         return {};
+    }
+
+    bool isTheme(std::string_view id)
+    {
+        return icon_theme::isTheme(id);
+    }
+
+    std::string logicalName(std::string_view text)
+    {
+        const Icon* icon = nullptr;
+        if (char32_t cp = singleCodePoint(text); cp >= 0xE000 && cp <= 0xF8FF)
+            icon = byMaterial(cp);
+        else if (!text.empty() && text.front() >= 'a' && text.front() <= 'z')
+            icon = byName(text);
+        return icon ? std::string(icon->name) : std::string();
     }
 
     std::string_view bundledFontFile(std::string_view id)

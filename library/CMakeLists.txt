@@ -48,7 +48,7 @@ if (AURORE_FETCH_DEPS)
         message(FATAL_ERROR "AURORE_FETCH_DEPS needs CMake 3.24 or later (FIND_PACKAGE_ARGS)")
     endif ()
     include(FetchContent)
-    # The versions of the vendored copies: tools/check_extern_versions.py
+    # The versions of the vendored copies: tools/check/check_extern_versions.py
     # (CI) checks they match.
     FetchContent_Declare(tinyxml2
             GIT_REPOSITORY https://github.com/leethomason/tinyxml2.git
@@ -73,7 +73,7 @@ if (AURORE_FETCH_DEPS)
             FIND_PACKAGE_ARGS)
 endif ()
 
-# tweeny 4: its easings, in animation.cpp only (header-only, not in the
+# tweeny 4: its easings, in core/curve.cpp only (header-only, not in the
 # library's headers, so not a dependency of an app or of the installed
 # package). Its own CMakeLists.txt asks for CMake 3.23: its headers here.
 if (USE_SYSTEM_TWEENY)
@@ -506,7 +506,7 @@ if (PLATFORM_SWITCH AND AURORE_USE_DEKO3D)
     # next), which made every build of an app unreproducible: each shader is
     # compiled once and kept in shaders/prebuilt/ with the hash of the GLSL it
     # came from, and uam runs only when the GLSL no longer matches it
-    # (tools/dksh.py --update compiles them again). The cause is in uam: it
+    # (tools/gen/dksh.py --update compiles them again). The cause is in uam: it
     # reads an uninitialised field (Instruction::sched) whose value is
     # whatever the heap held, so uam runs with MALLOC_PERTURB_=255, which makes
     # glibc zero every allocation, and gives the same bytes each time.
@@ -542,7 +542,7 @@ if (PLATFORM_SWITCH AND AURORE_USE_DEKO3D)
             set(uam_result 0)
         else ()
             if (NOT PLATFORM_SWITCH2 AND EXISTS "${DKSH_PREBUILT}/${name}.dksh")
-                message(WARNING "deko3d shader ${name}: the prebuilt copy is not of this GLSL, compiled with uam instead (its bytes can differ from one build to the next); run tools/dksh.py --update")
+                message(WARNING "deko3d shader ${name}: the prebuilt copy is not of this GLSL, compiled with uam instead (its bytes can differ from one build to the next); run tools/gen/dksh.py --update")
             endif ()
             if (NX_UAM_EXE)
                 execute_process(COMMAND ${CMAKE_COMMAND} -E env MALLOC_PERTURB_=255 ${NX_UAM_EXE} -s ${stage} -o "${DKSH_OUT}/${name}.dksh" "${DKSH_GLSL}/${name}.glsl"
@@ -596,7 +596,7 @@ list(APPEND AURORE_PUBLIC_DEFINITIONS ${AURORE_DRIVER})
 if (AURORE_INSPECTOR)
     list(APPEND AURORE_PRIVATE_DEFINITIONS AURORE_INSPECTOR)
 endif ()
-# The tests read it too (tests/dev_tools_tests.cpp)
+# The tests read it too (tests/unit/dev_tools_tests.cpp)
 if (AURORE_DEV_TOOLS STREQUAL "AUTO")
     set(AURORE_DEV_TOOLS_DEFINITION "$<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>>:AURORE_DEV_TOOLS>")
 elseif (AURORE_DEV_TOOLS)

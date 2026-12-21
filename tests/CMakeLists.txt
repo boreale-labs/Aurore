@@ -10,123 +10,128 @@ target_include_directories(aurore_demo_views PUBLIC ${PROJECT_SOURCE_DIR}/demo/i
 target_link_libraries(aurore_demo_views PUBLIC Aurore::aurore)
 
 # Test cases over the demo (ctest runs each in a process of its own)
-add_executable(aurore_tests demo_tests.cpp)
+add_executable(aurore_tests unit/demo_tests.cpp)
 target_link_libraries(aurore_tests PRIVATE aurore_demo_views Aurore::test)
 aurore_add_tests(aurore_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # openBrowser(): accepted links, no shell between the link and the opener
-add_executable(aurore_open_url_tests open_url_tests.cpp)
+add_executable(aurore_open_url_tests unit/open_url_tests.cpp)
 target_link_libraries(aurore_open_url_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_open_url_tests)
 
 # The screen rest: warning, dark panel, the waking press kept from the screen
-add_executable(aurore_screen_rest_tests screen_rest_tests.cpp)
+add_executable(aurore_screen_rest_tests unit/screen_rest_tests.cpp)
 target_link_libraries(aurore_screen_rest_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_screen_rest_tests)
 
 # Services that did not start: the screen of the first frame
-add_executable(aurore_service_failures_tests service_failures_tests.cpp)
+add_executable(aurore_service_failures_tests unit/service_failures_tests.cpp)
 target_link_libraries(aurore_service_failures_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_service_failures_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # The counted CPU boost reaches the platform at the first holder and the last release
-add_executable(aurore_cpu_boost_tests cpu_boost_tests.cpp)
+add_executable(aurore_cpu_boost_tests unit/cpu_boost_tests.cpp)
 target_link_libraries(aurore_cpu_boost_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_cpu_boost_tests)
 
 # The exit held back while a critical section runs
-add_executable(aurore_quit_deferred_tests quit_deferred_tests.cpp)
+add_executable(aurore_quit_deferred_tests unit/quit_deferred_tests.cpp)
 target_link_libraries(aurore_quit_deferred_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_quit_deferred_tests)
 
 # A profile's font providers: no system font under the harness, text still drawn with them
-add_executable(aurore_font_provider_tests font_provider_tests.cpp)
+add_executable(aurore_font_provider_tests unit/font_provider_tests.cpp)
 target_link_libraries(aurore_font_provider_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_font_provider_tests)
 
 # The on-screen keyboard (the PS5's): the pad, a tap, the limit, submit and cancel
-add_executable(aurore_osk_tests osk_tests.cpp)
+add_executable(aurore_osk_tests unit/osk_tests.cpp)
 target_link_libraries(aurore_osk_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_osk_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # The core's hooks: one registry, and what they write to the log
-add_executable(aurore_hooks_tests hooks_tests.cpp)
+add_executable(aurore_hooks_tests unit/hooks_tests.cpp)
 target_link_libraries(aurore_hooks_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_hooks_tests)
 
 # Pictures too large are refused before they are decoded
-add_executable(aurore_image_limits_tests image_limits_tests.cpp)
+add_executable(aurore_image_limits_tests unit/image_limits_tests.cpp)
 target_link_libraries(aurore_image_limits_tests PRIVATE Aurore::test)
 target_compile_definitions(aurore_image_limits_tests PRIVATE AURORE_SOURCE_RESOURCES="${PROJECT_SOURCE_DIR}/resources/")
 aurore_add_tests(aurore_image_limits_tests)
 
 # The image cache keeps to its capacity; an action may edit its view's actions
-add_executable(aurore_cache_tests cache_tests.cpp)
+add_executable(aurore_cache_tests unit/cache_tests.cpp)
 target_link_libraries(aurore_cache_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_cache_tests)
 
 # A box never keeps naming a descendant that was removed or freed
-add_executable(aurore_focus_tests focus_tests.cpp)
+add_executable(aurore_focus_tests unit/focus_tests.cpp)
 target_link_libraries(aurore_focus_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_focus_tests)
 
 # The profile's component variants (sidebar, dialog, toast, button, focus)
-add_executable(aurore_variants_tests variants_tests.cpp)
+add_executable(aurore_variants_tests unit/variants_tests.cpp)
 target_link_libraries(aurore_variants_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_variants_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # XML layouts: bounds, errors
-add_executable(aurore_parser_tests parser_tests.cpp)
+add_executable(aurore_parser_tests unit/parser_tests.cpp)
 target_link_libraries(aurore_parser_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_parser_tests)
 
 # The density: the style's lengths, dp in XML
-add_executable(aurore_density_tests density_tests.cpp)
+add_executable(aurore_density_tests unit/density_tests.cpp)
 target_link_libraries(aurore_density_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_density_tests)
 
 # The switch profile: built in, no metric changes, the layers of the style
-add_executable(aurore_profile_switch_tests profile_switch_tests.cpp)
+add_executable(aurore_profile_switch_tests unit/profile_switch_tests.cpp)
 target_link_libraries(aurore_profile_switch_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_switch_tests)
 
 # The vita, 3ds and ps4 profiles: built in, the forms and glyphs of their hardware, a picture each
-add_executable(aurore_profile_hardware_tests profile_hardware_tests.cpp)
+add_executable(aurore_profile_hardware_tests unit/profile_hardware_tests.cpp)
 target_link_libraries(aurore_profile_hardware_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_hardware_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # The kde, android, ios and web profiles: forms, metrics, a drawn screen and dialog
-add_executable(aurore_profile_kde_android_ios_web_tests profile_kde_android_ios_web_tests.cpp)
+add_executable(aurore_profile_kde_android_ios_web_tests unit/profile_kde_android_ios_web_tests.cpp)
 target_link_libraries(aurore_profile_kde_android_ios_web_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_kde_android_ios_web_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # The system's accent as a derived theme, by profile (`[providers] accent = system`)
-add_executable(aurore_profile_accent_tests profile_accent_tests.cpp)
+add_executable(aurore_profile_accent_tests unit/profile_accent_tests.cpp)
 target_link_libraries(aurore_profile_accent_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_accent_tests)
 
 # The desktop profiles (windows, macos, gnome) and the choice of the one that matches the desktop
-add_executable(aurore_profile_native_n7_tests profile_native_n7_tests.cpp)
+add_executable(aurore_profile_native_n7_tests unit/profile_native_n7_tests.cpp)
 target_link_libraries(aurore_profile_native_n7_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_native_n7_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # The controller's button pictures by profile and by controller (`[behavior] glyphs`, `confirm`)
-add_executable(aurore_profile_glyphs_tests profile_glyphs_tests.cpp)
+add_executable(aurore_profile_glyphs_tests unit/profile_glyphs_tests.cpp)
 target_link_libraries(aurore_profile_glyphs_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_glyphs_tests)
 
-add_executable(aurore_profile_sounds_tests profile_sounds_tests.cpp)
+add_executable(aurore_profile_sounds_tests unit/profile_sounds_tests.cpp)
 target_link_libraries(aurore_profile_sounds_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_sounds_tests)
 
+# The motion engine: Bezier and spring steps, the roles of a profile's `[motion]`, the system's speed
+add_executable(aurore_motion_tests unit/motion_tests.cpp)
+target_link_libraries(aurore_motion_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_motion_tests)
+
 # The classes of width: compact:, medium:, expanded: in XML
-add_executable(aurore_width_tests width_tests.cpp)
+add_executable(aurore_width_tests unit/width_tests.cpp)
 target_link_libraries(aurore_width_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_width_tests)
 
 # The SDL driver's input (SDL2 or SDL3), on a virtual controller
 if ((USE_SDL2 OR USE_SDL3) AND PLATFORM_DESKTOP)
-    add_executable(aurore_sdl_input_tests sdl_input_tests.cpp)
+    add_executable(aurore_sdl_input_tests unit/sdl_input_tests.cpp)
     target_link_libraries(aurore_sdl_input_tests PRIVATE Aurore::test)
     aurore_add_tests(aurore_sdl_input_tests)
 endif ()
@@ -153,19 +158,19 @@ if (AURORE_BUILD_FUZZERS)
 endif ()
 
 # Tasks coming back to a view from another thread, task queues, events
-add_executable(aurore_async_tests async_tests.cpp)
+add_executable(aurore_async_tests unit/async_tests.cpp)
 target_link_libraries(aurore_async_tests PRIVATE Aurore::test)
 target_compile_definitions(aurore_async_tests PRIVATE AURORE_SOURCE_RESOURCES="${PROJECT_SOURCE_DIR}/resources/")
 aurore_add_tests(aurore_async_tests)
 
 # Every translation catalog parses and is loaded
-add_executable(aurore_i18n_tests i18n_tests.cpp)
+add_executable(aurore_i18n_tests unit/i18n_tests.cpp)
 target_link_libraries(aurore_i18n_tests PRIVATE Aurore::test)
 target_compile_definitions(aurore_i18n_tests PRIVATE AURORE_SOURCE_RESOURCES="${PROJECT_SOURCE_DIR}/resources/")
 aurore_add_tests(aurore_i18n_tests)
 
 # The debugging aids' environment variables, only in a build with AURORE_DEV_TOOLS
-add_executable(aurore_dev_tools_tests dev_tools_tests.cpp)
+add_executable(aurore_dev_tools_tests unit/dev_tools_tests.cpp)
 target_link_libraries(aurore_dev_tools_tests PRIVATE Aurore::test)
 target_compile_definitions(aurore_dev_tools_tests PRIVATE ${AURORE_DEV_TOOLS_DEFINITION})
 aurore_add_tests(aurore_dev_tools_tests)
@@ -187,7 +192,7 @@ set_tests_properties(aurore_bench aurore_preview PROPERTIES TIMEOUT 300)
 # docs/xml-attributes.md as the sources register the attributes
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
-    add_test(NAME xml_attributes_doc COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/xml_attributes.py --check)
+    add_test(NAME xml_attributes_doc COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/check/xml_attributes.py --check)
 endif()
 
 # Cadran's plain C++ parts, without a window

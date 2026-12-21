@@ -144,6 +144,7 @@ Side by side with borealis, change by change: [aurore.boreale.dev/borealis/](htt
 | Classes of screen width (compact, medium, expanded), and attributes for one of them | `compact:`, `medium:`, `expanded:` (XML) · `Application::getWidthClass` |
 | A small screen's design size, density and text scale in one go | `Application::usePreset(PRESET_SMALL_SCREEN)` · `Platform::getLayoutPreset` · `AURORE_PRESET` |
 | A look per platform as data: components' variants, behavior, system providers | `Application::setProfile` · `Platform::getNativeProfile` · `Application::getSystemProfile` (windows, macos, gnome) · `AURORE_PROFILE` ([docs/profiles.md](docs/profiles.md)) |
+| The platform's own motion: a duration and a Bezier or spring curve per role, from each guide's tokens; the system's "reduce motion" | `[motion]` in a profile · `Motion::duration` / `Motion::curve` · `Animatable::addStep(…, MotionCurve)` · `AURORE_REDUCE_MOTION` ([docs/profiles.md](docs/profiles.md)) |
 | Safe areas: notches, rounded corners and system bars (Android, iOS), a TV's overscan kept clear, backgrounds still edge to edge | `safeArea="…"` (XML) · `Box::setSafeArea`, `Application::getSafeArea`, `Application::setOverscan` · `AURORE_SAFE_AREA` · [docs/safe-areas.md](docs/safe-areas.md) |
 | Horizontal gradient background, gradients from code | `background="horizontal_linear"` · `View::setBackgroundLinearGradient` |
 | `imageAlign` honoured for `FIT` and `FILL` | — |
@@ -217,7 +218,7 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 
 ## 🔩 Under the hood
 
-<!-- under-the-hood: begin (tools/stack.py writes this) -->
+<!-- under-the-hood: begin (tools/ci/stack.py writes this) -->
 | | Version |
 | --- | --- |
 | Language | C++23 |
@@ -234,12 +235,12 @@ Each commit says what it changes, why, and where it comes from: `git log 5f08b28
 | Tweeny | 4.2.0 |
 | Twemoji | 17.0.3 |
 | Android Gradle Plugin | 9.5.3 |
-| Gradle | 9.9.3 |
+| Gradle | 9.9.4 |
 | Android NDK | r30 |
 | Android API | 36 |
 | Emscripten | 7.0.5 |
 
-Every pull request is checked by the headless test harness, pixel-by-pixel comparison against reference screenshots, and the checks of Cadran's text code; CI jobs build every platform, consoles included; the demo runs under AddressSanitizer and UndefinedBehaviorSanitizer, and in headless Chromium for its build in a browser; Markdown and theme files are fuzzed; a build fails on a deprecated API; every file says its licence (REUSE); every GitHub Action used is pinned to a commit; every Monday, `tools/check_upstream.py` compares the bundled components with their upstream's latest release and keeps an issue open with those behind. The versions are those of the build files and [`THIRD_PARTY_NOTICES.md`](resources/THIRD_PARTY_NOTICES.md), which `tools/check_notices.py` checks against the sources; `tools/stack.py` writes this section. The counts (tests, references, CI jobs, pinned actions) change with almost every pull request, so they are not kept here: `python3 tools/stack.py --json` prints them, and the site shows them.
+Every pull request is checked by the headless test harness, pixel-by-pixel comparison against reference screenshots, and the checks of Cadran's text code; CI jobs build every platform, consoles included; the demo runs under AddressSanitizer and UndefinedBehaviorSanitizer, and in headless Chromium for its build in a browser; Markdown and theme files are fuzzed; a build fails on a deprecated API; every file says its licence (REUSE); every GitHub Action used is pinned to a commit; every Monday, `tools/ci/check_upstream.py` compares the bundled components with their upstream's latest release and keeps an issue open with those behind. The versions are those of the build files and [`THIRD_PARTY_NOTICES.md`](resources/THIRD_PARTY_NOTICES.md), which `tools/ci/check_notices.py` checks against the sources; `tools/ci/stack.py` writes this section. The counts (tests, references, CI jobs, pinned actions) change with almost every pull request, so they are not kept here: `python3 tools/ci/stack.py --json` prints them, and the site shows them.
 <!-- under-the-hood: end -->
 
 ## 📦 Use it in your project
@@ -269,7 +270,7 @@ Every pull request is checked by the headless test harness, pixel-by-pixel compa
 The demo is a guided tour of Aurore, a tab per subject, each saying what it shows. It runs in a browser too: [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme).
 
 - **Welcome**: Aurore in a sentence over an aurora drawn with nanovg, a dashboard of live cards (a ring, bars, figures), a tile per tab.
-- **Library**: 302 made-up games, their covers key art made up for the demo (28 pictures, eight genres, `tools/make_covers.py`), in a grid that keeps only the cells on screen; sorted, filtered by genre, a menu on each, a page for each with a row of games like it; the same games by genre in a long recycled list.
+- **Library**: 302 made-up games, their covers key art made up for the demo (28 pictures, eight genres, `tools/gen/make_covers.py`), in a grid that keeps only the cells on screen; sorted, filtered by genre, a menu on each, a page for each with a row of games like it; the same games by genre in a long recycled list.
 - **Components**: borealis' button styles and Cadran's, cells in cards, bars, chips, pills, keys, every dialog, sheet and toast, images, icons, an empty list, Markdown, and a screen of settings cells.
 - **Motion**: easings drawn and played, state styles and their transitions (XML only), the focus gliding and shaking, reduced motion, the transform lab.
 - **Text and languages**: the 15 languages switched live, the text sizes, scripts and emoji, long texts (scrolling, shrinking, wrapping), the text lab.

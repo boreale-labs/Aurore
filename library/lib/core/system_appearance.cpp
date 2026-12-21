@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -179,6 +180,52 @@ uint32_t accentWithContrast(uint32_t accent, uint32_t background, float minimum)
             return candidate;
     }
     return pack(target);
+}
+
+float motionScaleFromWindows(bool animationsOn)
+{
+    return animationsOn ? 1.0f : 0.0f;
+}
+
+float motionScaleFromReduceMotion(bool reduce)
+{
+    return reduce ? 0.0f : 1.0f;
+}
+
+std::optional<float> motionScaleFromAndroid(float animatorDurationScale)
+{
+    if (!std::isfinite(animatorDurationScale) || animatorDurationScale < 0.0f || animatorDurationScale > 10.0f)
+        return std::nullopt;
+    return animatorDurationScale;
+}
+
+std::optional<float> motionScaleFromKdeglobals(std::string_view text)
+{
+    bool inKde = false;
+    size_t pos = 0;
+    while (pos <= text.size())
+    {
+        size_t eol            = text.find('\n', pos);
+        std::string_view line = text.substr(pos, eol == std::string_view::npos ? std::string_view::npos : eol - pos);
+        pos                   = eol == std::string_view::npos ? text.size() + 1 : eol + 1;
+        while (!line.empty() && std::isspace((unsigned char)line.back()))
+            line.remove_suffix(1);
+        if (!line.empty() && line.front() == '[')
+        {
+            inKde = line == "[KDE]";
+            continue;
+        }
+        constexpr std::string_view key = "AnimationDurationFactor=";
+        if (!inKde || line.substr(0, key.size()) != key)
+            continue;
+        std::string value(line.substr(key.size()));
+        char* end = nullptr;
+        float f   = std::strtof(value.c_str(), &end);
+        if (value.empty() || *end != '\0' || !std::isfinite(f) || f < 0.0f || f > 10.0f)
+            return std::nullopt;
+        return f;
+    }
+    return std::nullopt;
 }
 
 std::string colorText(uint32_t rgb)

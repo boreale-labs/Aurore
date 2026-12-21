@@ -60,6 +60,44 @@
       }
     },
     "reduced_motion": "accessibilityDisplayShouldReduceMotion (documented)",
-    "note": "HIG gives no fixed curves: motion is spring-based; a sheet hangs from the top of the window."
+    "note": "HIG gives no fixed curves: motion is spring-based; a sheet hangs from the top of the window.",
+    "roles": {
+      "show": {
+        "spring": "smooth"
+      },
+      "hide": {
+        "spring": "smooth"
+      },
+      "highlight": {
+        "spring": "snappy"
+      },
+      "press": {
+        "spring": "snappy"
+      },
+      "collapse": {
+        "spring": "smooth"
+      },
+      "scroll": {
+        "spring": "smooth"
+      },
+      "toast": {
+        "spring": "snappy"
+      },
+      "dropdown": {
+        "spring": "snappy"
+      },
+      "page_in": {
+        "spring": "smooth"
+      },
+      "page_out": {
+        "spring": "smooth"
+      },
+      "dialog": {
+        "spring": "snappy"
+      },
+      "sheet": {
+        "spring": "smooth"
+      }
+    }
   }
 }

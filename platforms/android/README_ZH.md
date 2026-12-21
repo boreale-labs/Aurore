@@ -25,7 +25,7 @@ NDK 决定应用能运行的最低安卓版本：r30 支持到 API 21。面向 A
 先在仓库根目录构建资源生成器：libromfs 在编译时把资源文件转换为 C++ 源码，因此它需要在执行构建的电脑上运行，而不是在安卓上。
 
 ```sh
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 ```
 
 生成的 `libromfs-generator` 位于仓库根目录，`app/jni/CMakeLists.txt` 会在那里找到它（`app/jni/aurore` 是指向根目录的链接）。然后在安装好 Android SDK 和 NDK 之后（通过 Android Studio 的 SDK Manager 或 `sdkmanager`）：

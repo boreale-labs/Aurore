@@ -34,6 +34,7 @@ The debugging aids above (`AURORE_INSPECTOR`, `AURORE_HOT_RELOAD`, `AURORE_PROFI
 
 | Variable | Effect |
 | --- | --- |
+| `AURORE_REDUCE_MOTION` | `1`: no movement, as if the system asked for it (every duration 0, `Application::getReduceMotion()` true); for captures and tests ([profiles.md](profiles.md), Motion) |
 | `AURORE_STILL_FOCUS` | The focus glow and every movement held still (`Application::getReduceMotion()` is then true), and a list's scroll indicator that hides itself never drawn |
 | `AURORE_CADRAN_NOGLOW` | No background glow on the screens |
 | `AURORE_FOCUS_LOG` | Each focused line logged by its title |
@@ -52,7 +53,7 @@ Read by the [test harness](testing.md) (`-DAURORE_BUILD_TESTS=ON`) and the demo'
 | `AURORE_TEST_UPDATE` | `1` writes every reference again from the screenshots taken, to commit after looking at them |
 | `CI` | Set (as on GitHub Actions): a missing reference fails instead of being written |
 | `AURORE_HEADLESS_WINDOW` (older name `AURORE_HEADLESS_GLFW`) | `1` draws in a hidden SDL3 or GLFW window instead of EGL's surfaceless context (needs a display) |
-| `AURORE_DECOR_SHOTS` | `tests/demo_tests.cpp` only: a folder where the case of the theme decorations saves a picture of each kind of particles |
+| `AURORE_DECOR_SHOTS` | `tests/unit/demo_tests.cpp` only: a folder where the case of the theme decorations saves a picture of each kind of particles |
 
 ## Names
 

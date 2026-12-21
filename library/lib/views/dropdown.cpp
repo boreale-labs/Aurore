@@ -9,6 +9,7 @@
 //
 
 #include "aurore/views/dropdown.hpp"
+#include <aurore/core/motion.hpp>
 
 #include "aurore/core/application.hpp"
 #include "aurore/views/cells/cell_radio.hpp"
@@ -170,7 +171,7 @@ void Dropdown::show(std::function<void(void)> cb, bool animate, float animationD
 
         showOffset.stop();
         showOffset.reset(30.0f);
-        showOffset.addStep(0, animationDuration, EasingFunction::quadraticOut);
+        showOffset.addStep(0, Motion::duration(MotionRole::DROPDOWN, animationDuration), Motion::curve(MotionRole::DROPDOWN, EasingFunction::quadraticOut));
         showOffset.setTickCallback([this]
             { this->offsetTick(); });
         showOffset.start();
@@ -185,7 +186,7 @@ void Dropdown::show(std::function<void(void)> cb, bool animate, float animationD
 
         applet->alpha.stop();
         applet->alpha.reset(0);
-        applet->alpha.addStep(1, animationDuration, EasingFunction::quadraticOut);
+        applet->alpha.addStep(1, Motion::duration(MotionRole::DROPDOWN, animationDuration), Motion::curve(MotionRole::DROPDOWN, EasingFunction::quadraticOut));
         applet->alpha.start();
     }
 }
@@ -200,7 +201,7 @@ void Dropdown::hide(std::function<void(void)> cb, bool animated, float animation
 
         applet->alpha.stop();
         applet->alpha.reset(1);
-        applet->alpha.addStep(0, animationDuration, EasingFunction::quadraticOut);
+        applet->alpha.addStep(0, Motion::duration(MotionRole::DROPDOWN, animationDuration), Motion::curve(MotionRole::DROPDOWN, EasingFunction::quadraticOut));
         applet->alpha.start();
     }
 

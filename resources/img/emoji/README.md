@@ -14,11 +14,11 @@ language picker's: 🇺🇸 🇫🇷 🇨🇦 🇩🇪 🇪🇸 🇲🇽 🇮�
 console's own language a 🌐; the others are there for an app's own lists
 (countries, continents 🌎 🌏 🌍).
 
-To add one, name it to `tools/make_emoji.py`, which fetches its 72×72 PNG
+To add one, name it to `tools/gen/make_emoji.py`, which fetches its 72×72 PNG
 from the same Twemoji release (run without a name, it fetches every one
 again):
 
-    python3 tools/make_emoji.py <hex>
+    python3 tools/gen/make_emoji.py <hex>
 
 Graphics: [Twemoji](https://github.com/jdecked/twemoji) 17.0.3, © Twitter, Inc
 and other contributors, licensed under

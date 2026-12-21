@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[motion]` (the native profiles: see Motion below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -18,7 +18,7 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 ## Built-in profiles
 
-`switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
+`switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
 `vita`, `3ds` and `ps4` (`resources/profiles/vita.theme`, `3ds.theme`, `ps4.theme`) are the consoles' profiles, inspired by their system interface and nothing more (no logo, no icon, no sound, no console font). Each platform returns its own from `getNativeProfile()`, so an app on the console gets it by default (the app's or the user's choice still wins), and `--profile vita`, `3ds` or `ps4` draws it on the desktop, with `--simulate` for the screen:
 
@@ -28,7 +28,7 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 | `3ds` | `sidebar = list`, `dialog = sheet`, `button = rect`, `focus = fill`, `toast = bottom-center` | `nintendo` | The one 320x240 touch screen at the small-screen preset: a 150 list, tight paddings, 48-unit touch rows, the dialog docked to the bottom. The header title already goes to the top screen ([platforms.md](platforms.md)) |
 | `ps4` | `sidebar = tabbar`, `dialog = center`, `button = rect`, `focus = fill`, `toast = top-right` | `playstation` | A row of tabs on top, as the system's row of icons, on the 1920x1080 screen; a small corner radius |
 
-None writes `confirm`: the validate button stays the platform's (the console's region). `tests/profile_hardware_tests.cpp` checks the forms, the glyph set, that every metric is one the core has, and a picture of each at its console's size (`tests/references/profile_vita.png`, `profile_3ds.png`, `profile_ps4.png`).
+None writes `confirm`: the validate button stays the platform's (the console's region). `tests/unit/profile_hardware_tests.cpp` checks the forms, the glyph set, that every metric is one the core has, and a picture of each at its console's size (`tests/references/profile_vita.png`, `profile_3ds.png`, `profile_ps4.png`).
 
 ## Windows, macOS, GNOME
 
@@ -40,13 +40,13 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 | `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
-Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
+Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/unit/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
 
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
 
 ## KDE, Android, iOS and web
 
-Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), each named by its platform's `getSystemProfile()` (never applied by itself: an app's "Appearance: Native" choice passes it to `setUserProfile()`, and `AURORE_PROFILE` forces any of them). They are **inspired by** the system's own interface, with none of its fonts, icons, sounds or logos: the fonts are the ones the system gives at run time, the icons Material's.
+Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), each named by its platform's `getSystemProfile()` (never applied by itself: an app's "Appearance: Native" choice passes it to `setUserProfile()`, and `AURORE_PROFILE` forces any of them). They are **inspired by** the system's own interface, with none of its fonts, icons, sounds or logos: the fonts are the ones the system gives at run time, the icons the platform's own set where there is a free one (see Icons).
 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
@@ -55,11 +55,56 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 | `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
-Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
+Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/unit/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
 
 ## The gap to the design guides (`tests/references/guides/<id>.json`)
 
-Each native profile (`windows`, `macos`, `gnome`, `kde`, `android`, `ios`) has a reference table (`schema` 1) with the values of its platform's own design guide (Fluent 2 and WinUI 3, the HIG, Material 3, libadwaita, Breeze), each with a `status` and a `source`: `official` when read in a machine-readable file of the guide's authors, `kit` when measured in the vendor's design kit (Figma, Sketch), `documented` when the guide states it and nobody re-read it in a file yet (the maintainer's readings on the real systems confirm or correct those, as `measured`). The order of trust is official, then kit, then documented, then measured on the real system; where the system contradicts the guide the profile follows the system and the gap is noted. `guide_url` and `kit` name the written guide and the kits; the kits are read for their measures, their assets are never copied. `checks` are values the profile must match; `known_gaps` are deviations that are known and put off to a lot (`lot`): the profile must still say `current` and still differ from `guide`, so a gap that closes or drifts without the table being updated fails. `motion` holds the guide's durations, curves, springs and the system's "reduce motion" setting, as data for the motion engine (lot M1); it is only checked to be well formed. `ctest -R host_profile_reference` runs the test. A new native profile arrives with its table.
+Each native profile (`windows`, `macos`, `gnome`, `kde`, `android`, `ios`) has a reference table (`schema` 1) with the values of its platform's own design guide (Fluent 2 and WinUI 3, the HIG, Material 3, libadwaita, Breeze), each with a `status` and a `source`: `official` when read in a machine-readable file of the guide's authors, `kit` when measured in the vendor's design kit (Figma, Sketch), `documented` when the guide states it and nobody re-read it in a file yet (the maintainer's readings on the real systems confirm or correct those, as `measured`). The order of trust is official, then kit, then documented, then measured on the real system; where the system contradicts the guide the profile follows the system and the gap is noted. `guide_url` and `kit` name the written guide and the kits; the kits are read for their measures, their assets are never copied. `checks` are values the profile must match; `known_gaps` are deviations that are known and put off to a lot (`lot`): the profile must still say `current` and still differ from `guide`, so a gap that closes or drifts without the table being updated fails. `motion` holds the guide's durations, curves, springs and the system's "reduce motion" setting, and `roles` says which token each role of movement uses; `ctest -R host_profile_reference` checks that the profile's `[motion]` writes exactly those values. `ctest -R host_profile_reference` runs the test. A new native profile arrives with its table.
+
+## Motion (`[motion]`)
+
+A profile moves as its platform does: each **role** of movement has a duration and a curve, taken from the platform's own tokens (the `motion` table of its guide, `tests/references/guides/<id>.json`). The roles are `show`, `hide` (a view fades in and out), `highlight` (the focus), `press`, `collapse`, `scroll` (a list going to its target, and snapping back), `toast`, `dropdown`, and, for the transitions of lot M2, `page_in`, `page_out`, `dialog` and `sheet`.
+
+```ini
+[motion]
+show = 200 bezier(0, 0, 0, 1)      # a duration in ms, then a curve
+hide = 150 bezier(1, 0, 1, 1)
+press = spring(3800, 1)            # a spring alone lasts until it settles
+scroll = 250 cubic-out             # or the name of an easing
+```
+
+| Curve | Reads | Used by |
+|---|---|---|
+| `bezier(x1, y1, x2, y2)` (CSS `cubic-bezier` too) | x1 and x2 in [0, 1], y anywhere | Fluent, libadwaita, Kirigami, the Material 3 tokens |
+| `spring(stiffness, ratio)` | mass 1, ratio 1 settles without overshoot, below 1 rings | Material 3 (Compose's `StandardMotionTokens`) |
+| `spring-bounce(duration_s, bounce)` | SwiftUI's `spring(duration:bounce:)`: stiffness (2 pi / duration)^2, ratio 1 - bounce | the HIG's smooth, snappy and bouncy presets |
+| an easing name | `linear`, `cubic-out`, `quadratic-in-out`... | any |
+
+A spring is solved in closed form (underdamped, critical and overdamped), and the step lasts until it stays within 0.2 % of its target, so a spring role needs no duration. What a profile does not name keeps the duration of the style's `aurore/animations/*` metric and the easing it always had: the `switch` profile and the neutral one move exactly as before (the reference pictures did not change).
+
+| Profile | Where its values come from | Status |
+|---|---|---|
+| `windows` | Fluent 2 tokens (`microsoft/fluentui`, durations and curves): show `normal` + `decelerate_mid`, hide `fast` + `accelerate_mid`... | official |
+| `android` | Material 3 `MotionScheme.standard()` springs (`androidx.compose.material3`, `StandardMotionTokens`): effects 1600 and 3800 at ratio 1 for fades and presses, spatial 700 and 1400 at 0.9 for movement | official |
+| `macos`, `ios` | the HIG's spring presets (smooth, snappy), as `spring-bounce(0.5, 0)` and `(0.5, 0.15)` | documented |
+| `gnome` | libadwaita's timed animation, 200 to 250 ms, `ease-out-cubic` | documented |
+| `kde` | Kirigami's units (50, 100, 200 ms), `OutCubic` and `InOutQuad` | documented |
+
+The curves each profile draws are in `tests/host/motion_tests.cpp` (`AURORE_MOTION_DUMP=<file>` writes them as CSV).
+
+**The system's setting.** The platform says how fast the system wants animations (`SystemAppearance::motionScale`: 1 usual, 0.5 twice as fast, 0 none), read when the profile is chosen and again by `Application::applySystemMotion()`: every duration is multiplied by it, and 0 is a reduced motion (`Application::getReduceMotion()` is true, so transitions, glides and slides are skipped). It applies whatever the profile, the `switch` one included.
+
+| Platform | Setting read |
+|---|---|
+| Windows | `SPI_GETCLIENTAREAANIMATION` (Animation effects) |
+| macOS | `reduceMotion` of `com.apple.universalaccess` |
+| iOS, tvOS | `UIAccessibilityIsReduceMotionEnabled` |
+| Android | `Settings.Global` `animator_duration_scale` |
+| KDE (Linux) | `AnimationDurationFactor` in `[KDE]` of `~/.config/kdeglobals` |
+| Web | `prefers-reduced-motion` |
+| GNOME and other Linux | not read yet (`enable-animations` needs GSettings); `AURORE_REDUCE_MOTION=1` |
+
+`AURORE_REDUCE_MOTION=1` asks for no movement by hand ([environment.md](environment.md)). In code, `Motion::duration(role, fallback)` and `Motion::curve(role, fallback)` (`aurore/core/motion.hpp`) give a role's values, and `Animatable::addStep(target, ms, MotionCurve)` takes a Bezier or a spring.
 
 ## The system's accent (`accent = system`)
 
@@ -80,7 +125,7 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 | Web | the page's CSS custom property `--aurore-accent`, then `--accent`, on the root element (`#rgb`, `#rrggbb`, `rgb()`) | SDL3's `prefers-color-scheme` |
 | Linux (SDL), consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
-`aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
+`aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/unit/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
 
 ### The system's shades and tonal palettes (dynamic colour)
 
@@ -89,7 +134,7 @@ The accent alone is one colour; the platforms that give more are followed:
 - **Windows** gives seven shades of the accent (light 3, 2, 1, the accent, dark 1, 2, 3: `AccentPalette`, eight RGBA colours). `accent = system` takes them as Fluent does: the fills use **dark 1** on a light background and **light 2** on a dark one (`AccentFillColorDefault`), still moved to 3:1 against the background when the user's colour needs it. Without the value (an older system, a policy), the base accent serves as before.
 - **`palette = tonal`** (`[providers]`, with `accent = system`) derives the whole palette from the accent the way Material You does, tone by tone, in the HCT space (CAM16 hue and chroma, L\* tone), written from the published algorithm of Material's colour utilities (Apache 2.0; no code copied). `aurore/core/dynamic_color.hpp` gives `hctFromRgb`, `rgbFromHct`, `TonalPalette`, `CorePalette` (Android 12's: accent 1 at the seed's hue with at least 48 of chroma, neutral 1 at 4, neutral 2 at 8) and `dynamicThemeText`. The accent is primary at tone 40 (light) or 80 (dark), the background neutral 98 or 6, the surface neutral 94 or 12, the text neutral 10 or 90: the surfaces take the wallpaper's tint, the roles keep their tone gaps, so they read on each other whatever the seed. The `android` profile asks for it; a user's theme still wins, as for the accent. Not read on a device yet: Android's tone 40 of accent 1 is `system_accent1_600`, which is why that colour is a good seed.
 
-`ctest -R host_dynamic_color` checks HCT against the values Material publishes (the primaries, the baseline purple's tones 40, 80 and 90), the gamut, the scheme and the Windows value; `tests/profile_accent_tests.cpp` the two choices (the shades, the tonal surfaces).
+`ctest -R host_dynamic_color` checks HCT against the values Material publishes (the primaries, the baseline purple's tones 40, 80 and 90), the gamut, the scheme and the Windows value; `tests/unit/profile_accent_tests.cpp` the two choices (the shades, the tonal surfaces).
 
 ## Sounds (`sounds = system, pack, none`)
 
@@ -103,7 +148,7 @@ The accent alone is one colour; the platforms that give more are followed:
 
 A profile without a `sounds` key changes nothing (the app's player, or the platform's, as before). A list with no available choice is silent rather than a surprise sound, and an unknown word is skipped with a warning. The `on_sound` hook is asked after the choice: `none` mutes before it. The `switch` profile says `sounds = system`; the other platforms play nothing by default (a PC does not expect a sound), an app that wants a pack puts `sounds = pack, none` in its profile and calls `setSoundPack`. Aurore ships no recording of any console or system: the sounds are the system's at run time, or the app's own free ones.
 
-`getSoundSource()` tells which one is in use. `tests/profile_sounds_tests.cpp` covers the default, `none`, `system` without and with a player, `pack` and its fallback, and an unknown word.
+`getSoundSource()` tells which one is in use. `tests/unit/profile_sounds_tests.cpp` covers the default, `none`, `system` without and with a player, `pack` and its fallback, and an unknown word.
 
 ## Controller glyphs and the validate button
 
@@ -117,11 +162,11 @@ The pictures of the controller's buttons in the hints come from a **glyph set**,
 | `keyboard` | Enter, Esc, X, Y, L, R, P (+), M (−), the arrows |
 | `auto` | the controller the platform reports (`Application::setControllerGlyphs`, from the name of the gamepad: DualSense, DualShock and Sony pads are `playstation`, Nintendo pads `nintendo`, any other `xbox`), the keyboard's keys when none is plugged in |
 
-A button the sets draw alike (D-pad, sticks on Xbox and keyboard, ZL and ZR on the keyboard) keeps the Nintendo picture. The sets other than the Nintendo one are PromptFont glyphs (SIL OFL) in `font/aurore_buttons.ttf`, at the Switch's code point plus an offset (`tools/make_fonts.py`, [fonts.md](fonts.md)); the Switch's own shared font has no such code points, so the `switch` profile says `glyphs = nintendo`. `glyphFor(set, button)` (`aurore/core/glyphs.hpp`) gives the text of a button, `Hint::getKeyIcon` the one of the set in use (`Application::getGlyphSet()`). The hints are drawn again when the set changes (a controller plugged in, another profile). An unknown value is logged as a warning and `nintendo` is used.
+A button the sets draw alike (D-pad, sticks on Xbox and keyboard, ZL and ZR on the keyboard) keeps the Nintendo picture. The sets other than the Nintendo one are PromptFont glyphs (SIL OFL) in `font/aurore_buttons.ttf`, at the Switch's code point plus an offset (`tools/gen/make_fonts.py`, [fonts.md](fonts.md)); the Switch's own shared font has no such code points, so the `switch` profile says `glyphs = nintendo`. `glyphFor(set, button)` (`aurore/core/glyphs.hpp`) gives the text of a button, `Hint::getKeyIcon` the one of the set in use (`Application::getGlyphSet()`). The hints are drawn again when the set changes (a controller plugged in, another profile). An unknown value is logged as a warning and `nintendo` is used.
 
 `[behavior] confirm = a | b` says which button validates: `b` swaps A and B as on a Japanese console (`Application::setSwapInputKeys`, [input.md](input.md)): a PS5 profile asks for it where the region does. A profile without `confirm` leaves what the platform or the app chose, and the platform's choice comes back when the profile changes for one without it.
 
-`tests/profile_glyphs_tests.cpp` covers the choice (default, profile, `auto` with and without a controller, unknown values) and `ctest -R host_glyphs` the names and the code points.
+`tests/unit/profile_glyphs_tests.cpp` covers the choice (default, profile, `auto` with and without a controller, unknown values) and `ctest -R host_glyphs` the names and the code points.
 
 ## The format
 
@@ -162,9 +207,11 @@ aurore/button/corner_radius = 4
 | `segoe-mdl2` | Segoe MDL2 Assets (`segmdl2.ttf`) | Windows 10, same |
 | `material-symbols` | Material Symbols Outlined (Apache 2.0), the icons of Android's Material 3 | bundled (`resources/iconfont`) |
 | `phosphor` | Phosphor Regular (MIT), a free set close to Apple's SF Symbols (no Apple asset) | bundled (`resources/iconfont`) |
+| `adwaita` | GNOME's Adwaita symbolic icons (SVG) | Linux, read from the icon folders at run time |
+| `breeze` | KDE's Breeze icons (SVG) | Linux, same |
 | `material` | Material Icons | bundled |
 
-Nothing of the Segoe fonts is in the repository: only the code points of about fifty logical icons (`core/icon_provider.cpp`, numbers, not artwork). The `windows` profile asks for `segoe-fluent, segoe-mdl2, material`, `android` for `material-symbols, material`, `macos` and `ios` for `phosphor, material`; the other profiles keep Material for now. The two bundled fonts are cut down to the same logical icons (`tools/make_icon_fonts.py`), so an icon outside the table is drawn in Material, as written. A Material code point (`"\uE5D4"`) or a logical name (`"more_vert"`, the Material names) given to `IconButton::setGlyph` or a context menu item is drawn with the active provider's glyph, so an app needs no change. A glyph the table does not know is drawn as written, in the Material font. `icon_provider::active()` says which provider is in use. The code points come from Microsoft's published list; `tests/host/icon_provider_tests.cpp` checks the table's logic only, and the drawing on Windows is still to be looked at on a machine.
+Nothing of the Segoe fonts is in the repository: only the code points of about fifty logical icons (`core/icon_provider.cpp`, numbers, not artwork). The `windows` profile asks for `segoe-fluent, segoe-mdl2, material`, `android` for `material-symbols, material`, `macos` and `ios` for `phosphor, material`; the other profiles keep Material for now. `adwaita` and `breeze` are icon *themes*, not fonts: each logical icon is looked up as an SVG in `$XDG_DATA_HOME/icons`, `~/.icons` and `$XDG_DATA_DIRS/icons` (`/usr/share/icons`...), `Adwaita/symbolic/<category>/` or `breeze/<category>/<size>/`, parsed once and drawn as vector paths in the text colour (a view from `makeIconLabel`, `views/theme_icon.hpp`; opacity layers and strokes are kept, other colours are not). Nothing of either theme is in the repository. A theme that is not installed is skipped; an icon the theme lacks is drawn in Material. The `gnome` profile asks for `adwaita, material` and `kde` for `breeze, material`; the theme is the stock one, not the user's chosen one (yet). The two bundled fonts are cut down to the same logical icons (`tools/gen/make_icon_fonts.py`), so an icon outside the table is drawn in Material, as written. A Material code point (`"\uE5D4"`) or a logical name (`"more_vert"`, the Material names) given to `IconButton::setGlyph` or a context menu item is drawn with the active provider's glyph, so an app needs no change. A glyph the table does not know is drawn as written, in the Material font. `icon_provider::active()` says which provider is in use. The code points come from Microsoft's published list; `tests/host/icon_provider_tests.cpp` checks the table's logic only, and the drawing on Windows is still to be looked at on a machine.
 
 ## Component variants
 
@@ -178,7 +225,7 @@ Nothing of the Segoe fonts is in the repository: only the code points of about f
 | `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
 | `focus` | `ring` (default), `ring-thin`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, the accent tinted behind the view (no ring), or a lighter tint |
 
-The sidebar, dialog, toast and button are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
+The sidebar, dialog, toast and button are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
 
 ## Code
 

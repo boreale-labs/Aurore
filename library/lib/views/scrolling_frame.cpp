@@ -4,6 +4,7 @@
 
 #include <aurore/cadran/ui/effects.hpp>
 #include <aurore/core/application.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/core/touch/scroll_gesture.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/scrolling_frame.hpp>
@@ -114,7 +115,7 @@ ScrollingFrame::ScrollingFrame()
                 this->contentOffsetY.stop();
                 this->contentOffsetY.reset();
                 isRubberBanding = true;  // set AFTER stop() so the cleared callback can't undo it
-                this->contentOffsetY.addStep(snapTarget, 300, EasingFunction::quadraticOut);
+                this->contentOffsetY.addStep(snapTarget, Motion::duration(MotionRole::SCROLL, 300), Motion::curve(MotionRole::SCROLL, EasingFunction::quadraticOut));
                 this->contentOffsetY.setTickCallback([this] { this->scrollAnimationTick(); });
                 this->contentOffsetY.setEndCallback([this](bool) { isRubberBanding = false; this->invalidate(); });
                 this->contentOffsetY.start();
@@ -518,7 +519,7 @@ void ScrollingFrame::animateScrolling(float newScroll, float time)
 
     this->contentOffsetY.reset();
 
-    this->contentOffsetY.addStep(newScroll, time, EasingFunction::quadraticOut);
+    this->contentOffsetY.addStep(newScroll, Motion::scaled(time), Motion::curve(MotionRole::SCROLL, EasingFunction::quadraticOut));
 
     this->contentOffsetY.setTickCallback([this]
         { this->scrollAnimationTick(); });

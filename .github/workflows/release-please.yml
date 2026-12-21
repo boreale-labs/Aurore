@@ -67,7 +67,7 @@ jobs:
           mkdir dist
           git archive --format=zip --prefix=aurore-template/ -o dist/aurore-template.zip HEAD:template
           doxygen docs/Doxyfile
-          python3 tools/build_api.py build_docs/xml build_api
+          python3 tools/site/build_api.py build_docs/xml build_api
           (cd build_api && zip -qr ../dist/aurore-api.zip .)
           (cd dist && sha256sum aurore-template.zip aurore-api.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
       # gh attestation verify aurore-api.zip -R boreale-labs/Aurore
@@ -85,7 +85,7 @@ jobs:
   # The release page, as PlayGuard's: "Aurore X.Y.Z", the figures, the
   # hand-written summary (.github/release-notes/X.Y.Z.md, if there is one),
   # the commit list folded, how to use it, the build report and the
-  # contributors (tools/release_page.sh). Actions › release-page lays out a
+  # contributors (tools/release/release_page.sh). Actions › release-page lays out a
   # release again.
   page:
     needs: [release-please, assets]
@@ -102,15 +102,15 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
           sparse-checkout: |
             .github/release-notes
-            tools/release_notes.py
-            tools/release_page.sh
+            tools/release/release_notes.py
+            tools/release/release_page.sh
           sparse-checkout-cone-mode: false
       - name: Release page
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: tools/release_page.sh "$TAG" --apply
+        run: tools/release/release_page.sh "$TAG" --apply
 
   # boreale.dev shows each project's latest version: tell it once the release
   # is out. Needs BOREALE_DISPATCH_TOKEN, a token allowed to send

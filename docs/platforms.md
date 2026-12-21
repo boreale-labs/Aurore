@@ -67,7 +67,7 @@ cmake --build build
 
 ## Nintendo Switch
 
-With [devkitPro](https://devkitpro.org/wiki/Getting_Started): the `switch-dev` group, and for the OpenGL build `switch-glfw`, `switch-mesa` and `switch-glm` (or `switch-sdl2` with `-DAURORE_WINDOW=SDL2`). The CI uses the `devkitpro/devkita64` image (devkitA64 r29.2, GCC 15.2). Its `switch (gcc 16)` job builds the demo with devkitA64 r30 (GCC 16.1), which devkitPro published as packages but not yet as an image: [`platforms/switch/scripts/Dockerfile`](../switch/scripts/Dockerfile) installs them over the pinned image (`docker build -t aurore-devkita64-r30 platforms/switch/scripts`). Not required until a build has run on a console.
+With [devkitPro](https://devkitpro.org/wiki/Getting_Started): the `switch-dev` group, and for the OpenGL build `switch-glfw`, `switch-mesa` and `switch-glm` (or `switch-sdl2` with `-DAURORE_WINDOW=SDL2`). The CI uses the `devkitpro/devkita64` image (devkitA64 r29.2, GCC 15.2). Its `switch (gcc 16)` job builds the demo with devkitA64 r30 (GCC 16.1), which devkitPro published as packages but not yet as an image: [`platforms/switch/scripts/Dockerfile`](../platforms/switch/scripts/Dockerfile) installs them over the pinned image (`docker build -t aurore-devkita64-r30 platforms/switch/scripts`). Not required until a build has run on a console.
 
 ```sh
 export DEVKITPRO=/opt/devkitpro
@@ -177,7 +177,7 @@ The result is the title folder `build/title/PPSA99999/` (`eboot.bin`, `sce_sys/`
 
 What this does not prove: the converter accepts the program, but whether the console starts it, and whether `libc.prx` carries every function a C++23 program calls, is not known. The boilerplate was tried on firmware 6.02 and 12.70 with a C++20 program without exceptions or the full libc++; ours has both. The next lot (the platform: EGL, nanovg's OpenGL 3 drawing, the controller) is what a console will answer.
 
-Both pinned commits and LLVM are watched by `tools/check_upstream.py`. To raise a pin, change `platforms/ps5/scripts/toolchain.env` (for LLVM, the two digests of the release's binary and source archives) and let the `ps5` job build it. The image carries GPL-3.0 parts, so what it builds is GPL-3.0, as Cadran already is; Aurore stays Apache 2.0.
+Both pinned commits and LLVM are watched by `tools/check/check_upstream.py`. To raise a pin, change `platforms/ps5/scripts/toolchain.env` (for LLVM, the two digests of the release's binary and source archives) and let the `ps5` job build it. The image carries GPL-3.0 parts, so what it builds is GPL-3.0, as Cadran already is; Aurore stays Apache 2.0.
 
 ## New 3DS, New 3DS XL, New 2DS XL
 
@@ -199,7 +199,7 @@ The renderer has no fragment shader to work with (the PICA200 has none): the pai
 The Gradle project in [`platforms/android/`](../platforms/android/), on SDL3's Android port, or SDL2's with `-PauroreSdl=2`:
 
 ```sh
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 cd platforms/android && ./gradlew assembleDebug        # or: ./gradlew assembleDebug -PauroreSdl=2
 ```
 
@@ -214,7 +214,7 @@ The window is fullscreen; the system bars, the display cutout and the rounded co
 On macOS with Xcode:
 
 ```sh
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 cmake -B build -G Xcode -DAURORE_PLATFORM=IOS -DPLATFORM=OS64 -DDEPLOYMENT_TARGET=27.0
 cmake --build build
 ```
@@ -229,7 +229,7 @@ A webOS TV is a 32-bit ARM Linux with SDL2 and OpenGL ES 2, and LG offers no pub
 
 ```sh
 export WEBOS_SDK=/path/to/arm-webos-linux-gnueabi_sdk-buildroot
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 cmake -B build -DAURORE_PLATFORM=WEBOS -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 ```
@@ -240,7 +240,7 @@ What is set from reading the SDL-webOS source and a webOS launcher that is a web
 
 ## In a browser
 
-Aurore runs on its SDL platform under [Emscripten](https://emscripten.org/), SDL3 or SDL2 (`emcmake cmake -DAURORE_WINDOW=SDL2`): the window stays at 1280×720 (the page scales the canvas), and `aurore_web_button(button, down)`, exported to the page, presses a controller button, for an on-screen pad or keys SDL does not map. The demo builds for it under `emcmake cmake` and runs on the website, [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=docs) ([web/README.md](https://github.com/boreale-labs/Aurore/blob/main/web/README.md) says how); [PlayGuard's web simulator](https://github.com/boreale-labs/playguard/blob/main/web/README.md) is an app's complete example. In short, under `emcmake cmake`:
+Aurore runs on its SDL platform under [Emscripten](https://emscripten.org/), SDL3 or SDL2 (`emcmake cmake -DAURORE_WINDOW=SDL2`): the window stays at 1280×720 (the page scales the canvas), and `aurore_web_button(button, down)`, exported to the page, presses a controller button, for an on-screen pad or keys SDL does not map. The demo builds for it under `emcmake cmake` and runs on the website, [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=docs) ([web/README.md](https://github.com/boreale-labs/Aurore/blob/main/platforms/web/README.md) says how); [PlayGuard's web simulator](https://github.com/boreale-labs/playguard/blob/main/web/README.md) is an app's complete example. In short, under `emcmake cmake`:
 
 - set `AURORE_PLATFORM=DESKTOP`, `AURORE_WINDOW=SDL3`, `AURORE_GRAPHICS=GLES3` and `USE_SYSTEM_SDL3` before including `commonOption.cmake`, and compile with `-pthread -sUSE_SDL=3 -sUSE_ZLIB=1 -fexceptions`, SDL3 coming from Emscripten's ports (a `SDL3Config.cmake` that makes an empty `SDL3::SDL3`); for SDL2, `AURORE_WINDOW=SDL2`, `USE_SYSTEM_SDL2`, `-sUSE_SDL=2` and a `SDL2Config.cmake` that finds nothing to link (`web/cmake/` has both);
 - package the resources into the page's file system (`--preload-file`) and set `AURORE_RESOURCES_ROOT` to where they land;
@@ -266,17 +266,17 @@ The demo shows on the desktop how it looks on a console: its screen at the conso
 
 The Home tab shows the consoles (*On every screen*, `demo::simulation::drawPreview`) and the Developers tab lists them (*Simulated platform*): choosing one while the demo runs shows it there, the screens made again for it. The consoles are Boréale's, drawn as on its sites (PlayGuard's `site.css`, `.device` and its `DEVICE_GRIPS`, the reference): a body in the night's blues with a glow of aurora under it, dark controls, the sticks' caps ringed in teal; plain shapes, without a maker's logo, name or colours. The touches and the mouse are read on the screen only, and the window is sized for the console; the New 3DS's top screen is the app's (`aurore::TopScreen`, below), drawn as the console's second target draws it. The screen is drawn at the window's resolution, not the console's pixels.
 
-An app does the same with `aurore::ScreenFrame` (`aurore/core/screen_frame.hpp`) and `Application::setScreenFrame()`: the frame says where the screen goes in the window and draws itself around it, the app is laid out and drawn in the screen, and its input read there. `tests/demo_tests.cpp` (`simulated_consoles`) checks each console against its picture in `tests/references/`.
+An app does the same with `aurore::ScreenFrame` (`aurore/core/screen_frame.hpp`) and `Application::setScreenFrame()`: the frame says where the screen goes in the window and draws itself around it, the app is laid out and drawn in the screen, and its input read there. `tests/unit/demo_tests.cpp` (`simulated_consoles`) checks each console against its picture in `tests/references/`.
 
 ## SDL_GPU on the desktop (prototype)
 
-`-DAURORE_GRAPHICS=SDLGPU` draws with SDL3's GPU API instead of OpenGL: Direct3D 12 on Windows, Metal on macOS, Vulkan on Linux (and on Windows with `SDL_GPU_DRIVER=vulkan`). It needs the SDL3 window (the default). nanovg's renderer for it is `nanovg_sdlgpu.h`, a port of the OpenGL 3 one with the same shaders and passes; `driver/sdlgpu.cpp` draws each frame into a texture of the window's size, then onto the window, and reads it back for the screenshots. Its shaders are compiled ahead into `nvg_shader/sdlgpu/sdlgpu_shaders.h`, so that building Aurore needs no shader compiler: SPIR-V by glslang, then MSL and DXIL by [SDL_shadercross](https://github.com/libsdl-org/SDL_shadercross), SDL's own translator (`tools/build_shadercross.sh` builds it at pinned versions, `tools/make_sdlgpu_shaders.py` writes the header, and CI checks it is up to date). Not there yet: mobile, and the test harness, which stays on OpenGL. `SDL_GPU_DRIVER` (`direct3d12`, `vulkan`, `metal`) picks the driver, `AURORE_GPU_DEBUG=1` turns its validation on. CI runs the demo on Mesa's software Vulkan (lavapipe) and on Windows' software Direct3D 12 (WARP), and builds it on macOS.
+`-DAURORE_GRAPHICS=SDLGPU` draws with SDL3's GPU API instead of OpenGL: Direct3D 12 on Windows, Metal on macOS, Vulkan on Linux (and on Windows with `SDL_GPU_DRIVER=vulkan`). It needs the SDL3 window (the default). nanovg's renderer for it is `nanovg_sdlgpu.h`, a port of the OpenGL 3 one with the same shaders and passes; `driver/sdlgpu.cpp` draws each frame into a texture of the window's size, then onto the window, and reads it back for the screenshots. Its shaders are compiled ahead into `nvg_shader/sdlgpu/sdlgpu_shaders.h`, so that building Aurore needs no shader compiler: SPIR-V by glslang, then MSL and DXIL by [SDL_shadercross](https://github.com/libsdl-org/SDL_shadercross), SDL's own translator (`tools/build/build_shadercross.sh` builds it at pinned versions, `tools/gen/make_sdlgpu_shaders.py` writes the header, and CI checks it is up to date). Not there yet: mobile, and the test harness, which stays on OpenGL. `SDL_GPU_DRIVER` (`direct3d12`, `vulkan`, `metal`) picks the driver, `AURORE_GPU_DEBUG=1` turns its validation on. CI runs the demo on Mesa's software Vulkan (lavapipe) and on Windows' software Direct3D 12 (WARP), and builds it on macOS.
 
 ## Options for every platform
 
 | Option | Effect |
 | --- | --- |
-| `AURORE_LIBROMFS` | Builds the resources into the program (`build_libromfs_generator.sh` first when cross-compiling) |
+| `AURORE_LIBROMFS` | Builds the resources into the program (`tools/build/build_libromfs_generator.sh` first when cross-compiling) |
 | `AURORE_FREETYPE`, `AURORE_FRIBIDI` | FreeType for the glyphs, FriBidi for right-to-left text ([fonts.md](fonts.md)) |
 | `AURORE_INSPECTOR` | The inspector on from the start ([inspector.md](inspector.md)) |
 | `AURORE_DEV_TOOLS` | `AUTO` (default), `ON` or `OFF`: the debugging aids read from the environment, left out of `Release` and `MinSizeRel` builds by default ([environment.md](environment.md)) |

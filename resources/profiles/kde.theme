@@ -20,6 +20,21 @@ focus = ring-thin
 [providers]
 accent = system
 font = sans-serif, inter
+icons = breeze, material
+
+[motion]
+show = 200 bezier(0.215, 0.61, 0.355, 1)
+hide = 100 bezier(0.215, 0.61, 0.355, 1)
+highlight = 100 bezier(0.215, 0.61, 0.355, 1)
+press = 50 bezier(0.215, 0.61, 0.355, 1)
+collapse = 200 bezier(0.455, 0.03, 0.515, 0.955)
+scroll = 200 bezier(0.215, 0.61, 0.355, 1)
+toast = 200 bezier(0.215, 0.61, 0.355, 1)
+dropdown = 100 bezier(0.215, 0.61, 0.355, 1)
+page_in = 200 bezier(0.215, 0.61, 0.355, 1)
+page_out = 100 bezier(0.215, 0.61, 0.355, 1)
+dialog = 200 bezier(0.215, 0.61, 0.355, 1)
+sheet = 200 bezier(0.215, 0.61, 0.355, 1)
 
 [metrics]
 # Dense controls with a 5 px radius (Breeze's frame radius)

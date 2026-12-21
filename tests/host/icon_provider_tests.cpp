@@ -34,6 +34,15 @@ static void test_expand()
     CHECK(icon_provider::bundledFontFile("phosphor") == "iconfont/phosphor.ttf");
     CHECK(icon_provider::bundledFontFile("material-symbols") == "iconfont/material-symbols.ttf");
     CHECK(icon_provider::bundledFontFile("material").empty());
+    // the icon themes are SVG, read from the system: Linux only
+    CHECK(icon_provider::isTheme("adwaita"));
+    CHECK(icon_provider::isTheme("breeze"));
+    CHECK(!icon_provider::isTheme("phosphor"));
+    CHECK((icon_provider::expand({ "adwaita", "material" }, "linux") == V { "adwaita", "material" }));
+    CHECK((icon_provider::expand({ "breeze" }, "linux") == V { "breeze", "material" }));
+    CHECK((icon_provider::expand({ "adwaita", "breeze" }, "windows") == V { "material" }));
+    CHECK((icon_provider::expand({ "breeze" }, "android") == V { "material" }));
+    CHECK(icon_provider::bundledFontFile("adwaita").empty());
     CHECK(icon_provider::bundledFontFile("segoe-fluent").empty());
 }
 
@@ -49,6 +58,20 @@ static void test_glyph()
     CHECK(icon_provider::glyph("phosphor", "ghost").empty());
     CHECK(icon_provider::glyph("segoe-fluent", "ghost").empty());
     CHECK(icon_provider::glyph("ghost", "settings").empty());
+}
+
+static void test_logical_name()
+{
+    CHECK(icon_provider::logicalName("\uE8B8") == "settings");
+    CHECK(icon_provider::logicalName("more_vert") == "more_vert");
+    // the first of the icons that share a code point
+    CHECK(icon_provider::logicalName("\uE5D4") == "more_vert");
+    CHECK(icon_provider::logicalName("Rename").empty());
+    CHECK(icon_provider::logicalName("\uE999").empty());
+    CHECK(icon_provider::logicalName("").empty());
+    // a theme has no glyph: the text comes back, to be drawn in Material
+    CHECK(icon_provider::glyph("adwaita", "settings").empty());
+    CHECK(icon_provider::translate("breeze", "settings") == "settings");
 }
 
 static void test_translate()
@@ -87,6 +110,7 @@ int main()
 {
     test_expand();
     test_glyph();
+    test_logical_name();
     test_translate();
     test_active();
     return CHECK_DONE("icon_provider");

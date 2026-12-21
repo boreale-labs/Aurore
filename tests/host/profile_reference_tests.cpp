@@ -23,6 +23,7 @@
 #include <string>
 #include "check.h"
 
+#include <aurore/core/motion.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/extern/nlohmann/json.hpp>
 
@@ -130,6 +131,46 @@ static void test_profile(const std::string& id)
             CHECK(curve[0].get<double>() >= 0 && curve[0].get<double>() <= 1);
             CHECK(curve[2].get<double>() >= 0 && curve[2].get<double>() <= 1);
         }
+
+    // The profile's `[motion]` is the guide's own tokens: every role names a duration
+    // token and a curve token (or a spring token) of this table, and the profile writes
+    // exactly those values
+    if (!CHECK(motion.contains("roles") && motion["roles"].size() == (size_t)aurore::MOTION_ROLE_COUNT))
+        return;
+    for (int r = 0; r < aurore::MOTION_ROLE_COUNT; r++)
+    {
+        const std::string role = aurore::motionRoleName((aurore::MotionRole)r);
+        if (!CHECK(motion["roles"].contains(role)))
+            continue;
+        const json& want = motion["roles"][role];
+        auto wrote       = profile.motion.find(role);
+        if (!CHECK(wrote != profile.motion.end()))
+            continue;
+        auto got = aurore::parseMotionSpec(wrote->second);
+        if (!CHECK(got.has_value()))
+            continue;
+
+        aurore::MotionCurve expected;
+        float duration = 0;
+        if (want.contains("spring"))
+        {
+            const json& spring  = motion["springs"][want["spring"].get<std::string>()];
+            aurore::Spring made = spring.contains("stiffness")
+                ? aurore::Spring::make(spring["stiffness"].get<float>(), spring["ratio"].get<float>())
+                : aurore::Spring::makeByDuration(spring["duration_s"].get<float>(), spring["bounce"].get<float>());
+            expected            = aurore::MotionCurve::fromSpring(made);
+            duration            = std::round(expected.settleMs());
+        }
+        else
+        {
+            const json& c = motion["curves"][want["curve"].get<std::string>()];
+            expected      = aurore::MotionCurve::fromBezier(c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>());
+            duration      = motion["durations_ms"][want["duration"].get<std::string>()].get<float>();
+        }
+        if (!CHECK(got->curve == expected && std::fabs(got->duration - duration) < 0.5f))
+            fprintf(stderr, "  %s: [motion] %s = \"%s\" differs from the guide's tokens\n", where.c_str(), role.c_str(),
+                wrote->second.c_str());
+    }
 }
 
 static void test_newer_schema_is_absent()

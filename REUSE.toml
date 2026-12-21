@@ -141,6 +141,12 @@ SPDX-FileCopyrightText = "2008-2018 The Khronos Group Inc."
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
+path = "library/include/aurore/extern/nanosvg/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2013-2014 Mikko Mononen"
+SPDX-License-Identifier = "Zlib"
+
+[[annotations]]
 path = ["library/lib/extern/qrcodegen/**", "library/include/aurore/extern/qrcodegen/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Project Nayuki"
