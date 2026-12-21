@@ -12,7 +12,7 @@ updates:
       prefix: ci
       include: scope
   - package-ecosystem: gradle
-    directory: /android-project
+    directory: /platforms/android
     schedule:
       interval: monthly
     commit-message:

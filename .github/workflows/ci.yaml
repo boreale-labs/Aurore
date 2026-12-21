@@ -104,7 +104,7 @@ jobs:
           single web '^platforms/web/'
           single gcc16 '^platforms/switch/'
           single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
-          single gradle '^android-project/'
+          single gradle '^platforms/android/'
           single fuzz '^tests/fuzz/|^library/lib/cadran/'
           # The matrices: the pilots, more on main, all at night; a platform's
           # folder in the diff builds all of that platform's entries
@@ -120,7 +120,7 @@ jobs:
               ios) pat='^platforms/ios/' ;;
               psv) pat='^platforms/psv/|^library/lib/platforms/psv/' ;;
               switch) pat='^platforms/switch/|^library/lib/platforms/switch/' ;;
-              android) pat='^android-project/|^library/lib/platforms/android/' ;;
+              android) pat='^platforms/android/|^library/lib/platforms/android/' ;;
               windows) pat='^platforms/windows/|^library/lib/platforms/desktop/win' ;;
               *) pat='' ;;
             esac
@@ -486,6 +486,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.gcc16 == 'true' }}
     name: switch (gcc 16)
+    permissions:
+      contents: read
+      packages: read
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     continue-on-error: true
@@ -497,7 +500,28 @@ jobs:
           submodules: recursive
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The image is the one `toolchain-images.yml` published for this recipe
+      # (tagged by the hash of platforms/switch/scripts/): pulling it needs no
+      # sync with pkg.devkitpro.org, which answers 403 to CI runners. A pull
+      # request that changes the recipe, a fork, or a registry hiccup builds it here.
+      - name: Log in to ghcr.io
+        continue-on-error: true
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Published toolchain image
+        id: published
+        continue-on-error: true
+        run: |
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          recipe=$(tools/image_tag.sh platforms/switch/scripts)
+          docker pull "ghcr.io/$owner/aurore-devkita64-r30:$recipe"
+          docker tag "ghcr.io/$owner/aurore-devkita64-r30:$recipe" aurore-devkita64-r30
+          echo "pulled=true" >> "$GITHUB_OUTPUT"
       - name: Toolchain image
+        if: steps.published.outputs.pulled != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: platforms/switch/scripts
@@ -538,6 +562,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.switch2 == 'true' }}
     name: switch2 (drako3d)
+    permissions:
+      contents: read
+      packages: read
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     continue-on-error: true
@@ -549,7 +576,28 @@ jobs:
           submodules: recursive
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The image is the one `toolchain-images.yml` published for this recipe
+      # (tagged by the hash of platforms/switch2/scripts/): pulling it needs no
+      # sync with pkg.devkitpro.org, which answers 403 to CI runners. A pull
+      # request that changes the recipe, a fork, or a registry hiccup builds it here.
+      - name: Log in to ghcr.io
+        continue-on-error: true
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Published toolchain image
+        id: published
+        continue-on-error: true
+        run: |
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          recipe=$(tools/image_tag.sh platforms/switch2/scripts)
+          docker pull "ghcr.io/$owner/ounce-devkit-drako3d:$recipe"
+          docker tag "ghcr.io/$owner/ounce-devkit-drako3d:$recipe" aurore-switch2
+          echo "pulled=true" >> "$GITHUB_OUTPUT"
       - name: Toolchain image
+        if: steps.published.outputs.pulled != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: platforms/switch2/scripts
@@ -674,18 +722,18 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android-project/**/*.gradle*', 'android-project/gradle/wrapper/gradle-wrapper.properties', 'android-project/gradle/libs.versions.toml') }}
+          key: gradle-${{ hashFiles('platforms/android/**/*.gradle*', 'platforms/android/gradle/wrapper/gradle-wrapper.properties', 'platforms/android/gradle/libs.versions.toml') }}
           restore-keys: gradle-
       - name: Build
         id: build
         run: |
           ./build_libromfs_generator.sh
-          cd android-project && ./gradlew assembleDebug -PauroreSdl=${{ matrix.sdl }}
+          cd platforms/android && ./gradlew assembleDebug -PauroreSdl=${{ matrix.sdl }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aurore-android-sdl${{ matrix.sdl }}
-          path: android-project/app/build/outputs/apk/debug/*.apk
+          path: platforms/android/app/build/outputs/apk/debug/*.apk
 
   macos:
     needs: changes

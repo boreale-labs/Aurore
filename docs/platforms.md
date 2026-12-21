@@ -96,7 +96,7 @@ aarch64-none-elf-cmake -B build_switch2 -DCMAKE_BUILD_TYPE=Release -DAURORE_PLAT
 cmake --build build_switch2 --target aurore_demo.nro -j$(nproc)
 ```
 
-The CI does all of the following in one image, [`platforms/switch2/scripts/Dockerfile`](../platforms/switch2/scripts/Dockerfile) (`docker build -t ounce-devkit-drako3d platforms/switch2/scripts`): devkitPro's `devkita64`, ounce-devkit's packages, then drakotools, drako3d 0.5.1 and uam2 at pinned commits. The `switch2-image` workflow (by hand) publishes it to GitHub's container registry for the other repositories that build for the Switch 2, which pin it by digest; `switch2-upstream` (weekly) opens an issue when drakotools, drako3d or uam2 moved past their pins. By hand, what to install first: ounce-devkit's own packages (`libounce`, `ouncevk`, `libkaihen`, from its pacman repository, or its Docker image) are **not enough**: drako3d and uam2 are not in that repository (as of 2026-11-30) and are built from their sources.
+The CI does all of the following in one image, [`platforms/switch2/scripts/Dockerfile`](../platforms/switch2/scripts/Dockerfile) (`docker build -t ounce-devkit-drako3d platforms/switch2/scripts`): devkitPro's `devkita64`, ounce-devkit's packages, then drakotools, drako3d 0.5.1 and uam2 at pinned commits. The `toolchain-images` workflow publishes it (and the Switch r30 image) to GitHub's container registry whenever a recipe changes on `main`, tagged by the hash of the recipe: the CI pulls it instead of syncing with pkg.devkitpro.org, which answers 403 to CI runners, and builds it only when there is none; the other repositories that build for the Switch 2 pin it by digest; `switch2-upstream` (weekly) opens an issue when drakotools, drako3d or uam2 moved past their pins. By hand, what to install first: ounce-devkit's own packages (`libounce`, `ouncevk`, `libkaihen`, from its pacman repository, or its Docker image) are **not enough**: drako3d and uam2 are not in that repository (as of 2026-11-30) and are built from their sources.
 
 - [drakotools](https://github.com/ouncebrew/drakotools) (`drakodef` and `drakomme`, meson, bison and flex) on the `PATH`, then drako3d: `make` and `make install` in a checkout, with `DEVKITPRO` set. It installs into `$DEVKITPRO/libounce`.
 - [uam2](https://github.com/ouncebrew/uam2), a host tool: meson 1.7 or later, ninja, Rust (a current `rustc`, `bindgen` and `cbindgen`: Debian 12's are too old), Python with mako, SPIRV-Tools and the other libraries its README lists; `meson setup build && ninja -C build` fetches Mesa 26.3.0 and gives `build/source/uam2`, to copy to `$DEVKITPRO/tools/bin` (where the build looks for it). The first build compiles Mesa's shader compiler and takes a few minutes.
@@ -196,16 +196,16 @@ The renderer has no fragment shader to work with (the PICA200 has none): the pai
 
 ## Android
 
-The Gradle project in [`android-project/`](../android-project/), on SDL3's Android port, or SDL2's with `-PauroreSdl=2`:
+The Gradle project in [`platforms/android/`](../platforms/android/), on SDL3's Android port, or SDL2's with `-PauroreSdl=2`:
 
 ```sh
 ./build_libromfs_generator.sh
-cd android-project && ./gradlew assembleDebug        # or: ./gradlew assembleDebug -PauroreSdl=2
+cd platforms/android && ./gradlew assembleDebug        # or: ./gradlew assembleDebug -PauroreSdl=2
 ```
 
-The APK is in `android-project/app/build/outputs/apk/debug/`. The page in `android-project/` has the SDK and NDK it needs, and how to turn it into an app of your own.
+The APK is in `platforms/android/app/build/outputs/apk/debug/`. The page in `platforms/android/` has the SDK and NDK it needs, and how to turn it into an app of your own.
 
-The window is fullscreen; the system bars, the display cutout and the rounded corners are the [safe area](safe-areas.md), read through `PlatformUtils.getSafeAreaInsets` (an app's own copy of `android-project/` keeps that method).
+The window is fullscreen; the system bars, the display cutout and the rounded corners are the [safe area](safe-areas.md), read through `PlatformUtils.getSafeAreaInsets` (an app's own copy of `platforms/android/` keeps that method).
 
 **Controllers**: a controller paired with the phone over Bluetooth (an Xbox, DualSense or Switch Pro controller, an 8BitDo…) or plugged in over USB reaches SDL through Android's input, with no permission. The two Bluetooth permissions left commented out in `AndroidManifest.xml` are for one thing only: SDL's own driver for the Steam Controller over Bluetooth LE (HIDAPI), which runs when the app sets `SDL_HINT_JOYSTICK_HIDAPI_STEAM`. An app that wants it uncomments them, and from Android 12 also asks the user for `BLUETOOTH_CONNECT` ("Nearby devices") at run time, which SDL does not do.
 
