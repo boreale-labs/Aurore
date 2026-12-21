@@ -1,5 +1,5 @@
 # The iOS profile: the look of Apple's mobile apps, as an inspiration, no asset
-# of Apple's (no SF Symbols: the icons are Material's): a tab bar on top,
+# of Apple's (no SF Symbols: the icons are Phosphor's, a free set): a tab bar on top,
 # sheets, rounded buttons and a thin focus ring for a keyboard or a pad. The
 # accent is the system's blue and the font is the system's, read through
 # CoreText.
@@ -20,6 +20,7 @@ focus = ring-thin
 [providers]
 accent = system
 font = system-ui, inter
+icons = phosphor, material
 
 [motion]
 show = spring-bounce(0.5, 0)

@@ -21,6 +21,7 @@ focus = fill
 accent = system
 palette = tonal
 font = roboto, inter
+icons = material-symbols, material
 
 [motion]
 show = spring(1600, 1)

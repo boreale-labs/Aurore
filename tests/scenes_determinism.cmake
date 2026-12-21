@@ -1,0 +1,15 @@
+# Two draws of the reference scenes (a still and a film) with the clock driven
+# by hand are the same, byte for byte. Run by ctest: cmake -DSCENES=... -DOUT=... -DPYTHON=... -DCOMPARE=... -P
+foreach(run a b)
+    file(REMOVE_RECURSE "${OUT}/${run}")
+    foreach(args "--profile;windows;--theme;light;--scale;2" "--film;--profile;macos;--frames;12;dialog-open;toast-show")
+        execute_process(COMMAND "${SCENES}" ${args} -o "${OUT}/${run}" RESULT_VARIABLE code OUTPUT_QUIET ERROR_QUIET)
+        if(NOT code EQUAL 0)
+            message(FATAL_ERROR "aurore-scenes ${args} failed (${code})")
+        endif()
+    endforeach()
+endforeach()
+execute_process(COMMAND "${PYTHON}" -I "${COMPARE}" same "${OUT}/a" "${OUT}/b" RESULT_VARIABLE code OUTPUT_VARIABLE text)
+if(NOT code EQUAL 0)
+    message(FATAL_ERROR "two draws differ:\n${text}")
+endif()

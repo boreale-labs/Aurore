@@ -205,9 +205,11 @@ aurore/button/corner_radius = 4
 |---|---|---|
 | `segoe-fluent` | Segoe Fluent Icons (`SegoeIcons.ttf`) | Windows 11, read from the system's `Fonts` folder |
 | `segoe-mdl2` | Segoe MDL2 Assets (`segmdl2.ttf`) | Windows 10, same |
+| `material-symbols` | Material Symbols Outlined (Apache 2.0), the icons of Android's Material 3 | bundled (`resources/iconfont`) |
+| `phosphor` | Phosphor Regular (MIT), a free set close to Apple's SF Symbols (no Apple asset) | bundled (`resources/iconfont`) |
 | `material` | Material Icons | bundled |
 
-Nothing of the Segoe fonts is in the repository: only the code points of about fifty logical icons (`core/icon_provider.cpp`, numbers, not artwork). The `windows` profile asks for `segoe-fluent, segoe-mdl2, material`; the other profiles keep Material for now. A Material code point (`"\uE5D4"`) or a logical name (`"more_vert"`, the Material names) given to `IconButton::setGlyph` or a context menu item is drawn with the active provider's glyph, so an app needs no change. A glyph the table does not know is drawn as written, in the Material font. `icon_provider::active()` says which provider is in use. The code points come from Microsoft's published list; `tests/host/icon_provider_tests.cpp` checks the table's logic only, and the drawing on Windows is still to be looked at on a machine.
+Nothing of the Segoe fonts is in the repository: only the code points of about fifty logical icons (`core/icon_provider.cpp`, numbers, not artwork). The `windows` profile asks for `segoe-fluent, segoe-mdl2, material`, `android` for `material-symbols, material`, `macos` and `ios` for `phosphor, material`; the other profiles keep Material for now. The two bundled fonts are cut down to the same logical icons (`tools/make_icon_fonts.py`), so an icon outside the table is drawn in Material, as written. A Material code point (`"\uE5D4"`) or a logical name (`"more_vert"`, the Material names) given to `IconButton::setGlyph` or a context menu item is drawn with the active provider's glyph, so an app needs no change. A glyph the table does not know is drawn as written, in the Material font. `icon_provider::active()` says which provider is in use. The code points come from Microsoft's published list; `tests/host/icon_provider_tests.cpp` checks the table's logic only, and the drawing on Windows is still to be looked at on a machine.
 
 ## Component variants
 

@@ -202,3 +202,18 @@ add_subdirectory(host)
 # and a size at once
 add_executable(aurore-tour tour.cpp)
 target_link_libraries(aurore-tour PRIVATE aurore_demo_views Aurore::test)
+
+# The pixel bench's reference scenes (docs/reference-bench.md): stills and
+# films on a clock driven by hand, for tools/refcompare
+add_executable(aurore-scenes scenes.cpp)
+target_link_libraries(aurore-scenes PRIVATE aurore_demo_views Aurore::test)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME aurore_scenes_determinism
+            COMMAND ${CMAKE_COMMAND} -DSCENES=$<TARGET_FILE:aurore-scenes> -DOUT=${CMAKE_CURRENT_BINARY_DIR}/test-output/scenes
+                    -DPYTHON=${Python3_EXECUTABLE} -DCOMPARE=${PROJECT_SOURCE_DIR}/tools/refcompare/refcompare.py
+                    -P ${CMAKE_CURRENT_SOURCE_DIR}/scenes_determinism.cmake)
+    set_tests_properties(aurore_scenes_determinism PROPERTIES TIMEOUT 300)
+    # refcompare's arithmetic (needs numpy; skipped where it is missing)
+    add_test(NAME refcompare_selftest COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/refcompare/refcompare.py selftest)
+    set_tests_properties(refcompare_selftest PROPERTIES SKIP_RETURN_CODE 77)
+endif()
