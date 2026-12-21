@@ -71,7 +71,7 @@ if (AURORE_FETCH_DEPS)
             FIND_PACKAGE_ARGS)
 endif ()
 
-# tweeny 4: its easings, in animation.cpp only (header-only, not in the
+# tweeny 4: its easings, in core/curve.cpp only (header-only, not in the
 # library's headers, so not a dependency of an app or of the installed
 # package). Its own CMakeLists.txt asks for CMake 3.23: its headers here.
 if (USE_SYSTEM_TWEENY)

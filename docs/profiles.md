@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[motion]` (the native profiles: see Motion below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -59,7 +59,52 @@ Not done yet: the `header = large-title` of iOS, and Material's navigation bar a
 
 ## The gap to the design guides (`tests/references/guides/<id>.json`)
 
-Each native profile (`windows`, `macos`, `gnome`, `kde`, `android`, `ios`) has a reference table (`schema` 1) with the values of its platform's own design guide (Fluent 2 and WinUI 3, the HIG, Material 3, libadwaita, Breeze), each with a `status` and a `source`: `official` when read in a machine-readable file of the guide's authors, `kit` when measured in the vendor's design kit (Figma, Sketch), `documented` when the guide states it and nobody re-read it in a file yet (the maintainer's readings on the real systems confirm or correct those, as `measured`). The order of trust is official, then kit, then documented, then measured on the real system; where the system contradicts the guide the profile follows the system and the gap is noted. `guide_url` and `kit` name the written guide and the kits; the kits are read for their measures, their assets are never copied. `checks` are values the profile must match; `known_gaps` are deviations that are known and put off to a lot (`lot`): the profile must still say `current` and still differ from `guide`, so a gap that closes or drifts without the table being updated fails. `motion` holds the guide's durations, curves, springs and the system's "reduce motion" setting, as data for the motion engine (lot M1); it is only checked to be well formed. `ctest -R host_profile_reference` runs the test. A new native profile arrives with its table.
+Each native profile (`windows`, `macos`, `gnome`, `kde`, `android`, `ios`) has a reference table (`schema` 1) with the values of its platform's own design guide (Fluent 2 and WinUI 3, the HIG, Material 3, libadwaita, Breeze), each with a `status` and a `source`: `official` when read in a machine-readable file of the guide's authors, `kit` when measured in the vendor's design kit (Figma, Sketch), `documented` when the guide states it and nobody re-read it in a file yet (the maintainer's readings on the real systems confirm or correct those, as `measured`). The order of trust is official, then kit, then documented, then measured on the real system; where the system contradicts the guide the profile follows the system and the gap is noted. `guide_url` and `kit` name the written guide and the kits; the kits are read for their measures, their assets are never copied. `checks` are values the profile must match; `known_gaps` are deviations that are known and put off to a lot (`lot`): the profile must still say `current` and still differ from `guide`, so a gap that closes or drifts without the table being updated fails. `motion` holds the guide's durations, curves, springs and the system's "reduce motion" setting, and `roles` says which token each role of movement uses; `ctest -R host_profile_reference` checks that the profile's `[motion]` writes exactly those values. `ctest -R host_profile_reference` runs the test. A new native profile arrives with its table.
+
+## Motion (`[motion]`)
+
+A profile moves as its platform does: each **role** of movement has a duration and a curve, taken from the platform's own tokens (the `motion` table of its guide, `tests/references/guides/<id>.json`). The roles are `show`, `hide` (a view fades in and out), `highlight` (the focus), `press`, `collapse`, `scroll` (a list going to its target, and snapping back), `toast`, `dropdown`, and, for the transitions of lot M2, `page_in`, `page_out`, `dialog` and `sheet`.
+
+```ini
+[motion]
+show = 200 bezier(0, 0, 0, 1)      # a duration in ms, then a curve
+hide = 150 bezier(1, 0, 1, 1)
+press = spring(3800, 1)            # a spring alone lasts until it settles
+scroll = 250 cubic-out             # or the name of an easing
+```
+
+| Curve | Reads | Used by |
+|---|---|---|
+| `bezier(x1, y1, x2, y2)` (CSS `cubic-bezier` too) | x1 and x2 in [0, 1], y anywhere | Fluent, libadwaita, Kirigami, the Material 3 tokens |
+| `spring(stiffness, ratio)` | mass 1, ratio 1 settles without overshoot, below 1 rings | Material 3 (Compose's `StandardMotionTokens`) |
+| `spring-bounce(duration_s, bounce)` | SwiftUI's `spring(duration:bounce:)`: stiffness (2 pi / duration)^2, ratio 1 - bounce | the HIG's smooth, snappy and bouncy presets |
+| an easing name | `linear`, `cubic-out`, `quadratic-in-out`... | any |
+
+A spring is solved in closed form (underdamped, critical and overdamped), and the step lasts until it stays within 0.2 % of its target, so a spring role needs no duration. What a profile does not name keeps the duration of the style's `aurore/animations/*` metric and the easing it always had: the `switch` profile and the neutral one move exactly as before (the reference pictures did not change).
+
+| Profile | Where its values come from | Status |
+|---|---|---|
+| `windows` | Fluent 2 tokens (`microsoft/fluentui`, durations and curves): show `normal` + `decelerate_mid`, hide `fast` + `accelerate_mid`... | official |
+| `android` | Material 3 `MotionScheme.standard()` springs (`androidx.compose.material3`, `StandardMotionTokens`): effects 1600 and 3800 at ratio 1 for fades and presses, spatial 700 and 1400 at 0.9 for movement | official |
+| `macos`, `ios` | the HIG's spring presets (smooth, snappy), as `spring-bounce(0.5, 0)` and `(0.5, 0.15)` | documented |
+| `gnome` | libadwaita's timed animation, 200 to 250 ms, `ease-out-cubic` | documented |
+| `kde` | Kirigami's units (50, 100, 200 ms), `OutCubic` and `InOutQuad` | documented |
+
+The curves each profile draws are in `tests/host/motion_tests.cpp` (`AURORE_MOTION_DUMP=<file>` writes them as CSV).
+
+**The system's setting.** The platform says how fast the system wants animations (`SystemAppearance::motionScale`: 1 usual, 0.5 twice as fast, 0 none), read when the profile is chosen and again by `Application::applySystemMotion()`: every duration is multiplied by it, and 0 is a reduced motion (`Application::getReduceMotion()` is true, so transitions, glides and slides are skipped). It applies whatever the profile, the `switch` one included.
+
+| Platform | Setting read |
+|---|---|
+| Windows | `SPI_GETCLIENTAREAANIMATION` (Animation effects) |
+| macOS | `reduceMotion` of `com.apple.universalaccess` |
+| iOS, tvOS | `UIAccessibilityIsReduceMotionEnabled` |
+| Android | `Settings.Global` `animator_duration_scale` |
+| KDE (Linux) | `AnimationDurationFactor` in `[KDE]` of `~/.config/kdeglobals` |
+| Web | `prefers-reduced-motion` |
+| GNOME and other Linux | not read yet (`enable-animations` needs GSettings); `AURORE_REDUCE_MOTION=1` |
+
+`AURORE_REDUCE_MOTION=1` asks for no movement by hand ([environment.md](environment.md)). In code, `Motion::duration(role, fallback)` and `Motion::curve(role, fallback)` (`aurore/core/motion.hpp`) give a role's values, and `Animatable::addStep(target, ms, MotionCurve)` takes a Bezier or a spring.
 
 ## The system's accent (`accent = system`)
 

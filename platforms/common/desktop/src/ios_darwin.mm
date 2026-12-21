@@ -21,6 +21,12 @@ ThemeVariant ios_theme()
         return ThemeVariant::LIGHT;
 }
 
+// Settings > Accessibility > Motion > Reduce Motion
+bool ios_reduce_motion()
+{
+    return UIAccessibilityIsReduceMotionEnabled();
+}
+
 bool darwin_runloop(const std::function<bool()>& runLoopImpl)
 {
     @autoreleasepool
