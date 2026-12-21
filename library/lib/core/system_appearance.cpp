@@ -5,8 +5,11 @@
 #include <aurore/core/system_appearance.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <string>
+#include <vector>
 
 namespace aurore
 {
@@ -92,6 +95,76 @@ std::optional<uint32_t> accentFromMacIndex(int index)
     }
 }
 
+std::optional<uint32_t> accentFromAndroid(uint32_t argb)
+{
+    if ((argb >> 24) == 0)
+        return std::nullopt;
+    return argb & 0xFFFFFF;
+}
+
+std::optional<uint32_t> accentFromCss(std::string_view text)
+{
+    std::string clean;
+    for (char c : text)
+        clean += (c == '\t' || c == '\n' || c == '\r') ? ' ' : (char)std::tolower((unsigned char)c);
+    size_t first = clean.find_first_not_of(' ');
+    if (first == std::string::npos)
+        return std::nullopt;
+    clean = clean.substr(first, clean.find_last_not_of(' ') - first + 1);
+
+    auto hex = [](char c) -> int
+    {
+        if (c >= '0' && c <= '9')
+            return c - '0';
+        if (c >= 'a' && c <= 'f')
+            return c - 'a' + 10;
+        return -1;
+    };
+    if (clean[0] == '#')
+    {
+        std::string digits = clean.substr(1);
+        if (digits.size() != 3 && digits.size() != 6)
+            return std::nullopt;
+        uint32_t value = 0;
+        for (char c : digits)
+        {
+            int d = hex(c);
+            if (d < 0)
+                return std::nullopt;
+            value = digits.size() == 3 ? (value << 8) | (uint32_t)(d * 17) : (value << 4) | (uint32_t)d;
+        }
+        return value;
+    }
+    if (clean.rfind("rgb(", 0) == 0 && clean.back() == ')')
+    {
+        // "r, g, b" or "r g b": runs of spaces and commas are one separator
+        std::string inside = clean.substr(4, clean.size() - 5);
+        std::vector<uint32_t> parts;
+        size_t i = 0;
+        while (i < inside.size())
+        {
+            if (inside[i] == ' ' || inside[i] == ',')
+            {
+                i++;
+                continue;
+            }
+            size_t end         = inside.find_first_of(" ,", i);
+            std::string number = inside.substr(i, end == std::string::npos ? std::string::npos : end - i);
+            if (number.size() > 3 || number.find_first_not_of("0123456789") != std::string::npos)
+                return std::nullopt;
+            uint32_t v = (uint32_t)std::stoul(number);
+            if (v > 255 || parts.size() == 3)
+                return std::nullopt;
+            parts.push_back(v);
+            i = end == std::string::npos ? inside.size() : end;
+        }
+        if (parts.size() != 3)
+            return std::nullopt;
+        return (parts[0] << 16) | (parts[1] << 8) | parts[2];
+    }
+    return std::nullopt;
+}
+
 uint32_t accentWithContrast(uint32_t accent, uint32_t background, float minimum)
 {
     if (contrast(accent, background) >= minimum)
@@ -133,7 +206,7 @@ std::string desktopProfileFor(std::string_view os, std::string_view xdgCurrentDe
     for (char c : xdgCurrentDesktop)
         desktop.push_back((char)std::tolower((unsigned char)c));
     if (desktop.find("kde") != std::string::npos || desktop.find("plasma") != std::string::npos)
-        return "";
+        return "kde";
     return "gnome";
 }
 

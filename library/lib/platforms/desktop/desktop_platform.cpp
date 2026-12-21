@@ -1250,7 +1250,9 @@ void DesktopPlatform::followSystemTheme()
 
 std::string DesktopPlatform::getSystemProfile()
 {
-#if defined(_WIN32)
+#if defined(IOS) || defined(TVOS)
+    return "ios";
+#elif defined(_WIN32)
     return desktopProfileFor("windows", "");
 #elif defined(__APPLE__)
     return desktopProfileFor("macos", "");
@@ -1266,7 +1268,10 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
 {
     SystemAppearance appearance;
     appearance.dark = this->systemThemeVariant == ThemeVariant::DARK;
-#if defined(IOS) || defined(TVOS) || defined(__WINRT__)
+#if defined(IOS) || defined(TVOS)
+    // The system's tint is its blue: iOS has no accent to choose
+    appearance.accent = accentFromMacIndex(4);
+#elif defined(__WINRT__)
     // No provider yet: the default accent stays
 #elif __APPLE__
     // AppleAccentColor, absent while the accent is the default blue

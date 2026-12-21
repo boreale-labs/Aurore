@@ -35,6 +35,15 @@ std::optional<uint32_t> accentFromWindows(uint32_t abgr);
 /// system's own, approached, not read from it.
 std::optional<uint32_t> accentFromMacIndex(int index);
 
+/// Android's accent: a colour as `Resources.getColor` gives it (0xAARRGGBB,
+/// the dynamic `system_accent1_600`). Nothing when it is fully transparent.
+std::optional<uint32_t> accentFromAndroid(uint32_t argb);
+
+/// A CSS colour of the web page (`--aurore-accent`): `#rgb`, `#rrggbb`,
+/// `rgb(r, g, b)` or `rgb(r g b)` (0 to 255), spaces and case ignored. Anything
+/// else (a name, `hsl()`, a variable that is not set) gives nothing.
+std::optional<uint32_t> accentFromCss(std::string_view text);
+
 /// `accent` moved toward black or white until it reaches `minimum`:1 against
 /// `background` (WCAG contrast), so the focus ring and the accent's fills
 /// stay visible whatever the user's accent. Unchanged when it already does.

@@ -30,9 +30,22 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 | `macos` | sidebar `list`, dialog `sheet`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet from the bottom, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
-Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `gnome` on Linux (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`; KDE has none yet and gets an empty id), empty elsewhere. It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
+Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
 
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
+
+## KDE, Android, iOS and web
+
+Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), each named by its platform's `getSystemProfile()` (never applied by itself: an app's "Appearance: Native" choice passes it to `setUserProfile()`, and `AURORE_PROFILE` forces any of them). They are **inspired by** the system's own interface, with none of its fonts, icons, sounds or logos: the fonts are the ones the system gives at run time, the icons Material's.
+
+| Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
+|---|---|---|---|---|
+| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (3 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
+| `android` | the Android platform | `sidebar = tabbar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
+| `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
+| `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
+
+Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
 
 ## The system's accent (`accent = system`)
 
@@ -48,7 +61,10 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 | Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor` | `AppsUseLightTheme` (then the older undocumented switch) |
 | macOS | `AppleAccentColor` (the eight system tints, approached) | `AppleInterfaceStyle` |
 | Linux (GLFW) | the desktop portal's `org.freedesktop.appearance` `accent-color` (portal 1.18 and later) | `color-scheme` |
-| Linux (SDL), Android, iOS, web, consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
+| Android | the dynamic colour `system_accent1_600` (`Resources.getIdentifier` then `getColor`, Android 12 and later; an older system has none) | SDL's |
+| iOS | the system's tint, its blue (the user has no accent to choose) | SDL's |
+| Web | the page's CSS custom property `--aurore-accent`, then `--accent`, on the root element (`#rgb`, `#rrggbb`, `rgb()`) | SDL3's `prefers-color-scheme` |
+| Linux (SDL), consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
 `aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
 

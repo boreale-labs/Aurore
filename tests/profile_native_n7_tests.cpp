@@ -67,8 +67,8 @@ AURORE_TEST(desktop_profile_follows_the_system)
     AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "X-Cinnamon"), std::string("gnome"));
     AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", ""), std::string("gnome")); // no variable: the common look
     // KDE and an unknown system have no profile of this lot
-    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "KDE"), std::string(""));
-    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "plasma"), std::string(""));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "KDE"), std::string("kde"));
+    AURORE_CHECK_EQ(aurore::desktopProfileFor("linux", "plasma"), std::string("kde"));
     AURORE_CHECK_EQ(aurore::desktopProfileFor("haiku", "GNOME"), std::string(""));
 }
 
