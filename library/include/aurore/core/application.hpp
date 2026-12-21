@@ -362,6 +362,8 @@ class Application
     /// Also applies the system's accent when the profile's `[providers] accent`
     /// is `system` (applySystemAccent()).
     static void refreshProfile();
+    /// The profile's metrics over the core's table (called by refreshProfile).
+    static void applyProfileMetrics();
     /**
      * The provider for `[providers] accent = system`: the platform's accent
      * (Platform::getSystemAppearance) as a derived theme, one per variant

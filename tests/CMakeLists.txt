@@ -70,6 +70,11 @@ add_executable(aurore_density_tests density_tests.cpp)
 target_link_libraries(aurore_density_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_density_tests)
 
+# The switch profile: built in, no metric changes, the layers of the style
+add_executable(aurore_profile_switch_tests profile_switch_tests.cpp)
+target_link_libraries(aurore_profile_switch_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_switch_tests)
+
 # The system's accent as a derived theme, by profile (`[providers] accent = system`)
 add_executable(aurore_profile_accent_tests profile_accent_tests.cpp)
 target_link_libraries(aurore_profile_accent_tests PRIVATE Aurore::test)
