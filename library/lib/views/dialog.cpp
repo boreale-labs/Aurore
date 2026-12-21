@@ -126,15 +126,23 @@ constexpr std::string_view dialogXML = R"xml(
 )xml";
 
 // The profile's dialog variant: "sheet" docks the dialog to the bottom edge,
-// the full width, with rounded top corners; "center" (or none) is the
-// centered card.
+// the full width, with rounded top corners; "sheet-top" hangs it from the top
+// edge at its own width, rounded at the bottom, as a macOS sheet drops from the
+// window's title bar; "center" (or none) is the centered card.
 static void applyDialogVariant(Box* dialog, View* applet)
 {
-    if (Application::getVariant("dialog") != "sheet")
-        return;
-    dialog->setJustifyContent(JustifyContent::FLEX_END);
-    applet->setWidthPercentage(100);
-    applet->setCornerRadius(16, 16, 0, 0);
+    const std::string variant = Application::getVariant("dialog");
+    if (variant == "sheet")
+    {
+        dialog->setJustifyContent(JustifyContent::FLEX_END);
+        applet->setWidthPercentage(100);
+        applet->setCornerRadius(16, 16, 0, 0);
+    }
+    else if (variant == "sheet-top")
+    {
+        dialog->setJustifyContent(JustifyContent::FLEX_START);
+        applet->setCornerRadius(0, 0, 12, 12);
+    }
 }
 
 Dialog::Dialog(Box* contentView)

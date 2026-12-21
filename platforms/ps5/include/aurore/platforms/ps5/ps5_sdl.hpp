@@ -4,7 +4,7 @@
 // The PS5 as an SDL3 title (AURORE_PLATFORM=PS5, AURORE_WINDOW=SDL3,
 // AURORE_GRAPHICS=SDLGPU), the prototype beside the EGL one: SDL's dummy video
 // driver, patched by SDL-PS5 so SDL_GPU draws on the console's Vulkan. What
-// the SDL platform cannot know about the console is here (lib/platforms/ps5/sdl).
+// the SDL platform cannot know about the console is here (platforms/ps5/src/sdl).
 // It has never run on a console: the build is checked by compiling, in the CI
 // (docs/platforms.md).
 

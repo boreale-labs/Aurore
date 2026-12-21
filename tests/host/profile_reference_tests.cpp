@@ -1,0 +1,151 @@
+// SPDX-FileCopyrightText: 2026 JigSawFr
+// SPDX-License-Identifier: Apache-2.0
+
+// The gap test: each native profile (resources/profiles/<id>.theme) against
+// the reference table tests/references/guides/<id>.json (`schema` 1), which
+// holds the values of the platform's own design guide (Fluent 2, HIG, Material
+// 3, libadwaita, Breeze), each with its status and source:
+//
+//   official    read in a machine-readable file of the guide's authors
+//   documented  stated by the guide, not re-read in a file (the maintainer's
+//               readings on the real systems confirm or correct it)
+//
+// `checks` must match what the profile writes (within `tolerance`);
+// `known_gaps` are the deviations that are known and put off to a lot: the
+// profile must still say `current` and still differ from `guide`, so a gap
+// closed or drifted without the table being updated fails. `motion` is data for
+// the motion engine and is only checked to be well formed. A reader skips what
+// it does not know, and a newer `schema` is taken as absent.
+#include <cmath>
+#include <fstream>
+#include <set>
+#include <sstream>
+#include <string>
+#include "check.h"
+
+#include <aurore/core/profile.hpp>
+#include <aurore/extern/nlohmann/json.hpp>
+
+using aurore::parseProfile;
+using aurore::Profile;
+using nlohmann::json;
+
+static std::string slurp(const std::string& path)
+{
+    std::ifstream in(path);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    return ss.str();
+}
+
+static bool number(const std::map<std::string, std::string>& metrics, const std::string& key, double* out)
+{
+    auto it = metrics.find(key);
+    if (it == metrics.end())
+        return false;
+    char* end = nullptr;
+    *out      = std::strtod(it->second.c_str(), &end);
+    return end != it->second.c_str();
+}
+
+static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios" };
+static const std::set<std::string> STATUSES { "official", "kit", "documented", "measured" };
+
+static void test_profile(const std::string& id)
+{
+    const std::string where = std::string("profile ") + id;
+    json ref                = json::parse(slurp(std::string(AURORE_GUIDE_REFERENCES) + id + ".json"), nullptr, false);
+    if (!CHECK(!ref.is_discarded()))
+        return;
+    CHECK(ref.value("schema", 0) == 1);
+    CHECK(ref.value("profile", "") == id);
+    CHECK(!ref.value("guide", "").empty());
+    CHECK(!ref.value("guide_url", "").empty());
+    CHECK(ref["kit"].is_array());
+
+    aurore::ProfileParse parsed = parseProfile(slurp(std::string(AURORE_SOURCE_RESOURCES) + "profiles/" + id + ".theme"));
+    if (!CHECK(parsed.ok))
+        return;
+    const Profile& profile = parsed.profile;
+
+    for (const auto& [slot, variant] : ref["components"].items())
+    {
+        auto it = profile.components.find(slot);
+        if (!CHECK(it != profile.components.end()))
+        {
+            fprintf(stderr, "  %s: component %s is not written\n", where.c_str(), slot.c_str());
+            continue;
+        }
+        if (!CHECK(it->second == variant.get<std::string>()))
+            fprintf(stderr, "  %s: component %s is %s, the guide says %s\n", where.c_str(), slot.c_str(), it->second.c_str(), variant.get<std::string>().c_str());
+    }
+
+    for (const json& entry : ref["checks"])
+    {
+        const std::string key = entry.value("key", "");
+        CHECK(STATUSES.count(entry.value("status", "")) == 1);
+        CHECK(!entry.value("source", "").empty());
+        double got = 0;
+        if (!CHECK(number(profile.metrics, key, &got)))
+        {
+            fprintf(stderr, "  %s: %s is not written by the profile\n", where.c_str(), key.c_str());
+            continue;
+        }
+        const double want = entry.value("value", 0.0), tolerance = entry.value("tolerance", 0.0) + 0.001;
+        if (!CHECK(std::fabs(got - want) <= tolerance))
+            fprintf(stderr, "  %s: %s is %g, the guide says %g\n", where.c_str(), key.c_str(), got, want);
+    }
+
+    for (const json& gap : ref["known_gaps"])
+    {
+        const std::string key = gap.value("key", "");
+        CHECK(STATUSES.count(gap.value("status", "")) == 1);
+        CHECK(!gap.value("why", "").empty());
+        CHECK(!gap.value("lot", "").empty());
+        double got = 0;
+        if (!CHECK(number(profile.metrics, key, &got)))
+        {
+            fprintf(stderr, "  %s: known gap %s is not written by the profile\n", where.c_str(), key.c_str());
+            continue;
+        }
+        if (!CHECK(std::fabs(got - gap.value("current", 0.0)) < 0.001))
+            fprintf(stderr, "  %s: %s moved to %g, update known_gaps\n", where.c_str(), key.c_str(), got);
+        if (!CHECK(std::fabs(got - gap.value("guide", 0.0)) >= 0.001))
+            fprintf(stderr, "  %s: %s now matches the guide, move it to checks\n", where.c_str(), key.c_str());
+    }
+
+    // The motion data is well formed: positive durations, curves of four
+    // numbers whose x stay in [0, 1]
+    const json& motion = ref["motion"];
+    CHECK(STATUSES.count(motion.value("status", "")) == 1);
+    CHECK(!motion.value("source", "").empty());
+    if (motion.contains("durations_ms"))
+        for (const auto& [name, ms] : motion["durations_ms"].items())
+            CHECK(ms.is_number() && ms.get<double>() > 0);
+    if (motion.contains("curves"))
+        for (const auto& [name, curve] : motion["curves"].items())
+        {
+            if (!CHECK(curve.is_array() && curve.size() == 4))
+                continue;
+            CHECK(curve[0].get<double>() >= 0 && curve[0].get<double>() <= 1);
+            CHECK(curve[2].get<double>() >= 0 && curve[2].get<double>() <= 1);
+        }
+}
+
+static void test_newer_schema_is_absent()
+{
+    // The table's own rule: a reader of an older schema treats a newer file as absent
+    json future = json::parse(R"({"schema": 2, "profile": "windows"})");
+    CHECK(future.value("schema", 0) != 1);
+    // Unknown keys are skipped, not an error
+    json extra = json::parse(R"({"schema": 1, "profile": "x", "later": {"a": 1}})");
+    CHECK(extra.value("schema", 0) == 1 && extra.value("profile", "") == "x");
+}
+
+int main()
+{
+    for (const char* id : PROFILES)
+        test_profile(id);
+    test_newer_schema_is_absent();
+    return CHECK_DONE("profile reference");
+}

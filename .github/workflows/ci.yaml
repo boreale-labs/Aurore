@@ -98,12 +98,12 @@ jobs:
           single() { # name, pattern
             if [ "$mode" != pr ] || has "$2"; then flag "$1" true; else flag "$1" false; fi
           }
-          single ps4 '^platforms/ps4/|^library/lib/platforms/ps4/'
+          single ps4 '^platforms/ps4/'
           single webos '^platforms/webos/'
-          single ctr '^platforms/ctr/|^library/lib/platforms/ctr/'
+          single ctr '^platforms/ctr/'
           single web '^platforms/web/'
           single gcc16 '^platforms/switch/'
-          single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
+          single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/extern/nanovg/deko3d/'
           single gradle '^platforms/android/'
           single fuzz '^tests/fuzz/|^library/lib/cadran/'
           # The matrices: the pilots, more on main, all at night; a platform's
@@ -118,10 +118,10 @@ jobs:
           for k in ios psv switch android macos windows linux linux_run linux_sdl_tests linux_variants; do
             case "$k" in
               ios) pat='^platforms/ios/' ;;
-              psv) pat='^platforms/psv/|^library/lib/platforms/psv/' ;;
-              switch) pat='^platforms/switch/|^library/lib/platforms/switch/' ;;
-              android) pat='^platforms/android/|^library/lib/platforms/android/' ;;
-              windows) pat='^platforms/windows/|^library/lib/platforms/desktop/win' ;;
+              psv) pat='^platforms/psv/' ;;
+              switch) pat='^platforms/switch/' ;;
+              android) pat='^platforms/android/' ;;
+              windows) pat='^platforms/windows/|^platforms/common/desktop/src/win' ;;
               *) pat='' ;;
             esac
             echo "m_$k=$(pick "$k" "$pat")" >> "$GITHUB_OUTPUT"
@@ -790,7 +790,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: mingw64
           cache: false

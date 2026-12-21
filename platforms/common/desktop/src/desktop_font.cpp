@@ -14,6 +14,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/assets.hpp>
 #include <aurore/core/font_provider.hpp>
+#include <aurore/core/icon_provider.hpp>
 #include <aurore/platforms/desktop/desktop_font.hpp>
 
 #if defined(__linux__) && !defined(ANDROID)
@@ -457,6 +458,80 @@ DesktopFontLoader::FontFile DesktopFontLoader::findSystemTextFont(const std::str
     return file;
 }
 
+DesktopFontLoader::FontFile DesktopFontLoader::findSystemIconFont(const std::string& provider)
+{
+    FontFile file;
+#if defined(_WIN32)
+    std::string fonts = "C:\\Windows\\Fonts\\";
+    if (char* windows = getenv("systemroot"))
+        fonts = std::string { windows } + "\\Fonts\\";
+    std::string_view name = icon_provider::windowsFontFile(provider);
+    if (!name.empty())
+        findCandidate({ { fonts + std::string(name), "" } }, &file);
+#else
+    (void)provider;
+#endif
+    return file;
+}
+
+void DesktopFontLoader::loadProfileIconFont()
+{
+    icon_provider::setActive("material", FONT_MATERIAL_ICONS);
+    if (!useSystemFonts)
+        return;
+    auto it = Application::getProfile().providers.find("icons");
+    if (it == Application::getProfile().providers.end() || it->second.empty())
+        return;
+
+#if defined(_WIN32)
+    const char* platform = "windows";
+#elif defined(__APPLE__)
+    const char* platform = "macos";
+#elif defined(ANDROID)
+    const char* platform = "android";
+#elif defined(__linux__)
+    const char* platform = "linux";
+#else
+    const char* platform = "other";
+#endif
+    std::vector<std::string> unknown;
+    std::vector<std::string> wanted = icon_provider::expand(it->second, platform, &unknown);
+    for (auto& id : unknown)
+        aurore::Logger::warning("Profile {}: unknown icon provider \"{}\", skipped", Application::getProfileId(), id);
+
+    for (auto& id : wanted)
+    {
+        if (id == "material")
+            break; // the bundled font, loaded after
+        if (std::string_view bundled = icon_provider::bundledFontFile(id); !bundled.empty())
+        {
+            if (loadBundledFont(FONT_SYSTEM_ICONS, std::string(bundled)))
+            {
+                icon_provider::setActive(id, FONT_SYSTEM_ICONS);
+                aurore::Logger::info("Icons of profile {}: {} (bundled)", Application::getProfileId(), id);
+                return;
+            }
+            aurore::Logger::warning("Icon provider {}: could not load the bundled font {}", id, bundled);
+            continue;
+        }
+        FontFile file = findSystemIconFont(id);
+        if (file.path.empty())
+        {
+            aurore::Logger::debug("Icon provider {}: nothing on this system", id);
+            continue;
+        }
+        if (!loadFontFile(FONT_SYSTEM_ICONS, file))
+        {
+            aurore::Logger::warning("Icon provider {}: could not load {}", id, file.path);
+            continue;
+        }
+        icon_provider::setActive(id, FONT_SYSTEM_ICONS);
+        aurore::Logger::info("Icons of profile {}: {} from {}", Application::getProfileId(), id, file.path);
+        return;
+    }
+    aurore::Logger::info("Profile {}: no system icon font among {}, using Material Icons", Application::getProfileId(), it->second.size());
+}
+
 bool DesktopFontLoader::loadProfileTextFont(NVGcontext* vg)
 {
     if (!useSystemFonts)
@@ -511,6 +586,24 @@ bool DesktopFontLoader::loadProfileTextFont(NVGcontext* vg)
 bool DesktopFontLoader::loadFont(const std::string& name, const std::string& path)
 {
     return !path.empty() && fontExists(path) && Application::loadFontFromFile(name, path);
+}
+
+bool DesktopFontLoader::loadBundledFont(const std::string& name, const std::string& resource)
+{
+#ifdef USE_LIBROMFS
+    try
+    {
+        auto& font = romfs::get(resource);
+        if (font.valid())
+            return Application::loadFontFromMemory(name, (void*)font.data(), font.size(), false);
+    }
+    catch (...)
+    {
+    }
+    return false;
+#else
+    return loadFont(name, std::string(AURORE_ASSET("")) + resource);
+#endif
 }
 
 bool DesktopFontLoader::loadFontFile(const std::string& name, const FontFile& file)
@@ -709,6 +802,10 @@ void DesktopFontLoader::loadFonts()
     {
         Logger::error("desktop: could not load Material icons font from resources");
     }
+
+    // The profile's own icon font (not a fallback of the text: its glyphs
+    // sit in the private use area, where it would shadow other fonts)
+    this->loadProfileIconFont();
 }
 
 } // namespace aurore

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "profile": "gnome",
+  "guide": "libadwaita (GNOME HIG)",
+  "guide_name": "GNOME Human Interface Guidelines",
+  "guide_url": "https://developer.gnome.org/hig/",
+  "kit": [
+    "libadwaita stylesheet and sources (read, not copied)"
+  ],
+  "checked": "2026-12-21",
+  "unit": "1 logical px (dp, pt) at 100 % scale",
+  "note": "",
+  "components": {
+    "sidebar": "list",
+    "dialog": "center",
+    "toast": "bottom-center",
+    "button": "pill",
+    "focus": "ring-thin"
+  },
+  "checks": [
+    {
+      "key": "aurore/button/corner_radius",
+      "value": 9,
+      "status": "documented",
+      "source": "libadwaita $button_radius is 9 px (documented; the variable is defined outside the file read)"
+    },
+    {
+      "key": "aurore/button/padding_sides",
+      "value": 17,
+      "status": "official",
+      "source": "libadwaita stylesheet (src/stylesheet/widgets/_buttons.scss), read 2026-12-21: button.text-button padding-left/right 17px",
+      "tolerance": 1
+    },
+    {
+      "key": "aurore/label/default_font_size",
+      "value": 15,
+      "status": "documented",
+      "source": "libadwaita body text is 11 pt, about 14.7 px (documented)"
+    },
+    {
+      "key": "aurore/button/text_size",
+      "value": 15,
+      "status": "documented",
+      "source": "same"
+    }
+  ],
+  "known_gaps": [],
+  "motion": {
+    "status": "documented",
+    "source": "libadwaita AdwTimedAnimation / AdwSpringAnimation (documented)",
+    "durations_ms": {
+      "typical_min": 200,
+      "typical_max": 250
+    },
+    "curves": {
+      "ease_out_cubic": [
+        0.215,
+        0.61,
+        0.355,
+        1
+      ]
+    },
+    "reduced_motion": "gtk-enable-animations / org.freedesktop.appearance (documented)",
+    "note": "AdwSpringAnimation drives gestures; no blur on windows."
+  }
+}

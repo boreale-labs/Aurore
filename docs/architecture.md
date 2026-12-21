@@ -117,7 +117,7 @@ A theme file may also bring pictures: a background, a logo, icons, image slots, 
 | `FontLoader` | the fonts ([fonts.md](fonts.md)) |
 | `ImeManager` | text input: the system keyboard, or an `EditTextDialog` |
 
-`platforms/desktop/` holds what Windows, macOS, Linux and iOS share under GLFW or SDL (the system's theme and language, fonts, the Steam Deck). Code that differs by platform otherwise uses the compiler's defines (`__SWITCH__`, `__PSV__`, `PS4`, `__PS5__`, `__3DS__`, `ANDROID`, `IOS`, `__EMSCRIPTEN__`). Building for each platform is in [platforms.md](platforms.md).
+`platforms/common/desktop/` holds what Windows, macOS, Linux and iOS share under GLFW or SDL (the system's theme and language, fonts, the Steam Deck). Code that differs by platform otherwise uses the compiler's defines (`__SWITCH__`, `__PSV__`, `PS4`, `__PS5__`, `__3DS__`, `ANDROID`, `IOS`, `__EMSCRIPTEN__`). Building for each platform is in [platforms.md](platforms.md).
 
 ## Threads
 
@@ -167,7 +167,7 @@ Aurore and its apps are C++23, but libc++ (the web, Android, Apple, the PS4) sti
 | Theme files, presets, pictures | `library/lib/core/theme*.cpp` |
 | Threads | `library/lib/core/thread.cpp` |
 | What libc++ lacks | `library/include/aurore/compat/` |
-| A platform | `library/lib/platforms/<name>/` |
+| A platform | `platforms/<name>/src/` (its headers in `include/aurore/platforms/<name>/`) |
 | Cadran | `library/lib/cadran/`, [cadran.md](cadran.md) |
 
 ## Letting the screen rest

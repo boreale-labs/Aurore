@@ -35,6 +35,10 @@ install(TARGETS ${AURORE_EXPORTED} EXPORT AuroreTargets
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ${AURORE_PATH}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+# The headers of the platforms, which live in platforms/<name>/include
+foreach (dir ${AURORE_PLATFORM_INCLUDES})
+    install(DIRECTORY ${dir}/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endforeach ()
 # yoga's headers, where its target looks for them (<prefix>/include/yoga)
 install(DIRECTORY ${AURORE_PATH}/lib/extern/yoga/yoga DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/yoga
         FILES_MATCHING PATTERN "*.h")

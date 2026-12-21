@@ -1,0 +1,420 @@
+// SPDX-FileCopyrightText: 2026 JigSawFr
+// SPDX-License-Identifier: Apache-2.0
+
+// aurore-scenes: the reference scenes of the pixel bench (docs/reference-bench.md),
+// drawn offscreen, without a window, on a clock that is driven by hand.
+//
+//   aurore-scenes --list
+//   aurore-scenes [--profile <id>] [--theme dark|light] [--scale 1|2] [--accent rrggbb]
+//                 [-o folder] [scene...]
+//   aurore-scenes --film <scene> [--profile <id>] [--theme ...] [--scale ...]
+//                 [--frames N] [--step-ms 16.667] [-o folder]
+//
+// A still: `<folder>/<profile>/<theme>-<scale>x/<scene>.png` and `<scene>.json`
+// (`schema` 1: the frame of each view of the scene that has an id, in logical
+// pixels, for the T0 level of tools/refcompare). A film: `<scene>.film/NNNN.png`
+// and `trace.json` (`schema` 1): at each step of the clock, the frame, the alpha
+// and the scale of the tracked views, to compare animation curves with the
+// system's own (tools/refcompare curves).
+//
+// The scenes are the same on every profile: the profile (`--profile`) and the
+// theme change how they look, nothing else. The window is 800x480 logical
+// pixels; `--scale 2` draws it on 1600x960 (a 200 % screen).
+
+#include <aurore.hpp>
+#include <aurore/cadran.hpp>
+#include <aurore/test/harness.hpp>
+#include <aurore/test/headless_platform.hpp>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using aurore::test::Harness;
+
+namespace
+{
+
+// The dialog of the scene being drawn: it lives on a layer above the activity,
+// so Harness::find() does not reach it (nullptr outside a dialog scene)
+aurore::Dialog* sceneDialog = nullptr;
+
+// A view of the scene by its id: the activity's, else the open dialog's
+aurore::View* findSceneView(Harness& h, const std::string& id)
+{
+    if (aurore::View* view = h.find(id))
+        return view;
+    return sceneDialog ? sceneDialog->getView(id) : nullptr;
+}
+
+struct Scene
+{
+    std::string name;
+    std::string xml; // the content, a column on the page's background
+    std::vector<std::string> ids; // views whose frame is written (T0) and traced (film)
+    std::function<void(Harness&)> setup; // after the first frame (cells initialised, a state set)
+    std::function<void(Harness&)> trigger; // film only: starts the motion; the film steps from here
+};
+
+constexpr int BASE_WIDTH  = 800;
+constexpr int BASE_HEIGHT = 480;
+
+void focus(Harness& h, const char* id)
+{
+    if (aurore::View* view = h.find(id))
+        aurore::Application::giveFocus(view);
+    h.settle();
+}
+
+std::string page(const std::string& body)
+{
+    return "<aurore:Box width=\"auto\" height=\"auto\" axis=\"column\" alignItems=\"stretch\" padding=\"32\" gap=\"16\" "
+           "backgroundColor=\"@theme/aurore/background\">"
+        + body + "</aurore:Box>";
+}
+
+std::string button(const char* id, const char* text, const char* style, bool disabled = false)
+{
+    std::string xml = "<aurore:Button id=\"";
+    xml += id;
+    xml += "\" text=\"";
+    xml += text;
+    xml += "\" style=\"";
+    xml += style;
+    xml += "\" width=\"180\"";
+    if (disabled)
+        xml += " state=\"disabled\"";
+    return xml + "/>";
+}
+
+std::string buttonsRow()
+{
+    return "<aurore:Box axis=\"row\" gap=\"16\" height=\"auto\" width=\"auto\">" + button("default", "Default", "default") + button("primary", "Primary", "primary") + button("bordered", "Bordered", "bordered") + button("off", "Disabled", "default", true) + "</aurore:Box>";
+}
+
+std::string cellsBody()
+{
+    return "<aurore:BooleanCell id=\"switch_off\"/><aurore:BooleanCell id=\"switch_on\"/>"
+           "<aurore:SelectorCell id=\"selector\"/><aurore:SliderCell id=\"slider\"/>"
+           "<aurore:InputCell id=\"field\"/><aurore:DetailCell title=\"Detail\" id=\"detail\"/>";
+}
+
+void setupCells(Harness& h)
+{
+    if (auto* c = dynamic_cast<aurore::BooleanCell*>(h.find("switch_off")))
+        c->init("Switch off", false, [](bool) {});
+    if (auto* c = dynamic_cast<aurore::BooleanCell*>(h.find("switch_on")))
+        c->init("Switch on", true, [](bool) {});
+    if (auto* c = dynamic_cast<aurore::SelectorCell*>(h.find("selector")))
+        c->init("Selector", { "First", "Second", "Third" }, 1, [](int) {});
+    if (auto* c = dynamic_cast<aurore::SliderCell*>(h.find("slider")))
+        c->init("Slider", 0.4f, [](float) {});
+    if (auto* c = dynamic_cast<aurore::InputCell*>(h.find("field")))
+        c->init("Field", "Text", [](std::string) {}, "Placeholder");
+    if (auto* c = dynamic_cast<aurore::DetailCell*>(h.find("detail")))
+        c->setDetailText("Value");
+    h.settle();
+}
+
+std::vector<Scene> scenes()
+{
+    std::vector<Scene> list;
+
+    // Buttons, one scene by state: rest, keyboard or pad focus, mouse over, pressed
+    list.push_back({ "button-rest", page(buttonsRow()), { "default", "primary", "bordered", "off" }, nullptr, nullptr });
+    list.push_back({ "button-focus", page(buttonsRow()), { "default", "primary", "bordered", "off" },
+        [](Harness& h)
+        { focus(h, "default"); }, nullptr });
+    list.push_back({ "button-hover", page(buttonsRow()), { "default", "primary", "bordered", "off" },
+        [](Harness& h)
+        {
+            aurore::Rect f = h.find("default")->getFrame();
+            h.mouseMove(f.getMidX(), f.getMidY());
+            h.settle();
+        },
+        nullptr });
+    list.push_back({ "button-pressed", page(buttonsRow()), { "default", "primary", "bordered", "off" },
+        [](Harness& h)
+        {
+            focus(h, "default");
+            h.press(aurore::BUTTON_A);
+            h.advance(400);
+        },
+        [](Harness& h)
+        { h.release(aurore::BUTTON_A); } });
+
+    // Settings controls: switch (off, on), selector, slider, field, detail
+    list.push_back({ "cells-rest", page(cellsBody()), { "switch_off", "switch_on", "selector", "slider", "field", "detail" },
+        setupCells, nullptr });
+    list.push_back({ "cells-focus", page(cellsBody()), { "switch_off", "switch_on", "selector", "slider", "field", "detail" },
+        [](Harness& h)
+        {
+            setupCells(h);
+            focus(h, "switch_off");
+        },
+        nullptr });
+    // The switch's own motion: toggled by A
+    list.push_back({ "switch-toggle", page(cellsBody()), { "switch_off", "switch_on" },
+        [](Harness& h)
+        {
+            setupCells(h);
+            focus(h, "switch_off");
+        },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_A); } });
+
+    // A list with a selection, a header above it
+    list.push_back({ "list-selection",
+        page("<aurore:Header title=\"Header\" subtitle=\"Subtitle\" id=\"header\"/>" + cellsBody()),
+        { "header", "switch_off", "selector", "detail" },
+        [](Harness& h)
+        {
+            setupCells(h);
+            focus(h, "selector");
+        },
+        nullptr });
+
+    // A dialog, and its opening and closing
+    auto openDialog = [](Harness& h)
+    {
+        auto* dialog = new aurore::Dialog("Dialog text, on two short lines for the measure.");
+        dialog->addButton("Cancel", []() {});
+        dialog->addButton("OK", []() {});
+        dialog->open();
+        sceneDialog = dialog;
+    };
+    // The frames of the dialog's box and buttons (T0), by the ids of its layout
+    const std::vector<std::string> dialogIds = { "aurore/dialog/container", "aurore/dialog/button1", "aurore/dialog/button2" };
+    list.push_back({ "dialog", page(buttonsRow()), dialogIds, [openDialog](Harness& h)
+        {
+            openDialog(h);
+            h.settle();
+        },
+        nullptr });
+    list.push_back({ "dialog-open", page(buttonsRow()), dialogIds, nullptr, openDialog });
+
+    // A toast
+    list.push_back({ "toast", page(buttonsRow()), {}, [](Harness& h)
+        {
+            aurore::Application::notify("Toast message");
+            h.advance(600);
+        },
+        nullptr });
+    list.push_back({ "toast-show", page(buttonsRow()), {}, nullptr, [](Harness&)
+        { aurore::Application::notify("Toast message"); } });
+
+    return list;
+}
+
+int usage(const char* program)
+{
+    std::fprintf(stderr,
+        "usage: %s [--list] [--profile <id>] [--theme dark|light] [--scale 1|2] [--accent rrggbb] [--frames N] "
+        "[--step-ms ms] [--film] [-o folder] [scene...]\n",
+        program);
+    return 2;
+}
+
+std::string jsonNumber(double v)
+{
+    char buf[48];
+    std::snprintf(buf, sizeof(buf), "%.4f", v);
+    return buf;
+}
+
+std::string viewJson(aurore::View* view)
+{
+    aurore::Rect f = view->getFrame();
+    return "{\"x\":" + jsonNumber(f.getMinX()) + ",\"y\":" + jsonNumber(f.getMinY()) + ",\"w\":" + jsonNumber(f.getWidth()) + ",\"h\":" + jsonNumber(f.getHeight()) + ",\"alpha\":" + jsonNumber(view->getAlpha()) + ",\"scale\":" + jsonNumber(view->getScaleX()) + "}";
+}
+
+void writeText(const std::string& path, const std::string& text)
+{
+    std::ofstream out(path, std::ios::binary);
+    out << text;
+}
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    std::string profile = "aurore", theme = "dark", output = "scenes";
+    int scale = 1, frames = 30;
+    double stepMs = 1000.0 / 60.0;
+    bool list = false, film = false;
+    long accent = -1;
+    std::vector<std::string> only;
+    for (int i = 1; i < argc; i++)
+    {
+        std::string arg = argv[i];
+        auto next       = [&]()
+        { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };
+        if (arg == "--profile")
+            profile = next();
+        else if (arg == "--theme")
+            theme = next();
+        else if (arg == "--scale")
+            scale = std::atoi(next().c_str());
+        else if (arg == "--accent")
+            accent = std::strtol(next().c_str(), nullptr, 16);
+        else if (arg == "--frames")
+            frames = std::atoi(next().c_str());
+        else if (arg == "--step-ms")
+            stepMs = std::atof(next().c_str());
+        else if (arg == "--film")
+            film = true;
+        else if (arg == "-o")
+            output = next();
+        else if (arg == "--list")
+            list = true;
+        else if (arg == "-h" || arg == "--help" || arg[0] == '-')
+            return usage(argv[0]);
+        else
+            only.push_back(arg);
+    }
+    if ((theme != "dark" && theme != "light") || (scale != 1 && scale != 2) || frames < 1 || stepMs <= 0)
+        return usage(argv[0]);
+
+    std::vector<Scene> all = scenes();
+    if (list)
+    {
+        for (const Scene& scene : all)
+            std::printf("%s%s\n", scene.name.c_str(), scene.trigger ? "  (film)" : "");
+        return 0;
+    }
+    aurore::Logger::setLogLevel(aurore::LogLevel::LOG_ERROR);
+
+    // The scenes are laid out on the design size of an 800x480 window, so a
+    // frame in the `.json` is in pixels of the picture (x scale), not of the
+    // default 1280x720 design (a button of 180 would be drawn 112 wide)
+#ifdef _WIN32
+    _putenv_s("AURORE_DESIGN_SIZE", "800x480");
+#else
+    setenv("AURORE_DESIGN_SIZE", "800x480", 1);
+#endif
+
+    static ui::Prefs prefs;
+    prefs.theme    = theme;
+    prefs.language = "en-US";
+    ui::use_prefs(prefs);
+
+    aurore::test::Options options;
+    options.width   = BASE_WIDTH * scale;
+    options.height  = BASE_HEIGHT * scale;
+    options.locale  = "en-US";
+    options.theme   = theme == "light" ? aurore::ThemeVariant::LIGHT : aurore::ThemeVariant::DARK;
+    options.frameMs = stepMs;
+    Harness h(options);
+
+    // The profile, and the accent fixed (the system's own would move with the machine)
+    aurore::SystemAppearance appearance;
+    if (accent >= 0)
+        appearance.accent = (uint32_t)accent;
+    h.platform()->setSystemAppearance(appearance);
+    aurore::Application::forceProfile(profile);
+    aurore::Application::refreshProfile();
+    if (aurore::Application::getProfileId() != profile)
+    {
+        std::fprintf(stderr, "%s: no such profile\n", profile.c_str());
+        return 1;
+    }
+
+    char variant[32];
+    std::snprintf(variant, sizeof(variant), "%s-%dx", theme.c_str(), scale);
+    std::string folder = output + "/" + profile + "/" + variant;
+    std::filesystem::create_directories(folder);
+
+    // A blank activity stays at the bottom: the stack is never emptied, a scene
+    // is pushed over it and popped before the next
+    h.push(new aurore::Activity(aurore::View::createFromXMLString("<aurore:Box width=\"auto\" height=\"auto\"/>")));
+    int written = 0;
+    for (const Scene& scene : all)
+    {
+        bool wanted = only.empty();
+        for (const std::string& name : only)
+            wanted = wanted || scene.name == name;
+        if (!wanted || (film && !scene.trigger))
+            continue;
+        if (!film && !scene.setup && scene.trigger && only.empty())
+            continue; // a film's own scene (the start of a motion): not a still
+        while (aurore::Application::getActivitiesStack().size() > 1)
+        {
+            aurore::Application::popActivity(aurore::TransitionAnimation::NONE);
+            h.settle();
+        }
+        sceneDialog        = nullptr; // the last scene's dialog is gone with its layer
+        aurore::View* view = aurore::View::createFromXMLString(scene.xml);
+        if (!view)
+        {
+            std::fprintf(stderr, "%s: the layout could not be read\n", scene.name.c_str());
+            return 1;
+        }
+        h.push(new aurore::Activity(view));
+        h.settle();
+        if (scene.setup)
+            scene.setup(h);
+        if (!h.settle())
+            std::printf("%s: still moving after 5 s\n", scene.name.c_str());
+
+        if (!film)
+        {
+            std::string path = folder + "/" + scene.name + ".png";
+            if (!h.screenshot().savePng(path))
+            {
+                std::fprintf(stderr, "%s: not written\n", path.c_str());
+                return 1;
+            }
+            std::string json = "{\"schema\":1,\"scene\":\"" + scene.name + "\",\"profile\":\"" + profile + "\",\"theme\":\"" + theme + "\",\"scale\":" + std::to_string(scale) + ",\"views\":{";
+            bool first       = true;
+            for (const std::string& id : scene.ids)
+                if (aurore::View* v = findSceneView(h, id))
+                {
+                    json += (first ? "" : ",") + ("\"" + id + "\":") + viewJson(v);
+                    first = false;
+                }
+            writeText(folder + "/" + scene.name + ".json", json + "}}\n");
+            std::printf("%s\n", path.c_str());
+            written++;
+            continue;
+        }
+
+        // A film: the clock steps by hand from the trigger, one picture a step
+        std::string filmDir = folder + "/" + scene.name + ".film";
+        std::filesystem::create_directories(filmDir);
+        scene.trigger(h);
+        std::string trace = "{\"schema\":1,\"scene\":\"" + scene.name + "\",\"profile\":\"" + profile + "\",\"theme\":\"" + theme + "\",\"scale\":" + std::to_string(scale) + ",\"step_ms\":" + jsonNumber(stepMs) + ",\"frames\":[";
+        for (int n = 0; n < frames; n++)
+        {
+            h.step(1);
+            char name[32];
+            std::snprintf(name, sizeof(name), "%04d.png", n);
+            if (!h.screenshot().savePng(filmDir + "/" + name))
+            {
+                std::fprintf(stderr, "%s: not written\n", name);
+                return 1;
+            }
+            trace += std::string(n ? "," : "") + "{\"n\":" + std::to_string(n) + ",\"t_ms\":" + jsonNumber((n + 1) * stepMs) + ",\"views\":{";
+            bool first = true;
+            for (const std::string& id : scene.ids)
+                if (aurore::View* v = findSceneView(h, id))
+                {
+                    trace += (first ? "" : ",") + ("\"" + id + "\":") + viewJson(v);
+                    first = false;
+                }
+            trace += "}}";
+        }
+        writeText(filmDir + "/trace.json", trace + "]}\n");
+        std::printf("%s (%d frames)\n", filmDir.c_str(), frames);
+        written++;
+    }
+    std::printf("%d scene(s) written to %s\n", written, folder.c_str());
+    std::fflush(stdout);
+    std::_Exit(written ? 0 : 1);
+}

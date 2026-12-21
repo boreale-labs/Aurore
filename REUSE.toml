@@ -13,8 +13,8 @@ path = [
     ".clang-format", ".editorconfig", ".gitattributes", ".gitignore", ".gitmodules", ".git-blame-ignore-revs",
     ".release-please-manifest.json", "release-please-config.json", "CMakePresets.json",
     "AUTHORS", "NOTICE", "*.md", ".github/**", "docs/**",
-    "platforms/android/**", "demo/**", "platforms/ps4/**", "platforms/ps5/**", "platforms/psv/**", "platforms/switch/**", "platforms/switch2/**", "platforms/ctr/**", "template/**", "platforms/web/**", "platforms/webos/**", "platforms/ios/**", "platforms/windows/**", "platforms/macos/**",
-    "resources/**", "tests/**", "site/**",
+    "platforms/android/**", "platforms/common/**", "demo/**", "platforms/ps4/**", "platforms/ps5/**", "platforms/psv/**", "platforms/switch/**", "platforms/switch2/**", "platforms/ctr/**", "template/**", "platforms/web/**", "platforms/webos/**", "platforms/ios/**", "platforms/windows/**", "platforms/macos/**",
+    "resources/**", "tests/**", "site/**", "tools/refcompare/*.json",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = ["2019-2021 borealis contributors", "2026 JigSawFr"]
@@ -65,6 +65,18 @@ path = "resources/material/**"
 precedence = "override"
 SPDX-FileCopyrightText = "Google LLC"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["resources/iconfont/material-symbols.ttf", "resources/iconfont/LICENSE-material-symbols.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["resources/iconfont/phosphor.ttf", "resources/iconfont/LICENSE-phosphor.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2020-2021 Phosphor Icons"
+SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = "resources/img/emoji/**"

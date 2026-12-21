@@ -91,10 +91,10 @@ if (PLATFORM_DESKTOP)
         list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/platforms/macos/aurore.icns)
     endif ()
 elseif (PLATFORM_SWITCH)
-    list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/library/lib/platforms/switch/switch_wrapper.c)
+    list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/platforms/switch/src/switch_wrapper.c)
 elseif (PLATFORM_PS4)
     # Show backtrace when app crash
-    list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/library/lib/platforms/ps4/crashlog.c)
+    list(APPEND MAIN_SRC ${PROJECT_SOURCE_DIR}/platforms/ps4/src/crashlog.c)
 endif ()
 
 
@@ -185,7 +185,9 @@ elseif (PLATFORM_PS4)
         )
     endif()
     add_custom_target(${PROJECT_NAME}.data
-        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/platforms/ps4 ${CMAKE_BINARY_DIR}/ps4
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/platforms/ps4/sce_sys ${CMAKE_BINARY_DIR}/ps4/sce_sys
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/platforms/ps4/sce_module ${CMAKE_BINARY_DIR}/ps4/sce_module
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_SOURCE_DIR}/platforms/ps4/scripts ${CMAKE_BINARY_DIR}/ps4/scripts
         COMMAND "${CMAKE_COMMAND}" -E copy_directory ${PROJECT_RESOURCES} ${CMAKE_BINARY_DIR}/ps4/resources
     )
     add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.data)

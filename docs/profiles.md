@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -37,7 +37,7 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
 | `windows` | sidebar `list`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
-| `macos` | sidebar `list`, dialog `sheet`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet from the bottom, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
+| `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
 Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
@@ -50,12 +50,16 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
-| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (3 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
+| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (5 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
 | `android` | the Android platform | `sidebar = tabbar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
 | `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
 Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
+
+## The gap to the design guides (`tests/references/guides/<id>.json`)
+
+Each native profile (`windows`, `macos`, `gnome`, `kde`, `android`, `ios`) has a reference table (`schema` 1) with the values of its platform's own design guide (Fluent 2 and WinUI 3, the HIG, Material 3, libadwaita, Breeze), each with a `status` and a `source`: `official` when read in a machine-readable file of the guide's authors, `kit` when measured in the vendor's design kit (Figma, Sketch), `documented` when the guide states it and nobody re-read it in a file yet (the maintainer's readings on the real systems confirm or correct those, as `measured`). The order of trust is official, then kit, then documented, then measured on the real system; where the system contradicts the guide the profile follows the system and the gap is noted. `guide_url` and `kit` name the written guide and the kits; the kits are read for their measures, their assets are never copied. `checks` are values the profile must match; `known_gaps` are deviations that are known and put off to a lot (`lot`): the profile must still say `current` and still differ from `guide`, so a gap that closes or drifts without the table being updated fails. `motion` holds the guide's durations, curves, springs and the system's "reduce motion" setting, as data for the motion engine (lot M1); it is only checked to be well formed. `ctest -R host_profile_reference` runs the test. A new native profile arrives with its table.
 
 ## The system's accent (`accent = system`)
 
@@ -68,15 +72,24 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 
 | Platform | Where it is read | Dark or light |
 |---|---|---|
-| Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor` | `AppsUseLightTheme` (then the older undocumented switch) |
+| Windows | `HKCU\Software\Microsoft\Windows\DWM\AccentColor`, and the system's seven shades (`HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent\AccentPalette`) | `AppsUseLightTheme` (then the older undocumented switch) |
 | macOS | `AppleAccentColor` (the eight system tints, approached) | `AppleInterfaceStyle` |
 | Linux (GLFW) | the desktop portal's `org.freedesktop.appearance` `accent-color` (portal 1.18 and later) | `color-scheme` |
-| Android | the dynamic colour `system_accent1_600` (`Resources.getIdentifier` then `getColor`, Android 12 and later; an older system has none) | SDL's |
+| Android | the dynamic colour `system_accent1_600`, then the tonal palette (`palette = tonal`) (`Resources.getIdentifier` then `getColor`, Android 12 and later; an older system has none) | SDL's |
 | iOS | the system's tint, its blue (the user has no accent to choose) | SDL's |
 | Web | the page's CSS custom property `--aurore-accent`, then `--accent`, on the root element (`#rgb`, `#rrggbb`, `rgb()`) | SDL3's `prefers-color-scheme` |
 | Linux (SDL), consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
 `aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
+
+### The system's shades and tonal palettes (dynamic colour)
+
+The accent alone is one colour; the platforms that give more are followed:
+
+- **Windows** gives seven shades of the accent (light 3, 2, 1, the accent, dark 1, 2, 3: `AccentPalette`, eight RGBA colours). `accent = system` takes them as Fluent does: the fills use **dark 1** on a light background and **light 2** on a dark one (`AccentFillColorDefault`), still moved to 3:1 against the background when the user's colour needs it. Without the value (an older system, a policy), the base accent serves as before.
+- **`palette = tonal`** (`[providers]`, with `accent = system`) derives the whole palette from the accent the way Material You does, tone by tone, in the HCT space (CAM16 hue and chroma, L\* tone), written from the published algorithm of Material's colour utilities (Apache 2.0; no code copied). `aurore/core/dynamic_color.hpp` gives `hctFromRgb`, `rgbFromHct`, `TonalPalette`, `CorePalette` (Android 12's: accent 1 at the seed's hue with at least 48 of chroma, neutral 1 at 4, neutral 2 at 8) and `dynamicThemeText`. The accent is primary at tone 40 (light) or 80 (dark), the background neutral 98 or 6, the surface neutral 94 or 12, the text neutral 10 or 90: the surfaces take the wallpaper's tint, the roles keep their tone gaps, so they read on each other whatever the seed. The `android` profile asks for it; a user's theme still wins, as for the accent. Not read on a device yet: Android's tone 40 of accent 1 is `system_accent1_600`, which is why that colour is a good seed.
+
+`ctest -R host_dynamic_color` checks HCT against the values Material publishes (the primaries, the baseline purple's tones 40, 80 and 90), the gamut, the scheme and the Windows value; `tests/profile_accent_tests.cpp` the two choices (the shades, the tonal surfaces).
 
 ## Sounds (`sounds = system, pack, none`)
 
@@ -139,6 +152,20 @@ aurore/button/corner_radius = 4
 - A line without `key = value`, or a bad section, is skipped with a warning. A file without a valid `[profile] id` is ignored.
 - `inherit`: the child's keys win over the parent's. An unknown parent stops at the neutral profile, a cycle is cut, each with a warning.
 
+## Icons
+
+`[providers] icons` lists the icon fonts a profile wants, in order of preference; the first one the system has is used, and `material` (the bundled Material Icons, Apache 2.0) is always the last resort:
+
+| Id | Font | Where |
+|---|---|---|
+| `segoe-fluent` | Segoe Fluent Icons (`SegoeIcons.ttf`) | Windows 11, read from the system's `Fonts` folder |
+| `segoe-mdl2` | Segoe MDL2 Assets (`segmdl2.ttf`) | Windows 10, same |
+| `material-symbols` | Material Symbols Outlined (Apache 2.0), the icons of Android's Material 3 | bundled (`resources/iconfont`) |
+| `phosphor` | Phosphor Regular (MIT), a free set close to Apple's SF Symbols (no Apple asset) | bundled (`resources/iconfont`) |
+| `material` | Material Icons | bundled |
+
+Nothing of the Segoe fonts is in the repository: only the code points of about fifty logical icons (`core/icon_provider.cpp`, numbers, not artwork). The `windows` profile asks for `segoe-fluent, segoe-mdl2, material`, `android` for `material-symbols, material`, `macos` and `ios` for `phosphor, material`; the other profiles keep Material for now. The two bundled fonts are cut down to the same logical icons (`tools/make_icon_fonts.py`), so an icon outside the table is drawn in Material, as written. A Material code point (`"\uE5D4"`) or a logical name (`"more_vert"`, the Material names) given to `IconButton::setGlyph` or a context menu item is drawn with the active provider's glyph, so an app needs no change. A glyph the table does not know is drawn as written, in the Material font. `icon_provider::active()` says which provider is in use. The code points come from Microsoft's published list; `tests/host/icon_provider_tests.cpp` checks the table's logic only, and the drawing on Windows is still to be looked at on a machine.
+
 ## Component variants
 
 `[components]` picks, per slot, one of the variants the core draws. A slot left out, or a variant this version does not know, is the core's own look (nothing is logged for an unknown name: a newer profile still loads). Read by `Application::getVariant(slot)`.
@@ -146,7 +173,7 @@ aurore/button/corner_radius = 4
 | Slot | Variants | What changes |
 |---|---|---|
 | `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators) |
-| `dialog` | `center` (default), `sheet` | `Dialog`: the centered card, or a sheet docked to the bottom edge, full width, rounded on top |
+| `dialog` | `center` (default), `sheet`, `sheet-top` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet) |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades |
 | `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
 | `focus` | `ring` (default), `ring-thin`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, the accent tinted behind the view (no ring), or a lighter tint |

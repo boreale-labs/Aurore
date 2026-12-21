@@ -20,6 +20,7 @@ namespace
 
 const char* TINTED = "[profile]\nid = tinted\n[providers]\naccent = system\n";
 const char* PLAIN  = "[profile]\nid = plain\n";
+const char* TONAL  = "[profile]\nid = tonal\n[providers]\naccent = system\npalette = tonal\n";
 
 // The accent as the screens see it: the theme file's over the base colours
 NVGcolor accentOf(Harness& h, aurore::ThemeVariant variant)
@@ -93,6 +94,55 @@ AURORE_TEST(system_accent_does_not_replace_a_chosen_theme)
     // ...and it stays when the profile stops asking
     useProfile(h, "plain", 0x3478F6);
     AURORE_CHECK(same(accentOf(h, aurore::ThemeVariant::DARK), mine));
+}
+
+AURORE_TEST(system_accent_uses_the_systems_shades)
+{
+    Harness h;
+    aurore::Theme::reset();
+    AURORE_CHECK(aurore::Application::registerProfile(TINTED));
+    // Light 3 .. dark 3: the shades differ from the base accent on purpose
+    uint8_t bytes[32];
+    const uint32_t shades[8] = { 0xC8DBFF, 0xA0C0FF, 0x78A4FF, 0x2060E0, 0x1850C0, 0x1040A0, 0x083080, 0x000000 };
+    for (int i = 0; i < 8; i++)
+    {
+        bytes[i * 4]     = (uint8_t)(shades[i] >> 16);
+        bytes[i * 4 + 1] = (uint8_t)(shades[i] >> 8);
+        bytes[i * 4 + 2] = (uint8_t)shades[i];
+        bytes[i * 4 + 3] = 0xFF;
+    }
+    aurore::SystemAppearance appearance;
+    appearance.accent       = 0x2060E0;
+    appearance.accentShades = aurore::accentShadesFromWindows(bytes, sizeof bytes);
+    AURORE_CHECK(appearance.accentShades.has_value());
+    h.platform()->setSystemAppearance(appearance);
+    aurore::Application::setUserProfile("tinted");
+    aurore::Application::refreshProfile();
+    NVGcolor dark  = accentOf(h, aurore::ThemeVariant::DARK);
+    NVGcolor light = accentOf(h, aurore::ThemeVariant::LIGHT);
+
+    // The same as a theme given those two shades: light 2 on dark, dark 1 on light
+    AURORE_CHECK(aurore::Theme::load(aurore::accentThemeText(0x1850C0, 0xA0C0FF)));
+    AURORE_CHECK(same(accentOf(h, aurore::ThemeVariant::DARK), dark));
+    AURORE_CHECK(same(accentOf(h, aurore::ThemeVariant::LIGHT), light));
+}
+
+AURORE_TEST(system_accent_tonal_palette_derives_the_surfaces)
+{
+    Harness h;
+    aurore::Theme::reset();
+    AURORE_CHECK(aurore::Application::registerProfile(TINTED));
+    AURORE_CHECK(aurore::Application::registerProfile(TONAL));
+    useProfile(h, "tinted", 0x6750A4);
+    NVGcolor plainBackground = aurore::Application::getTheme().getColor("aurore/background");
+
+    useProfile(h, "tonal", 0x6750A4);
+    aurore::Application::getPlatform()->setThemeVariant(aurore::ThemeVariant::DARK);
+    h.step();
+    NVGcolor background = aurore::Application::getTheme().getColor("aurore/background");
+    AURORE_CHECK(!same(background, plainBackground));
+    // Material's dark background is the neutral palette at tone 6: a dark, faintly purple grey
+    AURORE_CHECK(background.r < 0.1f && background.b >= background.g);
 }
 
 int main(int argc, char** argv)
