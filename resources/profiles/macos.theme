@@ -25,6 +25,7 @@ glyphs = auto
 [providers]
 font = system-ui, inter
 accent = system
+icons = phosphor, material
 
 [type]
 # macOS text styles (HIG): Body 13/16, Headline 13/16 bold, Title 3 15/20, Title 1 22/26, Large Title

@@ -21,6 +21,7 @@ focus = fill
 accent = system
 palette = tonal
 font = roboto, inter
+icons = material-symbols, material
 
 [type]
 # Material 3 type scale: bodySmall 12/16, labelLarge 14/20 medium, bodyLarge 16/24, titleMedium
