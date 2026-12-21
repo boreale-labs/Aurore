@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[metrics]` (the built-in `switch` profile) and `[providers] accent` are read so far (below); the others change no rendering yet. The other profiles (`windows`, `macos`...) and the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[metrics]` (the built-in `switch` profile), `[providers] accent` and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The other profiles (`windows`, `macos`...) and the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -39,6 +39,24 @@ A profile whose `[providers]` lists `accent = system` asks the platform for its 
 | Linux (SDL), Android, iOS, web, consoles | not read yet: the default accent stays | SDL3 or the console's own setting |
 
 `aurore/core/system_appearance.hpp` holds the parts that need no window (`accentFromPortal`, `accentFromWindows`, `accentFromMacIndex`, `accentWithContrast`, `accentThemeText`), covered by `ctest -R host_system_appearance`; `tests/profile_accent_tests.cpp` covers the choice (applied, no provider, a theme in use, the profile that stops asking).
+
+## Controller glyphs and the validate button
+
+The pictures of the controller's buttons in the hints come from a **glyph set**, chosen by the profile's `[behavior] glyphs`:
+
+| `glyphs` | Draws |
+|---|---|
+| `nintendo` (the default) | A B X Y, L R, ZL ZR... as on the Switch: the code points of the console's shared font (U+E0E0...), which every other platform gets from PromptFont |
+| `playstation` | ✕ ○ □ △, L1 R1, L2 R2, L3 R3, Options, Create |
+| `xbox` | A B X Y, LB RB, LT RT, Menu, View |
+| `keyboard` | Enter, Esc, X, Y, L, R, P (+), M (−), the arrows |
+| `auto` | the controller the platform reports (`Application::setControllerGlyphs`, from the name of the gamepad: DualSense, DualShock and Sony pads are `playstation`, Nintendo pads `nintendo`, any other `xbox`), the keyboard's keys when none is plugged in |
+
+A button the sets draw alike (D-pad, sticks on Xbox and keyboard, ZL and ZR on the keyboard) keeps the Nintendo picture. The sets other than the Nintendo one are PromptFont glyphs (SIL OFL) in `font/aurore_buttons.ttf`, at the Switch's code point plus an offset (`tools/make_fonts.py`, [fonts.md](fonts.md)); the Switch's own shared font has no such code points, so the `switch` profile says `glyphs = nintendo`. `glyphFor(set, button)` (`aurore/core/glyphs.hpp`) gives the text of a button, `Hint::getKeyIcon` the one of the set in use (`Application::getGlyphSet()`). The hints are drawn again when the set changes (a controller plugged in, another profile). An unknown value is logged as a warning and `nintendo` is used.
+
+`[behavior] confirm = a | b` says which button validates: `b` swaps A and B as on a Japanese console (`Application::setSwapInputKeys`, [input.md](input.md)): a PS5 profile asks for it where the region does. A profile without `confirm` leaves what the platform or the app chose, and the platform's choice comes back when the profile changes for one without it.
+
+`tests/profile_glyphs_tests.cpp` covers the choice (default, profile, `auto` with and without a controller, unknown values) and `ctest -R host_glyphs` the names and the code points.
 
 ## The format
 

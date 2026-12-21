@@ -5,7 +5,9 @@
 #include <cmath>
 #include <mutex>
 #include <aurore/core/application.hpp>
+#include <aurore/core/glyphs.hpp>
 #include <aurore/core/logger.hpp>
+#include <aurore/core/thread.hpp>
 #include <aurore/platforms/sdl/sdl_input.hpp>
 #if defined(__SDL3__) && !defined(ANDROID) && !defined(IOS) && !defined(TVOS)
 #include <unistd.h>
@@ -448,6 +450,20 @@ static inline int getKeyboardKeys(SDL_Scancode code)
     }
 }
 
+// The glyph set of the first controller (none: the keyboard's), for the hints.
+// Called with the controllers locked, from any thread: the app takes it on its own.
+static void sdlPublishGlyphs()
+{
+    std::optional<GlyphSet> set;
+    if (!controllers.empty())
+    {
+        const char* name = SDL_GetGamepadName(controllers.front().second);
+        set              = glyphSetFromControllerName(name ? name : "");
+    }
+    Threading::sync([set]()
+        { Application::setControllerGlyphs(set); });
+}
+
 // Opens a controller SDL announces, unless it is in the list already
 #ifdef __SDL3__
 static void sdlOpenController(SDL_JoystickID jid)
@@ -477,6 +493,7 @@ static void sdlOpenController(int deviceIndex)
     {
         Logger::info("Controller connected: {}/{}", jid, SDL_GetGamepadName(controller));
         controllers.push_back({ jid, controller });
+        sdlPublishGlyphs();
     }
 }
 
@@ -507,6 +524,7 @@ static SDLFilterResult sdlEventWatcher(void* data, SDL_Event* event)
         {
             SDL_CloseGamepad(it->second);
             controllers.erase(it);
+            sdlPublishGlyphs();
         }
         controllerButtonsPressed.erase(jid);
     }
@@ -631,6 +649,7 @@ SDLInputManager::SDLInputManager(SDL_Window* window)
             }
             controllers.push_back({ jid, controller });
         }
+        sdlPublishGlyphs();
     }
 #ifdef __SDL3__
     SDL_free(joysticks);

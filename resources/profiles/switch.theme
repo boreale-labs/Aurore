@@ -16,6 +16,9 @@ sidebar = list
 focus = ring
 hints = footer
 
+[behavior]  # the Switch font draws the buttons: Nintendo's, whatever pad is plugged in
+glyphs = nintendo
+
 [metrics]
 
 # Animations
