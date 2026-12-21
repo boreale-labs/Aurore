@@ -20,7 +20,7 @@ namespace aurore
  * Nothing proprietary is stored here but code points (numbers, not artwork):
  * the Segoe fonts are read from the system at run time, never bundled. The
  * `material-symbols` and `phosphor` fonts are free ones, cut down to these
- * icons (tools/make_icon_fonts.py) and bundled in resources/iconfont.
+ * icons (tools/gen/make_icon_fonts.py) and bundled in resources/iconfont.
  */
 namespace icon_provider
 {

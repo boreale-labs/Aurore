@@ -43,10 +43,10 @@ The buttons come before the other fallbacks: their code points are in the privat
 
 The other glyph sets of the hints ([profiles.md](profiles.md), `[behavior] glyphs`) sit in the same font at the Switch's code point plus an offset: PlayStation +0x200 (U+E2E0 is ✕), Xbox +0x400 (U+E4E0 is A), keyboard +0x600 (U+E6E0 is Enter). Only the buttons that differ are there (`SET_BUTTONS`); the others use the Switch's. `glyphFor()` (`aurore/core/glyphs.hpp`) and `SET_OFFSETS` agree on the offsets.
 
-The table is `BUTTONS` in `tools/make_fonts.py`, which makes both fonts from Inter's and PromptFont's releases:
+The table is `BUTTONS` in `tools/gen/make_fonts.py`, which makes both fonts from Inter's and PromptFont's releases:
 
 ```sh
-python3 tools/make_fonts.py Inter[opsz,wght].ttf promptfont.ttf resources/font
+python3 tools/gen/make_fonts.py Inter[opsz,wght].ttf promptfont.ttf resources/font
 ```
 
 Both have the vertical metrics of the Switch's fonts (ascender 0.88 em, descender 0.12 em): fontstash places the baseline from them, so a line sits where it does on the console. A code point not in the table falls through to the next fonts (the Material icons have some of the same code points): add it there, from PromptFont's glyphs, and make the font again.
@@ -89,7 +89,7 @@ A label has a weight, 100 to 900 (`Label::setFontWeight()`, XML `fontWeight="600
 2. **A variable font's `wght` axis** set to the weight (Segoe UI Variable, SF, Roboto's variable file, a Linux system font that is variable): one more face made from the same bytes at the first request, with the fallbacks of the font. The axis is clamped to its range (a font from 300 to 700 asked for 900 gives 700), the other axes stay at their default. **Needs FreeType** (`-DAURORE_FREETYPE=ON`): stb_truetype cannot vary a font.
 3. **The font as it is.** A font with one weight (the bundled Inter, the console's shared fonts, a build without FreeType) is drawn at that weight whatever the label asks: nothing is smeared to look bolder.
 
-The loader says at Info level which of the three each system font has. `tests/font_weight_tests.cpp` covers the three with `tests/fonts/aurore_variable_test.ttf`, a font of boxes made by `tools/make_test_variable_font.py` (nothing of a real font), whose bars widen with the weight; the axes part runs in CI's `fonts` variant (FreeType).
+The loader says at Info level which of the three each system font has. `tests/unit/font_weight_tests.cpp` covers the three with `tests/fonts/aurore_variable_test.ttf`, a font of boxes made by `tools/gen/make_test_variable_font.py` (nothing of a real font), whose bars widen with the weight; the axes part runs in CI's `fonts` variant (FreeType).
 
 macOS and iOS have no static faces to register: SF is a variable font there, so its axis serves. Not verified on a Windows 11, macOS or Android machine: the profiles check it on captures (the maintainer's readings).
 
@@ -99,4 +99,4 @@ The test harness reads no system font unless `Options::systemFonts` is set: its 
 
 ## Licences
 
-`resources/THIRD_PARTY_NOTICES.md` lists every font and its licence; `resources/font/OFL-*.txt` are the fonts' licences. `tools/check_notices.py`, run by CI, fails on a font without an entry, or one that names a console maker.
+`resources/THIRD_PARTY_NOTICES.md` lists every font and its licence; `resources/font/OFL-*.txt` are the fonts' licences. `tools/check/check_notices.py`, run by CI, fails on a font without an entry, or one that names a console maker.

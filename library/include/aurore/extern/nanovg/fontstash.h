@@ -2461,11 +2461,6 @@ int fonsExpandAtlas(FONScontext* stash, int width, int height)
 	// Flush pending glyphs.
 	fons__flush(stash);
 
-	// Create new texture
-	if (stash->params.renderResize != NULL) {
-		if (stash->params.renderResize(stash->params.userPtr, width, height) == 0)
-			return 0;
-	}
 	// Copy old texture data over.
 	data = (unsigned char*)malloc((size_t)width * height);
 	if (data == NULL)
@@ -2479,6 +2474,14 @@ int fonsExpandAtlas(FONScontext* stash, int width, int height)
 	}
 	if (height > stash->params.height)
 		memset(&data[stash->params.height * width], 0, (size_t)(height - stash->params.height) * width);
+
+	// Tell the renderer last: if it refuses, nothing has changed yet.
+	if (stash->params.renderResize != NULL) {
+		if (stash->params.renderResize(stash->params.userPtr, width, height) == 0) {
+			free(data);
+			return 0;
+		}
+	}
 
 	free(stash->texData);
 	stash->texData = data;
@@ -2505,24 +2508,28 @@ int fonsExpandAtlas(FONScontext* stash, int width, int height)
 int fonsResetAtlas(FONScontext* stash, int width, int height)
 {
 	int i, j;
+	unsigned char* data = NULL;
 	if (stash == NULL) return 0;
 
 	// Flush pending glyphs.
 	fons__flush(stash);
 
-	// Create new texture
+	// Allocate first and tell the renderer before touching the stash: on any
+	// failure the atlas is left as it was and the caller can carry on.
+	data = (unsigned char*)malloc((size_t)width * height);
+	if (data == NULL) return 0;
 	if (stash->params.renderResize != NULL) {
-		if (stash->params.renderResize(stash->params.userPtr, width, height) == 0)
+		if (stash->params.renderResize(stash->params.userPtr, width, height) == 0) {
+			free(data);
 			return 0;
+		}
 	}
+	memset(data, 0, (size_t)width * height);
+	free(stash->texData);
+	stash->texData = data;
 
 	// Reset atlas
 	fons__atlasReset(stash->atlas, width, height);
-
-	// Clear texture data.
-	stash->texData = (unsigned char*)realloc(stash->texData, (size_t)width * height);
-	if (stash->texData == NULL) return 0;
-	memset(stash->texData, 0, (size_t)width * height);
 
 	// Reset dirty rect
 	stash->dirtyRect[0] = width;

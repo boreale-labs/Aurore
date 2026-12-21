@@ -3,7 +3,7 @@
 # of the SDK: the converter (`ps5-native-tool`: LLVM's executable -> the
 # console's, then the development FSELF), the clean-room `libc.prx` (built twice,
 # compared, and checked against the digest the boilerplate records), the linker
-# script and start-up code. Needs wget, unzip, make, python3 and a C++20 clang.
+# script and start-up code. Needs curl, wget, unzip, make, python3 and a C++20 clang.
 #   build-title-tools.sh <prefix>
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -11,6 +11,25 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 prefix=$1
 src=$(mktemp -d)
 bash "$here/fetch-commit.sh" "$PS5_BOILERPLATE_REPO" "$PS5_BOILERPLATE_COMMIT" "$src"
+
+# The boilerplate downloads zlib with one `wget -q` from zlib.net and fails on a
+# bad answer (a rate limit or an error page is not the archive, so the digest
+# fails: the CI job failed now and then). It keeps an archive whose digest is
+# right, so put it there first, with retries, from GitHub's release and then
+# zlib.net's fossils: the same bytes, checked against ZLIB_SHA256.
+zlib_dir="$src/.deps/native/zlib"
+zlib_tgz="$zlib_dir/zlib-$ZLIB_VERSION.tar.gz"
+mkdir -p "$zlib_dir"
+for url in "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz" \
+           "https://zlib.net/fossils/zlib-$ZLIB_VERSION.tar.gz"; do
+    if curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$zlib_tgz" "$url" &&
+        echo "$ZLIB_SHA256  $zlib_tgz" | sha256sum --check --strict >/dev/null; then
+        break
+    fi
+    echo "build-title-tools: zlib from $url is not the pinned archive" >&2
+    rm -f "$zlib_tgz"
+done
+test -f "$zlib_tgz" || { echo "build-title-tools: no source for zlib $ZLIB_VERSION" >&2; exit 1; }
 
 CXX=${CXX:-$(command -v clang++)} make -C "$src" libc
 

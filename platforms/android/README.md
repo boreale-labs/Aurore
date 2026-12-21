@@ -25,7 +25,7 @@ The app's data is left out of Android's backups and of transfers to a new device
 From the repository's root, the resources generator first: libromfs turns the resources into C++ sources while the app is built, so it has to run on the computer that builds, not on Android.
 
 ```sh
-./build_libromfs_generator.sh
+./tools/build/build_libromfs_generator.sh
 ```
 
 It leaves `libromfs-generator` at the root of the repository, where `app/jni/CMakeLists.txt` finds it (`app/jni/aurore` is a link to the root). Then, with the Android SDK and NDK installed (Android Studio's SDK Manager, or `sdkmanager`):

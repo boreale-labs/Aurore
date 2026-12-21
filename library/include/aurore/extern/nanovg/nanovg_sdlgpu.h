@@ -1,7 +1,7 @@
 //
 // nanovg's renderer on SDL3's GPU API (SDL_GPU): Vulkan, Metal and
 // Direct3D 12. A port of nanovg_gl.h's GL3 renderer, with the same shaders
-// (nvg_shader/sdlgpu, compiled by tools/make_sdlgpu_shaders.py) and the same
+// (nvg_shader/sdlgpu, compiled by tools/gen/make_sdlgpu_shaders.py) and the same
 // draw calls, stencil passes included.
 //
 // What differs from GL:

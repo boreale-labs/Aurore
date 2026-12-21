@@ -2580,15 +2580,17 @@ static int nvg__allocTextAtlas(NVGcontext* ctx)
 		if (iw > NVG_MAX_FONTIMAGE_SIZE || ih > NVG_MAX_FONTIMAGE_SIZE)
 			iw = ih = NVG_MAX_FONTIMAGE_SIZE;
 		ctx->fontImages[ctx->fontImageIdx+1] = ctx->params.renderCreateTexture(ctx->params.userPtr, NVG_TEXTURE_ALPHA, iw, ih, 0, NULL);
+		// The backend could not make the texture (out of memory): keep the
+		// current atlas, the glyphs that do not fit are dropped this frame.
+		if (ctx->fontImages[ctx->fontImageIdx+1] == 0)
+			return 0;
 	}
+	// The stash is reset first: if that fails it is untouched, the texture
+	// just made stays in its slot for the next try, and nothing else changes.
+	if (fonsResetAtlas(ctx->fs, iw, ih) == 0)
+		return 0;
 	++ctx->fontImageIdx;
 	ctx->atlasResets++;
-	// The atlas could not be made: without it the glyphs have nowhere to go,
-	// and the text would be rasterized into nothing.
-	if (fonsResetAtlas(ctx->fs, iw, ih) == 0) {
-		--ctx->fontImageIdx;
-		return 0;
-	}
 	return 1;
 }
 

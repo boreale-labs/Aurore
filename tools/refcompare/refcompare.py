@@ -219,7 +219,7 @@ def grade_of(entry):
     explains each loss)."""
     notes = []
     src = entry.get("source", {})
-    cap = entry.get("capture", {})
+    cap = entry.get("capture") or {}
     grade = "A"
     kind = src.get("kind")
     if kind == "kit":
@@ -390,7 +390,8 @@ def compare(manifest_path, shots_dir):
             continue
         ref_img, shot_img = load_rgb(os.path.join(base, e["file"]), e.get("theme")), load_rgb(shot_png)
         views = load_json(shot_json).get("views", {})
-        dpr = float(e.get("capture", {}).get("dpr", scale))
+        # `dpr` may be absent or null (not known): the scene's own scale then
+        dpr = float((e.get("capture") or {}).get("dpr") or scale)
         pair_results = []
         for p in e["pairs"]:
             view = views.get(p.get("view"), {})
@@ -479,6 +480,25 @@ def selftest():
     assert not slow["ok"], slow
     assert grade_of({"source": {"kind": "capture"}, "capture": {"dpr": 1}, "os_version": "x", "pairs": [{}]})[0] == "A"
     assert grade_of({"source": {"kind": "web", "url": "u"}, "capture": {"lossy": True}, "pairs": [{}]})[0] == "C"
+    # `capture.dpr: null` (scale not known) and a missing `capture`: compared at the scene's scale, no crash
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        shots = os.path.join(tmp, "shots", "windows", "light-1x")
+        os.makedirs(shots)
+        Image.new("RGB", (100, 60), (10, 120, 200)).save(os.path.join(shots, "s.png"))
+        with open(os.path.join(shots, "s.json"), "w") as f:
+            json.dump({"schema": 1, "views": {"v": {"x": 10, "y": 10, "w": 40, "h": 20}}}, f)
+        Image.new("RGB", (100, 60), (10, 120, 200)).save(os.path.join(tmp, "r.png"))
+        for capture in ({"dpr": None}, None):
+            entry = {"id": "t", "platform": "windows", "scene": "s", "theme": "light", "scale": 1, "file": "r.png",
+                     "source": {"kind": "web", "url": "u"}, "pairs": [{"name": "p", "view": "v", "ref_rect": [10, 10, 40, 20], "level": "T1"}]}
+            if capture is not None:
+                entry["capture"] = capture
+            manifest = os.path.join(tmp, "manifest.json")
+            with open(manifest, "w") as f:
+                json.dump({"schema": 1, "references": [entry]}, f)
+            results, failed = compare(manifest, os.path.join(tmp, "shots"))
+            assert failed == 0 and results[0]["status"] == "ok", results
     print("refcompare selftest: ok")
 
 

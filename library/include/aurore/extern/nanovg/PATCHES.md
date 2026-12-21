@@ -26,6 +26,17 @@ conversion); two levels cost about 0.4 ms. Sampling stays on level 0, so the pic
 same. Off by default: the library defines `NVG_PS5` for `AURORE_PLATFORM=PS5` only. Not
 tested on a PS5 (no console).
 
+## Font atlas survives a refused texture, from nanovg#14 (2026-12-21)
+
+Not an upstream change; the fork's patch, applied here. When the backend could not create the
+next font texture, nanovg went on with an image id of 0. Now `nvg__allocTextAtlas` returns at
+once if the texture is refused, and `fonsResetAtlas` and `fonsExpandAtlas` allocate first and
+tell the renderer last, so any failure leaves the atlas as it was: glyphs that do not fit are
+dropped for the frame and the atlas grows again once memory is back. The fork's host test
+(`ci/texture_fail_test.c`, a recording backend that refuses textures) passes against these
+copies. The vendored `nanovg.c` and `fontstash.h` are older than the fork's (no merging of
+draw calls), so the hunks were applied by hand, not by copying the files.
+
 ## `fontstash.h`, `nanovg.h`: variable font axes (2026-12-21)
 
 `fonsFontAxis` / `fonsSetFontVariation` and `nvgFontAxis` / `nvgSetFontVariation` read and set an
