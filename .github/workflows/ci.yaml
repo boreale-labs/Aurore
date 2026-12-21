@@ -98,12 +98,12 @@ jobs:
           single() { # name, pattern
             if [ "$mode" != pr ] || has "$2"; then flag "$1" true; else flag "$1" false; fi
           }
-          single ps4 '^ps4/|^library/lib/platforms/ps4/'
+          single ps4 '^platforms/ps4/|^library/lib/platforms/ps4/'
           single webos '^webos/'
-          single ctr '^ctr/|^library/lib/platforms/ctr/'
+          single ctr '^platforms/ctr/|^library/lib/platforms/ctr/'
           single web '^web/'
-          single gcc16 '^switch/'
-          single switch2 '^switch2/|^switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
+          single gcc16 '^platforms/switch/'
+          single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/platforms/switch/|^library/lib/extern/nanovg/deko3d/'
           single gradle '^android-project/'
           single fuzz '^tests/fuzz/|^library/lib/cadran/'
           # The matrices: the pilots, more on main, all at night; a platform's
@@ -118,8 +118,8 @@ jobs:
           for k in ios psv switch android macos windows linux linux_run linux_sdl_tests linux_variants; do
             case "$k" in
               ios) pat='^demo/ios/' ;;
-              psv) pat='^psv/|^library/lib/platforms/psv/' ;;
-              switch) pat='^switch/|^library/lib/platforms/switch/' ;;
+              psv) pat='^platforms/psv/|^library/lib/platforms/psv/' ;;
+              switch) pat='^platforms/switch/|^library/lib/platforms/switch/' ;;
               android) pat='^android-project/|^library/lib/platforms/android/' ;;
               windows) pat='^library/lib/platforms/desktop/win' ;;
               *) pat='' ;;
@@ -230,13 +230,13 @@ jobs:
           persist-credentials: false
           submodules: recursive
       # The image from its recipe: PacBrew's OpenOrbis with LLVM 23. Building it
-      # takes 5 minutes; GitHub's cache keeps it while ps4/scripts/ stays the same
+      # takes 5 minutes; GitHub's cache keeps it while platforms/ps4/scripts/ stays the same
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Toolchain image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ps4/scripts
+          context: platforms/ps4/scripts
           tags: aurore-ps4
           load: true
           cache-from: type=gha,scope=ps4
@@ -264,7 +264,7 @@ jobs:
           name: aurore-ps4
           path: build/*.pkg
 
-  # PS5: ps5-payload-dev's SDK, LLVM 23 and the boilerplate's converter (ps5/scripts).
+  # PS5: ps5-payload-dev's SDK, LLVM 23 and the boilerplate's converter (platforms/ps5/scripts).
   # Compiles only: the demo is a title folder nothing has run, as nobody here has a
   # console (docs/platforms.md). Also compiles the library for AURORE_PLATFORM=PS5,
   # with EGL and with SDL3 (no link: neither ps5-opengl nor PS5_Vulkan is in the image).
@@ -277,13 +277,13 @@ jobs:
         with:
           persist-credentials: false
       # The image from its recipe (SDK, runtimes and tools built from pinned
-      # sources, 20 minutes); GitHub's cache keeps it while ps5/scripts/ stays the same
+      # sources, 20 minutes); GitHub's cache keeps it while platforms/ps5/scripts/ stays the same
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Toolchain image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ps5/scripts
+          context: platforms/ps5/scripts
           tags: aurore-ps5
           load: true
           cache-from: type=gha,scope=ps5
@@ -291,18 +291,18 @@ jobs:
       - name: Build the demo
         run: |
           docker run --rm -v $(pwd):/src/ aurore-ps5 \
-            "cmake -S ps5/demo -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-                -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && \
+            "cmake -S platforms/ps5/demo -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_TOOLCHAIN_FILE=/src/platforms/ps5/cmake/toolchain.cmake && \
                 cmake --build build"
       - name: Build the library for the PS5 platform
         run: |
           docker run --rm -v $(pwd):/src/ aurore-ps5 \
             "cmake -S . -B build-lib -G Ninja -DCMAKE_BUILD_TYPE=Release \
                 -DAURORE_PLATFORM=PS5 \
-                -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && \
+                -DCMAKE_TOOLCHAIN_FILE=/src/platforms/ps5/cmake/toolchain.cmake && \
                 cmake --build build-lib --target aurore"
       # The SDL3 prototype (AURORE_WINDOW=SDL3, SDL_GPU on the console's Vulkan):
-      # SDL3 from its submodule, patched by SDL-PS5 (the pin in ps5/cmake/sdl-ps5.env,
+      # SDL3 from its submodule, patched by SDL-PS5 (the pin in platforms/ps5/cmake/sdl-ps5.env,
       # fetched by CMake) and built for the console. Compiles only, like the rest
       - name: SDL3 submodule
         run: git submodule update --init --depth 1 library/lib/extern/SDL3
@@ -311,7 +311,7 @@ jobs:
           docker run --rm -v $(pwd):/src/ aurore-ps5 \
             "cmake -S . -B build-lib-sdl -G Ninja -DCMAKE_BUILD_TYPE=Release \
                 -DAURORE_PLATFORM=PS5 -DAURORE_WINDOW=SDL3 -DAURORE_GRAPHICS=SDLGPU \
-                -DCMAKE_TOOLCHAIN_FILE=/src/ps5/cmake/toolchain.cmake && \
+                -DCMAKE_TOOLCHAIN_FILE=/src/platforms/ps5/cmake/toolchain.cmake && \
                 cmake --build build-lib-sdl --target aurore"
       - name: Upload the title folder
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -370,7 +370,7 @@ jobs:
           submodules: recursive
 
       # The image from its recipe: VitaSDK (GCC 15.2), PVR_PSP2 and SDL2.
-      # GitHub's cache keeps it while psv/scripts/ stays the same, as the PS4's
+      # GitHub's cache keeps it while platforms/psv/scripts/ stays the same, as the PS4's
       - name: Set up Buildx
         if: ${{ matrix.driver == 'gles2' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -378,7 +378,7 @@ jobs:
         if: ${{ matrix.driver == 'gles2' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: psv/scripts
+          context: platforms/psv/scripts
           tags: aurore-vita-gles2
           load: true
           cache-from: type=gha,scope=psv-gles2
@@ -478,10 +478,10 @@ jobs:
           path: build/aurore_demo.nro
 
   # The Switch demo with devkitA64 r30 (GCC 16.1), which devkitPro published
-  # as packages but not yet as an image: switch/scripts/Dockerfile puts r30
+  # as packages but not yet as an image: platforms/switch/scripts/Dockerfile puts r30
   # over the image the jobs above pin, libnx unchanged. Not required until a
   # build has run on a console; GitHub's cache keeps the image while
-  # switch/scripts/ stays the same.
+  # platforms/switch/scripts/ stays the same.
   switch-gcc16:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.gcc16 == 'true' }}
@@ -500,7 +500,7 @@ jobs:
       - name: Toolchain image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: switch/scripts
+          context: platforms/switch/scripts
           tags: aurore-devkita64-r30
           load: true
           cache-from: type=gha,scope=devkita64-r30
@@ -533,7 +533,7 @@ jobs:
   # only: it has never run on a console (docs/platforms.md). The image holds
   # ounce-devkit, drakotools, drako3d and uam2 built from source; building it
   # takes a while (Mesa's shader compiler) and GitHub's cache keeps it while
-  # switch2/scripts/ stays the same. Not required, like the other betas.
+  # platforms/switch2/scripts/ stays the same. Not required, like the other betas.
   switch2:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.switch2 == 'true' }}
@@ -552,7 +552,7 @@ jobs:
       - name: Toolchain image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: switch2/scripts
+          context: platforms/switch2/scripts
           tags: aurore-switch2
           load: true
           cache-from: type=gha,scope=switch2
