@@ -67,6 +67,18 @@ SPDX-FileCopyrightText = "Google LLC"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
+path = ["resources/iconfont/material-symbols.ttf", "resources/iconfont/LICENSE-material-symbols.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["resources/iconfont/phosphor.ttf", "resources/iconfont/LICENSE-phosphor.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2020-2021 Phosphor Icons"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = "resources/img/emoji/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2019 Twitter, Inc and other contributors"

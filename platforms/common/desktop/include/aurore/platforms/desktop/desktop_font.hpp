@@ -63,6 +63,8 @@ class DesktopFontLoader : public FontLoader
     void loadProfileIconFont();
     [[nodiscard]] bool loadFont(const std::string& name, const std::string& path);
     [[nodiscard]] bool loadFontFile(const std::string& name, const FontFile& file);
+    // A font that ships with Aurore, by its path under the resources
+    [[nodiscard]] bool loadBundledFont(const std::string& name, const std::string& resource);
     bool loadAppCjkFont(NVGcontext* vg);
     void loadSystemCjkFonts(NVGcontext* vg);
 };

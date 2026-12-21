@@ -28,6 +28,13 @@ static void test_expand()
     CHECK(icon_provider::windowsFontFile("segoe-fluent") == "SegoeIcons.ttf");
     CHECK(icon_provider::windowsFontFile("segoe-mdl2") == "segmdl2.ttf");
     CHECK(icon_provider::windowsFontFile("material").empty());
+    // the bundled providers exist everywhere and name their font
+    CHECK((icon_provider::expand({ "phosphor", "material-symbols" }, "macos") == V { "phosphor", "material-symbols", "material" }));
+    CHECK((icon_provider::expand({ "phosphor" }, "linux") == V { "phosphor", "material" }));
+    CHECK(icon_provider::bundledFontFile("phosphor") == "iconfont/phosphor.ttf");
+    CHECK(icon_provider::bundledFontFile("material-symbols") == "iconfont/material-symbols.ttf");
+    CHECK(icon_provider::bundledFontFile("material").empty());
+    CHECK(icon_provider::bundledFontFile("segoe-fluent").empty());
 }
 
 static void test_glyph()
@@ -35,6 +42,11 @@ static void test_glyph()
     CHECK(icon_provider::glyph("material", "settings") == "\uE8B8");
     CHECK(icon_provider::glyph("segoe-fluent", "settings") == "\uE713");
     CHECK(icon_provider::glyph("segoe-mdl2", "close") == "\uE711");
+    // Material Symbols keeps Material's code points; Phosphor has its own
+    CHECK(icon_provider::glyph("material-symbols", "settings") == "\uE8B8");
+    CHECK(icon_provider::glyph("phosphor", "settings") == "\uE270");
+    CHECK(icon_provider::glyph("phosphor", "home") == "\uE2C2");
+    CHECK(icon_provider::glyph("phosphor", "ghost").empty());
     CHECK(icon_provider::glyph("segoe-fluent", "ghost").empty());
     CHECK(icon_provider::glyph("ghost", "settings").empty());
 }
@@ -47,6 +59,9 @@ static void test_translate()
     // a logical name too, with Material as well
     CHECK(icon_provider::translate("segoe-fluent", "search") == "\uE721");
     CHECK(icon_provider::translate("material", "search") == "\uE8B6");
+    CHECK(icon_provider::translate("phosphor", "\uE8B8") == "\uE270");
+    CHECK(icon_provider::translate("phosphor", "settings") == "\uE270");
+    CHECK(icon_provider::translate("material-symbols", "\uE8B8") == "\uE8B8");
     CHECK(icon_provider::translate("material", "\uE8B6") == "\uE8B6");
     // what is neither stays: other text, several glyphs, an unknown code point
     CHECK(icon_provider::translate("segoe-fluent", "Rename") == "Rename");

@@ -503,6 +503,17 @@ void DesktopFontLoader::loadProfileIconFont()
     {
         if (id == "material")
             break; // the bundled font, loaded after
+        if (std::string_view bundled = icon_provider::bundledFontFile(id); !bundled.empty())
+        {
+            if (loadBundledFont(FONT_SYSTEM_ICONS, std::string(bundled)))
+            {
+                icon_provider::setActive(id, FONT_SYSTEM_ICONS);
+                aurore::Logger::info("Icons of profile {}: {} (bundled)", Application::getProfileId(), id);
+                return;
+            }
+            aurore::Logger::warning("Icon provider {}: could not load the bundled font {}", id, bundled);
+            continue;
+        }
         FontFile file = findSystemIconFont(id);
         if (file.path.empty())
         {
@@ -575,6 +586,24 @@ bool DesktopFontLoader::loadProfileTextFont(NVGcontext* vg)
 bool DesktopFontLoader::loadFont(const std::string& name, const std::string& path)
 {
     return !path.empty() && fontExists(path) && Application::loadFontFromFile(name, path);
+}
+
+bool DesktopFontLoader::loadBundledFont(const std::string& name, const std::string& resource)
+{
+#ifdef USE_LIBROMFS
+    try
+    {
+        auto& font = romfs::get(resource);
+        if (font.valid())
+            return Application::loadFontFromMemory(name, (void*)font.data(), font.size(), false);
+    }
+    catch (...)
+    {
+    }
+    return false;
+#else
+    return loadFont(name, std::string(AURORE_ASSET("")) + resource);
+#endif
 }
 
 bool DesktopFontLoader::loadFontFile(const std::string& name, const FontFile& file)
