@@ -93,7 +93,7 @@ aurore_add_tests(aurore_profile_switch_tests)
 # The vita, 3ds and ps4 profiles: built in, the forms and glyphs of their hardware, a picture each
 add_executable(aurore_profile_hardware_tests profile_hardware_tests.cpp)
 target_link_libraries(aurore_profile_hardware_tests PRIVATE Aurore::test)
-aurore_add_tests(aurore_profile_hardware_tests)
+aurore_add_tests(aurore_profile_hardware_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # The system's accent as a derived theme, by profile (`[providers] accent = system`)
 add_executable(aurore_profile_accent_tests profile_accent_tests.cpp)
