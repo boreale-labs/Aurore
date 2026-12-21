@@ -113,6 +113,18 @@ elseif(PLATFORM_PS4)
     set(OPENORBIS $ENV{OPENORBIS} CACHE BOOL "OPENORBIS")
     set(CMAKE_TOOLCHAIN_FILE "${OPENORBIS}/cmake/ps4.cmake" CACHE PATH "toolchain file")
     list(APPEND AURORE_TOOLCHAIN_DEFINITIONS PS4 __PS4__)
+elseif (PLATFORM_PS5)
+    message(STATUS "building for PS5")
+    # No SDL, no GLFW: the platform has its own window (EGL) and input (scePad).
+    # The toolchain file is the image's (ps5/scripts/Dockerfile, docs/platforms.md);
+    # one given on the command line is kept
+    set(USE_GLFW OFF)
+    set(USE_SDL2 OFF)
+    set(USE_SDL3 OFF)
+    if (NOT CMAKE_TOOLCHAIN_FILE AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../ps5/cmake/toolchain.cmake")
+        set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/../../ps5/cmake/toolchain.cmake" CACHE PATH "toolchain file")
+    endif ()
+    list(APPEND AURORE_TOOLCHAIN_DEFINITIONS PS5 __PS5__)
 elseif (PLATFORM_SWITCH)
     message(STATUS "building for SWITCH")
     if (NOT DEFINED ENV{DEVKITPRO})

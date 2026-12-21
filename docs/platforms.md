@@ -132,9 +132,21 @@ docker run --rm -v $(pwd):/src/ aurore-ps4 \
 
 The result is `build/*.pkg`; the demo's `CMakeLists.txt` copies `ps4/` (the package's `sce_sys`) and the resources into `build/ps4/`, read at `/app0/` once installed. `-DAURORE_LIBJBC=ON` asks for root access (an app that needs it).
 
-## PS5 toolchain (not a platform yet)
+## PS5 (compiled only, never run)
 
-Aurore does not run on a PS5: there is no `AURORE_PLATFORM=PS5`, nobody here has a console, and nothing below has been run on one. What exists is the toolchain that a platform would be built with, and a demo it compiles in the CI (the `ps5` job). It targets a console that runs unsigned code; Sony offers no public SDK, and the image holds no firmware, key, exploit or game.
+`AURORE_PLATFORM=PS5` builds Aurore for a console that runs unsigned code. It has never run on a console: nobody here has one, and the CI only compiles it (the `ps5` job builds the `aurore` library and the demo). Sony offers no public SDK, and the image holds no firmware, key, exploit or game.
+
+The platform (`platforms/ps5`) follows the 3DS model: its own window, input and loop, no SDL or GLFW.
+
+- **Video**: EGL and OpenGL 4.6 Core through [ps5-opengl](https://github.com/Marice/ps5-opengl) (Mesa), with nanovg's GL3 backend. 1920x1080 by default. Point `PS5_OPENGL_PREFIX` at the SDK's `sdk/` folder to link it; without it the library still compiles and the demo is left out of `all`. nanovg textures get two mip levels (`NVG_PS5`, see `extern/nanovg/PATCHES.md`): with a single level an update costs about 41 ms on the console.
+- **Input**: `scePad` (the ABI is declared in `ps5_sce.hpp`, the SDK has no header). Cross is A, Circle B, Triangle X, Square Y, L1/R1 LB/RB, L2/R2 LT/RT, Options START, the touchpad BACK. Rumble is supported.
+- **Language** comes from the system's language setting; no battery or Wi-Fi information; the theme is dark.
+- **Log**: a 64 KiB buffered file flushed once a second, because an unbuffered line costs 0.35 to 3 s on the console. Quitting goes through `sceSystemServiceLoadExec`, as a plain `exit()` raises SIGSYS.
+- **Not there yet**: sound (a null player) and the on-screen keyboard (text input is refused).
+- Resources are read from `/app0/assets/`.
+
+The toolchain:
+
 
 The image (`ps5/scripts/Dockerfile`, published as `ghcr.io/boreale-labs/aurore-ps5` by `ps5-image.yml`) holds, all pinned in `ps5/scripts/toolchain.env`:
 
