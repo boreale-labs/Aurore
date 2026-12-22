@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2023 xfangfang
 // SPDX-License-Identifier: Apache-2.0
 
+#include <aurore/core/icon_theme.hpp>
 #include <aurore/core/strings_compat.hpp>
 
 #include <cctype>
@@ -619,6 +620,21 @@ static bool portalAccent(DBusConnection* connection, double rgb[3])
                 dbus_message_iter_next(&fields);
             }
             return count == 3; });
+}
+
+// A text setting of the portal, "" when it has none
+static std::string portalString(DBusConnection* connection, const char* space, const char* key)
+{
+    std::string out;
+    portalSetting(connection, space, key, [&out](DBusMessageIter* value)
+        {
+            if (dbus_message_iter_get_arg_type(value) != DBUS_TYPE_STRING)
+                return false;
+            const char* text = nullptr;
+            dbus_message_iter_get_basic(value, &text);
+            out = text ? text : "";
+            return true; });
+    return out;
 }
 
 // GNOME's caret, which its portals give with the rest of org.gnome.desktop.interface
@@ -1485,6 +1501,44 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
     if (appearance.motionScale)
         aurore::Logger::verbose("Motion: the system's animation speed is {}x", *appearance.motionScale);
     return appearance;
+}
+
+std::string DesktopPlatform::getSystemIconTheme(const std::string& provider)
+{
+#ifdef AURORE_ICON_THEMES
+    std::string theme;
+#if !defined(__SDL__)
+    // GNOME keeps it in dconf, which the portal reads for us
+    if (provider == "adwaita")
+        theme = portalString(dbus_conn.get(), "org.gnome.desktop.interface", "icon-theme");
+#endif
+    const char* config = getenv("XDG_CONFIG_HOME");
+    const char* home   = getenv("HOME");
+    std::string folder = config && *config ? std::string(config) : (home ? std::string(home) + "/.config" : std::string());
+    auto fromFile      = [&](const char* name, const char* group, const char* key)
+    {
+        if (folder.empty() || !theme.empty())
+            return;
+        std::ifstream file(folder + name);
+        if (!file)
+            return;
+        std::stringstream text;
+        text << file.rdbuf();
+        theme = icon_theme::iniValue(text.str(), group, key);
+    };
+    if (provider == "adwaita")
+    {
+        fromFile("/gtk-4.0/settings.ini", "Settings", "gtk-icon-theme-name");
+        fromFile("/gtk-3.0/settings.ini", "Settings", "gtk-icon-theme-name");
+    }
+    else if (provider == "breeze")
+        fromFile("/kdeglobals", "Icons", "Theme");
+    Logger::debug("Icon provider {}: the user's theme is \"{}\"", provider, theme);
+    return theme;
+#else
+    (void)provider;
+    return "";
+#endif
 }
 
 #if defined(IOS)

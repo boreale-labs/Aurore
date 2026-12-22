@@ -116,6 +116,13 @@ add_executable(aurore_profile_accent_tests unit/profile_accent_tests.cpp)
 target_link_libraries(aurore_profile_accent_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_accent_tests)
 
+# The icons of a system icon theme (Breeze, Adwaita), drawn from a theme the test writes; Linux only
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(aurore_icon_theme_tests unit/icon_theme_tests.cpp)
+    target_link_libraries(aurore_icon_theme_tests PRIVATE Aurore::test)
+    aurore_add_tests(aurore_icon_theme_tests)
+endif ()
+
 # The desktop profiles (windows, macos, gnome) and the choice of the one that matches the desktop
 add_executable(aurore_profile_native_n7_tests unit/profile_native_n7_tests.cpp)
 target_link_libraries(aurore_profile_native_n7_tests PRIVATE Aurore::test)
