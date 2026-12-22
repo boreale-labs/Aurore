@@ -111,6 +111,12 @@ target_link_libraries(aurore_font_weight_tests PRIVATE Aurore::test)
 target_compile_definitions(aurore_font_weight_tests PRIVATE AURORE_TEST_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/fonts/")
 aurore_add_tests(aurore_font_weight_tests)
 
+# The system's text rasterizer (DirectWrite, FreeType), without a window
+add_executable(aurore_native_text_tests native_text_tests.cpp)
+target_link_libraries(aurore_native_text_tests PRIVATE Aurore::aurore)
+add_test(NAME aurore_native_text COMMAND aurore_native_text_tests
+    ${PROJECT_SOURCE_DIR}/resources/font/aurore_text.ttf ${CMAKE_CURRENT_SOURCE_DIR}/fonts/aurore_variable_test.ttf)
+
 # The kde, android, ios and web profiles: forms, metrics, a drawn screen and dialog
 add_executable(aurore_profile_kde_android_ios_web_tests unit/profile_kde_android_ios_web_tests.cpp)
 target_link_libraries(aurore_profile_kde_android_ios_web_tests PRIVATE Aurore::test)

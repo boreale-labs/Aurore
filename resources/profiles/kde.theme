@@ -30,6 +30,8 @@ pointer = system
 [providers]
 accent = system
 font = sans-serif, inter
+# Its text drawn by FreeType as Qt does: fontconfig's hinting, quarters of a pixel
+rasterizer = system, aurore
 icons = breeze, material
 
 [motion]

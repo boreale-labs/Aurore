@@ -43,6 +43,19 @@ class FontLoader
      */
     virtual void loadFonts() = 0;
 
+    /**
+     * Has the system draw `face`, made from the bytes of `font` at an OpenType
+     * weight (Application::getFontForWeight), when it draws `font` already. True
+     * when it does, a variable font's `wght` axis then being set to `weight`.
+     */
+    virtual bool rasterizeWeight(int font, int face, int weight)
+    {
+        (void)font;
+        (void)face;
+        (void)weight;
+        return false;
+    }
+
   protected:
     /**
      * Convenience method to load a font from a file path

@@ -1503,6 +1503,17 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
     return appearance;
 }
 
+std::string DesktopPlatform::readPortalText(const char* space, const char* key)
+{
+#if defined(__linux__) && !defined(__SDL__) && !defined(ANDROID)
+    return portalString(dbus_conn.get(), space, key);
+#else
+    (void)space;
+    (void)key;
+    return "";
+#endif
+}
+
 std::string DesktopPlatform::getSystemIconTheme(const std::string& provider)
 {
 #ifdef AURORE_ICON_THEMES

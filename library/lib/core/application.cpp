@@ -3906,6 +3906,7 @@ int Application::getFontForWeight(int font, int weight)
         if (face != FONT_INVALID)
         {
             nvgCopyFallbackFonts(vg, font, face);
+            Application::platform->getFontLoader()->rasterizeWeight(font, face, weight);
             Application::weightFonts[{ font, weight }] = face;
             Logger::debug("Font {}: static face at weight {} ({})", font, weight, face);
             return face;
@@ -3915,20 +3916,26 @@ int Application::getFontForWeight(int font, int weight)
     int size = 0, index = 0;
     const unsigned char* data = nvgGetFontData(vg, font, &size, &index);
     float low = 0, def = 0, high = 0;
-    if (data && font_provider::isVariable(data, (size_t)size) && nvgFontAxis(vg, font, "wght", &low, &def, &high))
+    const bool axis = nvgFontAxis(vg, font, "wght", &low, &def, &high) != 0; // FreeType builds only
+    if (data && font_provider::isVariable(data, (size_t)size))
     {
         // The nearest weight the axis has (a variable font from 300 to 700 asked for 900 gives 700)
-        const float wanted   = std::clamp((float)weight, low, high);
+        const float wanted   = axis ? std::clamp((float)weight, low, high) : (float)weight;
         const std::string id = "variable@" + std::to_string(font) + "@" + std::to_string(weight);
         int face             = nvgCreateFontMemAtIndex(vg, id.c_str(), const_cast<unsigned char*>(data), size, false, index);
-        if (face != FONT_INVALID && nvgSetFontVariation(vg, face, "wght", wanted))
+        const bool varied    = face != FONT_INVALID && axis && nvgSetFontVariation(vg, face, "wght", wanted);
+        // The system's rasterizer sets the axis too, with or without FreeType
+        const bool drawn = face != FONT_INVALID && Application::platform->getFontLoader()->rasterizeWeight(font, face, weight);
+        if (varied || drawn)
         {
             nvgCopyFallbackFonts(vg, font, face);
             result = face;
-            Logger::debug("Font {}: variable face at weight {} (axis {}..{}, asked {})", font, wanted, low, high, weight);
+            Logger::debug("Font {}: variable face at weight {} (axis {}..{}, asked {}{})", font, wanted, low, high, weight, drawn ? ", drawn by the system" : "");
         }
-        else
+        else if (axis)
             Logger::warning("Font {}: could not set the weight axis to {}, drawn at its default", font, wanted);
+        else
+            Logger::debug("Font {}: a variable font whose axes this build cannot set, drawn at its default", font);
     }
     else
         Logger::verbose("Font {}: one weight only, weight {} is drawn as the font is", font, weight);

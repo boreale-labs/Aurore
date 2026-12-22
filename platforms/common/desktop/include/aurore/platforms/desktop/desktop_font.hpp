@@ -4,9 +4,11 @@
 
 #pragma once
 
+#include <set>
 #include <string>
 #include <vector>
 #include <aurore/core/font.hpp>
+#include <aurore/platforms/desktop/native_text.hpp>
 
 namespace aurore
 {
@@ -20,6 +22,7 @@ class DesktopFontLoader : public FontLoader
 {
   public:
     void loadFonts() override;
+    bool rasterizeWeight(int font, int face, int weight) override;
 
     /**
      * Whether the system's fonts are looked up (Chinese, Japanese and Korean;
@@ -64,12 +67,17 @@ class DesktopFontLoader : public FontLoader
     void loadTextWeights(const std::string& provider, const FontFile& regular);
     /// The profile's `[providers] icons`: the first system icon font that loads becomes the active provider
     void loadProfileIconFont();
+    void rasterizeTextFonts();
+    bool rasterize(int font, int weight);
     [[nodiscard]] bool loadFont(const std::string& name, const std::string& path);
     [[nodiscard]] bool loadFontFile(const std::string& name, const FontFile& file);
     // A font that ships with Aurore, by its path under the resources
     [[nodiscard]] bool loadBundledFont(const std::string& name, const std::string& resource);
     bool loadAppCjkFont(NVGcontext* vg);
     void loadSystemCjkFonts(NVGcontext* vg);
+
+    native_text::Settings textSettings;
+    std::set<int> systemDrawn; // the fonts the system's rasterizer draws
 };
 
 } // namespace aurore
