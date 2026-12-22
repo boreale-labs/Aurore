@@ -80,7 +80,7 @@ endif ()
 
 find_package(Threads REQUIRED)
 
-file(GLOB_RECURSE MAIN_SRC CONFIGURE_DEPENDS demo/*.cpp)
+file(GLOB_RECURSE MAIN_SRC CONFIGURE_DEPENDS examples/demo/*.cpp)
 
 set(PLATFORM_OPTION)
 if (PLATFORM_DESKTOP)
@@ -314,7 +314,7 @@ if (AURORE_WEB)
         COMMENT "Assembling the demo's page in ${AURORE_WEB_SITE}")
 endif ()
 
-target_include_directories(${PROJECT_NAME} PRIVATE demo demo/include)
+target_include_directories(${PROJECT_NAME} PRIVATE examples/demo examples/demo/include)
 target_link_libraries(${PROJECT_NAME} PRIVATE Aurore::aurore Threads::Threads)
 
 # The demo's tests, bench and aurore-preview, on the test harness

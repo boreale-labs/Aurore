@@ -81,7 +81,7 @@ target_link_libraries(my_app_tests PRIVATE Aurore::test)
 aurore_add_tests(my_app_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/references)
 ```
 
-`aurore_add_tests` registers each case with `ctest` (read from `--list` when `ctest` runs), with the references folder and `<build>/test-output` for what the tests got. The app's `main()` stays out of the test executable: what it does before and after `createWindow()` goes in functions the tests call too (the demo's `demo/src/demo_app.cpp`).
+`aurore_add_tests` registers each case with `ctest` (read from `--list` when `ctest` runs), with the references folder and `<build>/test-output` for what the tests got. The app's `main()` stays out of the test executable: what it does before and after `createWindow()` goes in functions the tests call too (the demo's `examples/demo/src/demo_app.cpp`).
 
 An Aurore installed with `-DAURORE_INSTALL=ON -DAURORE_BUILD_TESTS=ON` installs the harness too: after `find_package(Aurore)`, `Aurore::test` and `aurore_add_tests` are there.
 

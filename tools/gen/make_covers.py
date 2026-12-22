@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Draws the Library's covers (resources/img/covers/<genre>_<n>.jpg): for
-each of the demo's genres (demo/include/view/cover_art.hpp) a few pictures
+each of the demo's genres (examples/demo/include/view/cover_art.hpp) a few pictures
 in the way of key art, scenes of tools/gen/cover_scenes.py in the genre's colours,
 rendered as SVG in Chromium. The demo draws a game's cover from one of its
 genre's, picked by the game's seed, and writes its title over it
-(demo/src/view/cover_art.cpp). Made here and committed, so that no build
+(examples/demo/src/view/cover_art.cpp). Made here and committed, so that no build
 needs Chromium; the output is the same on every run.
 
     python3 tools/gen/make_covers.py resources/img/covers

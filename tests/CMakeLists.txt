@@ -3,10 +3,10 @@
 
 # The demo's views, without its main(): what the tests, the bench and
 # aurore-preview show
-file(GLOB_RECURSE DEMO_VIEWS_SRC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/demo/src/*.cpp)
-list(REMOVE_ITEM DEMO_VIEWS_SRC ${PROJECT_SOURCE_DIR}/demo/src/main.cpp)
+file(GLOB_RECURSE DEMO_VIEWS_SRC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/examples/demo/src/*.cpp)
+list(REMOVE_ITEM DEMO_VIEWS_SRC ${PROJECT_SOURCE_DIR}/examples/demo/src/main.cpp)
 add_library(aurore_demo_views STATIC ${DEMO_VIEWS_SRC})
-target_include_directories(aurore_demo_views PUBLIC ${PROJECT_SOURCE_DIR}/demo/include ${PROJECT_SOURCE_DIR}/demo)
+target_include_directories(aurore_demo_views PUBLIC ${PROJECT_SOURCE_DIR}/examples/demo/include ${PROJECT_SOURCE_DIR}/examples/demo)
 target_link_libraries(aurore_demo_views PUBLIC Aurore::aurore)
 
 # Test cases over the demo (ctest runs each in a process of its own)

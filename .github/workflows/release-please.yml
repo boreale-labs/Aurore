@@ -65,7 +65,7 @@ jobs:
       - name: Build the assets
         run: |
           mkdir dist
-          git archive --format=zip --prefix=aurore-template/ -o dist/aurore-template.zip HEAD:template
+          git archive --format=zip --prefix=aurore-template/ -o dist/aurore-template.zip HEAD:examples/template
           doxygen docs/Doxyfile
           python3 tools/site/build_api.py build_docs/xml build_api
           (cd build_api && zip -qr ../dist/aurore-api.zip .)

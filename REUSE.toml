@@ -13,7 +13,7 @@ path = [
     ".clang-format", ".editorconfig", ".gitattributes", ".gitignore", ".gitmodules", ".git-blame-ignore-revs",
     ".release-please-manifest.json", "release-please-config.json", "CMakePresets.json",
     "AUTHORS", "NOTICE", "*.md", ".github/**", "docs/**",
-    "platforms/android/**", "platforms/common/**", "demo/**", "platforms/ps4/**", "platforms/ps5/**", "platforms/psv/**", "platforms/switch/**", "platforms/switch2/**", "platforms/ctr/**", "template/**", "platforms/web/**", "platforms/webos/**", "platforms/ios/**", "platforms/windows/**", "platforms/macos/**",
+    "platforms/android/**", "platforms/common/**", "examples/**", "platforms/ps4/**", "platforms/ps5/**", "platforms/psv/**", "platforms/switch/**", "platforms/switch2/**", "platforms/ctr/**", "platforms/web/**", "platforms/webos/**", "platforms/ios/**", "platforms/windows/**", "platforms/macos/**",
     "resources/**", "tests/**", "site/**", "tools/refcompare/*.json",
 ]
 precedence = "closest"

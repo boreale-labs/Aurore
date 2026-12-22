@@ -17,7 +17,7 @@ Aurore's look, Cadran, comes with it, and so does its licence: an app built with
 ## Start an app from it
 
 ```sh
-cp -r template ~/my_app && cd ~/my_app
+cp -r examples/template ~/my_app && cd ~/my_app
 git init
 git submodule add -b main https://github.com/boreale-labs/aurore.git library/aurore
 git submodule update --init --recursive
@@ -25,7 +25,7 @@ git submodule update --init --recursive
 
 Rename `my_app` in `CMakeLists.txt` (`project()`) and set the author (`PROJECT_AUTHOR`) and the version (`VERSION_MAJOR`, `VERSION_MINOR`, `VERSION_ALTER`) there too; the title shown on screen is `title` in `resources/i18n/<lang>/app.json`. Replace `icon.jpg`.
 
-Inside Aurore's own repository the template finds Aurore around it (`..`) and builds as it is; elsewhere it looks in `library/aurore`, or where `-DAURORE_DIR=…` says.
+Inside Aurore's own repository the template finds Aurore around it (`../..`) and builds as it is; elsewhere it looks in `library/aurore`, or where `-DAURORE_DIR=…` says.
 
 ## Desktop
 
@@ -55,4 +55,4 @@ cmake --build build-switch --target my_app.nro
 
 - A new screen: an XML file in `resources/xml/`, an `Activity` with `CONTENT_FROM_XML_RES`, `aurore::Application::pushActivity()`.
 - A view of your own: a `aurore::Box` subclass, `aurore::Application::registerXMLView("MyView", MyView::create)` before the XML that uses it.
-- Aurore's demo (`demo/` in Aurore) shows every view; [docs/cadran.md](../docs/cadran.md) what Cadran asks of an app and gives it; [docs/components.md](../docs/components.md) the grid, the context menu and the icon button.
+- Aurore's demo (`examples/demo/` in Aurore) shows every view; [docs/cadran.md](../../docs/cadran.md) what Cadran asks of an app and gives it; [docs/components.md](../../docs/components.md) the grid, the context menu and the icon button.
