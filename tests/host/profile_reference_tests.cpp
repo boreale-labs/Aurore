@@ -50,13 +50,19 @@ static bool number(const std::map<std::string, std::string>& metrics, const std:
     return end != it->second.c_str();
 }
 
-static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios" };
+static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios", "switch" };
 static const std::set<std::string> STATUSES { "official", "kit", "documented", "measured" };
 
 // The profile's `[scroll]` is the guide's table, key by key and in the same
 // words. "chosen": the platform publishes nothing, and `source` says so
 static void test_scroll(const json& ref, const aurore::Profile& profile, const std::string& where)
 {
+    // A console keeps the library's own scrolling: no table, no section
+    if (ref["profile"] == "switch")
+    {
+        CHECK(!ref.contains("scroll") && profile.scroll.empty());
+        return;
+    }
     if (!CHECK(ref.contains("scroll")))
         return;
     CHECK(ref["scroll"].size() == profile.scroll.size());
@@ -187,14 +193,36 @@ static void test_profile(const std::string& id)
             CHECK(curve[2].get<double>() >= 0 && curve[2].get<double>() <= 1);
         }
 
+    // What was measured on a recording (tools/refcompare/curvefit.py): the curve is
+    // within the bench's threshold, and says so when too few images draw its shape
+    if (motion.contains("measures"))
+        for (const json& measure : motion["measures"])
+        {
+            CHECK(!measure.value("what", "").empty() && !measure.value("source", "").empty());
+            CHECK(aurore::parseMotionSpec(measure.value("fit", "")).has_value());
+            CHECK(measure.value("sightings", 0) >= 1);
+            CHECK(measure.value("rms", 1.0) <= 0.02);
+            CHECK(measure.value("moving_samples", 0) >= 5 || !measure.value("note", "").empty());
+            for (const json& role : measure["roles"])
+                CHECK(motion["roles"].contains(role.get<std::string>()));
+        }
+
     // The profile's `[motion]` is the guide's own tokens: every role names a duration
     // token and a curve token (or a spring token) of this table, and the profile writes
     // exactly those values
-    if (!CHECK(motion.contains("roles") && motion["roles"].size() == (size_t)aurore::MOTION_ROLE_COUNT))
+    // A `partial` table (a console measured on a recording) names only the roles it
+    // knows, and the profile writes no other
+    const bool partial = motion.value("partial", false);
+    if (!CHECK(motion.contains("roles") && (partial || motion["roles"].size() == (size_t)aurore::MOTION_ROLE_COUNT)))
         return;
     for (int r = 0; r < aurore::MOTION_ROLE_COUNT; r++)
     {
         const std::string role = aurore::motionRoleName((aurore::MotionRole)r);
+        if (partial && !motion["roles"].contains(role))
+        {
+            CHECK(profile.motion.count(role) == 0);
+            continue;
+        }
         if (!CHECK(motion["roles"].contains(role)))
             continue;
         const json& want = motion["roles"][role];
@@ -215,6 +243,14 @@ static void test_profile(const std::string& id)
                 : aurore::Spring::makeByDuration(spring["duration_s"].get<float>(), spring["bounce"].get<float>());
             expected            = aurore::MotionCurve::fromSpring(made);
             duration            = std::round(expected.settleMs());
+        }
+        else if (want.contains("easing"))
+        {
+            auto easing = aurore::parseMotionCurve(want["easing"].get<std::string>());
+            if (!CHECK(easing.has_value()))
+                continue;
+            expected = *easing;
+            duration = motion["durations_ms"][want["duration"].get<std::string>()].get<float>();
         }
         else
         {

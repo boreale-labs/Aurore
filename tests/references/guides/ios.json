@@ -54,10 +54,14 @@
       "bouncy": {
         "duration_s": 0.5,
         "bounce": 0.3
+      },
+      "navigation": {
+        "stiffness": 333,
+        "ratio": 1.0
       }
     },
     "reduced_motion": "UIAccessibility.isReduceMotionEnabled (documented)",
-    "note": "Navigation push: the page below moves back by about a third of the width.",
+    "note": "Navigation push: the page below moves back by about a third of the width. Measured: push, pop and sheet are one spring, stiffness 333 (1000 / 3), critically damped; the page below moves back while the new one covers it. The other roles keep the presets.",
     "roles": {
       "show": {
         "spring": "smooth"
@@ -84,18 +88,56 @@
         "spring": "snappy"
       },
       "page_in": {
-        "spring": "smooth"
+        "spring": "navigation"
       },
       "page_out": {
-        "spring": "smooth"
+        "spring": "navigation"
       },
       "dialog": {
         "spring": "snappy"
       },
       "sheet": {
-        "spring": "smooth"
+        "spring": "navigation"
       }
-    }
+    },
+    "measures": [
+      {
+        "what": "page pushed in Settings (x, the screen's width)",
+        "roles": [
+          "page_in"
+        ],
+        "fit": "spring(334, 1)",
+        "sightings": 2,
+        "moving_samples": 7,
+        "rms": 0.0006,
+        "max": 0.0022,
+        "source": "Apple Support, \"How to customize accessibility settings app by app on iPhone\" (Settings, 1280x720, 30 images a second; archive.org youtube-7sHaXuFb6uk)"
+      },
+      {
+        "what": "page popped in Settings (x)",
+        "roles": [
+          "page_out"
+        ],
+        "fit": "spring(332, 0.99)",
+        "sightings": 2,
+        "moving_samples": 5,
+        "rms": 0.0007,
+        "max": 0.0013,
+        "source": "Apple Support, \"How to customize accessibility settings app by app on iPhone\" (Settings, 1280x720, 30 images a second; archive.org youtube-7sHaXuFb6uk)"
+      },
+      {
+        "what": "sheet presented and dismissed in Settings (y)",
+        "roles": [
+          "sheet"
+        ],
+        "fit": "spring(325, 1)",
+        "sightings": 2,
+        "moving_samples": 6,
+        "rms": 0.0022,
+        "max": 0.0061,
+        "source": "Apple Support, \"How to customize accessibility settings app by app on iPhone\" (Settings, 1280x720, 30 images a second; archive.org youtube-7sHaXuFb6uk)"
+      }
+    ]
   },
   "type": [
     {

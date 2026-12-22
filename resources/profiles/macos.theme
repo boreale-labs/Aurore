@@ -49,8 +49,8 @@ toast = spring-bounce(0.5, 0.15)
 dropdown = spring-bounce(0.5, 0.15)
 page_in = spring-bounce(0.5, 0)
 page_out = spring-bounce(0.5, 0)
-dialog = spring-bounce(0.5, 0.15)
-sheet = spring-bounce(0.5, 0)
+dialog = 184 bezier(0.11, 0.11, 0.74, 0.97)
+sheet = 184 bezier(0.11, 0.11, 0.74, 0.97)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): AppKit's elastic edges and overlay scroller

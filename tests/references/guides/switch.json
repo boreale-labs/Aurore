@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "profile": "switch",
+  "guide": "No public design guide: the console's own menu, measured",
+  "guide_name": "Nintendo Switch system menu",
+  "guide_url": "https://archive.org/details/youtube-pzuJj9_vD2w",
+  "kit": [],
+  "checked": "2026-12-22",
+  "unit": "1 logical px of the 1280x720 screen",
+  "note": "Values measured on a recording; the recording itself is not in this repository.",
+  "components": {},
+  "checks": [],
+  "known_gaps": [],
+  "motion": {
+    "status": "measured",
+    "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
+    "partial": true,
+    "durations_ms": {
+      "focus": 51,
+      "scroll": 133,
+      "list": 95,
+      "page": 94,
+      "page_back": 196,
+      "dialog": 126
+    },
+    "curves": {
+      "list": [
+        0.64,
+        0.75,
+        0.71,
+        0.92
+      ],
+      "page": [
+        0.35,
+        0.19,
+        0.61,
+        0.84
+      ],
+      "page_back": [
+        0.28,
+        0.29,
+        0.54,
+        1
+      ],
+      "dialog": [
+        0.49,
+        0.55,
+        0.62,
+        0.84
+      ]
+    },
+    "reduced_motion": "the console has no such setting",
+    "note": "Pages, lists and dialogs fade, they do not slide. A role with nothing measured (a toast, a view of an app that shows) is not written, and keeps the style's duration.",
+    "roles": {
+      "highlight": {
+        "duration": "focus",
+        "easing": "linear"
+      },
+      "scroll": {
+        "duration": "scroll",
+        "easing": "cubic-out"
+      },
+      "dropdown": {
+        "duration": "list",
+        "curve": "list"
+      },
+      "page_in": {
+        "duration": "page",
+        "curve": "page"
+      },
+      "page_out": {
+        "duration": "page_back",
+        "curve": "page_back"
+      },
+      "dialog": {
+        "duration": "dialog",
+        "curve": "dialog"
+      }
+    },
+    "measures": [
+      {
+        "what": "focus leaving an entry of System Settings (fade)",
+        "roles": [
+          "highlight"
+        ],
+        "fit": "51 linear",
+        "sightings": 1,
+        "moving_samples": 3,
+        "rms": 0.0065,
+        "max": 0.016,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
+        "note": "Three moving images: the duration is known to one image, the shape is not. The focus appears on the new entry at once."
+      },
+      {
+        "what": "side list of System Settings scrolling by an entry (y, 105 px)",
+        "roles": [
+          "scroll"
+        ],
+        "fit": "133 cubic-out",
+        "sightings": 2,
+        "moving_samples": 5,
+        "rms": 0.0025,
+        "max": 0.0078,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)"
+      },
+      {
+        "what": "choice list opening (fade)",
+        "roles": [
+          "dropdown"
+        ],
+        "fit": "95 bezier(0.64, 0.75, 0.71, 0.92)",
+        "sightings": 2,
+        "moving_samples": 5,
+        "rms": 0.0008,
+        "max": 0.0019,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)"
+      },
+      {
+        "what": "choice list closing (fade)",
+        "roles": [],
+        "fit": "70 sinusoidal-out",
+        "sightings": 2,
+        "moving_samples": 3,
+        "rms": 0.0059,
+        "max": 0.0118,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
+        "note": "Three moving images: the duration only. No role of its own."
+      },
+      {
+        "what": "article of News opening (cross-fade)",
+        "roles": [
+          "page_in"
+        ],
+        "fit": "94 bezier(0.35, 0.19, 0.61, 0.84)",
+        "sightings": 1,
+        "moving_samples": 5,
+        "rms": 0.0011,
+        "max": 0.0025,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
+        "note": "One clean sighting; the other opens over a picture that is still loading."
+      },
+      {
+        "what": "back from an article of News (cross-fade)",
+        "roles": [
+          "page_out"
+        ],
+        "fit": "196 bezier(0.28, 0.29, 0.54, 1)",
+        "sightings": 2,
+        "moving_samples": 10,
+        "rms": 0.0027,
+        "max": 0.0076,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)"
+      },
+      {
+        "what": "dialog opening (the screen behind dims)",
+        "roles": [
+          "dialog"
+        ],
+        "fit": "126 bezier(0.49, 0.55, 0.62, 0.84)",
+        "sightings": 2,
+        "moving_samples": 7,
+        "rms": 0.0011,
+        "max": 0.005,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)"
+      },
+      {
+        "what": "dialog closing",
+        "roles": [],
+        "fit": "173 linear",
+        "sightings": 2,
+        "moving_samples": 10,
+        "rms": 0.0147,
+        "max": 0.035,
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
+        "note": "No role of its own."
+      }
+    ]
+  },
+  "type": []
+}
