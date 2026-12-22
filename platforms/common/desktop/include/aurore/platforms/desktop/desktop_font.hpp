@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -22,6 +23,7 @@ class DesktopFontLoader : public FontLoader
 {
   public:
     void loadFonts() override;
+    void loadWeight(int font, int weight) override;
     bool rasterizeWeight(int font, int face, int weight) override;
 
     /**
@@ -41,16 +43,18 @@ class DesktopFontLoader : public FontLoader
     /**
      * The system's font for a language ("ja", "ko", "zh-Hans", "zh-Hant"):
      * fontconfig's choice on Linux, CoreText's on macOS and iOS, a known
-     * file on Windows and Android. An empty path when there is none.
+     * file on Windows and Android. An empty path when there is none. `weight`
+     * asks for its face at that weight, where the system has one: 400 is the
+     * regular one, and Windows and macOS only have the bold (600 and above).
      */
-    static FontFile findSystemFont(const std::string& language);
+    static FontFile findSystemFont(const std::string& language, int weight = 400);
 
     /**
      * The system's text font for a font provider of a profile
      * (core/font_provider.hpp): "segoe-ui-variable", "segoe-ui", "system-ui"
      * (macOS), "sans-serif" (fontconfig), "roboto". An empty path when the
      * system has none, or the provider is not for this platform. `weight`
-     * (300, 500, 600, 700, 900) asks for the face of that weight where the
+     * (300, 500, 600, 700, 800, 900) asks for the face of that weight where the
      * system has a file for it; 400 is the regular one.
      */
     static FontFile findSystemTextFont(const std::string& provider, int weight = 400);
@@ -77,6 +81,12 @@ class DesktopFontLoader : public FontLoader
     void loadSystemCjkFonts(NVGcontext* vg);
 
     native_text::Settings textSettings;
+    struct SystemCjkFont
+    {
+        std::string language, name;
+        FontFile file;
+    };
+    std::map<int, SystemCjkFont> systemCjk; // by font: the ones loadSystemCjkFonts loaded
     std::set<int> systemDrawn; // the fonts the system's rasterizer draws
 };
 

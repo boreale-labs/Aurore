@@ -394,7 +394,7 @@ namespace
 
 } // namespace
 
-DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string& language)
+DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string& language, int weight)
 {
     FontFile file;
     uint32_t sample = 0;
@@ -405,6 +405,17 @@ DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string&
         return file;
 
 #if defined(__APPLE__)
+    if (weight >= 600)
+    {
+        coreTextFont(language == "ja"   ? "HiraginoSans-W6"
+                : language == "ko"      ? "AppleSDGothicNeo-Bold"
+                : language == "zh-Hans" ? "PingFangSC-Semibold"
+                                        : "PingFangTC-Semibold",
+            &file);
+        return file;
+    }
+    if (weight != 400)
+        return file;
     // macOS and iOS
     const char* name = language == "ja" ? "HiraginoSans-W3"
         : language == "ko"              ? "AppleSDGothicNeo-Regular"
@@ -426,6 +437,17 @@ DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string&
     if (char* windows = getenv("systemroot"))
         fonts = std::string { windows } + "\\Fonts\\";
     std::vector<Candidate> candidates;
+    if (weight >= 600)
+    {
+        findCandidate({ { fonts + (language == "ja" ? "YuGothB.ttc" : language == "ko" ? "malgunbd.ttf"
+                                  : language == "zh-Hans"                              ? "msyhbd.ttc"
+                                                                                       : "msjhbd.ttc"),
+                          "" } },
+            &file);
+        return file;
+    }
+    if (weight != 400)
+        return file;
     if (language == "ja")
         candidates = { { fonts + "YuGothM.ttc", "" }, { fonts + "meiryo.ttc", "" }, { fonts + "msgothic.ttc", "" } };
     else if (language == "ko")
@@ -436,6 +458,8 @@ DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string&
         candidates = { { fonts + "msjh.ttc", "" }, { fonts + "mingliu.ttc", "" } };
     findCandidate(candidates, &file);
 #elif defined(ANDROID)
+    if (weight != 400)
+        return file; // Android ships the regular alone
     const std::string noto = language == "ja" ? "NotoSansCJKjp-Regular"
         : language == "ko"                    ? "NotoSansCJKkr-Regular"
         : language == "zh-Hans"               ? "NotoSansCJKsc-Regular"
@@ -444,21 +468,26 @@ DesktopFontLoader::FontFile DesktopFontLoader::findSystemFont(const std::string&
                       { "/system/fonts/DroidSansFallback.ttf", "" }, { "/system/fonts/DroidSansFallbackFull.ttf", "" } },
         &file);
 #elif defined(__linux__)
-    if (fontconfigMatch(language, sample, &file))
+    if (fontconfigMatch(language, sample, &file, weight))
+        return file;
+    if (weight != 400 && weight < 600)
         return file;
     // Without fontconfig: where distributions put Noto CJK
-    const std::string noto = language == "ja" ? "NotoSansCJKjp-Regular"
-        : language == "ko"                    ? "NotoSansCJKkr-Regular"
-        : language == "zh-Hans"               ? "NotoSansCJKsc-Regular"
-                                              : "NotoSansCJKtc-Regular";
+    const std::string style = weight == 400 ? "Regular" : "Bold";
+    const std::string noto  = (language == "ja"               ? "NotoSansCJKjp-"
+                                      : language == "ko"      ? "NotoSansCJKkr-"
+                                      : language == "zh-Hans" ? "NotoSansCJKsc-"
+                                                              : "NotoSansCJKtc-")
+        + style;
     std::vector<Candidate> candidates;
     for (const char* folder : { "/usr/share/fonts/opentype/noto/", "/usr/share/fonts/noto-cjk/",
              "/usr/share/fonts/google-noto-sans-cjk-fonts/", "/usr/share/fonts/google-noto-cjk/",
              "/usr/share/fonts/OTF/" })
-        candidates.push_back({ std::string(folder) + "NotoSansCJK-Regular.ttc", noto });
+        candidates.push_back({ std::string(folder) + "NotoSansCJK-" + style + ".ttc", noto });
     findCandidate(candidates, &file);
 #else
     (void)sample;
+    (void)weight;
 #endif
     return file;
 }
@@ -667,7 +696,7 @@ void DesktopFontLoader::loadTextWeights(const std::string& provider, const FontF
         return;
     }
     int registered = 0;
-    for (int weight : { 300, 500, 600, 700, 900 })
+    for (int weight : { 300, 500, 600, 700, 800, 900 })
     {
         FontFile file = findSystemTextFont(provider, weight);
         if (file.path.empty() || (file.path == regular.path && file.index == regular.index))
@@ -797,6 +826,7 @@ void DesktopFontLoader::loadSystemCjkFonts(NVGcontext* vg)
             continue;
         }
         aurore::Logger::info("Using {} font: {} ({})", cjk->language, file.path, file.index);
+        this->systemCjk[Application::getFont(cjk->fontName)] = { cjk->language, cjk->fontName, file };
         // The same face for two languages: looked up once
         std::pair<std::string, int> face { file.path, file.index };
         if (std::ranges::contains(added, face))
@@ -866,6 +896,27 @@ bool DesktopFontLoader::rasterize(int font, int weight)
     aurore::Logger::debug("Font {}: drawn by {} at weight {}, {} position(s) in a pixel, {} shade(s)", font, native_text::name(), weight,
         rasterizer->subpixel, rasterizer->tones);
     return true;
+}
+
+// The bold of a Chinese, Japanese or Korean font, read when a bold text may need it: it is as big
+// as the regular. Not looked for in a variable font, whose axis serves it.
+void DesktopFontLoader::loadWeight(int font, int weight)
+{
+    auto it = this->systemCjk.find(font);
+    if (it == this->systemCjk.end() || font_provider::isVariableFile(it->second.file.path))
+        return;
+    const SystemCjkFont& regular = it->second;
+    FontFile file                = findSystemFont(regular.language, weight);
+    if (file.path.empty() || (file.path == regular.file.path && file.index == regular.file.index))
+    {
+        aurore::Logger::debug("The {} font has no face of its own at weight {}", regular.language, weight);
+        return;
+    }
+    std::vector<unsigned char>* data = readFontFile(file.path);
+    if (!data || !Application::loadFontWeight(regular.name, weight, data->data(), data->size(), file.index))
+        aurore::Logger::warning("Could not read the {} font at weight {}: {}", regular.language, weight, file.path);
+    else
+        aurore::Logger::info("Using {} font at weight {}: {} ({})", regular.language, weight, file.path, file.index);
 }
 
 bool DesktopFontLoader::rasterizeWeight(int font, int face, int weight)

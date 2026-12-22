@@ -14,7 +14,7 @@ versions that can be read from the sources.
 
 | Component | Version | Path | Licence | Copyright |
 |---|---|---|---|---|
-| nanovg | fork (boreale-labs/nanovg `aurore`, 0bc7fe0) | `library/lib/extern/nanovg` | zlib | 2013 Mikko Mononen |
+| nanovg | fork (boreale-labs/nanovg `aurore`, 3b186bf) | `library/lib/extern/nanovg` | zlib | 2013 Mikko Mononen |
 | fontstash | fork | `library/lib/extern/nanovg/src/fontstash.h` | zlib | 2009-2013 Mikko Mononen |
 | nanovg's deko3d renderer | fork | `library/lib/extern/nanovg/backends/deko3d` | zlib | 2020 Adubbz, Mikko Mononen |
 | deko3d sample framework | - | `library/lib/extern/nanovg/backends/deko3d/framework` | as switchbrew's deko3d examples (fincs) | fincs |
@@ -52,7 +52,7 @@ Used from the system when there, not bundled: D-Bus (Linux), fontconfig
 
 | Component | Version | Path | Licence | Copyright |
 |---|---|---|---|---|
-| Inter (as "Aurore Text": a subset, with other vertical metrics, made by `tools/gen/make_fonts.py`) | 4.001 | `resources/font/aurore_text.ttf` | SIL OFL 1.1 (`resources/font/OFL-Inter.txt`) | 2016 The Inter Project Authors |
+| Inter (as "Aurore Text": a subset, with other vertical metrics, made by `tools/gen/make_fonts.py`) | 4.001 | `resources/font/aurore_text.ttf`, `resources/font/aurore_text_bold.ttf` | SIL OFL 1.1 (`resources/font/OFL-Inter.txt`) | 2016 The Inter Project Authors |
 | PromptFont (as "Aurore Buttons": its button glyphs at other code points, made by `tools/gen/make_fonts.py`) | 1.15.0 | `resources/font/aurore_buttons.ttf` | SIL OFL 1.1 (`resources/font/OFL-PromptFont.txt`) | 2018-2026 Yukari Hafner; 2011-2016 Severin Meyer (Xolonium) |
 | Sora | - | `resources/font/sora_bold_latin.ttf` | SIL OFL 1.1 (`resources/font/OFL-Sora.txt`) | 2019 The Sora Project Authors |
 | Material Icons | - | `resources/material` | Apache 2.0 (`resources/material/LICENSE.txt`) | Google |

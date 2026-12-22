@@ -2,11 +2,14 @@
 # SPDX-FileCopyrightText: 2026 JigSawFr
 # SPDX-License-Identifier: Apache-2.0
 #
-# Makes the two fonts the library draws with where the system gives none
-# (every platform but the Switch, whose shared fonts are used):
+# Makes the fonts the library draws with where the system gives none (the
+# first and the last: every platform but the Switch, whose shared fonts are used):
 #
 #   aurore_text.ttf     the text: Inter 4.001 (SIL OFL 1.1), its regular
 #                       weight, Latin, Greek and Cyrillic with their symbols
+#   aurore_text_bold.ttf  Inter's bold, for what Cadran's display face (Sora
+#                       Bold, Latin) has not: accented Latin, Greek, Cyrillic
+#                       and their punctuation, behind it in a title
 #   aurore_buttons.ttf  the controller buttons: glyphs of PromptFont 1.15.0
 #                       (SIL OFL 1.1), at the code points of the Switch's
 #                       shared button font (BUTTONS below), so that the
@@ -43,6 +46,12 @@ TEXT_RANGES = ",".join([
     "U+0020-007E", "U+00A0-024F", "U+0250-02FF", "U+0300-036F", "U+0370-03FF", "U+0400-052F",
     "U+1E00-1EFF", "U+2000-206F", "U+20A0-20CF", "U+2100-214F", "U+2150-218F", "U+2190-21FF",
     "U+2200-22FF", "U+2300-23FF", "U+2460-24FF", "U+2500-25FF", "U+2600-27BF", "U+FB00-FB06",
+])
+
+# The letters and the punctuation a title may write that sora_bold_latin.ttf has not. No symbols
+# (arrows, stars): they come from the text fonts, whose weight does not show.
+BOLD_RANGES = ",".join([
+    "U+0100-024F", "U+0370-03FF", "U+0400-052F", "U+1E00-1EFF", "U+2010-203A", "U+20A0-20CF", "U+2116",
 ])
 
 # Switch shared font code point: (PromptFont code point, what it is).
@@ -159,11 +168,11 @@ def names(fb, family, version, copyright_, description):
     })
 
 
-def make_text(source, out):
+def make_text(source, out, ranges=TEXT_RANGES, weight=400, style="Regular"):
     font = TTFont(source)
     if "fvar" in font:
         axes = {a.axisTag: a.defaultValue for a in font["fvar"].axes}
-        axes["wght"] = 400
+        axes["wght"] = weight
         font = instancer.instantiateVariableFont(font, axes)
 
     options = subset.Options()
@@ -173,7 +182,7 @@ def make_text(source, out):
     options.name_IDs = []
     options.glyph_names = False
     subsetter = subset.Subsetter(options)
-    subsetter.populate(unicodes=subset.parse_unicodes(TEXT_RANGES))
+    subsetter.populate(unicodes=subset.parse_unicodes(ranges))
     subsetter.subset(font)
 
     upm = font["head"].unitsPerEm
@@ -190,11 +199,11 @@ def make_text(source, out):
     for name_id, text in {
         0: copyright_,
         1: family,
-        2: "Regular",
-        3: "AuroreText-Regular;4.001",
-        4: f"{family} Regular",
+        2: style,
+        3: f"AuroreText-{style};4.001",
+        4: f"{family} {style}",
         5: "Version 4.001",
-        6: "AuroreText-Regular",
+        6: f"AuroreText-{style}",
         10: "Inter 4.001, subset, with the vertical metrics of the Switch's font.",
         13: "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         14: "https://openfontlicense.org",
@@ -268,6 +277,7 @@ def main():
     out = Path(sys.argv[3])
     out.mkdir(parents=True, exist_ok=True)
     make_text(sys.argv[1], out / "aurore_text.ttf")
+    make_text(sys.argv[1], out / "aurore_text_bold.ttf", BOLD_RANGES, 700, "Bold")
     make_buttons(sys.argv[2], out / "aurore_buttons.ttf")
 
 
