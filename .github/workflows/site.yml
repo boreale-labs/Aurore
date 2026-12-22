@@ -103,7 +103,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # the site's address (a custom domain, once it has one)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@cc706c1da4118d9b23fbca64fc1c94a59406b3f6 # v1.3.0
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@9d3c4e974edc53c7297cf9b3431b68caa5206058 # main
     with:
       # The site's address, as GitHub Pages serves it; a pull request's build
       # is kept out of search engines (SITE_URL, SITE_NOINDEX).
