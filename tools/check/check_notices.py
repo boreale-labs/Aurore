@@ -4,9 +4,10 @@
 #
 # Checks resources/THIRD_PARTY_NOTICES.md against the source: each folder of
 # library/lib/extern and library/include/aurore/extern and each font has an
-# entry, the versions read from the vendored sources are the ones it gives
-# (and the ones library/CMakeLists.txt fetches with AURORE_FETCH_DEPS), and
-# no font is a console maker's.
+# entry, each of these folders is in library/lib/extern/README.md, the
+# versions read from the vendored sources are the ones the notices give (and
+# the ones library/CMakeLists.txt fetches with AURORE_FETCH_DEPS), and no font
+# is a console maker's.
 #
 #     python3 tools/check/check_notices.py
 #
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 NOTICES = ROOT / "resources" / "THIRD_PARTY_NOTICES.md"
 EXTERN = [ROOT / "library" / "lib" / "extern", ROOT / "library" / "include" / "aurore" / "extern"]
+EXTERN_README = EXTERN[0] / "README.md"
 FONTS = [ROOT / "resources" / "font", ROOT / "resources" / "material", ROOT / "resources" / "iconfont"]
 # Names that must not be in a font's file: proprietary system fonts
 FORBIDDEN = ["Nintendo", "Morisawa"]
@@ -80,9 +82,12 @@ def main():
     paths = set(re.findall(r"`([^`]+)`", text))
     errors = []
 
+    listed_folders = {(EXTERN_README.parent / link).resolve() for link in re.findall(r"\]\(([^)#:]+)\)", read(EXTERN_README))}
     for folder in EXTERN:
-        for entry in sorted(folder.iterdir()):
+        for entry in sorted(e for e in folder.iterdir() if e.is_dir()):
             rel = entry.relative_to(ROOT).as_posix()
+            if entry.resolve() not in listed_folders:
+                errors.append(f"{rel}: not in {EXTERN_README.relative_to(ROOT).as_posix()}")
             if not any(p == rel or p.startswith(rel + "/") for p in paths):
                 errors.append(f"{rel}: no entry in {NOTICES.name}")
 
