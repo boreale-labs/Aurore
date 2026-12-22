@@ -17,6 +17,10 @@ dialog = sheet
 page = parallax
 button = pill
 focus = ring-thin
+switch = uikit
+checkbox = uikit
+radio = uikit
+slider = uikit
 
 [providers]
 accent = system
@@ -50,6 +54,9 @@ sheet = spring(333, 1)
 dialog_out = spring-bounce(0.5, 0)
 dialog_fade = spring-bounce(0.5, 0)
 sheet_out = spring(333, 1)
+toggle = spring-bounce(0.5, 0.15)
+check = spring-bounce(0.5, 0)
+radio = spring-bounce(0.5, 0)
 
 [metrics]
 aurore/button/padding_top_bottom = 14

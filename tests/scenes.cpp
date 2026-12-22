@@ -125,6 +125,13 @@ std::string cellsBody()
            "<aurore:InputCell id=\"field\"/><aurore:DetailCell title=\"Detail\" id=\"detail\"/>";
 }
 
+// The mark a cell draws in the profile's own way takes an id of its own: its frame is T0's
+void nameMark(Harness& h, const std::string& cell)
+{
+    if (auto* c = dynamic_cast<aurore::BooleanCell*>(h.find(cell)); c && c->getMark())
+        c->getMark()->setId(cell + "_mark");
+}
+
 void setupCells(Harness& h)
 {
     if (auto* c = dynamic_cast<aurore::BooleanCell*>(h.find("switch_off")))
@@ -139,6 +146,28 @@ void setupCells(Harness& h)
         c->init("Field", "Text", [](std::string) {}, "Placeholder");
     if (auto* c = dynamic_cast<aurore::DetailCell*>(h.find("detail")))
         c->setDetailText("Value");
+    nameMark(h, "switch_off");
+    nameMark(h, "switch_on");
+    h.settle();
+}
+
+// The controls that are on or off, both ways: check boxes and radio buttons
+std::string marksBody()
+{
+    return "<aurore:BooleanCell id=\"check_off\" control=\"checkbox\"/><aurore:BooleanCell id=\"check_on\" control=\"checkbox\"/>"
+           "<aurore:RadioCell id=\"radio_off\" title=\"Radio off\"/><aurore:RadioCell id=\"radio_on\" title=\"Radio on\"/>";
+}
+
+void setupMarks(Harness& h)
+{
+    if (auto* c = dynamic_cast<aurore::BooleanCell*>(h.find("check_off")))
+        c->init("Check box off", false, [](bool) {});
+    if (auto* c = dynamic_cast<aurore::BooleanCell*>(h.find("check_on")))
+        c->init("Check box on", true, [](bool) {});
+    if (auto* c = dynamic_cast<aurore::RadioCell*>(h.find("radio_on")))
+        c->setSelected(true);
+    nameMark(h, "check_off");
+    nameMark(h, "check_on");
     h.settle();
 }
 
@@ -170,9 +199,9 @@ std::vector<Scene> scenes()
         { h.release(aurore::BUTTON_A); } });
 
     // Settings controls: switch (off, on), selector, slider, field, detail
-    list.push_back({ "cells-rest", page(cellsBody()), { "switch_off", "switch_on", "selector", "slider", "field", "detail" },
+    list.push_back({ "cells-rest", page(cellsBody()), { "switch_off", "switch_on", "switch_off_mark", "switch_on_mark", "selector", "slider", "field", "detail" },
         setupCells, nullptr });
-    list.push_back({ "cells-focus", page(cellsBody()), { "switch_off", "switch_on", "selector", "slider", "field", "detail" },
+    list.push_back({ "cells-focus", page(cellsBody()), { "switch_off", "switch_on", "switch_off_mark", "switch_on_mark", "selector", "slider", "field", "detail" },
         [](Harness& h)
         {
             setupCells(h);
@@ -180,7 +209,7 @@ std::vector<Scene> scenes()
         },
         nullptr });
     // The switch's own motion: toggled by A
-    list.push_back({ "switch-toggle", page(cellsBody()), { "switch_off", "switch_on" },
+    list.push_back({ "switch-toggle", page(cellsBody()), { "switch_off", "switch_on", "switch_off_mark" },
         [](Harness& h)
         {
             setupCells(h);
@@ -188,6 +217,35 @@ std::vector<Scene> scenes()
         },
         [](Harness& h)
         { h.press(aurore::BUTTON_A); } });
+
+    // Check boxes and radio buttons, off and on, and their motion
+    const std::vector<std::string> marks = { "check_off", "check_on", "check_off_mark", "check_on_mark", "radio_off", "radio_on" };
+    list.push_back({ "marks-rest", page(marksBody()), marks, setupMarks, nullptr });
+    list.push_back({ "check-toggle", page(marksBody()), marks,
+        [](Harness& h)
+        {
+            setupMarks(h);
+            focus(h, "check_off");
+        },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_A); } });
+    list.push_back({ "radio-select", page(marksBody()), marks, setupMarks,
+        [](Harness& h)
+        {
+            if (auto* c = dynamic_cast<aurore::RadioCell*>(h.find("radio_off")))
+                c->setSelected(true);
+            if (auto* c = dynamic_cast<aurore::RadioCell*>(h.find("radio_on")))
+                c->setSelected(false);
+        } });
+    // The slider held by the pad
+    list.push_back({ "slider-held", page(cellsBody()), { "slider" },
+        [](Harness& h)
+        {
+            setupCells(h);
+            focus(h, "slider");
+        },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_NAV_RIGHT); } });
 
     // A list with a selection, a header above it
     list.push_back({ "list-selection",

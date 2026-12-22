@@ -135,6 +135,12 @@ Any attribute prefixed with `compact:`, `medium:` or `expanded:` applies on a sc
 | `headerOnTopScreen` | `true` / `false` |
 | `style` | `popup` · `regular` |
 
+## `<aurore:BooleanCell>`
+
+| Attribute | Value |
+|---|---|
+| `control` | `checkbox` · `switch` · `text` |
+
 ## `<aurore:Button>`
 
 | Attribute | Value |

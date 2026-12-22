@@ -728,6 +728,7 @@ void cadran::List::row(aurore::DetailCell* cell, const char* icon, bool alone)
         cell->setPaddingLeft(aurore::dp(ROW_PAD));
     if (auto* toggle = dynamic_cast<aurore::BooleanCell*>(cell))
     {
+        toggle->setControl(aurore::BooleanControl::TEXT); // Cadran draws its own switch
         toggle->detail->setVisibility(aurore::Visibility::GONE);
         toggle->addView(new Switch(toggle));
     }

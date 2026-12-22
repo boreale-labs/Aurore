@@ -20,6 +20,21 @@ class SliderPointer : public Rectangle
     {
     }
 
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override
+    {
+        const ControlKit kit = this->slider->getKit();
+        if (kit == ControlKit::NONE)
+        {
+            Rectangle::draw(vg, x, y, width, height, style, ctx);
+            return;
+        }
+        // The toolkits' own times (WinUI 3: 167 ms; the others move their thumb less)
+        const float ms = Motion::scaled(167);
+        this->hover.to(this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, ms, MotionCurve::fromBezier(0, 0, 0, 1));
+        this->press.to(this->slider->isProgressing() ? 1.0f : 0.0f, ms, MotionCurve::fromBezier(0, 0, 0, 1));
+        drawSliderThumb(vg, kit, ControlColors::of(kit, ctx), x + width / 2, y + height / 2, this->hover.get(), this->press.get(), this->getAlpha());
+    }
+
   protected:
     AccessibilityRole getDefaultAccessibilityRole() override { return AccessibilityRole::SLIDER; }
     std::string getDefaultAccessibilityLabel() override { return this->slider->getAccessibilityLabel(); }
@@ -27,9 +42,11 @@ class SliderPointer : public Rectangle
 
   private:
     Slider* slider;
+    ControlTransition hover, press;
 };
 
 Slider::Slider()
+    : kit(parseControlKit(Application::getVariant("slider")))
 {
     line      = new Rectangle();
     lineEmpty = new Rectangle();
@@ -65,6 +82,23 @@ Slider::Slider()
 
     line->setThemeColor("color", "aurore/slider/line_filled");
     lineEmpty->setThemeColor("color", "aurore/slider/line_empty");
+
+    if (this->kit != ControlKit::NONE)
+    {
+        const SliderSpec& spec = sliderSpec(this->kit);
+        this->setHeight(spec.height);
+        line->setVisibility(Visibility::INVISIBLE);
+        lineEmpty->setVisibility(Visibility::INVISIBLE);
+        pointer->setWidth(spec.thumbWidth);
+        pointer->setHeight(spec.thumbHeight);
+        const float corner = std::min(spec.thumbWidth, spec.thumbHeight) / 2;
+        pointer->setCornerRadius(corner);
+        pointer->setHighlightCornerRadius(corner + 2);
+        pointer->setBorderThickness(0);
+        pointer->setShadowType(ShadowType::NONE);
+        pointer->setShadowVisibility(false);
+        pointer->setTracksPointer(true);
+    }
 
     // The D-pad moves the slider (in buttonsProcessing, or here a step at a
     // time with a discrete step) rather than the focus
@@ -147,6 +181,9 @@ View* Slider::getDefaultFocus()
 void Slider::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     buttonsProcessing();
+    if (this->kit != ControlKit::NONE)
+        drawSliderTrack(vg, this->kit, ControlColors::of(this->kit, ctx), x, y + (height - sliderSpec(this->kit).height) / 2, width,
+            x + pointer->getWidth() / 2 + (width - pointer->getWidth()) * progress, this->getAlpha());
     Box::draw(vg, x, y, width, height, style, ctx);
 }
 
@@ -318,6 +355,8 @@ void Slider::setStep(float step)
 
 void Slider::setPointerSize(float size)
 {
+    if (this->kit != ControlKit::NONE)
+        return;
     this->pointer->setWidth(size);
     this->pointer->setHeight(size);
     this->updateUI();

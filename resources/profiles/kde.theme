@@ -17,6 +17,10 @@ page = slide-fade
 toast = bottom-right
 button = rect
 focus = ring-thin
+switch = breeze
+checkbox = breeze
+radio = breeze
+slider = breeze
 
 [providers]
 accent = system
@@ -39,6 +43,9 @@ sheet = 200 bezier(0.215, 0.61, 0.355, 1)
 dialog_out = 200 bezier(0.455, 0.03, 0.515, 0.955)
 dialog_fade = 200 bezier(0.455, 0.03, 0.515, 0.955)
 sheet_out = 200 bezier(0.215, 0.61, 0.355, 1)
+toggle = 100 bezier(0.455, 0.03, 0.515, 0.955)
+check = 100 bezier(0.215, 0.61, 0.355, 1)
+radio = 100 bezier(0.215, 0.61, 0.355, 1)
 
 [type]
 # Plasma at 100 %: its 10 pt font is 13 px, small text 8 pt, Kirigami headings bigger: size, line

@@ -16,7 +16,46 @@
     "toast": "bottom-center",
     "button": "pill",
     "focus": "ring-thin",
-    "page": "slide-over"
+    "page": "slide-over",
+    "switch": "adwaita",
+    "checkbox": "adwaita",
+    "radio": "adwaita",
+    "slider": "adwaita"
+  },
+  "controls": {
+    "switch": {
+      "status": "official",
+      "source": "libadwaita (main), src/stylesheet/widgets/_switch.scss, read 2026-12-22",
+      "width": 46,
+      "height": 26,
+      "track_height": 26,
+      "border": 0,
+      "knob_off": 20,
+      "knob_on": 20,
+      "travel_start": 13,
+      "fade_ms": 200
+    },
+    "checkbox": {
+      "status": "official",
+      "source": "libadwaita (main), src/stylesheet/widgets/_checks.scss, read 2026-12-22; the check itself is fitted on the figure of the HIG",
+      "size": 20,
+      "radius": 6,
+      "border": 2
+    },
+    "radio": {
+      "status": "official",
+      "source": "libadwaita (main), src/stylesheet/widgets/_checks.scss, read 2026-12-22",
+      "size": 20,
+      "border": 2,
+      "dot": 8
+    },
+    "slider": {
+      "status": "official",
+      "source": "libadwaita (main), src/stylesheet/widgets/_scale.scss, read 2026-12-22",
+      "track": 6,
+      "thumb_width": 24,
+      "thumb_height": 18
+    }
   },
   "checks": [
     {
@@ -63,7 +102,8 @@
     "source": "libadwaita AdwTimedAnimation / AdwSpringAnimation (documented)",
     "durations_ms": {
       "typical_min": 200,
-      "typical_max": 250
+      "typical_max": 250,
+      "switch": 100
     },
     "curves": {
       "ease_out_cubic": [
@@ -71,6 +111,12 @@
         0.61,
         0.355,
         1
+      ],
+      "button": [
+        0.25,
+        0.46,
+        0.45,
+        0.94
       ]
     },
     "reduced_motion": "gtk-enable-animations / org.freedesktop.appearance (documented)",
@@ -128,6 +174,18 @@
       },
       "sheet_out": {
         "spring": "bottom_sheet"
+      },
+      "toggle": {
+        "duration": "switch",
+        "curve": "ease_out_cubic"
+      },
+      "check": {
+        "duration": "typical_min",
+        "curve": "button"
+      },
+      "radio": {
+        "duration": "typical_min",
+        "curve": "button"
       }
     },
     "springs": {
@@ -154,6 +212,11 @@
         "status": "official",
         "source": "GNOME/libadwaita, main, src/adw-floating-sheet.c (MIN_SCALE 0.8, the opening spring overshoots, the closing one is clamped), read 2026-12-22",
         "what": "scale 0.8 to 1 and opacity on the same spring"
+      },
+      "controls": {
+        "status": "official",
+        "source": "gtk/gtkswitch.c (100 ms, ease-out cubic) and libadwaita _checks.scss, read 2026-12-22",
+        "what": "the knob of a switch crosses (toggle), a check box fills (check), a radio button's dot grows (radio)"
       }
     }
   },

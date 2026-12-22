@@ -46,7 +46,7 @@ Dialogs, dropdowns, the text input dialog and context menus are made in code, no
 | `aurore:Label` | `Label` (`views/label.hpp`) | Text: `text`, `fontSize`, `textColor`, `fontFamily`, `lineHeight`, `horizontalAlign`, `verticalAlign`, `singleLine`, `animated` (a text too long scrolls), `autoAnimate` |
 | `aurore:Image` | `Image` (`views/image.hpp`) | A picture: `image` (`@res/…` or a path), `themeImage` (a theme's image slot), `scalingType` (`fit`, `fill`, `stretch`, `center`), `imageAlign`, `interpolation` |
 | `aurore:ProgressSpinner` | `ProgressSpinner` (`views/progress_spinner.hpp`) | A spinner while something loads: `size`, `barColor` |
-| `aurore:Slider` | `Slider` (`views/slider.hpp`) | A value from 0 to 1 moved with the D-pad or a finger, in steps or not |
+| `aurore:Slider` | `Slider` (`views/slider.hpp`) | A value from 0 to 1 moved with the D-pad or a finger, in steps or not; drawn as the platform's own on a native profile |
 
 ## Controls
 
@@ -54,7 +54,7 @@ Dialogs, dropdowns, the text input dialog and context menus are made in code, no
 | --- | --- | --- |
 | `aurore:Button` | `Button` (`views/button.hpp`) | A button: `text`, `style` (`default`, `primary`, `highlight`, `bordered`, `borderless`), `state` (`enabled`, `disabled`), and the label's text attributes |
 | `aurore:IconButton` | `IconButton` (`views/icon_button.hpp`) | A button with an icon before its text, or round with an icon alone: `icon`, `glyph` (a Material Icons glyph), `iconSize` ([components.md](components.md)) |
-| `aurore:CheckBox` | `CheckBox` (`views/cells/cell_radio.hpp`) | The check mark of a `RadioCell` |
+| `aurore:CheckBox` | `CheckBox` (`views/cells/cell_radio.hpp`) | The mark of a `RadioCell`: a check mark, or the platform's radio button ([profiles](profiles.md#controls)) |
 
 ## Lists and cells
 
@@ -64,8 +64,8 @@ Dialogs, dropdowns, the text input dialog and context menus are made in code, no
 | `aurore:RecyclingGrid` | `RecyclingGrid` (`views/recycling_grid.hpp`) | The same as a grid: `spanCount` or `columnWidth`, `itemHeight`, `itemSpace`, `preFetchLine` |
 | `aurore:HRecyclerFrame` | `HRecyclerFrame` (`views/recycling_grid.hpp`) | A row of items, scrolled sideways: `itemWidth`, `itemSpace` |
 | `aurore:DetailCell` | `DetailCell` (`views/cells/cell_detail.hpp`) | A line with a `title` and a detail on the right; the base of the cells below. A line that opens a screen of its own (or another tab) shows a chevron "›" at its end: `setOpens(true)`, or `opens="true"` in XML |
-| `aurore:BooleanCell` | `BooleanCell` (`views/cells/cell_bool.hpp`) | A line with an on / off switch |
-| `aurore:RadioCell` | `RadioCell` (`views/cells/cell_radio.hpp`) | A line with a check mark, one of several |
+| `aurore:BooleanCell` | `BooleanCell` (`views/cells/cell_bool.hpp`) | A line that is on or off: in words, or with the platform's switch or check box ([profiles](profiles.md#controls)); `control`: `switch`, `checkbox`, `text` |
+| `aurore:RadioCell` | `RadioCell` (`views/cells/cell_radio.hpp`) | A line with a check mark or a radio button, one of several |
 | `aurore:SelectorCell` | `SelectorCell` (`views/cells/cell_selector.hpp`) | A line that opens a `Dropdown` of values |
 | `aurore:InputCell` | `InputCell` (`views/cells/cell_input.hpp`) | A line that opens the keyboard for a text (`secure` hides it) |
 | `aurore:InputNumericCell` | `InputNumericCell` (`views/cells/cell_input.hpp`) | The same for a number |

@@ -85,8 +85,9 @@ std::string accessibilityRoleName(AccessibilityRole role)
 struct View::Extras
 {
     // State styles
-    uint8_t states   = 0;
-    bool stylesDirty = false;
+    uint8_t states     = 0;
+    bool stylesDirty   = false;
+    bool tracksPointer = false; ///< setTracksPointer
 
     struct StateStyle
     {
@@ -342,10 +343,18 @@ bool View::hasStyleState(StyleState state)
     return this->extras && (this->extras->states & std::to_underlying(state));
 }
 
+void View::setTracksPointer(bool tracks)
+{
+    if (tracks || this->extras)
+        this->getExtras().tracksPointer = tracks;
+}
+
 bool View::hasStateStyle(StyleState state)
 {
     if (!this->extras)
         return false;
+    if (this->extras->tracksPointer && (state == StyleState::HOVER || state == StyleState::PRESSED))
+        return true;
     for (auto& style : this->extras->stateStyles)
         if (style.state == state)
             return true;

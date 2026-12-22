@@ -17,6 +17,10 @@ page = shift
 toast = bottom-center
 button = pill
 focus = fill
+switch = material
+checkbox = material
+radio = material
+slider = material
 
 [providers]
 accent = system
@@ -51,6 +55,9 @@ sheet = spring(700, 0.9)
 dialog_out = spring(3800, 1)
 dialog_fade = spring(1600, 1)
 sheet_out = spring(3800, 1)
+toggle = spring(1400, 0.9)
+check = spring(700, 0.9)
+radio = spring(1400, 0.9)
 
 [metrics]
 # Larger touch targets, rounded shapes

@@ -18,7 +18,55 @@
     "toast": "bottom-center",
     "button": "pill",
     "focus": "fill",
-    "page": "shift"
+    "page": "shift",
+    "switch": "material",
+    "checkbox": "material",
+    "radio": "material",
+    "slider": "material"
+  },
+  "controls": {
+    "switch": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), SwitchTokens.kt and Switch.kt, read 2026-12-22",
+      "width": 52,
+      "height": 32,
+      "track_height": 32,
+      "border": 2,
+      "knob_off": 16,
+      "knob_on": 24,
+      "knob_pressed": 28,
+      "knob_pressed_width": 28,
+      "travel_start": 16,
+      "fade_ms": 0
+    },
+    "checkbox": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), CheckboxTokens.kt and Checkbox.kt (styling fix on), read 2026-12-22",
+      "size": 18,
+      "radius": 2,
+      "border": 2,
+      "stroke": 2
+    },
+    "radio": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), RadioButtonTokens.kt and RadioButton.kt, read 2026-12-22",
+      "size": 20,
+      "border": 2,
+      "dot": 12
+    },
+    "slider": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), SliderTokens.kt and Slider.kt, read 2026-12-22",
+      "height": 44,
+      "track": 16,
+      "track_radius": 8,
+      "thumb_width": 4,
+      "thumb_height": 44,
+      "thumb_pressed_width": 2,
+      "gap": 6,
+      "inner_corner": 2,
+      "stop": 4
+    }
   },
   "checks": [
     {
@@ -174,6 +222,15 @@
       },
       "sheet_out": {
         "spring": "fast_effects"
+      },
+      "toggle": {
+        "spring": "fast_spatial"
+      },
+      "check": {
+        "spring": "default_spatial"
+      },
+      "radio": {
+        "spring": "fast_spatial"
       }
     },
     "easings": {
@@ -190,6 +247,11 @@
         "status": "official",
         "source": "androidx.compose.material3 ModalBottomSheet.kt and BottomSheet.kt, read 2026-12-22",
         "what": "the sheet slides from the bottom edge (default spatial spring in, fast effects spring out), the scrim fades with the default effects spring"
+      },
+      "controls": {
+        "status": "official",
+        "source": "androidx compose/material3 (main), Switch.kt, Checkbox.kt, RadioButton.kt, read 2026-12-22",
+        "what": "the knob of a switch crosses (toggle), a check box fills (check), a radio button's dot grows (radio)"
       }
     }
   },
