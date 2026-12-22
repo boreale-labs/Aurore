@@ -67,6 +67,10 @@ class HeadlessInputManager : public InputManager
     void updateMouseStates(RawMouseState* state) override;
     void sendRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor) override { }
 
+    void setPointerShape(PointerShape shape) override { pointerShape = shape; }
+    /// The shape the pointer was last given
+    PointerShape pointerShape = PointerShape::ARROW;
+
     void setButton(ControllerButton button, bool pressed);
     void setAxis(ControllerAxis axis, float value);
     void setKey(AuroreKeyboardScancode key, bool pressed);
@@ -123,6 +127,16 @@ class HeadlessPlatform : public DesktopPlatform
 
     /// The system's variant changes, as SDL3 tells it
     void setSystemTheme(ThemeVariant theme) { this->systemThemeChanged(theme); }
+
+    /// The sounds and the vibrations the system was asked for, never played
+    AudioPlayer* getSystemSoundPlayer() override { return systemSounds; }
+    AudioPlayer* systemSounds = nullptr;
+    bool playHaptic(Haptic haptic) override
+    {
+        haptics.push_back(haptic);
+        return true;
+    }
+    std::vector<Haptic> haptics;
 
     bool canShowBatteryLevel() override { return showStatus; }
     bool canShowWirelessLevel() override { return showStatus; }

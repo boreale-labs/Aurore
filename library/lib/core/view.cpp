@@ -2945,6 +2945,13 @@ const View::CommonAttributes& View::commonAttributes()
         reg.registerBoolXMLAttribute("focusable", [](View* self, bool value)
             { self->setFocusable(value); });
 
+        reg.registerStringXMLAttribute("pointer", [](View* self, const std::string& value)
+            {
+                for (PointerShape shape : { PointerShape::ARROW, PointerShape::HAND, PointerShape::IBEAM })
+                    if (value == toString(shape))
+                        return self->setPointerShape(shape);
+                Logger::warning("pointer=\"{}\" is not arrow, hand or ibeam, ignored", value); });
+
         reg.registerBoolXMLAttribute("wireframe", [](View* self, bool value)
             { self->setWireframeEnabled(value); });
 

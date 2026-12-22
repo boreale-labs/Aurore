@@ -129,6 +129,7 @@ The log (module `hooks`, besides the lines above): Debug when the filter consume
 | `Logger::addSink` | named sink (not in `CoreHooks`) | every log line at the sink's level, of its modules, whatever the log output's own level is |
 | `notice_sink` | decision `bool(const Notice&)` | `Application::notify`, before the toast is made. `true` takes the notice over: no toast, no announcement; the `leading` view is freed by the core. No answer, or `false`: the toast is made as always. |
 | `on_sound` | decision `SoundChoice(Sound, float pitch)` | before every sound reaches the player, the core's own (focus, clicks, sliders, touch) and an app's `Application::getAudioPlayer()->play()`. An answer plays that sound at that pitch instead; `SOUND_NONE` mutes it. |
+| `on_haptic` | decision `bool(Haptic)` | before the device is asked for a [vibration](profiles.md#feedback-behavior), by the core's switches, sliders and long presses or the app's `Application::playHaptic()`. `false` mutes it. Not asked when the profile has no vibration. |
 
 `Application::setAudioPlayer(player)` plays the sounds with the app's player in place of the platform's (`nullptr` brings the platform's back; the app keeps `player` alive). `Application::getAudioPlayer()` is now one object that asks `on_sound` first and then plays with whichever player is set.
 

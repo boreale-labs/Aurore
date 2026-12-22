@@ -4,6 +4,7 @@
 #pragma once
 
 #include <aurore/core/dynamic_color.hpp>
+#include <aurore/core/feedback.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -27,6 +28,7 @@ struct SystemAppearance
     /// animator duration scale, KDE's AnimationDurationFactor, the web's prefers-reduced-motion)
     std::optional<float> motionScale;
     std::optional<AccentShades> accentShades; ///< the shades the system gives that accent (Windows)
+    std::optional<SystemCaret> caret; ///< how its edit caret blinks (Windows, macOS, GNOME, KDE)
 };
 
 /// Windows' `SPI_GETCLIENTAREAANIMATION`: animations on or off (1 or 0)

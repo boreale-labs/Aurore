@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -190,6 +190,60 @@ A profile without a `sounds` key changes nothing (the app's player, or the platf
 
 `getSoundSource()` tells which one is in use. `tests/unit/profile_sounds_tests.cpp` covers the default, `none`, `system` without and with a player, `pack` and its fallback, and an unknown word.
 
+**The system's own sounds, when the user asks.** Off the Switch the platforms are silent until `Application::setSystemSounds(true)`, which an app offers as a setting (`AURORE_SYSTEM_SOUNDS=1` by hand); it is off by default, as a desktop app makes no sound of its own. The sounds are then the system's, under its volume and its settings, whatever the profile, except where it says `sounds = none`; the app's own player is kept.
+
+| Platform | Plays | When |
+|---|---|---|
+| Windows | `MessageBeep(MB_OK)`, the user's Default Beep | an input that cannot be used |
+| macOS | `NSBeep`, the user's alert sound | the same |
+| Linux | the `bell` of the user's sound theme (libcanberra, opened at run time when it is installed) | the same |
+| Android | `AudioManager.playSoundEffect`, the system's touch sounds | a click, and the focus that moves |
+| iOS, tvOS, web, WinRT | nothing: no such sound is offered to apps | |
+
+An alert asked for again within 250 ms of the last one is not repeated (a direction held against the end of a list).
+
+## Feedback (`[behavior]`)
+
+How the interface answers a gesture as its platform does. Without these keys (`aurore`, `switch`, the other consoles) nothing changes: no vibration, the arrow everywhere, the caret the core always had (512 ms on, 512 off).
+
+| Key | Values | Says |
+|---|---|---|
+| `caret` | `<cycle ms>`, `<cycle ms> fade`, either followed by a time in ms after which it stays still; `steady`; `system` | How the edit caret blinks: a cycle is on for its first half. `fade` goes in and out as GTK's does. `system` names no value (none is published) and keeps the core's until the system gives one |
+| `pointer` | `system`, `hand` | The I-beam over a text being edited; `hand` also puts a hand over what a click activates |
+| `haptics` | `system` | The device vibrates on the gestures below |
+
+| Profile | `caret` | `pointer` | `haptics` | Source |
+|---|---|---|---|---|
+| `windows` | `1060` (530 ms on, 530 off) | `system` | | documented (`GetCaretBlinkTime`'s usual default) |
+| `macos` | `system` | `system` | | unverified: Apple publishes no value |
+| `gnome` | `1200 fade 10000` | `system` | | official: GTK's `gtk-cursor-blink-time`, `-timeout` and `gtktext.c` |
+| `kde` | `1000` | `system` | | official: plasma-integration's `CursorBlinkRate` |
+| `android` | `1000` | `hand` | `system` | official: AOSP's `Editor.java` and `Button.java` |
+| `ios` | `system` | | `system` | unverified for the caret; the HIG's "Playing haptics" |
+| `web` | | `system` | | the browsers' own |
+
+`tests/references/guides/<id>.json` keeps the sources (`feedback`), and `ctest -R host_profile_reference` compares them with the profiles.
+
+**The user's caret wins.** A profile that has a `caret` follows the system's setting where one can be read (`SystemAppearance::caret`), a caret that does not blink included: Windows' `GetCaretBlinkTime`, macOS' `NSTextInsertionPointBlinkPeriodOn` and `Off`, KDE's `CursorBlinkRate` in `kdeglobals`, GNOME's `cursor-blink`, `cursor-blink-time` and `cursor-blink-timeout` through the desktop portal (GLFW builds). It is read when the profile is chosen and again by `Application::applyCaretBlink()`. A caret that is still asks for no frame.
+
+**The mouse pointer** takes one of the system's standard shapes, `ARROW`, `HAND` or `IBEAM`: `View::setPointerShape` (XML `pointer="arrow | hand | ibeam"`) for a view and its children, whatever the profile. A button keeps the arrow on every desktop, as the systems' own do: a hand is for a link. GLFW, SDL2 and SDL3 set it.
+
+**Vibrations** follow a finger, never a pad: a switch cell that is toggled, a slider's notches and its ends, a long press. An app calls `Application::playHaptic()` for its own controls, and with `CONFIRM` and `REJECT` for a result; the `on_haptic` [hook](hooks.md) mutes any of them. Which gesture vibrates is the core's choice on Android, where Material's own switch and slider ask for nothing; iOS' switches and sliders do it by themselves.
+
+| `Haptic` | Android (`View.performHapticFeedback`) | iOS (`UIFeedbackGenerator`) |
+|---|---|---|
+| `TOGGLE_ON`, `TOGGLE_OFF` | the same names (Android 14 and later) | a light impact |
+| `SELECTION` | `SEGMENT_TICK` (Android 14 and later) | a selection change |
+| `LIMIT` | nothing: the system's constant is not public | a light impact |
+| `LONG_PRESS` | `LONG_PRESS` | a medium impact |
+| `CONFIRM`, `REJECT` | the same names (Android 11 and later) | a success, an error notification |
+
+An older Android stays still rather than play another pattern, and both systems follow the user's own setting. The strengths on iOS are a choice: Apple does not publish its controls'.
+
+**Not done, and why.** The system's **selection colour** needs a text that can be selected, which the core does not have. The caret keeps its width and its colour. GTK's caret stays on for a while after a key; here the cycle starts again. The time after which Windows stops the blink is not read. The vibrations, the sounds and the macOS and Windows settings were written from the platforms' documentation and not tried on a device.
+
+`ctest -R host_feedback` covers the caret's values and curve, the systems' settings and the sounds; `tests/unit/profile_feedback_tests.cpp` the gestures, the pointer and the caret on a screen.
+
 ## Controller glyphs and the validate button
 
 The pictures of the controller's buttons in the hints come from a **glyph set**, chosen by the profile's `[behavior] glyphs`:
@@ -224,6 +278,8 @@ sidebar = tabbar
 dialog  = center
 [behavior]
 confirm = a
+caret   = 1060               # the edit caret's cycle, in ms
+pointer = system             # an I-beam over an edited text
 [providers]                  # what to ask the system, in order of preference
 font  = system-ui
 icons = segoe-fluent, material

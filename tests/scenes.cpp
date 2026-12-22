@@ -189,6 +189,17 @@ std::vector<Scene> scenes()
         [](Harness& h)
         { h.press(aurore::BUTTON_A); } });
 
+    // A text being edited: its caret blinks, and fades where the platform's does
+    list.push_back({ "caret", page(""), {}, nullptr, [](Harness& h)
+        {
+            auto* dialog = new aurore::EditTextDialog();
+            dialog->setHeaderText("Name");
+            dialog->setText("Edited text");
+            dialog->setCursor(std::to_underlying(aurore::CursorPosition::END));
+            aurore::Application::pushActivity(new aurore::Activity(dialog), aurore::TransitionAnimation::NONE);
+            h.step(1);
+        } });
+
     // A list with a selection, a header above it
     list.push_back({ "list-selection",
         page("<aurore:Header title=\"Header\" subtitle=\"Subtitle\" id=\"header\"/>" + cellsBody()),

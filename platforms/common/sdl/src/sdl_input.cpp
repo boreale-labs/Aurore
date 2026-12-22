@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <cmath>
+#include <map>
 #include <mutex>
 #include <aurore/core/application.hpp>
 #include <aurore/core/glyphs.hpp>
@@ -870,6 +871,30 @@ void SDLInputManager::updateMouseStates(RawMouseState* state)
     state->offset = pointerOffset;
 
     state->scroll = scrollOffset;
+}
+
+void SDLInputManager::setPointerShape(PointerShape shape)
+{
+#ifdef __SDL3__
+    const SDL_SystemCursor standard = shape == PointerShape::IBEAM ? SDL_SYSTEM_CURSOR_TEXT
+        : shape == PointerShape::HAND                              ? SDL_SYSTEM_CURSOR_POINTER
+                                                                   : SDL_SYSTEM_CURSOR_DEFAULT;
+#else
+    const SDL_SystemCursor standard = shape == PointerShape::IBEAM ? SDL_SYSTEM_CURSOR_IBEAM
+        : shape == PointerShape::HAND                              ? SDL_SYSTEM_CURSOR_HAND
+                                                                   : SDL_SYSTEM_CURSOR_ARROW;
+#endif
+    // Freed by SDL_Quit()
+    static std::map<PointerShape, SDL_Cursor*> cursors;
+    auto it = cursors.find(shape);
+    if (it == cursors.end())
+    {
+        it = cursors.emplace(shape, SDL_CreateSystemCursor(standard)).first;
+        if (!it->second)
+            Logger::debug("sdl: no {} pointer: {}", toString(shape), SDL_GetError());
+    }
+    if (it->second)
+        SDL_SetCursor(it->second);
 }
 
 void SDLInputManager::setPointerLock(bool lock)

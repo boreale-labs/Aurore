@@ -325,6 +325,55 @@ Insets AndroidPlatform::getSafeAreaInsets()
     return insets;
 }
 
+// `name(value)` of PlatformUtils, a static method that says whether it did it
+static bool callUtils(const char* name, jint value)
+{
+    auto env = static_cast<JNIEnv*>(sdlJNIEnv());
+    jclass utilsClass;
+    jmethodID method;
+    if (env == nullptr || !findUtilsMethod(env, name, "(I)Z", &utilsClass, &method))
+        return false;
+    const bool done  = env->CallStaticBooleanMethod(utilsClass, method, value);
+    const bool threw = clearException(env);
+    env->DeleteLocalRef(utilsClass);
+    return done && !threw;
+}
+
+AudioPlayer* AndroidPlatform::getSystemSoundPlayer()
+{
+    if (!this->systemSoundPlayer)
+        this->systemSoundPlayer = std::make_unique<SystemSoundPlayer>(
+            "android", [](SystemSound sound)
+            { return callUtils("playTouchSound", sound == SystemSound::NAVIGATION ? 1 : 0); },
+            []
+            { return (int64_t)getCPUTimeUsec(); });
+    return this->systemSoundPlayer.get();
+}
+
+bool AndroidPlatform::playHaptic(Haptic haptic)
+{
+    // android.view.HapticFeedbackConstants. A slider's end has none of its own
+    // (SCROLL_LIMIT is not public).
+    switch (haptic)
+    {
+        case Haptic::TOGGLE_ON:
+            return callUtils("performHaptic", 21);
+        case Haptic::TOGGLE_OFF:
+            return callUtils("performHaptic", 22);
+        case Haptic::SELECTION:
+            return callUtils("performHaptic", 26); // SEGMENT_TICK
+        case Haptic::LONG_PRESS:
+            return callUtils("performHaptic", 0);
+        case Haptic::CONFIRM:
+            return callUtils("performHaptic", 16);
+        case Haptic::REJECT:
+            return callUtils("performHaptic", 17);
+        case Haptic::LIMIT:
+            break;
+    }
+    return false;
+}
+
 std::string AndroidPlatform::getSystemProfile()
 {
     return "android";

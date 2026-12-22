@@ -308,5 +308,25 @@
       "status": "official",
       "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
     }
+  ],
+  "feedback": [
+    {
+      "key": "caret",
+      "value": "1060",
+      "status": "documented",
+      "source": "GetCaretBlinkTime (Win32): the time to invert the caret, 530 ms by default (HKCU\\Control Panel\\Desktop CursorBlinkRate); the user's own is read at run time"
+    },
+    {
+      "key": "pointer",
+      "value": "system",
+      "status": "documented",
+      "source": "Win32 and WinUI: the arrow over controls, the I-beam over editable text, the hand over a hyperlink"
+    },
+    {
+      "key": "haptics",
+      "value": null,
+      "status": "documented",
+      "source": "a PC has none"
+    }
   ]
 }

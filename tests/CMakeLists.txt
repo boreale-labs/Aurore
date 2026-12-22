@@ -130,6 +130,11 @@ add_executable(aurore_motion_tests unit/motion_tests.cpp)
 target_link_libraries(aurore_motion_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_motion_tests)
 
+# The caret, the pointer, the vibrations and the system's sounds by profile
+add_executable(aurore_profile_feedback_tests unit/profile_feedback_tests.cpp)
+target_link_libraries(aurore_profile_feedback_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_feedback_tests)
+
 # Pages and dialogs that move as the profile's platform does, and what interrupts them
 add_executable(aurore_page_transition_tests unit/page_transition_tests.cpp)
 target_link_libraries(aurore_page_transition_tests PRIVATE Aurore::test)

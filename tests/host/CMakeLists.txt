@@ -100,6 +100,9 @@ aurore_host_test(font_provider font_provider_tests.cpp ${PROJECT_SOURCE_DIR}/lib
 aurore_host_test(icon_provider icon_provider_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_provider.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_theme.cpp)
 aurore_host_test(icon_theme icon_theme_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/icon_theme.cpp)
 
+# The caret's blink, the pointer's and the vibrations' names, the system's sounds
+aurore_host_test(feedback feedback_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/feedback.cpp)
+
 # The system's accent: what each provider reads (portal, registry, macOS index),
 # a value that makes no colour, the contrast fallback, the derived theme's text
 aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
