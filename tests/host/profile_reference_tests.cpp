@@ -11,7 +11,8 @@
 //               readings on the real systems confirm or correct it)
 //
 // `controls` are the measures of the switch, the check box, the radio button and
-// the slider (core/controls.hpp). `checks` must match what the profile writes (within `tolerance`);
+// the slider (core/controls.hpp), `navigation` those of the bar, the pane and the
+// large title (core/navigation.hpp). `checks` must match what the profile writes (within `tolerance`);
 // `known_gaps` are the deviations that are known and put off to a lot: the
 // profile must still say `current` and still differ from `guide`, so a gap
 // closed or drifted without the table being updated fails. `motion` is data for
@@ -28,6 +29,7 @@
 
 #include <aurore/core/controls.hpp>
 #include <aurore/core/motion.hpp>
+#include <aurore/core/navigation.hpp>
 #include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/type_scale.hpp>
@@ -113,6 +115,65 @@ static void test_controls(const std::string& where, const json& ref)
     }
 }
 
+// The bars, the pane and the large title a platform draws itself, against the
+// guide's `navigation`: every measure drawn is in the table, and the other way
+static void test_navigation(const std::string& where, const json& ref)
+{
+    using namespace aurore;
+    const NavigationKit kit = parseNavigationKit(ref["components"].value("sidebar", ""));
+    const bool largeTitle   = ref["components"].value("header", "") == "large-title";
+    CHECK(ref.contains("navigation") == (kit != NavigationKit::NONE || largeTitle));
+    if (!ref.contains("navigation"))
+        return;
+    const json& navigation = ref["navigation"];
+    const auto compare     = [&](const char* part, const std::map<std::string, float>& drawn)
+    {
+        const json& want = navigation[part];
+        if (!CHECK(want.is_object()))
+            return;
+        CHECK(STATUSES.count(want.value("status", "")) == 1);
+        CHECK(!want.value("source", "").empty());
+        for (const auto& [key, value] : drawn)
+            if (!CHECK(want.contains(key) && std::fabs(value - want.value(key, 0.0)) < 0.001))
+                fprintf(stderr, "  %s: %s %s is %g, the guide says %g\n", where.c_str(), part, key.c_str(), value, want.value(key, NAN));
+        for (const auto& [key, value] : want.items())
+            CHECK(!value.is_number() || drawn.count(key) == 1);
+    };
+    const auto bar = [&](const char* part, const BottomBarSpec& s)
+    {
+        std::map<std::string, float> drawn { { "height", s.height }, { "margin", s.margin }, { "padding", s.padding }, { "gap", s.gap }, { "indicator_width", s.indicatorWidth }, { "indicator_height", s.indicatorHeight }, { "indicator_top", s.indicatorTop }, { "icon", s.icon }, { "icon_top", s.iconTop }, { "label_top", s.labelTop }, { "label_size", s.labelSize }, { "label_line", s.labelLine }, { "label_weight", (float)s.labelWeight }, { "label_weight_active", (float)s.labelWeightActive } };
+        if (s.beside)
+            drawn.insert({ { "icon_left", s.iconLeft }, { "label_left", s.labelLeft }, { "label_right", s.labelRight } });
+        compare(part, drawn);
+        // What it draws is inside it
+        CHECK(s.indicatorTop + s.indicatorHeight <= s.height && s.iconTop + s.icon <= s.height && s.labelTop + s.labelLine <= s.height);
+    };
+    if (kit == NavigationKit::MATERIAL || kit == NavigationKit::UIKIT)
+        bar("bar", bottomBarSpec(kit, false));
+    if (kit == NavigationKit::UIKIT)
+        bar("bar_wide", bottomBarSpec(kit, true));
+    if (kit == NavigationKit::FLUENT)
+    {
+        const PaneSpec& s = paneSpec();
+        compare("pane", { { "item_height", s.itemHeight }, { "item_margin_sides", s.itemMarginSides }, { "item_margin_top", s.itemMarginTop }, { "radius", s.radius }, { "icon", s.icon }, { "icon_column", s.iconColumn }, { "label_left", s.labelLeft }, { "label_alone", s.labelAlone }, { "label_right", s.labelRight }, { "label_size", s.labelSize }, { "indicator_width", s.indicatorWidth }, { "indicator_height", s.indicatorHeight }, { "indicator_radius", s.indicatorRadius }, { "separator_top", s.separatorTop }, { "separator_bottom", s.separatorBottom }, { "padding_top", s.paddingTop }, { "duration_ms", s.duration } });
+        // From one item to the next, and back: the same movement upside down
+        for (const json& step : navigation["motion"]["indicator"])
+        {
+            const float ms = step.value("ms", 0.0f), top = step.value("top", 0.0f), height = step.value("height", 0.0f);
+            const PaneIndicator down = paneIndicatorAt(s, 0, 40, ms), up = paneIndicatorAt(s, 40, 0, ms);
+            CHECK(std::fabs(down.top - top) < 0.01f && std::fabs(down.height - height) < 0.01f);
+            CHECK(std::fabs(up.top - (56 - top - height)) < 0.01f && std::fabs(up.height - height) < 0.01f);
+        }
+    }
+    if (largeTitle)
+    {
+        const LargeTitleSpec& s = largeTitleSpec();
+        compare("large_title", { { "bar_height", s.barHeight }, { "button_row", s.buttonRow }, { "large_height", s.largeHeight }, { "title_top", s.titleTop }, { "title_line", s.titleLine }, { "title_size", s.titleSize }, { "title_weight", (float)s.titleWeight }, { "inset", s.inset }, { "small_size", s.smallSize }, { "small_weight", (float)s.smallWeight } });
+        CHECK(!largeTitleHidden(s, 0) && largeTitleHidden(s, s.largeHeight));
+    }
+    CHECK(STATUSES.count(navigation["motion"].value("status", "")) == 1 && !navigation["motion"].value("source", "").empty());
+}
+
 // The profile's `[scroll]` is the guide's table, key by key and in the same
 // words. "chosen": the platform publishes nothing, and `source` says so
 static void test_scroll(const json& ref, const aurore::Profile& profile, const std::string& where)
@@ -177,6 +238,7 @@ static void test_profile(const std::string& id)
     }
 
     test_controls(where, ref);
+    test_navigation(where, ref);
 
     for (const json& entry : ref["checks"])
     {

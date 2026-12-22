@@ -12,7 +12,7 @@ id = windows
 variants = light, dark
 
 [components]
-sidebar = list
+sidebar = navigation-view
 dialog = center
 page = entrance
 toast = bottom-right
@@ -122,7 +122,7 @@ aurore/applet_frame/footer_padding_sides = 20
 
 # TabFrame
 aurore/tab_frame/layer_radius = 8
-aurore/tab_frame/sidebar_width = 300
+aurore/tab_frame/sidebar_width = 320
 aurore/tab_frame/content_padding_top_bottom = 24
 aurore/tab_frame/content_padding_sides = 32
 

@@ -31,7 +31,7 @@ The views Aurore registers for XML, what each one is for and where its class is.
 | Tag | Class (header) | What it is |
 | --- | --- | --- |
 | `aurore:AppletFrame` | `AppletFrame` (`views/applet_frame.hpp`) | A screen with a header (its content's `title` and `icon`) and a footer of hints; one child, its content. `headerHidden`, `footerHidden`, `style` |
-| `aurore:TabFrame` | `TabFrame` (`views/tab_frame.hpp`) | A sidebar of tabs and the tab shown: children `<aurore:Tab label="…">` (one view each, made when the tab is shown) and `<aurore:Separator/>` |
+| `aurore:TabFrame` | `TabFrame` (`views/tab_frame.hpp`) | A sidebar of tabs and the tab shown: children `<aurore:Tab label="…" icon="…">` (one view each, made when the tab is shown; the icon is for the platforms' own bars, [profiles](profiles.md#navigation)) and `<aurore:Separator/>` |
 | `aurore:Sidebar` | `Sidebar` (`views/sidebar.hpp`) | The list of tabs of a `TabFrame`, usable alone |
 | `aurore:Header` | `Header` (`views/header.hpp`) | A section's header in a list: `title`, `subtitle`, a bar before and a line under |
 | `aurore:BottomBar` | `BottomBar` (`views/bottom_bar.hpp`) | The footer: the hints, the clock, the battery and the network when the platform has them |

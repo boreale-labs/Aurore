@@ -368,7 +368,7 @@ void RecyclerFrame::selectRowAt(IndexPath indexPath, bool animated)
     for (int i = -1; i <= indexPath.row; i++)
         offset += this->cacheFramesData[count++].height;
 
-    offset -= this->getHeight() / 2;
+    offset += this->getTopInset() - this->getHeight() / 2;
     this->setContentOffsetY(offset, animated);
     this->cellsRecyclingLoop();
 

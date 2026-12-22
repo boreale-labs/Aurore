@@ -79,6 +79,9 @@ aurore_add_tests(aurore_focus_tests)
 add_executable(aurore_variants_tests unit/variants_tests.cpp)
 target_link_libraries(aurore_variants_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_variants_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+add_executable(aurore_navigation_tests unit/navigation_tests.cpp)
+target_link_libraries(aurore_navigation_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_navigation_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
 # XML layouts: bounds, errors
 add_executable(aurore_parser_tests unit/parser_tests.cpp)

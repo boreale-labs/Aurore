@@ -36,7 +36,7 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
-| `windows` | sidebar `list`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
+| `windows` | sidebar `navigation-view`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
 | `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
@@ -51,11 +51,11 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
 | `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (5 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
-| `android` | the Android platform | `sidebar = tabbar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
-| `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
+| `android` | the Android platform | `sidebar = navigation-bar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
+| `ios` | iOS and tvOS | `sidebar = tab-bar-bottom`, `header = large-title`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
-Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/unit/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
+Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/unit/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
 
 ## The type scale
 
@@ -402,7 +402,8 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 
 | Slot | Variants | What changes |
 |---|---|---|
-| `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators) |
+| `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view` ([Navigation](#navigation)) |
+| `header` | `large-title`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it ([Navigation](#navigation)) |
 | `dialog` | `center` (default), `sheet`, `sheet-top` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet) |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades |
 | `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
@@ -431,6 +432,33 @@ The six native profiles draw the switch, the check box, the radio button and the
 - The list of a `Dropdown` and the rows Cadran dresses keep their own look.
 
 The measures are in `core/controls.cpp`; the `controls` of each guide's table say where each was read (`official` for Windows, Android, GNOME and KDE, `measured` on the HIG's figures for Apple's) and `ctest -R host_profile_reference` compares them. Not measured yet: the knob of the macOS 26 switch, the slider and the check mark's size on iOS, and how long Apple's controls take to move.
+
+### Navigation
+
+Android, iOS and Windows each have a navigation of their own, drawn as their toolkit does, to its measures (`core/navigation.hpp`):
+
+| `[components]` | On | What it is |
+|---|---|---|
+| `sidebar = navigation-bar` | `android` | Material 3's navigation bar, under the content: 80 high, equal items 8 apart, a 24 icon over its label, a 56x32 pill behind the active icon that opens from its centre, and shows the focus when the profile fills it (`focus = fill`). It grows over the bottom safe area |
+| `sidebar = tab-bar-bottom` | `ios` | iOS 26's tab bar: a capsule 62 high that floats 21 from the window's sides and bottom, a mark that slides from one tab to the next. On a window of 720 or more, 46 high, centred, the labels beside the icons |
+| `sidebar = navigation-view` | `windows` | WinUI's `NavigationView`, open: rows of 36 with a 16 icon, 40 apart, on the window's background, the content on its layer with a rounded corner; the 3x16 mark at the left stretches from one row to the other, then lets go of the first |
+| `header = large-title` | `ios` | The bar (54, its title small and centred) and the title in large under it (34 bold, 52 more). Over a list that starts at the top of the content, the large title leaves with it and the bar's own then shows; over anything else it stays |
+
+The bars and the pane show an icon with each label: `tabs->addTab("Library", "star", creator)`, or in XML
+
+```xml
+<aurore:TabFrame>
+    <aurore:Tab label="@i18n/app/tabs/home" icon="home">...</aurore:Tab>
+</aurore:TabFrame>
+```
+
+The icon is a name of the profile's icon set ([Icons](#icons)) or a Material code point; the other forms (`list`, `rail`, `tabbar`) do not draw it. Without one the label is alone. With a pad or a keyboard, left and right go along a bar, up or A into the content.
+
+The measures are in `tests/references/guides/<id>.json`, under `navigation`, with where each was read: Compose's tokens for Material, WinUI's default styles and `NavigationView.cpp`, and for iOS, whose measures Apple does not publish, the figures of the Human Interface Guidelines. `ctest -R host_profile_reference` compares both, `tests/unit/navigation_tests.cpp` checks the places, the focus, the safe area and the scroll, with a picture of each (`tests/references/navigation_*.png`).
+
+Known differences: the page stops above iOS's bar instead of passing under it, and the bar is a flat colour, not Liquid Glass; an iPad's bar at the top, Windows' compact pane and its menu button on a narrow window, and Material's letter spacing are not there; the title does not grow when the page is pulled down. The curves of iOS's mark and title are not published: the profile's springs stand in for them.
+
+A kit that dresses the sidebar or the header itself goes back to Aurore's plain ones with `TabFrame::useList()` and `AppletFrame::useRegularHeader()`: Cadran does, so its screens look the same on every profile.
 
 ## Code
 

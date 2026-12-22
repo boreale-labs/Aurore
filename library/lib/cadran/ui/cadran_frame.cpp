@@ -424,6 +424,7 @@ void cadran::style_header(aurore::AppletFrame* frame, const char* pill_icon, con
 {
     if (!frame || frame->getView("cadran_mark"))
         return;
+    frame->useRegularHeader(); // Cadran's own, not the profile's large title
     aurore::View* app_icon = frame->getView("aurore/applet_frame/title_icon");
     aurore::Box* left      = app_icon ? app_icon->getParent() : nullptr;
     if (app_icon)
@@ -964,6 +965,9 @@ void cadran::apply_rail()
 
 void cadran::style_rail(aurore::View* tab_frame)
 {
+    // Cadran's rail is a list it dresses, not the profile's own form
+    if (auto* tabs = dynamic_cast<aurore::TabFrame*>(tab_frame))
+        tabs->useList();
     auto* sidebar              = tab_frame ? dynamic_cast<aurore::Sidebar*>(tab_frame->getView("aurore/tab_frame/sidebar")) : nullptr;
     aurore::SidebarItem* first = sidebar ? sidebar->getItem(0) : nullptr;
     aurore::Box* list          = first ? first->getParent() : nullptr;

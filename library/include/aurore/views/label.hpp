@@ -155,6 +155,9 @@ class Label : public View
     float getLineHeight();
     NVGcolor getTextColor();
 
+    /// The width the text takes on one line, at the size it is drawn
+    float getTextWidth() { return this->textWidth(); }
+
     /// The whole text, as set (not cut to fit).
     std::string getFullText();
 

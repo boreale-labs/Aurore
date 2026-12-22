@@ -1,5 +1,5 @@
 # The Android profile: the look of Material 3, as an inspiration, no asset of
-# Google's: tabs on top, bottom sheets for dialogs, pill buttons, a snackbar
+# Google's: a navigation bar at the bottom, bottom sheets for dialogs, pill buttons, a snackbar
 # at the bottom, and the system's dynamic accent. The text font is Roboto, read
 # from the system.
 schema = 1
@@ -11,7 +11,7 @@ id = android
 variants = light, dark
 
 [components]
-sidebar = tabbar
+sidebar = navigation-bar
 dialog = sheet
 page = shift
 toast = bottom-center

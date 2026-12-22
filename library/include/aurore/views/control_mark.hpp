@@ -20,6 +20,7 @@ struct ControlColors
     NVGcolor outline, mutedInk; ///< Material's outline and on-surface-variant
     NVGcolor container, onContainer; ///< Material's secondary container and its ink
     NVGcolor highest; ///< Material's highest surface
+    NVGcolor surface, secondary; ///< Material's surface container and secondary colour
 
     static ControlColors of(ControlKit kit, FrameContext* ctx);
 };

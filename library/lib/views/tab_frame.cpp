@@ -50,13 +50,69 @@ TabFrame::TabFrame()
         this->sidebar->setWidthPercentage(100);
         this->sidebar->setHeight(TABBAR_HEIGHT);
     }
+    else if (this->sidebar->isBottomBar())
+    {
+        this->setAxis(Axis::COLUMN);
+        this->sidebar->setWidth(View::AUTO);
+        this->sidebar->setHeight(this->sidebar->getBarHeight());
+        this->sidebar->setShrink(0);
+    }
     Logger::verbose("TabFrame: sidebar variant \"{}\"", variant.empty() ? "list" : variant);
+}
+
+void TabFrame::useList()
+{
+    const std::string& variant = Application::getVariant("sidebar");
+    if (variant.empty() || variant == "list")
+        return;
+    this->setAxis(Axis::ROW);
+    this->sidebar->useList();
+    this->sidebar->setWidth(Application::getStyle()["aurore/tab_frame/sidebar_width"]);
+    // The list comes first
+    if (this->activeTab && this->getChildren().front() == this->activeTab)
+    {
+        this->removeView(this->activeTab, false);
+        this->addView(this->activeTab);
+    }
+}
+
+SafeAreaEdges TabFrame::getBarEdges()
+{
+    return this->sidebar->isBottomBar() ? SafeAreaEdges::BOTTOM : SafeAreaEdges::NONE;
+}
+
+SafeAreaEdges TabFrame::appliedSafeArea(SafeAreaEdges reach)
+{
+    return Box::appliedSafeArea(reach) & ~this->getBarEdges();
+}
+
+SafeAreaEdges TabFrame::childSafeAreaReach(View* child, SafeAreaEdges reach, SafeAreaEdges applied)
+{
+    // The bottom is the bar's, when there is one
+    const SafeAreaEdges bar = this->getBarEdges();
+    if (child == this->sidebar)
+        return Box::childSafeAreaReach(child, reach & ~bar, applied) | (reach & bar);
+    return Box::childSafeAreaReach(child, reach & ~bar, applied);
+}
+
+void TabFrame::addTabContent(View* content)
+{
+    // addView calls willAppear
+    if (this->sidebar->isBottomBar())
+        this->addView(content, 0);
+    else
+        this->addView(content);
 }
 
 void TabFrame::addTab(std::string label, TabViewCreator creator)
 {
+    this->addTab(label, "", creator);
+}
+
+void TabFrame::addTab(std::string label, const std::string& icon, TabViewCreator creator)
+{
     int index = this->tabCount++;
-    this->sidebar->addItem(label, [this, creator, index](aurore::View* view)
+    this->sidebar->addItem(label, icon, [this, creator, index](aurore::View* view)
         {
         // Only trigger when the sidebar item gains focus
         if (!view->isFocused())
@@ -80,7 +136,7 @@ void TabFrame::addTab(std::string label, TabViewCreator creator)
 
         if (kept != this->keptTabs.end())
         {
-            this->addView(kept->second); // addView calls willAppear
+            this->addTabContent(kept->second);
             this->activeTab = kept->second;
             return;
         }
@@ -92,7 +148,7 @@ void TabFrame::addTab(std::string label, TabViewCreator creator)
             return;
 
         newContent->setGrow(1.0f);
-        this->addView(newContent); // addView calls willAppear
+        this->addTabContent(newContent);
 
         this->activeTab = newContent;
         if (this->keepTabs)
@@ -111,9 +167,11 @@ void TabFrame::addTab(std::string label, TabViewCreator creator)
 
 void TabFrame::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
-    // Over a window material the content is a layer with an edge toward the
-    // sidebar, which lies on the material itself
-    if (this->activeTab && Application::getWindowMaterial() != WindowMaterial::NONE)
+    // Over a window material, and beside Windows' own pane whatever is behind,
+    // the content is a layer with an edge toward the sidebar, which lies on the
+    // material (or the window's background) itself
+    const bool layered = Application::getWindowMaterial() != WindowMaterial::NONE || this->sidebar->getNavigationKit() == NavigationKit::FLUENT;
+    if (this->activeTab && layered && !this->sidebar->isBottomBar())
     {
         const Rect tab     = this->activeTab->getFrame();
         const bool onTop   = this->getAxis() == Axis::COLUMN;
@@ -203,11 +261,14 @@ void TabFrame::handleXMLElement(tinyxml2::XMLElement* element)
 
         std::string label = View::getStringXMLAttributeValue(labelAttribute->Value());
 
+        const tinyxml2::XMLAttribute* iconAttribute = element->FindAttribute("icon");
+        const std::string icon                      = iconAttribute ? View::getStringXMLAttributeValue(iconAttribute->Value()) : "";
+
         tinyxml2::XMLElement* viewElement = element->FirstChildElement();
 
         if (viewElement)
         {
-            this->addTab(label, [viewElement]
+            this->addTab(label, icon, [viewElement]
                 { return View::createFromXMLElement(viewElement); });
 
             if (viewElement->NextSiblingElement())
@@ -215,7 +276,7 @@ void TabFrame::handleXMLElement(tinyxml2::XMLElement* element)
         }
         else
         {
-            this->addTab(label, []
+            this->addTab(label, icon, []
                 { return nullptr; });
         }
     }

@@ -44,8 +44,8 @@ const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
         { "kde", { { "sidebar", "list" }, { "dialog", "center" }, { "toast", "bottom-right" }, { "button", "rect" }, { "focus", "ring-thin" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" } }, "sans-serif" },
-        { "android", { { "sidebar", "tabbar" }, { "dialog", "sheet" }, { "toast", "bottom-center" }, { "button", "pill" }, { "focus", "fill" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" } }, "roboto" },
-        { "ios", { { "sidebar", "tabbar" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" } }, "system-ui" },
+        { "android", { { "sidebar", "navigation-bar" }, { "dialog", "sheet" }, { "toast", "bottom-center" }, { "button", "pill" }, { "focus", "fill" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" } }, "roboto" },
+        { "ios", { { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" } }, "system-ui" },
         { "web", {}, "inter" },
     };
     return table;

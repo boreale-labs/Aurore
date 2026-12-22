@@ -106,7 +106,7 @@ target_include_directories(aurore_host_page_transition PRIVATE ${PROJECT_SOURCE_
 
 # The gap test: each native profile against its design guide's reference table
 # (tests/references/guides/<id>.json)
-aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/controls.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/type_scale.cpp
+aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/controls.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/navigation.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/type_scale.cpp
     ${PROJECT_SOURCE_DIR}/library/lib/core/motion.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/curve.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/logger.cpp
     ${PROJECT_SOURCE_DIR}/library/lib/core/page_transition_curves.cpp ${AURORE_PROFILES_SRC})
 target_include_directories(aurore_host_profile_reference PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
