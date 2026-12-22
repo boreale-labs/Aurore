@@ -2,11 +2,13 @@
 # SPDX-FileCopyrightText: 2026 JigSawFr
 # SPDX-License-Identifier: Apache-2.0
 """tools/release/release_notes.py: the page of a release, laid out."""
+import json
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "release"))
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+sys.path.insert(0, os.path.join(ROOT, "tools", "release"))
 import release_notes as rn  # noqa: E402
 
 REPO = "https://github.com/boreale-labs/Aurore"
@@ -117,6 +119,32 @@ class ReleaseNotes(unittest.TestCase):
     def test_site_links_carry_the_utm_of_the_release(self):
         page = self.page()
         self.assertIn("https://aurore.boreale.dev/?utm_source=release&utm_medium=release-notes&utm_campaign=v1.1.0", page)
+
+    def test_the_shared_sections(self):
+        titles = ["🚀 Features", "⚠️ Changes", "🐞 Bug Fixes", "✨ Polish", "🧰 Other", "🧪 Tests", "📚 Documentation"]
+        notes = "## 1.5.0 (2027-01-10)\n\n### ⚠ BREAKING CHANGES\n\n* **a:** b\n" + "".join(
+            f"\n### {title}\n\n* **scope:** line {i}\n" for i, title in enumerate(titles))
+        page = rn.layout(notes, "1.5.0", REPO)
+        for fig in ("breaking change", "feature", "change", "fix", "polish"):
+            self.assertIn(f"<b>1</b> {fig}", page)
+        self.assertIn("<b>Every change in 1.5.0</b> (5 changes)", page)
+        self.assertIn("<b>🛠️ For contributors: build, tests, docs</b> (3 changes)", page)
+        self.assertEqual(rn.layout(page, "1.5.0", REPO), page)
+
+    def test_every_configured_section_is_known(self):
+        with open(os.path.join(ROOT, "release-please-config.json"), encoding="utf-8") as f:
+            configured = {rn.strip_emoji(s["section"]) for s in json.load(f)["changelog-sections"]}
+        self.assertEqual(configured - set(rn.FIGURES) - set(rn.CONTRIBUTOR_SECTIONS), set())
+
+    def test_the_sections_up_to_1_4_0(self):
+        notes = "## 1.4.0 (2026-12-15)\n" + "".join(
+            f"\n### {title}\n\n* **scope:** line\n" for title in
+            ("Features", "Security", "Performance", "Code Refactoring", "Documentation", "Build System"))
+        page = rn.layout(notes, "1.4.0", REPO)
+        self.assertIn("<b>1</b> security fix", page)
+        self.assertIn("<b>1</b> performance change", page)
+        self.assertIn("<b>Every change in 1.4.0</b> (4 changes)", page)
+        self.assertIn("<b>🛠️ For contributors: docs, build</b> (2 changes)", page)
 
     def test_no_empty_section_in_the_figures(self):
         page = rn.layout("## 1.1.1 (2026-11-21)\n\n### Bug Fixes\n\n* **core:** x\n", "1.1.1", REPO)

@@ -12,8 +12,8 @@ release-please writes the release's notes from the conventional commits: a
 sections. This lays out, under "## <version> · <date>":
 
   a line of links (the source, the documentation, the migration guide) and a
-  line of figures (breaking changes, features, fixes, security, performance,
-  the commits), in HTML;
+  line of figures (breaking changes, features, changes, fixes, polish, the
+  commits), in HTML;
   the summary (.github/release-notes/<version>.md), when there is one: its
   bullets on two lines (the bold lead-in, then the text), a closing paragraph
   after the last bullet of a section as an "Important" box;
@@ -38,14 +38,18 @@ import json
 import re
 import sys
 
-# release-please-config.json's sections: these are for contributors, the
-# others for everyone who builds on Aurore.
-CONTRIBUTOR_SECTIONS = {"Build System": "build", "Tests": "tests", "Documentation": "docs"}
+# release-please-config.json's sections, by their title without the emoji:
+# these are for contributors, the others for everyone who builds on Aurore.
+# "Build System", like "Security" and "Performance" below, is of the releases
+# up to 1.4.0, whose pages can still be laid out again.
+CONTRIBUTOR_SECTIONS = {"Other": "build", "Build System": "build", "Tests": "tests", "Documentation": "docs"}
 # The figures line, by section title: (emoji, singular, plural).
 FIGURES = {
     "BREAKING CHANGES": ("⚠️", "breaking change", "breaking changes"),
     "Features": ("🚀", "feature", "features"),
+    "Changes": ("⚠️", "change", "changes"),
     "Bug Fixes": ("🐞", "fix", "fixes"),
+    "Polish": ("✨", "polish", "polish"),
     "Security": ("🛡️", "security fix", "security fixes"),
     "Performance": ("⚡", "performance change", "performance changes"),
 }
