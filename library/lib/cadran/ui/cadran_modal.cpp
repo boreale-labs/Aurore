@@ -76,6 +76,20 @@ const aurore::ButtonStyle ADWAITA_DANGER = {
     .disabledBorderColor     = "",
 };
 
+// Material 3's text button in the error's colour
+const aurore::ButtonStyle MATERIAL_DANGER = {
+    .shadowType              = aurore::ShadowType::NONE,
+    .hideHighlightBackground = true,
+    .highlightPadding        = "",
+    .borderThickness         = "",
+    .enabledBackgroundColor  = "",
+    .enabledLabelColor       = "cadran/coral",
+    .enabledBorderColor      = "",
+    .disabledBackgroundColor = "",
+    .disabledLabelColor      = "aurore/button/highlight_disabled_text",
+    .disabledBorderColor     = "",
+};
+
 constexpr float PILL = 56;
 
 // A desktop's own corners under its profile: WinUI's ControlCornerRadius (the
@@ -110,10 +124,12 @@ void pill(aurore::Button* button, const aurore::ButtonStyle* style)
 
 // A button of a platform's own dialog, which has its size and its corners
 // already. Only libadwaita has a look for what removes something: the coral of
-// the others is Cadran's
+// the others is Cadran's. Material's are all text buttons
 void native_look(aurore::Button* button, const aurore::ButtonStyle* style)
 {
-    if (style == &DANGER)
+    if (aurore::Application::getVariant("dialog") == "material")
+        button->setStyle(style == &DANGER ? &MATERIAL_DANGER : &aurore::BUTTONSTYLE_TEXT);
+    else if (style == &DANGER)
         button->setStyle(aurore::Application::getVariant("dialog") == "adwaita" ? &ADWAITA_DANGER : &DANGER);
     else
         button->setStyle(style == &PRIMARY ? &aurore::BUTTONSTYLE_PRIMARY : &aurore::BUTTONSTYLE_DEFAULT);

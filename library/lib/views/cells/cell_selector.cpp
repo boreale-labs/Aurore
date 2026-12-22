@@ -44,6 +44,7 @@ void SelectorCell::updateUI()
 {
     auto text = data[selection];
     this->detail->setText(text);
+    this->fitDetail();
 }
 
 View* SelectorCell::create()

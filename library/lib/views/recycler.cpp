@@ -77,6 +77,12 @@ void RecyclerCell::applyRow()
     const float line = this->recycled && spec.joined ? spec.gap : 0.0f;
     this->setHeight((this->radio ? spec.radioHeight : spec.rowHeight) + line);
     this->setPadding(0, spec.padding, line, spec.padding);
+    if (spec.radiusActive > 0.0f && !this->layer)
+    {
+        this->layer = std::make_unique<StateLayer>();
+        this->layer->follow(this);
+        this->corner.set(spec.radius);
+    }
     this->setMarginBottom(this->recycled ? 0.0f : spec.gap);
     this->setLineTop(0);
     this->setLineBottom(0);
@@ -89,6 +95,18 @@ void RecyclerCell::applyRow()
     if (this->growsWithText)
         this->growWithText();
     this->onRowForm();
+}
+
+void RecyclerCell::setRowHeight(float height)
+{
+    if (!this->row)
+        return;
+    height += this->recycled && this->row->joined ? this->row->gap : 0.0f;
+    if (const YGValue now = YGNodeStyleGetHeight(this->getYGNode()); now.unit == YGUnitPoint && now.value == height)
+        return;
+    this->setHeight(height);
+    if (this->growsWithText)
+        this->growWithText();
 }
 
 void RecyclerCell::setPlainRow()
@@ -156,6 +174,8 @@ void RecyclerCell::draw(NVGcontext* vg, float x, float y, float width, float hei
     {
         if (this->row->joined)
             this->drawJoinedRow(vg, x, y, width, height, ctx);
+        else if (this->layer && this->row->radiusActive > 0.0f)
+            this->drawMaterialRow(vg, x, y, width, height, ctx);
         else
             this->drawFluentRow(vg, x, y, width, height, ctx);
     }
@@ -292,6 +312,24 @@ void RecyclerCell::drawFluentRow(NVGcontext* vg, float x, float y, float width, 
     nvgStrokePaint(vg, nvgLinearGradient(vg, 0, from, 0, to, this->a(edge), this->a(around)));
     nvgStrokeWidth(vg, 1);
     nvgStroke(vg);
+}
+
+// Material 3's ListItem: on the page's own colour, the hover and the ripple over the
+// whole row, whose corners open under the pointer and further pressed or focused
+void RecyclerCell::drawMaterialRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const ListSpec& spec    = *this->row;
+    const MotionSpec motion = markStateMotion(ControlKit::MATERIAL);
+    const bool live         = this->isFocusable();
+    const bool focused      = this->isFocused() && Application::getInputType() != InputType::TOUCH;
+    const bool active       = focused || (live && this->hasStyleState(StyleState::PRESSED));
+    const bool hovered      = live && this->hasStyleState(StyleState::HOVER);
+    this->corner.to(active ? spec.radiusActive : hovered ? spec.radiusHover
+                                                         : spec.radius,
+        Motion::scaled(motion.duration), motion.curve);
+    const float radius = std::max(0.0f, this->corner.get());
+    this->setHighlightCornerRadius(radius);
+    this->layer->draw(vg, this, x, y, width, height, radius, ctx->theme["aurore/text"], live);
 }
 
 void RecyclerCell::onFocusGained()

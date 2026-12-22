@@ -81,6 +81,7 @@ DetailCell::DetailCell()
 void DetailCell::onRowForm()
 {
     this->showOpens();
+    this->placeDetail();
     if (!this->getRowSpec())
         this->title->setAlpha(1.0f);
 }
@@ -90,6 +91,86 @@ void DetailCell::onRowPressed(float press)
     // WinUI's TextFillColorSecondary
     const bool dark = Application::getThemeVariant() == ThemeVariant::DARK;
     this->title->setAlpha(markMix(1.0f, dark ? 0.773f : 0.693f, press));
+}
+
+void DetailCell::keepDetailBeside()
+{
+    this->beside = true;
+    this->placeDetail();
+}
+
+void DetailCell::placeDetail()
+{
+    const ListSpec* spec = this->getRowSpec();
+    const bool under     = spec && spec->valueHeight > 0.0f && !this->beside && !this->field;
+    this->lineCount      = 0;
+    if (under == (this->lines != nullptr))
+    {
+        this->fitDetail();
+        return;
+    }
+    const auto& children = this->getChildren();
+    Style style          = Application::getStyle();
+    const float indent   = style["aurore/listitem/descriptionIndent"];
+    if (under)
+    {
+        const auto first = std::find(children.begin(), children.end(), this->title.getView());
+        if (first == children.end() || std::find(children.begin(), children.end(), this->detail.getView()) == children.end())
+            return; // moved by the app
+        const size_t at = first - children.begin();
+        this->removeView(this->title, false);
+        this->removeView(this->detail, false);
+        this->lines = new Box(Axis::COLUMN);
+        this->lines->setWidth(0);
+        this->lines->setGrow(1);
+        this->lines->setMarginRight(spec->arrowGap);
+        this->lines->setAlignItems(AlignItems::STRETCH);
+        this->title->setGrow(0);
+        this->title->setMarginRight(0);
+        this->detail->setMaxWidth(View::AUTO);
+        this->detail->setHorizontalAlign(HorizontalAlign::LEFT);
+        this->detail->setFontSize(spec->value.size);
+        this->detail->setRoomOnTheLeft(0);
+        this->lines->addView(this->title);
+        this->lines->addView(this->detail);
+        this->addView(this->lines, at);
+        this->fitDetail();
+        return;
+    }
+    const size_t at = std::find(children.begin(), children.end(), this->lines) - children.begin();
+    this->lines->removeView(this->title, false);
+    this->lines->removeView(this->detail, false);
+    this->removeView(this->lines);
+    this->lines = nullptr;
+    this->title->setGrow(1);
+    this->title->setMarginRight(indent);
+    this->detail->setMaxWidth(300);
+    this->detail->setHorizontalAlign(HorizontalAlign::RIGHT);
+    this->detail->setFontSize(style["aurore/sidebar/item_font_size"]);
+    this->detail->setHeight(View::AUTO);
+    this->detail->setMarginTop(0);
+    this->addView(this->title, at);
+    this->addView(this->detail, at + 1);
+    if (spec)
+        this->setRowHeight(spec->rowHeight);
+}
+
+void DetailCell::fitDetail()
+{
+    const ListSpec* spec = this->getRowSpec();
+    if (!this->lines || !spec)
+        return;
+    // A label is as high as its size: what is left of its line goes around it
+    const bool two = this->detail->getVisibility() != Visibility::GONE && !this->detail->getFullText().empty();
+    // Asked at each layout, which a change starts again
+    if (this->lineCount == (two ? 2 : 1))
+        return;
+    this->lineCount   = two ? 2 : 1;
+    const float above = (spec->title.line - spec->title.size) / 2, under = (spec->value.line - spec->value.size) / 2;
+    this->lines->setPadding(two ? above : 0.0f, 0, two ? under : 0.0f, 0);
+    this->detail->setMarginTop(two ? above + under : 0.0f);
+    this->detail->setHeight(two ? View::AUTO : 0.0f);
+    this->setRowHeight(two ? spec->valueHeight : spec->rowHeight);
 }
 
 void DetailCell::showOpens()
@@ -107,6 +188,8 @@ void DetailCell::showOpens()
         this->arrow     = makeIconLabel(next ? "arrow_forward" : "chevron_right", spec->arrow);
         this->arrow->setDimensions(spec->arrow, spec->arrow);
         this->arrow->setShrink(0);
+        if (spec->quietArrow)
+            this->arrow->setThemeColor("textColor", "aurore/text_secondary");
         this->arrow->setMarginLeft(spec->arrowGap);
         this->addView(this->arrow);
     }
@@ -182,6 +265,7 @@ void DetailCell::setDetailText(std::string title)
     }
     bool changed = this->detail->getFullText() != title;
     this->detail->setText(title);
+    this->fitDetail();
     if (changed)
         this->announceAccessibilityValue();
 }
@@ -200,6 +284,12 @@ void DetailCell::onLayout()
     // Not built yet (the layouts made while its XML is read)
     if (!this->built)
         return;
+
+    if (this->lines)
+    {
+        this->fitDetail(); // its text may have been set on the label itself
+        return;
+    }
 
     // Where what stands before the detail ends. The detail found among the
     // children: an app may have moved it in a box of its own.
@@ -244,6 +334,12 @@ std::string DetailCell::getDefaultAccessibilityValue()
         // The chevron of a line that opens something is not read out.
         if (child == this->title || child == this->chevron || child == this->arrow || child->isFocusable())
             continue;
+        if (child == this->lines)
+        {
+            child = this->detail;
+            if (child->getVisibility() != Visibility::VISIBLE)
+                continue;
+        }
         std::string text = child->getAccessibilityText();
         size_t chevron;
         while ((chevron = text.find(CHEVRON)) != std::string::npos)

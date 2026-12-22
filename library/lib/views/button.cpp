@@ -85,6 +85,7 @@ Button::Button()
             { "highlight", &BUTTONSTYLE_HIGHLIGHT },
             { "bordered", &BUTTONSTYLE_BORDERED },
             { "borderless", &BUTTONSTYLE_BORDERLESS },
+            { "text", &BUTTONSTYLE_TEXT },
         });
 
     AURORE_REGISTER_ENUM_XML_ATTRIBUTE(

@@ -89,6 +89,7 @@ void InputCell::updateUI()
         }
         this->detail->setThemeColor("textColor", this->getField() ? "aurore/text" : "aurore/list/listItem_value_color");
     }
+    this->fitDetail();
 }
 
 View* InputCell::create()
@@ -133,6 +134,7 @@ void InputNumericCell::updateUI()
 {
     this->detail->setText(std::to_string(value));
     this->detail->setThemeColor("textColor", this->getField() ? "aurore/text" : "aurore/list/listItem_value_color");
+    this->fitDetail();
 }
 
 View* InputNumericCell::create()

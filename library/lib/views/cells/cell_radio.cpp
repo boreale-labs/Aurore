@@ -136,10 +136,11 @@ void RadioCell::placeMark()
     // A platform's own row has its paddings, Aurore's leaves them to what is on it
     const float indent = Application::getStyle()["aurore/listitem/descriptionIndent"], side = this->getRowSpec() ? 0.0f : indent;
     const bool leading = this->kit != ControlKit::NONE && radioSpec(this->kit).leading;
-    this->checkbox->setMarginLeft(leading ? side : 0);
+    const float inset  = this->getRowSpec() ? this->getRowSpec()->radioInset : 0.0f;
+    this->checkbox->setMarginLeft(leading ? side + inset : 0);
     this->checkbox->setMarginRight(leading ? 0 : side);
     const float own = this->getRowSpec() ? this->getRowSpec()->markGap : 0.0f;
-    this->title->setMarginLeft(leading ? (own > 0.0f ? own : radioSpec(this->kit).gap) : side);
+    this->title->setMarginLeft(leading ? (own > 0.0f ? own + inset : radioSpec(this->kit).gap) : side);
     this->title->setMarginRight(leading ? side : indent);
 }
 
