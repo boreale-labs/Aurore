@@ -80,7 +80,7 @@ class GamePage : public ScrollView
         aurore::Box* top   = compact ? show::column(20) : show::row(false, 36);
         auto* cover        = new CoverArt();
         cover->setGame(&game);
-        cover->setRadius(kit::RADIUS_TOP);
+        cover->setRadius(kit::corner(kit::RADIUS_TOP));
         cover->setWidth(aurore::dp(compact ? 180 : 270));
         cover->setHeight(aurore::dp(compact ? 240 : 360));
         cover->setShrink(0);

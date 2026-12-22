@@ -21,6 +21,8 @@
 #include <aurore/cadran/view/scroll_view.hpp>
 #include <aurore/cadran/view/tab_badge.hpp>
 
+#include "native_look.hpp"
+
 using namespace aurore::literals;
 namespace kit = cadran::kit;
 
@@ -110,11 +112,11 @@ void cadran::install_theme()
     aurore::setHintsFontScaleMax(HINTS_SCALE);
     aurore::Style style = aurore::getStyle();
     // The corners of the kit, for the XML (@style/cadran/radius/card…).
-    style.addLength("cadran/radius/row", kit::RADIUS_ROW);
-    style.addLength("cadran/radius/icon", kit::RADIUS_ICON);
-    style.addLength("cadran/radius/card", kit::RADIUS_CARD);
-    style.addLength("cadran/radius/top", kit::RADIUS_TOP);
-    style.addLength("cadran/radius/modal", kit::RADIUS_MODAL);
+    style.addLength("cadran/radius/row", kit::corner(kit::RADIUS_ROW));
+    style.addLength("cadran/radius/icon", kit::corner(kit::RADIUS_ICON));
+    style.addLength("cadran/radius/card", kit::corner(kit::RADIUS_CARD));
+    style.addLength("cadran/radius/top", kit::corner(kit::RADIUS_TOP));
+    style.addLength("cadran/radius/modal", kit::corner(kit::RADIUS_MODAL));
     // The gap between a filled button and the focus ring around it
     style.addLength("cadran/ring_gap", 4.0f);
     // A compact screen keeps its room for the content: a lower header and
@@ -354,14 +356,9 @@ namespace
 {
 // The header's pill: not focusable, but a tap reaches it (aurore::View::hitTest
 // skips a view that cannot take the focus).
-class HeaderPill : public aurore::Box
+class HeaderPill : public cadran::native::Badge
 {
   public:
-    HeaderPill()
-        : aurore::Box(aurore::Axis::ROW)
-    {
-    }
-
     aurore::View* hitTest(aurore::Point point) override
     {
         if (this->getAlpha() == 0.0f || this->getVisibility() != aurore::Visibility::VISIBLE)
@@ -372,7 +369,7 @@ class HeaderPill : public aurore::Box
 
 // The main screen's pill (style_frame): its label and icon, and the pill for
 // hiding and colouring it.
-aurore::Box* s_main_pill = nullptr;
+cadran::native::Badge* s_main_pill = nullptr;
 // What a tap on it opens now (the app's mode's), nullptr: nothing.
 std::function<void()> s_pill_tap;
 aurore::Label* s_main_pill_label = nullptr;
@@ -417,11 +414,17 @@ void cadran::refresh_pill()
     s_main_pill_label->setThemeColor("textColor", ink);
     s_main_pill_icon->setIcon(glyph);
     s_main_pill_icon->setThemeColor("color", ink);
+    s_main_pill->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
+    if (native::kit() != aurore::ControlKit::NONE)
+    {
+        s_main_pill->set_tone(tone == Tone::DANGER ? native::Tone::DANGER : tone == Tone::WARN ? native::Tone::WARN
+                                                                                               : native::Tone::OK);
+        return;
+    }
     s_main_pill->setThemeColor("backgroundColor", tone == Tone::DANGER ? "cadran/coral_soft" : tone == Tone::WARN ? "cadran/amber_surf"
                                                                                                                   : "cadran/pill_ok");
     s_main_pill->setThemeColor("borderColor", tone == Tone::DANGER ? "cadran/coral_line" : "cadran/amber_line");
     s_main_pill->setBorderThickness(tone == Tone::OK ? 0 : 1);
-    s_main_pill->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
 }
 
 aurore::View* cadran::make_glow(float cx, float cy, float radius, const char* color_key)
@@ -489,6 +492,8 @@ void cadran::style_header(aurore::AppletFrame* frame, const char* pill_icon, con
     chrome(pill_label, 15, PILL_SCALE);
     pill_label->setThemeColor("textColor", ink);
     pill->addView(pill_label);
+    pill->set_tone(filled ? native::Tone::OK : native::Tone::QUIET);
+    pill->fit(pill_label, glyph);
     right->addView(pill);
     if (with_date)
     { // the main screen: its pill is the one set_pill() changes
@@ -1004,7 +1009,8 @@ void cadran::style_rail(aurore::View* tab_frame)
             continue;
         }
         item->setHeight(aurore::dp(52));
-        item->setCornerRadius(aurore::dp(14));
+        // A side bar's rows have the corner of the platform's buttons
+        item->setCornerRadius(native::kit() == aurore::ControlKit::NONE ? aurore::dp(14) : aurore::chipSpec(native::kit())->radius);
         item->setPaddingLeft(aurore::dp(RAIL_ITEM_PAD));
         item->setPaddingRight(aurore::dp(RAIL_ITEM_PAD));
         item->setMarginBottom(aurore::dp(4));

@@ -192,6 +192,21 @@ inline void markFluentButton(NVGcontext* vg, float x, float y, float w, float h,
     nvgStroke(vg);
 }
 
+// WinUI's AccentButtonStyle and its checked ToggleButton: the fill goes under a
+// translucent outline, darker along the bottom
+inline void markFluentAccent(NVGcontext* vg, float x, float y, float w, float h, float r, bool dark, NVGcolor fill, float hover, float press, bool enabled, float alpha)
+{
+    markFillRect(vg, x, y, w, h, r, markFade(fill, markMix(markMix(1.0f, 0.9f, hover), 0.8f, press) * alpha));
+    const float lit      = enabled ? (1.0f - press) * alpha : 0.0f;
+    const NVGcolor edge  = markFade(nvgRGBA(0, 0, 0, dark ? 0x23 : 0x66), lit);
+    const NVGcolor sides = markFade(nvgRGBA(255, 255, 255, 0x14), lit);
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, x + 0.5f, y + 0.5f, w - 1, h - 1, std::max(0.0f, std::min(r, std::min(w, h) / 2) - 0.5f));
+    nvgStrokePaint(vg, nvgLinearGradient(vg, 0, y + h - 1, 0, y + h - 3, edge, sides));
+    nvgStrokeWidth(vg, 1);
+    nvgStroke(vg);
+}
+
 // Breeze's (breezehelper.cpp, renderButtonFrame): `fill` and `outline` at rest, the
 // outline takes the accent under the pointer, the button a third of it pressed,
 // without its line of shadow

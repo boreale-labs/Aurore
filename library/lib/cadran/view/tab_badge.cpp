@@ -11,6 +11,8 @@
 #include <aurore/cadran/ui/ui.hpp>
 #include <aurore/cadran/view/cadran_icon.hpp>
 
+#include "../ui/native_look.hpp"
+
 static constexpr float TAB_BADGE_SIZE     = 26;
 static constexpr const char* TAB_BADGE_ID = "tab_badge";
 static constexpr float TAB_BADGE_POP_US   = 380000.0f;
@@ -52,7 +54,6 @@ void TabBadge::draw(NVGcontext* vg, float x, float y, float width, float height,
     aurore::FrameContext* ctx)
 {
     (void)style;
-    (void)ctx;
     if (this->count <= 0)
         return;
     const std::string n = this->count > 9 ? "9+" : std::to_string(this->count);
@@ -86,6 +87,12 @@ void TabBadge::draw(NVGcontext* vg, float x, float y, float width, float height,
             nvgScale(vg, scale, scale);
             nvgTranslate(vg, -cx, -cy);
         }
+    }
+    if (cadran::native::kit() != aurore::ControlKit::NONE)
+    {
+        cadran::native::draw_count(vg, ctx, cx, cy, n, glyph ? 1.0f - this->open : 0.0f, this->getAlpha());
+        nvgRestore(vg);
+        return;
     }
     nvgBeginPath(vg);
     nvgCircle(vg, cx, cy, r);

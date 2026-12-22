@@ -231,6 +231,27 @@ struct ToastSpec
     float travel; ///< how far it comes from, and how far under the last one it goes; 0: it does not move
 };
 
+/// A chip: a small button that filters or sets something, its words beside an icon or not
+struct ChipSpec
+{
+    float height, radius, border;
+    float padding; ///< at both sides of the words, the outline included
+    float iconPadding, icon, iconGap; ///< before an icon, its side, and from it to the words
+    TextSpec text;
+};
+
+/// A badge: a state in a word or two, and a count
+struct BadgeSpec
+{
+    float height, border; ///< its ends are round
+    float padding, iconPadding, iconGap; ///< as a chip's
+    TextSpec text;
+    float count, countPadding; ///< a count's height, which is its least width too, and at both sides of the number
+    TextSpec countText;
+    float docked, dockedPadding; ///< a count on the corner of an icon
+    TextSpec dockedText;
+};
+
 /// The specs of a kit; ControlKit::NONE has none and must not be asked for.
 const SwitchSpec& switchSpec(ControlKit kit);
 const MarkSpec& checkBoxSpec(ControlKit kit);
@@ -256,6 +277,14 @@ const DropdownSpec* dropdownSpec(ControlKit kit);
 /// The notification of a kit; nullptr for one whose notification is not drawn its own way
 /// (GNOME and Android have the `bottom-pill` and `snackbar` variants).
 const ToastSpec* toastSpec(ControlKit kit);
+
+/// The chips and the badges of a kit; nullptr for one whose own are not drawn (they
+/// go with the `button` slot of a profile: Cadran draws them, docs/cadran.md).
+const ChipSpec* chipSpec(ControlKit kit);
+const BadgeSpec* badgeSpec(ControlKit kit);
+
+/// The corner of a card that stands on its own; 0 for a kit whose own is not drawn
+float cardRadius(ControlKit kit);
 
 /// How a notification fits what is in it
 struct ToastFit

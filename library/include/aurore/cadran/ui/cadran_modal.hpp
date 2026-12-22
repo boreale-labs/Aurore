@@ -77,7 +77,8 @@ void style_edit_text_dialog(aurore::EditTextDialog* dialog);
 
 /// A button of a dialog's own, not of its row (one that must act before the
 /// dialog closes): a pill as style_dialog draws them, plain unless PRIMARY or
-/// DANGER.
+/// DANGER. Under a desktop's profile it is the platform's own button, with its
+/// size and its states: an IconButton's icon takes its size too.
 void style_button(aurore::Button* button, Emphasis emphasis = Emphasis::NONE);
 
 /// A dialog's body while something is under way: a spinner, and what is being

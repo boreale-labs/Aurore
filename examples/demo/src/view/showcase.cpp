@@ -209,7 +209,7 @@ aurore::Box* code(const std::string& text)
 {
     auto* box = new aurore::Box(aurore::Axis::COLUMN);
     box->setPadding(14, 18, 14, 18);
-    box->setCornerRadius(kit::RADIUS_ROW);
+    box->setCornerRadius(kit::corner(kit::RADIUS_ROW));
     box->setThemeColor("backgroundColor", "cadran/surf2");
     box->setBorderThickness(1);
     box->setThemeColor("borderColor", "cadran/line");

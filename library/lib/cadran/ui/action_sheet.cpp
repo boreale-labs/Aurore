@@ -105,7 +105,7 @@ namespace
             aurore::Box::draw(vg, x, y, width, height, style, ctx);
             if (this->frame)
                 kit::draw_more_below(vg, this->frame, this->frame->getX(), this->frame->getY(), this->frame->getWidth(),
-                    this->frame->getHeight(), "cadran/surf", cadran::PICKER_CORNER);
+                    this->frame->getHeight(), "cadran/surf", cadran::kit::corner(cadran::PICKER_CORNER));
         }
     };
 
@@ -128,7 +128,7 @@ namespace
 
             auto* panel = new Panel();
             panel->setGrow(1);
-            panel->setCornerRadius(aurore::dp(cadran::PICKER_CORNER));
+            panel->setCornerRadius(kit::corner(cadran::PICKER_CORNER));
             panel->setThemeColor("backgroundColor", "cadran/surf");
             panel->setThemeColor("borderColor", "cadran/line");
             panel->setBorderThickness(1);
@@ -312,8 +312,8 @@ namespace
             cell->setMarginRight(0);
             cell->setLineBottom(0);
             cell->setLineTop(0);
-            cell->setCornerRadius(aurore::dp(kit::RADIUS_CARD));
-            cell->setHighlightCornerRadius(aurore::dp(kit::RADIUS_CARD));
+            cell->setCornerRadius(kit::corner(kit::RADIUS_CARD));
+            cell->setHighlightCornerRadius(kit::corner(kit::RADIUS_CARD));
             cell->setThemeColor("backgroundColor", l.checked ? "cadran/teal_soft" : "cadran/surf2");
             cell->setAccessibilitySelected(l.checked);
             cell->title->setGrow(0);
@@ -399,7 +399,7 @@ namespace
             {
                 cell->setAccessibilitySelected(true);
                 cell->setThemeColor("backgroundColor", "cadran/teal_soft");
-                cell->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
+                cell->setCornerRadius(kit::corner(kit::RADIUS_ROW));
                 CadranIcon* check = kit::icon("check", 22, "cadran/teal");
                 check->setMarginLeft(l.detail.empty() ? 0 : aurore::dp(14));
                 check->setShrink(0);

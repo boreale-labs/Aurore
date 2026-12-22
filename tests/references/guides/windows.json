@@ -30,6 +30,44 @@
     "dropdown": "fluent"
   },
   "controls": {
+    "chip": {
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/Button_themeresources.xaml and ToggleButton_themeresources.xaml, main, read 2026-12-22: WinUI has no chip, a filter is its Button or its checked ToggleButton: ButtonPadding 11,5,11,6 and an outline of 1 around a line of 20, ControlCornerRadius 4; the icon 8 before the words as in WinUI Gallery",
+      "height": 32,
+      "radius": 4,
+      "border": 1,
+      "padding": 12,
+      "icon_padding": 12,
+      "icon": 16,
+      "icon_gap": 8,
+      "text_size": 14,
+      "text_line": 20,
+      "text_weight": 400
+    },
+    "badge": {
+      "status": "official",
+      "source": "microsoft/fluentui, react-badge, useBadgeStyles.styles.ts, master, read 2026-12-22 for a word (medium, circular: WinUI has no such badge; caption1Strong, 4 and 2 at the sides, 2 taken back from the icon) and microsoft-ui-xaml, InfoBadge_themeresources.xaml for a count (InfoBadgeMaxHeight 16, InfoBadgeValueFontSize 11, ValueInfoBadgeTextMargin 4,0,4,2)",
+      "height": 20,
+      "border": 1,
+      "padding": 6,
+      "icon_padding": 4,
+      "icon_gap": 4,
+      "text_size": 12,
+      "text_line": 16,
+      "text_weight": 600,
+      "count": 16,
+      "count_padding": 4,
+      "count_text_size": 11,
+      "count_text_weight": 400,
+      "docked": 16,
+      "docked_padding": 4,
+      "docked_text_size": 11
+    },
+    "card": {
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/CornerRadius_themeresources.xaml: OverlayCornerRadius 8, the corner of WinUI Gallery's tiles; the cards of a list keep the 4 of SettingsCard (`list`)",
+      "radius": 8
+    },
     "switch": {
       "status": "official",
       "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: ToggleSwitch",

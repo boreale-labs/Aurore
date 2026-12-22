@@ -185,7 +185,7 @@ class ListSource : public aurore::RecyclerDataSource
 GameCell::GameCell()
 {
     this->setAxis(aurore::Axis::COLUMN);
-    this->setHighlightCornerRadius(kit::RADIUS_ICON + 2);
+    this->setHighlightCornerRadius(kit::corner(kit::RADIUS_ICON) + 2);
     this->cover = new CoverArt();
     this->cover->setGrow(1);
     this->addView(this->cover);

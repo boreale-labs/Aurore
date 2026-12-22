@@ -213,6 +213,19 @@ static void test_controls(const std::string& where, const json& ref)
         compare("dropdown", "dropdown", { { "box_height", s.boxHeight }, { "box_min_width", s.boxMinWidth }, { "box_radius", s.boxRadius }, { "box_padding", s.boxPadding }, { "arrow", s.arrow }, { "arrow_inset", s.arrowInset }, { "arrow_gap", s.arrowGap }, { "row_height", s.rowHeight }, { "label_gap", s.labelGap }, { "box_bottom", s.boxBottom }, { "box_left", s.boxLeft }, { "box_right", s.boxRight }, { "label_top", s.labelTop }, { "label_size", s.labelSize }, { "label_line", s.labelLine }, { "value_line", s.valueLine }, { "away", s.away }, { "min_width", s.minWidth }, { "max_height", s.maxHeight }, { "radius", s.radius }, { "border", s.border }, { "top", s.top }, { "bottom", s.bottom }, { "item_margin", s.itemMargin }, { "item_height", s.itemHeight }, { "touch_height", s.touchHeight }, { "item_gap", s.itemGap }, { "item_radius", s.itemRadius }, { "item_padding", s.itemPadding }, { "check", s.check }, { "check_gap", s.checkGap }, { "pill", s.pill }, { "pill_width", s.pillWidth }, { "pill_pressed", s.pillPressed }, { "offset", s.offset }, { "side", s.side }, { "tail", s.tail }, { "open_ms", s.open }, { "close_ms", s.close } });
         test_dropdown_place(where, s);
     }
+    if (const ChipSpec* chip = chipSpec(kitOf("button")))
+    {
+        const ChipSpec& s = *chip;
+        compare("chip", "button", { { "height", s.height }, { "radius", s.radius }, { "border", s.border }, { "padding", s.padding }, { "icon_padding", s.iconPadding }, { "icon", s.icon }, { "icon_gap", s.iconGap }, { "text_size", s.text.size }, { "text_line", s.text.line }, { "text_weight", (float)s.text.weight } });
+        CHECK(s.text.line + 2 * s.border <= s.height && s.icon + 2 * s.border <= s.height);
+        compare("card", "button", { { "radius", cardRadius(kitOf("button")) } });
+    }
+    if (const BadgeSpec* badge = badgeSpec(kitOf("button")))
+    {
+        const BadgeSpec& s = *badge;
+        compare("badge", "button", { { "height", s.height }, { "border", s.border }, { "padding", s.padding }, { "icon_padding", s.iconPadding }, { "icon_gap", s.iconGap }, { "text_size", s.text.size }, { "text_line", s.text.line }, { "text_weight", (float)s.text.weight }, { "count", s.count }, { "count_padding", s.countPadding }, { "count_text_size", s.countText.size }, { "count_text_weight", (float)s.countText.weight }, { "docked", s.docked }, { "docked_padding", s.dockedPadding }, { "docked_text_size", s.dockedText.size } });
+        CHECK(s.text.line + 2 * s.border <= s.height && s.countText.line <= s.count && s.dockedText.line <= s.docked && s.docked <= s.count);
+    }
     if (const ToastSpec* toast = toastSpec(kitOf("toast")))
     {
         const ToastSpec& s = *toast;

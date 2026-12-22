@@ -147,7 +147,7 @@ namespace
         box->setThemeColor("backgroundColor", "cadran/surf2");
         box->setThemeColor("borderColor", "cadran/line");
         box->setBorderThickness(1);
-        box->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
+        box->setCornerRadius(kit::corner(kit::RADIUS_ROW));
         box->setPadding(aurore::dp(12), aurore::dp(18), aurore::dp(12), aurore::dp(18));
         box->setMarginTop(aurore::dp(8));
         box->setMarginBottom(aurore::dp(4));
@@ -177,7 +177,7 @@ namespace
         if (!title.empty())
         {
             row->setThemeColor("backgroundColor", "cadran/surf2");
-            row->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
+            row->setCornerRadius(kit::corner(kit::RADIUS_ROW));
             row->setPaddingLeft(aurore::dp(10));
         }
         auto* bar = new aurore::Rectangle();
@@ -211,7 +211,7 @@ namespace
         grid->setMarginTop(aurore::dp(8));
         grid->setBorderThickness(1);
         grid->setThemeColor("borderColor", "cadran/line");
-        grid->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
+        grid->setCornerRadius(kit::corner(kit::RADIUS_ROW));
         grid->setThemeColor("backgroundColor", "cadran/surf");
         for (size_t r = 0; r < b.rows.size(); r++)
         {

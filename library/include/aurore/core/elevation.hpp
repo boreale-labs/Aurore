@@ -26,8 +26,9 @@ enum class ElevationRole
     DIALOG, ///< `dialog`: a card in the middle (Dialog)
     SHEET, ///< `sheet`: a panel on an edge (Dialog's sheets, Dropdown)
     TOAST, ///< `toast`: Application::notify()
+    CARD, ///< `card`: a card on the page (Cadran's)
 };
-inline constexpr int ELEVATION_ROLE_COUNT = 5;
+inline constexpr int ELEVATION_ROLE_COUNT = 6;
 
 /// The role's name in `[elevation]`
 const char* elevationRoleName(ElevationRole role);

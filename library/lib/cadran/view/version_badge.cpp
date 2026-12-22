@@ -10,6 +10,8 @@
 
 #include <algorithm>
 
+#include "../ui/native_look.hpp"
+
 static constexpr const char* BADGE_ID = "version_badge";
 static constexpr const char* TOOLS_ID = "header_tools";
 
@@ -36,7 +38,7 @@ VersionBadge::VersionBadge()
     // release), the version in the background's colour. One short tag, the
     // header being tight: the commit and the rest are in About.
     const char* ink = release ? "cadran/text3" : "cadran/amber";
-    auto* tag       = new aurore::Box(aurore::Axis::ROW);
+    auto* tag       = new cadran::native::Badge();
     tag->setThemeColor("backgroundColor", ink);
     tag->setCornerRadius(aurore::dp(4));
     tag->setPadding(aurore::dp(2), aurore::dp(8), aurore::dp(2), aurore::dp(8));
@@ -47,6 +49,8 @@ VersionBadge::VersionBadge()
     number->setSingleLine(true);
     number->setThemeColor("textColor", "aurore/background");
     tag->addView(number);
+    tag->set_tone(release ? cadran::native::Tone::QUIET : cadran::native::Tone::WARN);
+    tag->fit(number, nullptr);
     this->addView(tag);
 }
 

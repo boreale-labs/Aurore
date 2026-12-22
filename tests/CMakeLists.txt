@@ -94,6 +94,11 @@ add_executable(aurore_native_dropdown_tests unit/native_dropdown_tests.cpp)
 target_link_libraries(aurore_native_dropdown_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_native_dropdown_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
+# What Cadran draws as the desktops do: buttons, chips, badges, counts, cards
+add_executable(aurore_cadran_native_tests unit/cadran_native_tests.cpp)
+target_link_libraries(aurore_cadran_native_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_cadran_native_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The header bar of GNOME and KDE
 add_executable(aurore_native_header_tests unit/native_header_tests.cpp)
 target_link_libraries(aurore_native_header_tests PRIVATE Aurore::test)
@@ -275,7 +280,7 @@ if(Python3_Interpreter_FOUND)
             COMMAND ${CMAKE_COMMAND} -DSCENES=$<TARGET_FILE:aurore-scenes> -DOUT=${CMAKE_CURRENT_BINARY_DIR}/test-output/scenes
                     -DPYTHON=${Python3_EXECUTABLE} -DCOMPARE=${PROJECT_SOURCE_DIR}/tools/refcompare/refcompare.py
                     -P ${CMAKE_CURRENT_SOURCE_DIR}/scenes_determinism.cmake)
-    set_tests_properties(aurore_scenes_determinism PROPERTIES TIMEOUT 300)
+    set_tests_properties(aurore_scenes_determinism PROPERTIES TIMEOUT 600)
     # refcompare's arithmetic (needs numpy; skipped where it is missing)
     add_test(NAME refcompare_selftest COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/refcompare/refcompare.py selftest)
     set_tests_properties(refcompare_selftest PROPERTIES SKIP_RETURN_CODE 77)

@@ -522,6 +522,25 @@ The measures are in `core/controls.cpp` (`listSpec`), and under `controls.list` 
 
 Chosen, for lack of an equivalent: the arrow of a row that opens a screen on `android`, whose settings show none; the titles and values an app writes on two lines or in another size keep them; on `gnome` and `kde` a long list is one card per section, though these desktops draw some of theirs flat; the page is not narrowed to 600 or 540 as their preferences windows are; a row with a radio button is 47 high on `kde`, as the button's own row makes it. The list of a `Dropdown` keeps its own look.
 
+### Cadran's buttons, chips and badges
+
+[Cadran](cadran.md)'s own pieces follow `button` when it is `fluent`, `adwaita` or `breeze`. Every other profile keeps Cadran's look, `aurore`, `switch` and `boreale` included.
+
+| | `windows` | `gnome` | `kde` |
+|---|---|---|---|
+| Button (`cadran::style_button`) | WinUI's `Button`, 32 high; an icon alone is square | libadwaita's, 34 high, 9 at the sides with an icon | Breeze's, 34 high, 32 with an icon alone |
+| Button that removes | the accent button in WinUI's critical red | `.destructive-action` | Breeze's default button in its negative colour |
+| Chip (`kit::chip`, `ToolChip`) | a `Button`, or a checked `ToggleButton`: 32 high, corners 4 | a button, or a checked toggle: 34 high, corners 9 | Kirigami's `Chip`: 28 high, corners 5 |
+| Badge (`kit::pill`, `VersionBadge`, the header's pill) | Fluent 2's `Badge`, medium and tinted: 20 high | 24 high, a tint of the standalone colour | Kirigami's `Badge`: 23 high |
+| Count (`TabBadge`) | WinUI's `InfoBadge`: 16 high | the indicator of a `ViewSwitcherSidebar`: 20 high; over an icon, the view switcher's: 13 | the same `Badge`, round; 18 high over an icon |
+| Card (`kit::card`, `Card`) | corners 8, an outline of 1, flat | `.card`: corners 12 and its three shadows | Kirigami's card: corners 5, an outline of 1, its shadow |
+
+- The hover, the press and the checked state fade in the toolkit's time and with its curve ([motion](#motion-motion)).
+- `kit::corner(kit::RADIUS_CARD)` gives the platform's corner for one of Cadran's: an app that draws its own pieces asks for it rather than for the constant.
+- `chipSpec()`, `badgeSpec()` and `cardRadius()` (`core/controls.hpp`) hold the measures. They are the `chip`, `badge` and `card` of the guides' `controls`, with where each was read; `ctest -R host_profile_reference` compares them. `tests/unit/cadran_native_tests.cpp` checks the sizes, the colours of each state and draws the pieces (`tests/references/cadran_*.png`).
+- KDE's were measured on Kirigami's own render, GNOME's and Windows' read in their sources: neither was compared with a real window.
+- Chosen, for want of a source: WinUI has no badge with words, so `windows` takes Fluent 2's shape with WinUI's colours; libadwaita has none either, so `gnome` tints its standalone colours; Kirigami puts no count over an icon; the mark in a badge is 12, not 16. What an app draws itself keeps its look.
+
 ### Drop-down lists
 
 On `windows`, `gnome`, `kde` and `android` a `SelectorCell` shows its choice in the platform's control and opens the platform's list beside it, instead of Aurore's panel at the bottom of the screen.
@@ -597,7 +616,7 @@ The measures are the `dialog` of each guide's `controls`; `Dialog::nativeSpec()`
 
 ## Elevation (`[elevation]`)
 
-How a surface stands over the screen: its shadows, the tone it takes, what it lets through and what dims behind it. Four surfaces are lifted: `menu` (`ContextMenu`), `dialog` (a `Dialog` card), `sheet` (a `Dialog` on an edge, a `Dropdown`'s panel) and `toast` (`Application::notify`). A profile that says nothing of one (Aurore's own, the consoles', the web's) keeps the core's look. An app lifts a view of its own with `View::setElevation(ElevationRole::MENU)`.
+How a surface stands over the screen: its shadows, the tone it takes, what it lets through and what dims behind it. The surfaces that are lifted: `menu` (`ContextMenu`), `dialog` (a `Dialog` card), `sheet` (a `Dialog` on an edge, a `Dropdown`'s panel), `toast` (`Application::notify`) and `card` ([Cadran's cards](#cadrans-buttons-chips-and-badges) under `gnome` and `kde`; flat under `windows`). A profile that says nothing of one (Aurore's own, the consoles', the web's) keeps the core's look. An app lifts a view of its own with `View::setElevation(ElevationRole::MENU)`.
 
 | Key | Value | What it is |
 |---|---|---|
@@ -607,7 +626,7 @@ How a surface stands over the screen: its shadows, the tone it takes, what it le
 | `menu_scrim` | `light, dark` | The opacity of the theme's `aurore/backdrop` behind it |
 | `menu_border` | `line` (default), `none` | The menu's own outline, or none |
 
-The same keys go with `dialog`, `sheet` and `toast`. An entry that is not understood is skipped with a warning.
+The same keys go with `dialog`, `sheet`, `toast` and `card`. An entry that is not understood is skipped with a warning.
 
 | | Menu | Dialog or sheet | Toast | Material |
 |---|---|---|---|---|

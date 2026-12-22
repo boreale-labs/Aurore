@@ -6,10 +6,17 @@
 // "›", a dot for a value's colour, a date in words.
 #pragma once
 
+#include <memory>
+#include <optional>
 #include <string>
 #include <aurore.hpp>
 
 #include <aurore/cadran/view/cadran_icon.hpp>
+
+namespace cadran::native
+{
+class ChipFace;
+}
 
 namespace cadran::kit
 {
@@ -23,6 +30,11 @@ constexpr float RADIUS_ICON  = 12;
 constexpr float RADIUS_CARD  = 20;
 constexpr float RADIUS_TOP   = 22;
 constexpr float RADIUS_MODAL = 24;
+
+/// One of these corners as it is drawn: itself, at the screen's density, or the
+/// platform's own under a desktop's profile (WinUI's 4 and 8, libadwaita's 9, 12 and
+/// 18, Breeze's 5). `@style/cadran/radius/<name>` has the same.
+float corner(float radius);
 
 /// The boards' type scale: what is said in passing (a code, a caption, a
 /// pill), a section's kicker in capitals, a note under the lines, a line's
@@ -88,16 +100,21 @@ class Mark : public aurore::View
     Mark(const char* color_key, Shape shape);
     void set(const char* color_key);
     void set(const char* color_key, Shape shape);
+    /// The theme key of its colour
+    const std::string& color_key() const { return this->key; }
+    /// Drawn in this colour instead: a platform's badge, whose mark has the text's
+    void set_ink(NVGcolor color) { this->ink = color; }
     void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
         aurore::FrameContext* ctx) override;
 
   private:
     Shape shape = Shape::DOT;
     std::string key; ///< its colour's, looked up when drawn
+    std::optional<NVGcolor> ink;
 };
 
 /// A pill: a mark of `dot_key` (its first child) and its text, on a thin
-/// border.
+/// border. A desktop's profile makes it the platform's badge, in the mark's colour.
 aurore::Box* pill(const std::string& text, const char* dot_key);
 
 /// A controller key as the boards draw it: its letter ("A", "Y", "L") in a
@@ -129,16 +146,23 @@ class Bar : public aurore::View
 
 /// A rounded chip with a text in the display face (an amount, a period…).
 /// Pressed (A, a tap), it dips a little and comes back, with the press's
-/// own flash.
+/// own flash. Under a desktop's profile it is the platform's chip, with its
+/// size, its font and its states, and `height` says nothing.
 class Chip : public aurore::Box
 {
   public:
     Chip();
+    ~Chip() override;
     void frame(aurore::FrameContext* ctx) override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
+        aurore::FrameContext* ctx) override;
 
   protected:
     /// A button, said with its text.
     aurore::AccessibilityRole getDefaultAccessibilityRole() override { return aurore::AccessibilityRole::BUTTON; }
+
+  private:
+    std::unique_ptr<native::ChipFace> face; ///< a platform's, null without
 };
 aurore::Box* chip(const std::string& text, float height = 48);
 

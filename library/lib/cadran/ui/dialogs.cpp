@@ -280,7 +280,7 @@ namespace
         auto* panel = new aurore::Box(aurore::Axis::COLUMN);
         panel->setAlignItems(aurore::AlignItems::STRETCH);
         panel->setThemeColor("backgroundColor", "cadran/surf2");
-        panel->setCornerRadius(aurore::dp(14));
+        panel->setCornerRadius(cadran::kit::corner(cadran::kit::RADIUS_ROW));
         panel->setPadding(aurore::dp(12), aurore::dp(18), aurore::dp(14), aurore::dp(18));
         return panel;
     }
