@@ -265,6 +265,8 @@ bool Application::init()
     // user's, the platform's, the neutral one
     for (std::string_view text : builtinProfileTexts())
         Application::registerProfile(std::string(text));
+    if (const char* soundsEnv = environmentVariable("SYSTEM_SOUNDS"); soundsEnv && *soundsEnv && *soundsEnv != '0')
+        Application::setSystemSounds(true);
     if (const char* profileEnv = environmentVariable("PROFILE"))
     {
         // AURORE_PROFILE=1 is the Profiler's switch (docs/environment.md), not an id: an id
@@ -1063,6 +1065,8 @@ class HookedAudioPlayer : public AudioPlayer
             return Application::soundPack;
         if (Application::audioPlayerOverride)
             return Application::audioPlayerOverride;
+        if (AudioPlayer* system = Application::systemSoundPlayer())
+            return system;
         return Application::platform ? Application::platform->getAudioPlayer() : nullptr;
     }
 };
@@ -2295,6 +2299,18 @@ void Application::applyProfileBehavior()
         Application::swapBeforeProfile.reset();
     }
 
+    // pointer = system | hand: what the core's views do to the mouse pointer
+    auto pointer              = behavior.find("pointer");
+    Application::pointerStyle = PointerStyle::NONE;
+    if (pointer != behavior.end())
+    {
+        if (std::optional<PointerStyle> style = parsePointerStyle(pointer->second))
+            Application::pointerStyle = *style;
+        else
+            Logger::warning("Profile \"{}\": pointer = \"{}\" is not system or hand, ignored", Application::profileId, pointer->second);
+    }
+
+    Application::applyCaretBlink();
     Application::chooseGlyphSet();
     Application::applyProfileSounds();
 }
@@ -2308,13 +2324,77 @@ void Application::setSoundPack(AudioPlayer* pack)
             pack->load(sound);
 }
 
+void Application::setSystemSounds(bool on)
+{
+    if (Application::systemSounds == on)
+        return;
+    Application::systemSounds = on;
+    Logger::info("sound: the system's own sounds are {}", on ? "on" : "off");
+    Application::applyProfileSounds();
+}
+
+AudioPlayer* Application::systemSoundPlayer()
+{
+    return Application::systemSounds && Application::platform ? Application::platform->getSystemSoundPlayer() : nullptr;
+}
+
+bool Application::playHaptic(Haptic haptic)
+{
+    const auto& behavior = Application::currentProfile.behavior;
+    auto it              = behavior.find("haptics");
+    if (it == behavior.end() || it->second != "system" || !Application::platform)
+    {
+        Logger::verbose("haptic: {} not played, the profile \"{}\" asks for none", toString(haptic), Application::profileId);
+        return false;
+    }
+    if (Application::hooks().on_haptic.active() && !Application::hooks().on_haptic.decide(haptic).value_or(true))
+    {
+        Logger::debug("haptic: {} muted by the app", toString(haptic));
+        return false;
+    }
+    const bool played = Application::platform->playHaptic(haptic);
+    Logger::verbose("haptic: {} {}", toString(haptic), played ? "played" : "not taken by the platform");
+    return played;
+}
+
+void Application::applyCaretBlink()
+{
+    const auto& behavior = Application::currentProfile.behavior;
+    auto it              = behavior.find("caret");
+    CaretBlink blink;
+    if (it != behavior.end())
+    {
+        // `system` alone: no value of the platform's is known, the core's blink stands in for it
+        std::optional<CaretBlink> read = it->second == "system" ? blink : parseCaretBlink(it->second);
+        if (!read)
+        {
+            Logger::warning("Profile \"{}\": caret = \"{}\" is not system, steady or a time in ms, the usual blink is used", Application::profileId, it->second);
+        }
+        else
+        {
+            blink = *read;
+            if (Application::platform)
+                if (std::optional<SystemCaret> system = Application::platform->getSystemAppearance().caret)
+                    blink = caretWithSystem(blink, *system);
+        }
+    }
+    if (blink == Application::caretBlink)
+        return;
+    Application::caretBlink = blink;
+    Logger::debug("Caret: {} ms on, {} ms off{}, stops after {} ms (profile \"{}\")", blink.on, blink.off, blink.fade ? ", fading" : "",
+        blink.timeout, Application::profileId);
+    Application::requestRedraw();
+}
+
 // `[providers] sounds = system, pack, none`: the first choice that is
 // available wins. No such key: nothing changes.
 void Application::applyProfileSounds()
 {
     const auto& providers = Application::currentProfile.providers;
     auto it               = providers.find("sounds");
-    SoundSource chosen    = SoundSource::DEFAULT;
+    // The user asked for the system's sounds: as `sounds = system` when the profile has no key
+    const bool system  = Application::audioPlayerOverride || (Application::platform && Application::platform->hasSystemSounds()) || Application::systemSoundPlayer();
+    SoundSource chosen = Application::systemSoundPlayer() ? SoundSource::SYSTEM : SoundSource::DEFAULT;
     if (it != providers.end() && !it->second.empty())
     {
         chosen = SoundSource::NONE; // nothing on the list is available: silence, not a surprise sound
@@ -2322,7 +2402,7 @@ void Application::applyProfileSounds()
         {
             if (choice == "system")
             {
-                if (Application::audioPlayerOverride || (Application::platform && Application::platform->hasSystemSounds()))
+                if (system)
                 {
                     chosen = SoundSource::SYSTEM;
                     break;
@@ -2499,6 +2579,20 @@ DataModel* Application::getModel(const std::string& name)
     return it == Application::models.end() ? nullptr : it->second;
 }
 
+// The deepest view shown at that point. A hit test only answers with what a press acts on: the
+// text of an editor or a link in a label is inside it
+static View* deepestViewAt(View* view, Point position)
+{
+    Box* box = dynamic_cast<Box*>(view);
+    if (!box)
+        return view;
+    std::vector<View*>& children = box->getChildren();
+    for (auto child = children.rbegin(); child != children.rend(); ++child)
+        if ((*child)->getVisibility() == Visibility::VISIBLE && (*child)->getAlpha() > 0.0f && (*child)->getFrame().pointInside(position))
+            return deepestViewAt(*child, position);
+    return view;
+}
+
 void Application::updateHover(Point position, bool inside)
 {
     View* hovered = nullptr;
@@ -2506,6 +2600,7 @@ void Application::updateHover(Point position, bool inside)
     {
         View* content = Application::activitiesStack.back()->getContentView();
         hovered       = content ? content->hitTest(position) : nullptr;
+        Application::updatePointerShape(hovered ? deepestViewAt(hovered, position) : nullptr);
         // The nearest view that has a hover: style, the hit one or a parent.
         while (hovered && !hovered->hasStateStyle(StyleState::HOVER))
             hovered = hovered->getParent();
@@ -2519,9 +2614,38 @@ void Application::updateHover(Point position, bool inside)
         hovered->setStyleState(StyleState::HOVER, true);
 }
 
+// The shape of the nearest view that has one, the one under the pointer or a parent; else a hand
+// over what a click activates when the profile asks for it, and the arrow everywhere else
+void Application::updatePointerShape(View* under)
+{
+    for (View* view = under; view; view = view->getParent())
+    {
+        if (view->getPointerShape())
+            return Application::choosePointerShape(view, *view->getPointerShape());
+        if (Application::pointerStyle == PointerStyle::HAND && view->isFocusable() && !view->hasStyleState(StyleState::DISABLED))
+            for (const auto& action : view->getActions())
+                if (action->getType() == ACTION_GAMEPAD && action->getButton() == BUTTON_A && action->isAvailable())
+                    return Application::choosePointerShape(view, PointerShape::HAND);
+    }
+    Application::choosePointerShape(nullptr, PointerShape::ARROW);
+}
+
+void Application::choosePointerShape(View* from, PointerShape shape)
+{
+    Application::pointerView = from;
+    if (shape == Application::pointerShape)
+        return;
+    Application::pointerShape = shape;
+    Logger::verbose("Pointer: {}", toString(shape));
+    if (InputManager* input = Application::platform ? Application::platform->getInputManager() : nullptr)
+        input->setPointerShape(shape);
+}
+
 void Application::forgetView(View* view)
 {
     Inspector::forgetView(view);
+    if (Application::pointerView == view)
+        Application::choosePointerShape(nullptr, PointerShape::ARROW);
     if (Application::hoveredView == view)
         Application::hoveredView = nullptr;
     if (Application::currentFocus == view)

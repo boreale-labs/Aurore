@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2021 XITRIX
 // SPDX-License-Identifier: Apache-2.0
 
+#include <map>
 #include <aurore/core/application.hpp>
 #include <aurore/core/glyphs.hpp>
 #include <aurore/core/logger.hpp>
@@ -388,6 +389,24 @@ void GLFWInputManager::setPointerLock(bool lock)
 
     int state = lock ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL;
     glfwSetInputMode(window, GLFW_CURSOR, state);
+}
+
+void GLFWInputManager::setPointerShape(PointerShape shape)
+{
+    // Freed by glfwTerminate()
+    static std::map<PointerShape, GLFWcursor*> cursors;
+    auto it = cursors.find(shape);
+    if (it == cursors.end())
+    {
+        const int standard = shape == PointerShape::IBEAM ? GLFW_IBEAM_CURSOR : shape == PointerShape::HAND ? GLFW_POINTING_HAND_CURSOR
+                                                                                                            : GLFW_ARROW_CURSOR;
+        GLFWcursor* cursor = shape == PointerShape::ARROW ? nullptr : glfwCreateStandardCursor(standard);
+        if (!cursor && shape != PointerShape::ARROW)
+            Logger::debug("glfw: the system has no {} pointer, its arrow stays", toString(shape));
+        it = cursors.emplace(shape, cursor).first;
+    }
+    // Null is the window's default one
+    glfwSetCursor(this->window, it->second);
 }
 
 void GLFWInputManager::runloopStart()

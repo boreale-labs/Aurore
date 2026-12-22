@@ -10,6 +10,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -136,6 +137,33 @@ public class PlatformUtils {
         WindowManager.LayoutParams lp = window.getAttributes();
         if (lp.screenBrightness < 0) return getSystemScreenBrightness(activity);
         return lp.screenBrightness;
+    }
+
+    // One of HapticFeedbackConstants, on the UI thread: the system plays its own
+    // pattern, or nothing when the user turned touch feedback off. False when
+    // this Android does not have the constant.
+    public static boolean performHaptic(final int constant) {
+        int since = constant >= 21 ? 34 : constant >= 16 ? 30 : 1;
+        final Activity activity = (Activity) SDLActivity.getContext();
+        if (activity == null || Build.VERSION.SDK_INT < since) return false;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                activity.getWindow().getDecorView().performHapticFeedback(constant);
+            }
+        });
+        return true;
+    }
+
+    // The system's touch sound (0: a click, 1: the focus moved); it plays
+    // nothing when the user turned "Touch sounds" off
+    public static boolean playTouchSound(int kind) {
+        Context context = SDLActivity.getContext();
+        if (context == null) return false;
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) return false;
+        audio.playSoundEffect(kind == 1 ? AudioManager.FX_FOCUS_NAVIGATION_DOWN : AudioManager.FX_KEY_CLICK);
+        return true;
     }
 
     // The safe area over the SDL surface, in pixels: top, right, bottom,

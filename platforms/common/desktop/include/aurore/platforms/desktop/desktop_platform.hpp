@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <memory>
+
 #include <aurore/core/platform.hpp>
 #include <aurore/platforms/desktop/desktop_font.hpp>
 #include <aurore/platforms/desktop/desktop_ime.hpp>
@@ -43,6 +45,13 @@ class DesktopPlatform : public Platform
     void followSystemTheme() override;
     SystemAppearance getSystemAppearance() override;
     std::string getSystemProfile() override;
+    /// The system's alert: MessageBeep on Windows, NSBeep on macOS, the sound theme's bell
+    /// (libcanberra, when installed) on Linux. None on iOS, tvOS and the web.
+    AudioPlayer* getSystemSoundPlayer() override;
+#if defined(IOS)
+    /// UIKit's feedback generators
+    bool playHaptic(Haptic haptic) override;
+#endif
     std::string getLocale() override;
     ImeManager* getImeManager() override;
 
@@ -85,6 +94,7 @@ class DesktopPlatform : public Platform
     inline static std::string GAMEPAD_DB = AURORE_ASSET("gamepad/gamecontrollerdb.txt");
 
   protected:
+    std::unique_ptr<SystemSoundPlayer> systemSoundPlayer;
     /// The system's variant is now this one: the app's too while it follows
     /// the system's
     void systemThemeChanged(ThemeVariant theme);

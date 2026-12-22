@@ -27,6 +27,39 @@ bool ios_reduce_motion()
     return UIAccessibilityIsReduceMotionEnabled();
 }
 
+#if !defined(TVOS)
+// UIKit's generators, on the main thread, which the app's loop runs on. They
+// follow Settings > Sounds & Haptics > System Haptics by themselves.
+bool ios_haptic(Haptic haptic)
+{
+    static UISelectionFeedbackGenerator* selection       = [[UISelectionFeedbackGenerator alloc] init];
+    static UINotificationFeedbackGenerator* notification = [[UINotificationFeedbackGenerator alloc] init];
+    static UIImpactFeedbackGenerator* light              = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+    static UIImpactFeedbackGenerator* medium             = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+    switch (haptic)
+    {
+        case Haptic::SELECTION:
+            [selection selectionChanged];
+            break;
+        case Haptic::TOGGLE_ON:
+        case Haptic::TOGGLE_OFF:
+        case Haptic::LIMIT:
+            [light impactOccurred];
+            break;
+        case Haptic::LONG_PRESS:
+            [medium impactOccurred];
+            break;
+        case Haptic::CONFIRM:
+            [notification notificationOccurred:UINotificationFeedbackTypeSuccess];
+            break;
+        case Haptic::REJECT:
+            [notification notificationOccurred:UINotificationFeedbackTypeError];
+            break;
+    }
+    return true;
+}
+#endif
+
 bool darwin_runloop(const std::function<bool()>& runLoopImpl)
 {
     @autoreleasepool

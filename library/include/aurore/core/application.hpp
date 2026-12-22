@@ -162,11 +162,32 @@ class Application
      * it is set after the profile was.
      */
     static void setSoundPack(AudioPlayer* pack);
+
+    /**
+     * The user's wish to hear the system's own sounds (its alert on Windows,
+     * macOS and Linux when an input cannot be used; the touch sounds on
+     * Android). Off by default: an app offers it as a setting. Before or after
+     * init(). A platform without them stays as it is, an app's own player
+     * (setAudioPlayer) is kept, and a profile that says `sounds = none` stays
+     * silent. `AURORE_SYSTEM_SOUNDS=1` asks for it by hand.
+     */
+    static void setSystemSounds(bool on);
+    static bool getSystemSounds() { return Application::systemSounds; }
+
+    /**
+     * Asks the device for a vibration (docs/profiles.md, "Feedback"), as its
+     * platform's own controls do: only when the profile in use says
+     * `[behavior] haptics = system` (Android's and iOS'), and the `on_haptic`
+     * hook lets it. The core's switches, sliders and long presses call it on a
+     * touch; an app calls it for its own controls and for CONFIRM and REJECT.
+     * True when the platform took it.
+     */
+    static bool playHaptic(Haptic haptic);
     /// Where the sounds come from now, by the profile's `[providers] sounds`.
     enum class SoundSource
     {
         DEFAULT, ///< no profile choice: the app's player, or the platform's
-        SYSTEM, ///< `system`: the app's player, or the platform's
+        SYSTEM, ///< `system`, or setSystemSounds(): the app's player, or the platform's
         PACK, ///< `pack`: the player of setSoundPack()
         NONE ///< `none`: silence
     };
@@ -400,7 +421,7 @@ class Application
     /// Also applies the system's accent when the profile's `[providers] accent`
     /// is `system` (applySystemAccent()).
     static void refreshProfile();
-    /// The profile's `[behavior]`: `confirm` and `glyphs` (called by refreshProfile).
+    /// The profile's `[behavior]`: `confirm`, `glyphs`, `caret` and `pointer` (called by refreshProfile).
     static void applyProfileBehavior();
     static void chooseGlyphSet();
     /// The profile's metrics over the core's table (called by refreshProfile).
@@ -465,6 +486,17 @@ class Application
      * nullptr.
      */
     static View* getHoveredView() { return Application::hoveredView; }
+
+    /// What the profile's `[behavior] pointer` asks of the core's own views, and the shape the
+    /// mouse pointer has now (View::setPointerShape).
+    static PointerStyle getPointerStyle() { return Application::pointerStyle; }
+    static PointerShape getPointerShape() { return Application::pointerShape; }
+
+    /// How the edit caret blinks: the profile's `[behavior] caret` under the system's settings,
+    /// or the core's own blink without that key.
+    static const CaretBlink& getCaretBlink() { return Application::caretBlink; }
+    /// Reads both again: call it after the system's setting changed (called by refreshProfile).
+    static void applyCaretBlink();
 
     /// The mouse, as this frame read it.
     static const MouseState& getMouseState() { return Application::currentMouseState; }
@@ -1072,7 +1104,15 @@ class Application
     inline static std::string lastAnnouncement;
     inline static bool reduceMotion = false;
     inline static std::unordered_map<std::string, DataModel*> models;
-    inline static View* hoveredView = nullptr;
+    inline static View* hoveredView         = nullptr;
+    inline static View* pointerView         = nullptr; ///< the view the pointer's shape comes from
+    inline static PointerStyle pointerStyle = PointerStyle::NONE;
+    inline static PointerShape pointerShape = PointerShape::ARROW;
+    inline static CaretBlink caretBlink;
+    inline static bool systemSounds = false; ///< setSystemSounds(): the user's
+    static AudioPlayer* systemSoundPlayer(); ///< the platform's, when the user asked for it
+    static void updatePointerShape(View* under);
+    static void choosePointerShape(View* from, PointerShape shape);
 
     inline static bool inited         = false;
     inline static bool quitRequested  = false;

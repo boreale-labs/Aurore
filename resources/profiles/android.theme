@@ -18,6 +18,12 @@ toast = bottom-center
 button = pill
 focus = fill
 
+[behavior]
+# The text editor's BLINK, 500 ms on and off; a hand over a button with a mouse (Button.java)
+caret = 1000
+pointer = hand
+haptics = system
+
 [providers]
 accent = system
 palette = tonal

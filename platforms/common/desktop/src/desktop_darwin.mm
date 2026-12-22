@@ -13,6 +13,8 @@
 #define HAS_CORE_WLAN 0
 #endif
 
+#import <AppKit/AppKit.h>
+
 #if HAS_CORE_WLAN
 #import <CoreWLAN/CoreWLAN.h>
 #endif
@@ -68,6 +70,13 @@ int darwin_wlan_quality()
 #else // HAS_CORE_WLAN
     return -1;
 #endif
+}
+
+// The user's alert sound, at their alert volume; asynchronous
+bool darwin_alert()
+{
+    NSBeep();
+    return true;
 }
 
 bool darwin_runloop(const std::function<bool()>& runLoopImpl)
