@@ -120,7 +120,7 @@ AURORE_TEST(desktop_profiles_each_pick_their_own_look)
     AURORE_CHECK_EQ(get("gnome", "toast"), std::string("bottom-pill"));
     AURORE_CHECK_EQ(get("gnome", "button"), std::string("adwaita"));
     // The default never changes by itself
-    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("aurore"));
+    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("boreale"));
 }
 
 AURORE_TEST(desktop_profiles_change_the_metrics_and_the_variants)

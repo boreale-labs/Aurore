@@ -12,6 +12,7 @@ id = windows
 variants = light, dark
 
 [components]
+screens = cadran
 sidebar = navigation-view
 dialog = fluent
 page = entrance

@@ -572,9 +572,10 @@ foreach (lib ${AURORE_SOURCE})
     list(APPEND AURORE_SRC ${TEMP_SRC})
 endforeach (lib)
 
-# The built-in platform profiles (resources/profiles/*.theme), compiled in
+# The built-in profiles, compiled in: the platforms' (resources/profiles/*.theme)
+# and Cadran's (GPLv3)
 include(${AURORE_PATH}/cmake/AuroreProfiles.cmake)
-aurore_generate_profiles(AURORE_PROFILES_SRC ${AURORE_PATH}/../resources/profiles)
+aurore_generate_profiles(AURORE_PROFILES_SRC ${AURORE_PATH}/../resources/profiles ${AURORE_PATH}/lib/cadran/profiles)
 list(APPEND AURORE_SRC ${AURORE_PROFILES_SRC})
 
 # The graphics driver

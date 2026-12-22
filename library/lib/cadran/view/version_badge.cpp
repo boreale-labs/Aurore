@@ -60,7 +60,7 @@ VersionBadge::VersionBadge()
 // header (the loading screen, dialogs) are left alone.
 static void badge_screen_of(aurore::View* focus)
 {
-    if (!focus)
+    if (!focus || !cadran::dresses_screens())
         return;
     while (focus->hasParent())
         focus = focus->getParent();

@@ -46,10 +46,10 @@ struct Expected
 const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
-        { "kde", { { "sidebar", "global-drawer" }, { "header", "breeze" }, { "list", "breeze" }, { "dialog", "breeze" }, { "toast", "breeze" }, { "button", "breeze" }, { "focus", "frame" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" }, { "dropdown", "breeze" } }, "sans-serif" },
-        { "android", { { "sidebar", "navigation-bar" }, { "list", "material" }, { "dialog", "material" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" }, { "dropdown", "material" } }, "roboto" },
-        { "ios", { { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" }, { "field", "uikit" }, { "progress", "uikit" }, { "segmented", "uikit" } }, "system-ui" },
-        { "web", {}, "inter" },
+        { "kde", { { "screens", "cadran" }, { "sidebar", "global-drawer" }, { "header", "breeze" }, { "list", "breeze" }, { "dialog", "breeze" }, { "toast", "breeze" }, { "button", "breeze" }, { "focus", "frame" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" }, { "dropdown", "breeze" } }, "sans-serif" },
+        { "android", { { "screens", "cadran" }, { "sidebar", "navigation-bar" }, { "list", "material" }, { "dialog", "material" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" }, { "dropdown", "material" } }, "roboto" },
+        { "ios", { { "screens", "cadran" }, { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" }, { "field", "uikit" }, { "progress", "uikit" }, { "segmented", "uikit" } }, "system-ui" },
+        { "web", { { "screens", "cadran" } }, "inter" },
     };
     return table;
 }
@@ -136,7 +136,7 @@ AURORE_TEST(choosing_a_profile_picks_its_variants)
             AURORE_CHECK_EQ(aurore::Application::getVariant(slot), it == want.components.end() ? std::string() : it->second);
         }
     }
-    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("aurore"));
+    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("boreale"));
 }
 
 AURORE_TEST(web_profile_is_the_neutral_look)

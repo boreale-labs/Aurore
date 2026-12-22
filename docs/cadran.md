@@ -6,7 +6,9 @@ It lives in `library/include/aurore/cadran/` and `library/lib/cadran/`, its stri
 
 ## Turning it on
 
-There is nothing to do: `aurore::Application::init()` and `createWindow()` start it, and every screen takes its look the first time it takes the focus. A main screen (an `AppletFrame` holding a `TabFrame`) gets the rail and the header with the app's mark, the date and the language, theme and text size; every other screen its header and its list in cards; every dialog its card.
+There is nothing to do: `aurore::Application::init()` and `createWindow()` start it, the [profile](profiles.md) an app gets by default, `boreale`, asks for it (`[components] screens = cadran`), and every screen takes its look the first time it takes the focus. A main screen (an `AppletFrame` holding a `TabFrame`) gets the rail and the header with the app's mark, the date and the language, theme and text size; every other screen its header and its list in cards; every dialog its card.
+
+Under a profile that does not ask for it (`aurore`, `switch`, `vita`, `3ds`, `ps4`, or one of yours), the screens are the core's: `cadran::dresses_screens()` is false, `cadran::style_frame()` does nothing, and the hooks of the rail and the header (`rail_icons`, `main_title`, `header_painter`, `pill`) have nothing to draw on. Its colours, its dialogs, its pickers and its pieces work the same. [Who dresses the screens](profiles.md#who-dresses-the-screens) has the list.
 
 What the app sets **before** `init()`:
 

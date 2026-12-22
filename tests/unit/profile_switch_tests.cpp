@@ -52,7 +52,7 @@ AURORE_TEST(switch_profile_is_built_in_and_picked_by_id)
         ForcedProfile forced("switch");
         AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("switch"));
     }
-    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("aurore"));
+    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("boreale"));
 }
 
 AURORE_TEST(switch_profile_changes_no_metric)
@@ -64,6 +64,8 @@ AURORE_TEST(switch_profile_changes_no_metric)
     if (!profile)
         return;
 
+    // The core's own look: the default profile puts Cadran's sizes over it
+    ForcedProfile neutral("aurore");
     std::map<std::string, float> before;
     for (const auto& [name, text] : profile->metrics)
     {

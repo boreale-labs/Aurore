@@ -18,13 +18,23 @@ namespace cadran
 /// The boards' two palettes on Aurore's two variants (dark: navy; light:
 /// cool white), the rail's metrics and the display font: before any view.
 void install_theme();
+/// Whether the profile in use has Cadran's screens (`[components] screens =
+/// cadran`, docs/profiles.md): `boreale`, and the desktops' and phones' ones.
+/// Elsewhere the screens are the core's: no rail, no header, no list in cards,
+/// and no size of Cadran's over the profile's. What an app asks for itself
+/// (style_header(), style_dialog(), the kit's pieces) is drawn all the same.
+bool dresses_screens();
+/// The profile changed: Cadran's sizes put over it, or taken back. Called by
+/// Application::refreshProfile(); the screens made from then on follow.
+void follow_profile();
 /// A frame's header after the boards: the mark for the app icon, the title
 /// at 24, a pill at the right (`icon` and `text`; `filled` teal, else a
 /// bordered one) and, when asked, the date.
 void style_header(aurore::AppletFrame* frame, const char* icon, const std::string& text, bool filled, bool with_date);
 /// From then on, every screen but the main one gets the header after the
 /// boards (the mark, the title) and its list in cards (cadran::List), the
-/// first time it takes the focus.
+/// first time it takes the focus, as long as the profile wants it
+/// (dresses_screens()).
 void install_screens();
 /// A TabFrame's sidebar as the boards' rail: an icon before each label, the
 /// active tab on a teal pill; open, on its icons, or folding by itself as
@@ -33,7 +43,8 @@ void style_rail(aurore::View* tab_frame);
 /// ui::prefs().rail changed (an app's Preferences › Sidebar): the main
 /// screen's rail after it, at once.
 void apply_rail();
-/// Both, for the main screen.
+/// Both, for the main screen; nothing under a profile without Cadran's screens
+/// (dresses_screens()), so an app may call it whatever the profile.
 void style_frame(aurore::AppletFrame* frame, aurore::View* tab_frame);
 /// Whether `frame` is a main screen: it holds a TabFrame (or a view with the
 /// id "main_tabs"). install_screens() styles it with style_frame() the first

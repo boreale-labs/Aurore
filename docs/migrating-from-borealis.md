@@ -45,7 +45,7 @@ Aurore's `resources/` has more than borealis': the library's and Cadran's string
 
 ## 4. The look: Cadran
 
-Aurore draws every app in [Cadran](cadran.md)'s look, the look of PlayGuard and Pulka, without a line of code: an icon rail for the sidebar, cards for the lists, its dialogs and pickers, its palettes. borealis' own look is gone: the screens of a borealis app come up in Cadran's.
+Aurore draws every app in [Cadran](cadran.md)'s look, the look of PlayGuard and Pulka, without a line of code: an icon rail for the sidebar, cards for the lists, its dialogs and pickers, its palettes. The screens of a borealis app come up in Cadran's; `Application::setProfile("switch")` before `init()` gives them borealis' side list and header back ([profiles](profiles.md#who-dresses-the-screens)).
 
 What Cadran asks of the app (`ui::hooks`: the main screen and its tabs, the rail's icons, the version) and the user's choices it keeps (`ui::Prefs`) are in [cadran.md](cadran.md). Each hook left empty does nothing, so it can be filled in screen by screen.
 

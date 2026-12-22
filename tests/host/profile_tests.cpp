@@ -146,17 +146,47 @@ static void test_choice_order()
     ProfileRegistry registry;
     registry.addText("[profile]\nid = windows\n");
     registry.addText("[profile]\nid = macos\n");
-    registry.addText("[profile]\nid = boreale\n");
+    registry.addText("[profile]\nid = gnome\n");
     std::string why;
-    CHECK(chooseProfile(registry, "macos", "boreale", "windows", "windows", &why) == "macos");
-    CHECK(chooseProfile(registry, "", "boreale", "windows", "macos", &why) == "boreale");
-    CHECK(chooseProfile(registry, "", "", "windows", "macos", &why) == "windows");
-    CHECK(chooseProfile(registry, "", "", "", "macos", &why) == "macos");
-    CHECK(chooseProfile(registry, "", "", "", "", &why) == "aurore");
+    // Without Cadran's profile, the neutral one
+    CHECK(chooseProfile(registry, "", "", "", &why) == "aurore");
+    CHECK(chooseProfile(registry, "ghost", "", "", &why) == "aurore");
+    registry.addText("[profile]\nid = boreale\n");
+    CHECK(chooseProfile(registry, "macos", "gnome", "windows", &why) == "macos");
+    CHECK(chooseProfile(registry, "", "gnome", "windows", &why) == "gnome");
+    CHECK(chooseProfile(registry, "", "", "windows", &why) == "windows");
+    CHECK(chooseProfile(registry, "", "", "aurore", &why) == "aurore"); // the neutral one, on purpose
+    CHECK(chooseProfile(registry, "", "", "", &why) == "boreale");
+    CHECK(why.find("skipped") == std::string::npos);
     // an id nobody registered is skipped, the next one serves
-    CHECK(chooseProfile(registry, "ghost", "", "", "macos", &why) == "macos");
+    CHECK(chooseProfile(registry, "ghost", "", "macos", &why) == "macos");
     CHECK(why.find("ghost") != std::string::npos);
-    CHECK(chooseProfile(registry, "ghost", "", "", "ghost2", &why) == "aurore");
+    CHECK(chooseProfile(registry, "ghost", "", "ghost2", &why) == "boreale");
+}
+
+// Who has Cadran's screens (`screens = cadran`): Boréale, and the desktops' and
+// phones' profiles; not the consoles', which are the core's own screens
+static void test_builtin_screens()
+{
+    ProfileRegistry registry;
+    for (std::string_view text : builtinProfileTexts())
+        CHECK(registry.addText(text).ok);
+    for (const char* id : { "boreale", "windows", "macos", "gnome", "kde", "android", "ios", "web" })
+    {
+        CHECK(registry.find(id) != nullptr);
+        CHECK(registry.resolve(id).components["screens"] == "cadran");
+    }
+    for (const char* id : { "aurore", "switch", "vita", "3ds", "ps4" })
+    {
+        CHECK(registry.find(id) != nullptr);
+        CHECK(registry.resolve(id).components.count("screens") == 0);
+    }
+    // Boréale is the neutral profile with those screens, and nothing else
+    const Profile boreale = registry.resolve("boreale");
+    CHECK(boreale.name == "Boréale");
+    CHECK(boreale.components.size() == 1);
+    CHECK(boreale.behavior.empty() && boreale.providers.empty() && boreale.metrics.empty() && boreale.motion.empty());
+    CHECK(boreale.colors.empty() && boreale.light.empty() && boreale.dark.empty() && boreale.unknown.empty());
 }
 
 static void test_builtin_switch()
@@ -188,6 +218,7 @@ int main()
     test_cycle_and_unknown_parent();
     test_neutral_not_replaced();
     test_choice_order();
+    test_builtin_screens();
     test_builtin_switch();
     return CHECK_DONE("profile");
 }

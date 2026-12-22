@@ -27,7 +27,7 @@ struct Variant
     {
         static int count     = 0;
         const std::string id = "t-navigation-" + std::to_string(count++);
-        aurore::Application::registerProfile("schema = 1\n[profile]\nid = " + id + "\n[components]\n" + slots + "\n");
+        aurore::Application::registerProfile("schema = 1\ninherit = builtin:boreale\n[profile]\nid = " + id + "\n[components]\n" + slots + "\n");
         aurore::Application::forceProfile(id);
         aurore::Application::refreshProfile();
     }

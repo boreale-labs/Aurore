@@ -330,7 +330,7 @@ Profile ProfileRegistry::resolve(std::string_view id, std::vector<std::string>* 
 }
 
 std::string chooseProfile(const ProfileRegistry& registry, std::string_view forced, std::string_view app, std::string_view user,
-    std::string_view platform, std::string* why)
+    std::string* why)
 {
     struct Candidate
     {
@@ -341,11 +341,11 @@ std::string chooseProfile(const ProfileRegistry& registry, std::string_view forc
         { forced, "AURORE_PROFILE or --profile" },
         { app, "the app" },
         { user, "the user's preference" },
-        { platform, "the platform" },
+        { PROFILE_DEFAULT, "the default" },
     };
     std::string skipped;
     std::string winner = PROFILE_NEUTRAL;
-    std::string origin = "the neutral default";
+    std::string origin = "the neutral profile";
     for (const Candidate& c : candidates)
     {
         if (c.id.empty())

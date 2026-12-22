@@ -271,8 +271,8 @@ bool Application::init()
             Logger::warning("AURORE_PRESET: \"{}\" is not a preset (small or standard)", presetEnv);
     }
 
-    // The platform profile: AURORE_PROFILE or --profile, the app's, the
-    // user's, the platform's, the neutral one
+    // The profile: AURORE_PROFILE or --profile, the app's, the user's, the
+    // default one
     for (std::string_view text : builtinProfileTexts())
         Application::registerProfile(std::string(text));
     if (const char* soundsEnv = environmentVariable("SYSTEM_SOUNDS"); soundsEnv && *soundsEnv && *soundsEnv != '0')
@@ -2402,13 +2402,12 @@ void Application::applySystemMotion()
 
 void Application::refreshProfile()
 {
-    const std::string native = Application::platform ? Application::platform->getNativeProfile() : std::string();
-    Logger::verbose("Profile: forced \"{}\", app \"{}\", user \"{}\", platform \"{}\"", Application::forcedProfile,
-        Application::appProfile, Application::userProfile, native);
+    Logger::verbose("Profile: forced \"{}\", app \"{}\", user \"{}\"; the platform's own is \"{}\"", Application::forcedProfile,
+        Application::appProfile, Application::userProfile, Application::platform ? Application::platform->getNativeProfile() : std::string());
 
     std::string why;
     std::string id = chooseProfile(Application::profileRegistry, Application::forcedProfile, Application::appProfile,
-        Application::userProfile, native, &why);
+        Application::userProfile, &why);
 
     std::vector<std::string> warnings;
     Application::currentProfile = Application::profileRegistry.resolve(id, &warnings);
@@ -2421,6 +2420,7 @@ void Application::refreshProfile()
     else
         Logger::info("Profile \"{}\" in use, from {}", id, why);
     Application::applyProfileMetrics();
+    cadran::follow_profile(); // its sizes, where the profile wants its screens
     Application::applyProfileColors();
     Application::applyProfileMotion();
     Logger::debug("Profile \"{}\": {} registered ({} components, {} providers)", id, Application::profileRegistry.ids().size(),

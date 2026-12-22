@@ -218,7 +218,7 @@ void HeaderSetting::draw_text_size(NVGcontext* vg, float x, float y, float width
 // already), unless it has them.
 static void settings_screen_of(aurore::View* focus)
 {
-    if (!focus)
+    if (!focus || !cadran::dresses_screens())
         return;
     while (focus->hasParent())
         focus = focus->getParent();

@@ -11,6 +11,7 @@ id = gnome
 variants = light, dark
 
 [components]
+screens = cadran
 header = adwaita
 sidebar = navigation-sidebar
 dialog = adwaita

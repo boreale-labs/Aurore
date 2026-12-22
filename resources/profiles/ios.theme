@@ -12,6 +12,7 @@ id = ios
 variants = light, dark
 
 [components]
+screens = cadran
 sidebar = tab-bar-bottom
 header = large-title
 dialog = sheet

@@ -1,16 +1,18 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[colors]`, `[light]` and `[dark]` (see [Colours](#colours-colors-light-dark)), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` and `[providers] rasterizer` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)), `[providers] window` (see [Window material](#window-material-window)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)), `type-ahead` and `type-ahead-dropdown` ([Typing in a list](#typing-in-a-list)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). What an app gets without choosing is `boreale`, [Cadran](cadran.md)'s look. The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[colors]`, `[light]` and `[dark]` (see [Colours](#colours-colors-light-dark)), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` and `[providers] rasterizer` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)), `[providers] window` (see [Window material](#window-material-window)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)), `type-ahead` and `type-ahead-dropdown` ([Typing in a list](#typing-in-a-list)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
 Strongest first:
 
 1. `AURORE_PROFILE=<id>` or `Application::forceProfile(id)` (the demo's `--profile <id>`): for captures and tests on the desktop, like `AURORE_PRESET` and `--simulate`.
-2. `Application::setProfile(id)`: the app's, for a look it imposes (Cadran will be one).
+2. `Application::setProfile(id)`: the app's, for a look it imposes.
 3. `Application::setUserProfile(id)`: the user's "Appearance" choice, kept by the app like the theme.
-4. `Platform::getNativeProfile()`: the profile that looks like the platform's own interface. The default is `aurore`.
-5. `aurore`, the neutral profile: today's rendering, no variant, no provider. It is built in and a file cannot replace it.
+4. `boreale`, the default: [Cadran](cadran.md)'s look, the same on every platform.
+5. `aurore`, the neutral profile, for a build whose `boreale` could not be read: the core's own look, no variant, no provider. It is built in and a file cannot replace it.
+
+The platform's own profile is never applied by itself. `Platform::getNativeProfile()` (a console's: `switch`, `vita`, `3ds`, `ps4`; `aurore` elsewhere) and `Application::getSystemProfile()` (a desktop's or a phone's) name the one an app offers as "Native" in its "Appearance" setting, and passes to `setUserProfile()`.
 
 An id that is not registered is skipped (logged as a warning) and the next one serves. All of them go before `Application::init()`; after it, `setUserProfile()` or `registerProfile()` then `refreshProfile()` choose again. `Application::getProfileId()` and `getProfile()` give the one in use, its inheritance filled in.
 
@@ -18,21 +20,23 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 ## Built-in profiles
 
+`boreale` (`library/lib/cadran/profiles/boreale.theme`, GPLv3 as Cadran) is the look of every app that chooses nothing: the neutral profile plus one line, `[components] screens = cadran`, which has [Cadran dress the screens](#who-dresses-the-screens). The reference pictures of the demo are drawn with it.
+
 `switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on a screen at rest, only how it moves ([Motion](#motion-motion)) (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
-`vita`, `3ds` and `ps4` (`resources/profiles/vita.theme`, `3ds.theme`, `ps4.theme`) are the consoles' profiles, inspired by their system interface and nothing more (no logo, no icon, no sound, no console font). Each platform returns its own from `getNativeProfile()`, so an app on the console gets it by default (the app's or the user's choice still wins), and `--profile vita`, `3ds` or `ps4` draws it on the desktop, with `--simulate` for the screen:
+`vita`, `3ds` and `ps4` (`resources/profiles/vita.theme`, `3ds.theme`, `ps4.theme`) are the consoles' profiles, inspired by their system interface and nothing more (no logo, no icon, no sound, no console font). Each platform returns its own from `getNativeProfile()`, for the app that offers it, and `--profile vita`, `3ds` or `ps4` draws it on the desktop, with `--simulate` for the screen:
 
 | Profile | Forms (`[components]`) | Glyphs | What fits the hardware |
 |---|---|---|---|
 | `vita` | `sidebar = list`, `dialog = center`, `button = pill`, `focus = fill`, `toast = top-right` | `playstation` | The LiveArea's rounded bubbles on a dark ground; a narrower list (330) for the 960x544 screen |
-| `3ds` | `sidebar = list`, `dialog = sheet`, `button = rect`, `focus = fill`, `toast = bottom-center` | `nintendo` | The one 320x240 touch screen at the small-screen preset: a 150 list, tight paddings, 48-unit touch rows, the dialog docked to the bottom. The header title already goes to the top screen ([platforms.md](platforms.md)) |
+| `3ds` | `sidebar = list`, `dialog = sheet`, `button = rect`, `focus = fill`, `toast = bottom-center` | `nintendo` | The one 320x240 touch screen at the small-screen preset: a 200 list, tight paddings, 48-unit touch rows, the dialog docked to the bottom. The header title already goes to the top screen ([platforms.md](platforms.md)) |
 | `ps4` | `sidebar = tabbar`, `dialog = center`, `button = rect`, `focus = fill`, `toast = top-right` | `playstation` | A row of tabs on top, as the system's row of icons, on the 1920x1080 screen; a small corner radius |
 
 None writes `confirm`: the validate button stays the platform's (the console's region). `tests/unit/profile_hardware_tests.cpp` checks the forms, the glyph set, that every metric is one the core has, and a picture of each at its console's size (`tests/references/profile_vita.png`, `profile_3ds.png`, `profile_ps4.png`).
 
 ## Windows, macOS, GNOME
 
-Three profiles that look like the desktop they are named after, **inspired by** it: proportions, hierarchy and behavior, never a logo, an icon, a sound or a font of the system bundled (the fonts are read from the system, with Inter as the last resort). None is the default: the default stays `aurore`, and an app offers them as the user's "Appearance: Native" choice with `Application::setUserProfile(Application::getSystemProfile())` (then `refreshProfile()`), or the demo's `--profile windows`.
+Three profiles that look like the desktop they are named after, **inspired by** it: proportions, hierarchy and behavior, never a logo, an icon, a sound or a font of the system bundled (the fonts are read from the system, with Inter as the last resort). None is the default: the default stays `boreale`, and an app offers them as the user's "Appearance: Native" choice with `Application::setUserProfile(Application::getSystemProfile())` (then `refreshProfile()`), or the demo's `--profile windows`.
 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
@@ -40,9 +44,9 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 | `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `navigation-sidebar`, header `adwaita`, list `adwaita`, dialog `adwaita`, toast `bottom-pill`, button `adwaita`, focus `ring-inset` | libadwaita-like: its grays, 34 px buttons of radius 9 in bold, 15 px text, menus of radius 15, a dark pill at the bottom for a toast | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
-Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. `windows`, `gnome` and `kde` bring their own [colours](#colours-colors-light-dark); `macos` writes none (the theme and the system's accent tint it). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/unit/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
+Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. `windows`, `gnome` and `kde` bring their own [colours](#colours-colors-light-dark); `macos` writes none (the theme and the system's accent tint it). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, as `Platform::getNativeProfile()` (the console's own look). `tests/unit/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
 
-A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
+A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, Cadran's sizes when it [dresses the screens](#who-dresses-the-screens), what the code or the app sets with `addMetric` / `addLength`, then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
 
 ## KDE, Android, iOS and web
 
@@ -53,7 +57,7 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 | `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = global-drawer`, `header = breeze`, `list = breeze`, `dialog = breeze`, `toast = breeze`, `button = breeze`, `focus = frame`, Breeze's own colours; denser metrics (5 px radius, 300 wide sidebar, 48 high rows, 34 px buttons, 29 px menu items) | fontconfig's `sans-serif` | the portal's |
 | `android` | the Android platform | `sidebar = navigation-bar`, `list = material`, `dialog = material`, `toast = snackbar`, `button = material`, `menu = material`, `dropdown = material`, `focus = ring-material`; Material 3's own [colours](#colours-colors-light-dark) | `roboto` | the dynamic colour |
 | `ios` | iOS and tvOS | `sidebar = tab-bar-bottom`, `header = large-title`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
-| `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
+| `web` | a browser (Emscripten) | `boreale`'s look (`screens = cadran`, `metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
 Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/unit/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
 
@@ -477,6 +481,7 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 
 | Slot | Variants | What changes |
 |---|---|---|
+| `screens` | none (default: the core's), `cadran` | [Who dresses the screens](#who-dresses-the-screens): the core's views as they are, or Cadran's rail, header and cards |
 | `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view`, `navigation-sidebar`, `global-drawer` ([Navigation](#navigation)) |
 | `header` | `large-title`, `adwaita`, `breeze`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it, or the header bar of GNOME or of KDE ([Navigation](#navigation)) |
 | `dialog` | `center` (default), `sheet`, `sheet-top`, `fluent`, `adwaita`, `breeze`, `material` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet); the last four are the [dialog](#dialogs) of that toolkit |
@@ -489,7 +494,20 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | `list` | none (default: Aurore's own), `fluent`, `adwaita`, `breeze`, `material` | The rows of a list and the titles of its groups ([Lists](#lists)) |
 | `dropdown` | none (default: Aurore's panel at the bottom of the screen), `fluent`, `adwaita`, `breeze`, `material` | The control of a `SelectorCell` and the list it opens ([Drop-down lists](#drop-down-lists)); needs a `list` |
 
-The sidebar, dialog, toast, button and controls are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
+The sidebar, dialog, toast, button and controls are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
+
+### Who dresses the screens
+
+`screens = cadran` gives the screens to [Cadran](cadran.md): the rail and the header of a main screen, the header and the cards of the others, the version badge, the language, theme and text size buttons, and its sizes (`aurore/applet_frame/header_height`, `aurore/tab_frame/*`, `aurore/sidebar/*`, `aurore/dropdown/listPadding*`, `aurore/notification/*`) over the profile's. On those screens Cadran's rail and header stand in for the `sidebar` and `header` slots; the other slots reach the views as anywhere.
+
+| Profiles | `screens` |
+|---|---|
+| `boreale`, `windows`, `macos`, `gnome`, `kde`, `android`, `ios`, `web` | `cadran` |
+| `aurore`, `switch`, `vita`, `3ds`, `ps4` | none: the core's sidebar and header, at the profile's sizes |
+
+A profile that inherits one of the first has it too; `screens = core` takes it away (any other name than `cadran` does). A profile registered without an `inherit` starts from `aurore`: `inherit = builtin:boreale` keeps Cadran's screens. Whatever the profile, the theme's colours, Cadran's among them, and the pieces an app asks for itself (`ui::confirm`, `ui::pick`, `cadran::List`, the kit) stay.
+
+`cadran::dresses_screens()` tells which it is. The sizes follow at `refreshProfile()`, the screens when they are made: push them again after a change. `main_screen_follows_the_profile` (`tests/unit/demo_tests.cpp`) goes from one look to the other and back, to the pixel.
 
 ### Controls
 
@@ -567,7 +585,7 @@ Chosen, for lack of an equivalent: the arrow of a row that opens a screen on `an
 
 ### Cadran's buttons, chips and badges
 
-[Cadran](cadran.md)'s own pieces follow `button` when it is `fluent`, `adwaita` or `breeze`. Every other profile keeps Cadran's look, `aurore`, `switch` and `boreale` included.
+[Cadran](cadran.md)'s own pieces follow `button` when it is `fluent`, `adwaita` or `breeze`. Every other profile keeps Cadran's look for them, `boreale`, `aurore` and `switch` included.
 
 | | `windows` | `gnome` | `kde` |
 |---|---|---|---|
@@ -638,7 +656,7 @@ Behind another window (`Application::isWindowFocused()`), KDE's bar takes the wi
 
 Known differences: GNOME's header bar does not fade when the window loses the focus, nor does the accent of KDE's controls; neither bar has window buttons (the system draws the title bar) and KDE's has no forward button; an icon given to the frame is 24 high in them (chosen: neither desktop shows one there); the width of KDE's pane is the profile's (`aurore/tab_frame/sidebar_width`, 300), where a drawer takes its content's; the page stops above iOS's bar instead of passing under it, and the bar is a flat colour, not Liquid Glass; an iPad's bar at the top, Windows' compact pane and its menu button on a narrow window, and Material's letter spacing are not there; the title does not grow when the page is pulled down. The curves of iOS's mark and title are not published: the profile's springs stand in for them.
 
-A kit that dresses the sidebar or the header itself goes back to Aurore's plain ones with `TabFrame::useList()` and `AppletFrame::useRegularHeader()`: Cadran does, so its screens look the same on every profile.
+A kit that dresses the sidebar or the header itself goes back to Aurore's plain ones with `TabFrame::useList()` and `AppletFrame::useRegularHeader()`: Cadran does on the screens it dresses, so they look the same on every profile with `screens = cadran`.
 
 ### Dialogs
 

@@ -19,6 +19,9 @@ inline constexpr int PROFILE_SCHEMA = 1;
 /// The id of the neutral profile every other one falls back to.
 inline constexpr const char* PROFILE_NEUTRAL = "aurore";
 
+/// The id of the profile in use when nobody chose one: Cadran's look (docs/cadran.md).
+inline constexpr const char* PROFILE_DEFAULT = "boreale";
+
 /**
  * A platform profile: how the interface looks and behaves as a whole, as
  * data. Four parts (docs/profiles.md): the `[components]` variants it picks
@@ -64,12 +67,13 @@ struct ProfileParse
 /// without a `[profile] id` is not ok.
 ProfileParse parseProfile(std::string_view text);
 
-/// The neutral profile `aurore`: today's rendering, no component variant, no
+/// The neutral profile `aurore`: the core's own views, no component variant, no
 /// provider.
 Profile neutralProfile();
 
-/// The texts of the profiles built into the library (resources/profiles/*.theme,
-/// compiled in by cmake/AuroreProfiles.cmake): `switch`, `windows`, `macos`, `gnome`.
+/// The texts of the profiles built into the library, compiled in by
+/// cmake/AuroreProfiles.cmake: the platforms' (resources/profiles/*.theme) and
+/// Cadran's `boreale` (library/lib/cadran/profiles).
 std::vector<std::string_view> builtinProfileTexts();
 
 /// The profiles known by id: the neutral one, then whatever is registered.
@@ -96,10 +100,11 @@ class ProfileRegistry
 };
 
 /// Which profile applies, strongest first: the environment/`--profile`
-/// (`forced`), the app's (`app`), the user's preference (`user`), the
-/// platform's (`platform`), then the neutral one. An id the registry does
-/// not know is skipped. `why` receives the winner's origin for the log.
+/// (`forced`), the app's (`app`), the user's preference (`user`), then
+/// PROFILE_DEFAULT (the neutral one where it is not registered). An id the
+/// registry does not know is skipped. `why` receives the winner's origin for
+/// the log.
 std::string chooseProfile(const ProfileRegistry& registry, std::string_view forced, std::string_view app,
-    std::string_view user, std::string_view platform, std::string* why = nullptr);
+    std::string_view user, std::string* why = nullptr);
 
 } // namespace aurore

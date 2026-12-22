@@ -410,8 +410,8 @@ class Application
      * The platform profile: the look and behavior of the interface as a whole,
      * as data (docs/profiles.md). Which one applies, strongest first:
      * AURORE_PROFILE or forceProfile() (`--profile`), setProfile() (the app's:
-     * Cadran, a look imposed), setUserProfile() (the user's "Appearance"
-     * choice), Platform::getNativeProfile(), then the neutral `aurore`. An id
+     * a look imposed), setUserProfile() (the user's "Appearance" choice), then
+     * `boreale`, Cadran's look (PROFILE_DEFAULT). An id
      * that is not registered is skipped and logged. All of them before init()
      * (setUserProfile() and registerProfile() also after, then call
      * refreshProfile()). The `[components]` variants are read (getVariant());
@@ -490,7 +490,7 @@ class Application
     /// The glyph set of the controller in use (nothing: none connected); the platform's input calls it when one is
     /// plugged or unplugged. Chooses the set again and updates the hints when it changed.
     static void setControllerGlyphs(std::optional<GlyphSet> set);
-    /// The id of the profile in use ("aurore" by default) and the profile itself, its inheritance filled in.
+    /// The id of the profile in use ("boreale" by default) and the profile itself, its inheritance filled in.
     static const std::string& getProfileId() { return Application::profileId; }
     static const Profile& getProfile() { return Application::currentProfile; }
     static const ProfileRegistry& getProfiles() { return Application::profileRegistry; }

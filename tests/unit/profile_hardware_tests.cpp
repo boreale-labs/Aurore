@@ -69,7 +69,7 @@ void checkProfile(const std::string& id, const std::string& sidebar, const std::
         AURORE_CHECK_EQ(aurore::Application::getVariant("sidebar"), sidebar);
         AURORE_CHECK(aurore::Application::getGlyphSet() == glyphs);
     }
-    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("aurore"));
+    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("boreale"));
 }
 
 void drawScreen(Harness& h, const std::string& id, int width, int height, bool small)

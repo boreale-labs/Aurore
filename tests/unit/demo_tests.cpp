@@ -6,6 +6,7 @@
 // AURORE_TEST_UPDATE=1 writes them again.
 
 #include <aurore.hpp>
+#include <aurore/cadran/ui/cadran_frame.hpp>
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/ui/cadran_modal.hpp>
@@ -163,6 +164,51 @@ AURORE_TEST(main_screen_on_a_window_material)
     h.tap(aurore::BUTTON_RIGHT);
     h.settle();
     AURORE_CHECK(h.matchesReference("window_material_cadran"));
+    aurore::Application::setUserProfile("");
+    aurore::Application::refreshProfile();
+}
+
+// Cadran's look is a profile like another (docs/profiles.md): `boreale`, the
+// one an app gets (main_screen, above); under a profile without `screens =
+// cadran` the same activity has the core's header, side list and sizes; and
+// back on `boreale` it is the first picture again, to the pixel
+AURORE_TEST(main_screen_follows_the_profile)
+{
+    aurore::Application::setReduceMotion(true); // the glow and the sky drift with the clock
+    aurore::setHighlightAnimationStill(true); // and the focus ring shimmers
+    DemoHarness h;
+    aurore::Style style = aurore::getStyle();
+    const auto choose   = [&h](const std::string& id)
+    {
+        aurore::Application::setUserProfile(id);
+        aurore::Application::refreshProfile();
+        h.push(new MainActivity());
+        h.settle();
+        AURORE_CHECK_EQ(aurore::Application::getProfileId(), id);
+    };
+    AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("boreale"));
+    AURORE_CHECK(cadran::dresses_screens());
+    const float header              = style["aurore/applet_frame/header_height"];
+    const float rail                = style["aurore/tab_frame/sidebar_width"];
+    const aurore::test::Image first = h.screenshot();
+
+    choose("switch");
+    AURORE_CHECK(!cadran::dresses_screens());
+    AURORE_CHECK(h.find("cadran_mark") == nullptr);
+    AURORE_CHECK_EQ(style["aurore/applet_frame/header_height"], 88.0f);
+    AURORE_CHECK_EQ(style["aurore/tab_frame/sidebar_width"], 410.0f);
+    AURORE_CHECK(h.matchesReference("main_screen_switch"));
+    cadran::set_pill("Library up to date"); // no pill on this screen: said to nobody
+    h.settle();
+    AURORE_CHECK(!h.hasText("Library up to date"));
+    cadran::set_pill("");
+
+    choose("boreale");
+    AURORE_CHECK(cadran::dresses_screens());
+    AURORE_CHECK(h.find("cadran_mark") != nullptr);
+    AURORE_CHECK_EQ(style["aurore/applet_frame/header_height"], header);
+    AURORE_CHECK_EQ(style["aurore/tab_frame/sidebar_width"], rail);
+    AURORE_CHECK_EQ(aurore::test::compareImages(h.screenshot(), first).differingPixels, size_t(0));
     aurore::Application::setUserProfile("");
     aurore::Application::refreshProfile();
 }
