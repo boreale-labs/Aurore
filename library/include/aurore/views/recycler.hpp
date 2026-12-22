@@ -8,6 +8,8 @@
 #include <vector>
 #include <aurore/core/application.hpp>
 #include <aurore/core/bind.hpp>
+#include <aurore/core/controls.hpp>
+#include <aurore/views/control_mark.hpp>
 #include <aurore/views/header.hpp>
 #include <aurore/views/label.hpp>
 #include <aurore/views/rectangle.hpp>
@@ -82,8 +84,33 @@ class RecyclerCell : public Box
     void onFocusGained() override;
     void onFocusLost() override;
     void onTextScaleChanged() override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
+
+    /// Aurore's own row whatever the profile's `list` slot says: for a kit that
+    /// dresses its rows itself (Cadran). Its height, its paddings and its lines
+    /// are set again: call it before changing them.
+    void setPlainRow();
+
+    /// The platform's row it is drawn as, nullptr for Aurore's own
+    const ListSpec* getRowSpec() const { return this->row; }
+
+    /**
+     * DO NOT USE! FOR INTERNAL USAGE ONLY! It is a line of a RecyclerFrame.
+     */
+    void setRecycled();
 
   protected:
+    /// The row takes the form of the profile's `list` slot (docs/profiles.md,
+    /// "Lists"), if it has one. DetailCell and RadioCell (and the cells made from
+    /// them) do it once built; `radio`: it starts by a radio button.
+    void dressAsRow(bool radio = false);
+
+    /// The row has taken a form, or left it: getRowSpec()
+    virtual void onRowForm() { }
+
+    /// How far it is pressed, 0 to 1, for the platforms whose text then fades
+    virtual void onRowPressed(float) { }
+
     /// The height set grows with the text (Application::setTextScale), as a
     /// minimum height: a larger text keeps the cell's padding. DetailCell and
     /// RadioCell (and the cells made from them) do it.
@@ -91,6 +118,19 @@ class RecyclerCell : public Box
 
   private:
     void showSeparator(bool show);
+    void applyRow();
+    /// The row above (-1) or under (1) it on the same card
+    RecyclerCell* joinedRow(int step);
+    void drawJoinedRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
+    void drawFluentRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
+
+    const ListSpec* row = nullptr;
+    bool radio          = false;
+    bool recycled       = false;
+    ControlTransition wash; ///< a joined row's tint
+    ControlTransition busy; ///< 0 to 1: the lines beside it go
+    ControlTransition hover, press; ///< a row that has its own card
+
     bool growsWithText = false;
     bool grown         = false;
     IndexPath indexPath;

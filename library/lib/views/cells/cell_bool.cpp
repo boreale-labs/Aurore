@@ -61,7 +61,8 @@ void BooleanCell::setControl(BooleanControl control)
     this->detail->setVisibility(Visibility::GONE);
     if (kind == ControlMark::Kind::CHECKBOX && checkBoxSpec(this->mark->getKit()).leading)
     {
-        this->title->setMarginLeft(checkBoxSpec(this->mark->getKit()).gap);
+        const float own = this->getRowSpec() ? this->getRowSpec()->markGap : 0.0f;
+        this->title->setMarginLeft(own > 0.0f ? own : checkBoxSpec(this->mark->getKit()).gap);
         this->addView(this->mark, 0);
     }
     else

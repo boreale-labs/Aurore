@@ -165,6 +165,31 @@ std::string cellsBody()
            "<aurore:InputCell id=\"field\"/><aurore:DetailCell title=\"Detail\" id=\"detail\"/>";
 }
 
+// Settings in two groups, the rows of each following each other: what the
+// platforms put on a card
+std::string settingsBody()
+{
+    return "<aurore:Box width=\"auto\" height=\"auto\" axis=\"column\" alignItems=\"stretch\" padding=\"0\" paddingLeft=\"32\" paddingRight=\"32\" "
+           "backgroundColor=\"@theme/aurore/background\">"
+           "<aurore:Header id=\"group_1\" title=\"Display\"/>"
+           "<aurore:BooleanCell id=\"night\"/><aurore:DetailCell id=\"storage\" title=\"Storage\" opens=\"true\"/><aurore:DetailCell id=\"language\" title=\"Language\"/>"
+           "<aurore:Header id=\"group_2\" title=\"Sound\"/>"
+           "<aurore:DetailCell id=\"output\" title=\"Output\" opens=\"true\"/><aurore:RadioCell id=\"mono\" title=\"Mono\"/></aurore:Box>";
+}
+
+void setupSettings(Harness& h)
+{
+    if (auto* c = dynamic_cast<aurore::BooleanCell*>(h.find("night")))
+        c->init("Night light", true, [](bool) {});
+    if (auto* c = dynamic_cast<aurore::DetailCell*>(h.find("storage")))
+        c->setDetailText("12 GB");
+    if (auto* c = dynamic_cast<aurore::DetailCell*>(h.find("language")))
+        c->setDetailText("English");
+    if (auto* c = dynamic_cast<aurore::RadioCell*>(h.find("mono")))
+        c->setSelected(true);
+    h.settle();
+}
+
 // The mark a cell draws in the profile's own way takes an id of its own: its frame is T0's
 void nameMark(Harness& h, const std::string& cell)
 {
@@ -419,10 +444,51 @@ std::vector<Scene> scenes()
             h.step(1);
         } });
 
+    // Rows of settings on the platform's card, and their states
+    const std::vector<std::string> settingsIds = { "group_1", "night", "storage", "language", "group_2", "output", "mono" };
+    const auto over                            = [](const char* id, bool held)
+    {
+        return [id, held](Harness& h)
+        {
+            setupSettings(h);
+            const aurore::Rect at = h.find(id)->getFrame();
+            if (held)
+                h.touchDown(at.getMidX(), at.getMidY());
+            else
+                h.mouseMove(at.getMidX(), at.getMidY());
+            h.advance(300);
+        };
+    };
+    list.push_back({ "settings-rest", settingsBody(), settingsIds, [](Harness& h)
+        {
+            setupSettings(h);
+            h.mouseMove(796, 476);
+            h.settle();
+        },
+        nullptr });
+    list.push_back({ "settings-focus", settingsBody(), settingsIds, [](Harness& h)
+        {
+            setupSettings(h);
+            h.tap(aurore::BUTTON_DOWN); // the pad's, not a pointer
+            aurore::Application::giveFocus(h.find("storage"));
+            h.settle();
+        },
+        nullptr });
+    list.push_back({ "settings-hover", settingsBody(), settingsIds, over("storage", false), nullptr });
+    list.push_back({ "settings-pressed", settingsBody(), settingsIds, over("storage", true), nullptr, true });
+
     // The app's navigation, and going from one tab to another
     const std::vector<std::string> tabIds = { "tabs", "aurore/tab_frame/sidebar", "tab_0", "tab_1", "tab_2", "tab_3", "tab_4" };
     list.push_back({ "tabs", tabsBody(), tabIds, [](Harness& h)
         { setupTabs(h, 0); }, nullptr });
+    list.push_back({ "tabs-hover", tabsBody(), tabIds, [](Harness& h)
+        {
+            setupTabs(h, 1);
+            const aurore::Rect at = h.find("tab_2")->getFrame();
+            h.mouseMove(at.getMidX(), at.getMidY());
+            h.settle();
+        },
+        nullptr });
     list.push_back({ "tab-select", tabsBody(), tabIds, [](Harness& h)
         { setupTabs(h, 0); },
         [](Harness& h)

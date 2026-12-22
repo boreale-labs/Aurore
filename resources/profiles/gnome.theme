@@ -11,7 +11,7 @@ id = gnome
 variants = light, dark
 
 [components]
-sidebar = list
+sidebar = navigation-sidebar
 dialog = adwaita
 page = slide-over
 toast = bottom-pill
@@ -25,6 +25,7 @@ slider = adwaita
 field = adwaita
 progress = adwaita
 segmented = adwaita
+list = adwaita
 
 [behavior]
 glyphs = auto
@@ -168,6 +169,10 @@ cadran/bar = #949498
 cadran/bar_today = #5e5e64
 # $window_outline_color
 aurore/dialog/border = #ffffff12
+# A boxed list: --card-bg-color and the line between two rows; the line at the side of a split view's pane
+aurore/list/background = #ffffff
+aurore/list/separator = #00000612
+aurore/sidebar/edge = #00000612
 
 [dark]
 # The same keys, dark
@@ -212,6 +217,9 @@ cadran/glow = #ffffff00
 cadran/bar = #88888c
 cadran/bar_today = #c8c8ca
 aurore/dialog/border = #ffffff12
+aurore/list/background = #ffffff14
+aurore/list/separator = #0000065c
+aurore/sidebar/edge = #0000065c
 
 [metrics]
 

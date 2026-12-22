@@ -164,6 +164,12 @@ static void test_controls(const std::string& where, const json& ref)
         compare("segmented", "segmented", { { "height", s.height }, { "inset", s.inset }, { "radius", s.radius }, { "selected_radius", s.selectedRadius }, { "border", s.border }, { "padding", s.padding }, { "gap", s.gap }, { "divider", s.divider }, { "pill_width", s.pillWidth }, { "pill_height", s.pillHeight } });
         CHECK(s.divider <= s.height && s.inset * 2 < s.height);
     }
+    for (const bool recycled : { false, true })
+        if (const ListSpec* list = listSpec(kitOf("list"), recycled); list && (!recycled || list != listSpec(kitOf("list"))))
+        {
+            const ListSpec& s = *list;
+            compare(recycled ? "list_items" : "list", "list", { { "row_height", s.rowHeight }, { "radio_height", s.radioHeight }, { "padding", s.padding }, { "radius", s.radius }, { "border", s.border }, { "gap", s.gap }, { "separator_inset", s.separatorInset }, { "mark_gap", s.markGap }, { "arrow", s.arrow }, { "arrow_gap", s.arrowGap }, { "header_top", s.headerTop }, { "header_bottom", s.headerBottom }, { "header_inset", s.headerInset }, { "header_size", s.header.size }, { "header_line", s.header.line }, { "header_weight", (float)s.header.weight }, { "hover", s.hover }, { "pressed", s.pressed }, { "focus", s.focus }, { "fade_ms", s.fade } });
+        }
     if (const DialogSpec* dialog = dialogSpec(kitOf("dialog")))
     {
         const DialogSpec& s = *dialog;
@@ -208,12 +214,13 @@ static void test_navigation(const std::string& where, const json& ref)
         bar("bar", bottomBarSpec(kit, false));
     if (kit == NavigationKit::UIKIT)
         bar("bar_wide", bottomBarSpec(kit, true));
-    if (kit == NavigationKit::FLUENT)
+    if (isPane(kit))
     {
-        const PaneSpec& s = paneSpec();
-        compare("pane", { { "item_height", s.itemHeight }, { "item_margin_sides", s.itemMarginSides }, { "item_margin_top", s.itemMarginTop }, { "radius", s.radius }, { "icon", s.icon }, { "icon_column", s.iconColumn }, { "label_left", s.labelLeft }, { "label_alone", s.labelAlone }, { "label_right", s.labelRight }, { "label_size", s.labelSize }, { "indicator_width", s.indicatorWidth }, { "indicator_height", s.indicatorHeight }, { "indicator_radius", s.indicatorRadius }, { "separator_top", s.separatorTop }, { "separator_bottom", s.separatorBottom }, { "padding_top", s.paddingTop }, { "duration_ms", s.duration } });
+        const PaneSpec& s = paneSpec(kit);
+        compare("pane", { { "item_height", s.itemHeight }, { "item_margin_sides", s.itemMarginSides }, { "item_margin_top", s.itemMarginTop }, { "radius", s.radius }, { "icon", s.icon }, { "icon_column", s.iconColumn }, { "label_left", s.labelLeft }, { "label_alone", s.labelAlone }, { "label_right", s.labelRight }, { "label_size", s.labelSize }, { "indicator_width", s.indicatorWidth }, { "indicator_height", s.indicatorHeight }, { "indicator_radius", s.indicatorRadius }, { "separator_top", s.separatorTop }, { "separator_bottom", s.separatorBottom }, { "separator_sides", s.separatorSides }, { "padding_top", s.paddingTop }, { "edge", s.edge }, { "width_percent", s.widthPercent }, { "min_width", s.minWidth }, { "max_width", s.maxWidth }, { "duration_ms", s.duration } });
         // From one item to the next, and back: the same movement upside down
-        for (const json& step : navigation["motion"]["indicator"])
+        CHECK((s.duration > 0) == navigation["motion"].contains("indicator"));
+        for (const json& step : navigation["motion"].value("indicator", json::array()))
         {
             const float ms = step.value("ms", 0.0f), top = step.value("top", 0.0f), height = step.value("height", 0.0f);
             const PaneIndicator down = paneIndicatorAt(s, 0, 40, ms), up = paneIndicatorAt(s, 40, 0, ms);

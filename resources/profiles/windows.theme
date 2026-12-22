@@ -26,6 +26,7 @@ slider = fluent
 field = fluent
 progress = fluent
 segmented = fluent
+list = fluent
 
 [behavior]
 glyphs = auto
@@ -165,6 +166,10 @@ cadran/bar_today = #5c5c5c
 aurore/dialog/border = #75757566
 aurore/dialog/layer = #ffffff
 aurore/dialog/separator = #0000000f
+# SettingsCard: CardBackgroundFillColorDefault and CardStrokeColorDefault
+aurore/list/background = #ffffffb3
+aurore/list/border = #0000000f
+aurore/list/separator = #0000000f
 
 [dark]
 # The same keys, dark: SystemAccentColorLight2 of the default blue...
@@ -208,6 +213,9 @@ cadran/bar_today = #cccccc
 aurore/dialog/border = #75757566
 aurore/dialog/layer = #ffffff0d
 aurore/dialog/separator = #00000019
+aurore/list/background = #ffffff0d
+aurore/list/border = #00000019
+aurore/list/separator = #ffffff15
 
 [metrics]
 

@@ -507,7 +507,7 @@ class Theme
      * A key of a surface (a card, a panel) drawn over the screens'
      * background: with a background image and surface_opacity under 1, its
      * opacity is multiplied by it. The core's: aurore/sidebar/background,
-     * aurore/highlight/background, the default buttons' backgrounds; Cadran
+     * aurore/list/background, aurore/highlight/background, the default buttons' backgrounds; Cadran
      * adds cadran/surf and cadran/surf2.
      */
     static void addSurfaceKey(const std::string& key);

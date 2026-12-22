@@ -21,7 +21,11 @@ namespace
 
     constexpr BottomBarSpec TAB_BAR_WIDE = { .height = 46, .margin = 21, .padding = 4, .gap = 0, .indicatorWidth = 0, .indicatorHeight = 38, .indicatorTop = 4, .icon = 20, .iconTop = 13, .labelTop = 15, .labelSize = 13, .labelLine = 16, .labelWeight = 400, .labelWeightActive = 500, .beside = true, .iconLeft = 6, .labelLeft = 37, .labelRight = 16 };
 
-    constexpr PaneSpec PANE = { .itemHeight = 36, .itemMarginSides = 4, .itemMarginTop = 2, .radius = 8, .icon = 16, .iconColumn = 40, .labelLeft = 4, .labelAlone = 12, .labelRight = 14, .labelSize = 14, .indicatorWidth = 3, .indicatorHeight = 16, .indicatorRadius = 2, .separatorTop = 3, .separatorBottom = 4, .paddingTop = 3, .duration = 600 };
+    constexpr PaneSpec NAVIGATION_VIEW = { .itemHeight = 36, .itemMarginSides = 4, .itemMarginTop = 2, .radius = 8, .icon = 16, .iconColumn = 40, .labelLeft = 4, .labelAlone = 12, .labelRight = 14, .labelSize = 14, .indicatorWidth = 3, .indicatorHeight = 16, .indicatorRadius = 2, .separatorTop = 3, .separatorBottom = 4, .separatorSides = 0, .paddingTop = 3, .edge = 0, .widthPercent = 0, .minWidth = 0, .maxWidth = 0, .duration = 600 };
+    // The 2 between two rows are half above, half below here; the first is 6 from the top
+    constexpr PaneSpec NAVIGATION_SIDEBAR = { .itemHeight = 42, .itemMarginSides = 6, .itemMarginTop = 1, .radius = 9, .icon = 16, .iconColumn = 44, .labelLeft = -2, .labelAlone = 14, .labelRight = 14, .labelSize = 15, .indicatorWidth = 0, .indicatorHeight = 0, .indicatorRadius = 0, .separatorTop = 7, .separatorBottom = 5, .separatorSides = 6, .paddingTop = 5, .edge = 1, .widthPercent = 25, .minWidth = 180, .maxWidth = 280, .duration = 0 };
+    // Kirigami keeps the icon's room on a line that has none
+    constexpr PaneSpec GLOBAL_DRAWER = { .itemHeight = 28, .itemMarginSides = 4, .itemMarginTop = 4, .radius = 5, .icon = 22, .iconColumn = 34, .labelLeft = 2, .labelAlone = 36, .labelRight = 6, .labelSize = 13, .indicatorWidth = 0, .indicatorHeight = 0, .indicatorRadius = 0, .separatorTop = 7, .separatorBottom = 7, .separatorSides = 10, .paddingTop = 3, .edge = 1, .widthPercent = 0, .minWidth = 0, .maxWidth = 0, .duration = 0 };
 
     constexpr LargeTitleSpec LARGE_TITLE = { .barHeight = 54, .buttonRow = 44, .largeHeight = 52, .titleTop = 3, .titleLine = 41, .titleSize = 34, .titleWeight = 700, .inset = 16, .smallSize = 17, .smallWeight = 600 };
 }
@@ -34,6 +38,10 @@ NavigationKit parseNavigationKit(std::string_view name)
         return NavigationKit::UIKIT;
     if (name == "navigation-view")
         return NavigationKit::FLUENT;
+    if (name == "navigation-sidebar")
+        return NavigationKit::ADWAITA;
+    if (name == "global-drawer")
+        return NavigationKit::BREEZE;
     return NavigationKit::NONE;
 }
 
@@ -44,7 +52,18 @@ const BottomBarSpec& bottomBarSpec(NavigationKit kit, bool wide)
     return wide ? TAB_BAR_WIDE : TAB_BAR;
 }
 
-const PaneSpec& paneSpec() { return PANE; }
+const PaneSpec& paneSpec(NavigationKit kit)
+{
+    switch (kit)
+    {
+        case NavigationKit::ADWAITA:
+            return NAVIGATION_SIDEBAR;
+        case NavigationKit::BREEZE:
+            return GLOBAL_DRAWER;
+        default:
+            return NAVIGATION_VIEW;
+    }
+}
 
 PaneIndicator paneIndicatorAt(const PaneSpec& spec, float from, float to, float ms)
 {

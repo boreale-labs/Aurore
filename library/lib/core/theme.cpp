@@ -61,6 +61,11 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
     { "aurore/dialog/border", nvgRGBA(0, 0, 0, 0) },
     { "aurore/dialog/layer", nvgRGBA(0, 0, 0, 0) },
     { "aurore/dialog/separator", nvgRGBA(0, 0, 0, 0) },
+    // The card of a platform's own list, its outline, the line between two rows, that of its pane
+    { "aurore/list/background", nvgRGB(252, 252, 252) },
+    { "aurore/list/border", nvgRGBA(0, 0, 0, 18) },
+    { "aurore/list/separator", nvgRGBA(0, 0, 0, 18) },
+    { "aurore/sidebar/edge", nvgRGBA(0, 0, 0, 18) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 18) }, // over a page another slides on
     { "aurore/window/layer", nvgRGBA(255, 255, 255, 128) }, // a tab's content over a window material
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 15) },
@@ -140,6 +145,11 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
     { "aurore/dialog/border", nvgRGBA(0, 0, 0, 0) },
     { "aurore/dialog/layer", nvgRGBA(0, 0, 0, 0) },
     { "aurore/dialog/separator", nvgRGBA(0, 0, 0, 0) },
+    // The card of a platform's own list, its outline, the line between two rows, that of its pane
+    { "aurore/list/background", nvgRGB(58, 58, 58) },
+    { "aurore/list/border", nvgRGBA(255, 255, 255, 18) },
+    { "aurore/list/separator", nvgRGBA(255, 255, 255, 18) },
+    { "aurore/sidebar/edge", nvgRGBA(255, 255, 255, 18) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 64) },
     { "aurore/window/layer", nvgRGBA(58, 58, 58, 76) },
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 25) },
@@ -365,6 +375,9 @@ static ColorMap derivePalette(const ColorMap& seeds, const ColorMap& base)
         out["aurore/button/default_disabled_background"] = S2;
     }
 
+    if (has("surface") || has("background"))
+        out["aurore/list/background"] = S;
+
     if (has("text") || has("background"))
     {
         NVGcolor text2                             = inkOn(mix(T, B, 0.30f), 4.5f);
@@ -384,6 +397,9 @@ static ColorMap derivePalette(const ColorMap& seeds, const ColorMap& base)
         out["aurore/header/border"]                = line;
         out["aurore/dialog/separator"]             = line;
         out["aurore/dialog/border"]                = line;
+        out["aurore/list/border"]                  = line;
+        out["aurore/list/separator"]               = line;
+        out["aurore/sidebar/edge"]                 = line;
         out["cadran/line"]                         = line;
         out["cadran/track"]                        = alpha(T, 23, 26);
         out["cadran/border"]                       = withAlpha(T, 60);
@@ -769,6 +785,7 @@ void Theme::addContrastCheck(const std::string& ink, const std::string& surface,
 
 // The surfaces a background image shows through (surface_opacity)
 static std::vector<std::string> surfaceKeys = {
+    "aurore/list/background",
     "aurore/sidebar/background",
     "aurore/highlight/background",
     "aurore/button/default_enabled_background",

@@ -22,13 +22,13 @@ class SidebarSeparator : public View
   public:
     SidebarSeparator();
 
-    /// The rule of Windows' pane rather than Aurore's
-    void setPane(bool pane);
+    /// The rule of a platform's own pane (isPane()), else Aurore's
+    void setPane(NavigationKit kit);
 
     void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
 
   private:
-    bool pane = false;
+    NavigationKit kit = NavigationKit::NONE;
 };
 
 class SidebarItemGroup
@@ -100,8 +100,8 @@ class SidebarItem : public Box
  * column of labels beside the content; "rail", a narrow column of short,
  * centered labels; "tabbar", a row of tabs above the content; and the
  * platforms' own: "navigation-bar" (Android) and "tab-bar-bottom" (iOS), under
- * the content, "navigation-view" (Windows). Read when the sidebar and its
- * items are made.
+ * the content, "navigation-view" (Windows), "navigation-sidebar" (GNOME) and
+ * "global-drawer" (KDE). Read when the sidebar and its items are made.
  */
 class Sidebar : public ScrollingFrame
 {
@@ -167,6 +167,8 @@ class Sidebar : public ScrollingFrame
     /// The mark leaves for the active item when it is another one
     void followActive(float x);
     void drawBar(NVGcontext* vg, float x, float y, float width, FrameContext* ctx);
+    /// GNOME's and KDE's: its surface and the line at its side
+    void drawPane(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
     void drawPaneIndicator(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 };
 

@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <yoga/Yoga.h>
+
+#include <algorithm>
+#include <cmath>
 #include <aurore/core/application.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
+#include <aurore/views/elevated_surface.hpp>
 #include <aurore/views/recycler.hpp>
+
+#include "control_paint.hpp"
 
 namespace aurore
 {
@@ -45,7 +51,247 @@ void RecyclerCell::setIndexPath(IndexPath value)
 {
     indexPath = value;
 
-    this->setLineTop(value.row == 0 ? 1 : 0);
+    if (!this->row)
+        this->setLineTop(value.row == 0 ? 1 : 0);
+}
+
+void RecyclerCell::dressAsRow(bool radio)
+{
+    this->radio = radio;
+    this->row   = listSpec(parseControlKit(Application::getVariant("list")), this->recycled);
+    if (this->row)
+        this->applyRow();
+}
+
+void RecyclerCell::setRecycled()
+{
+    this->recycled = true;
+    if (this->row)
+        this->dressAsRow(this->radio);
+}
+
+void RecyclerCell::applyRow()
+{
+    const ListSpec& spec = *this->row;
+    // A line of a RecyclerFrame has no margins: it holds the line under it
+    const float line = this->recycled && spec.joined ? spec.gap : 0.0f;
+    this->setHeight((this->radio ? spec.radioHeight : spec.rowHeight) + line);
+    this->setPadding(0, spec.padding, line, spec.padding);
+    this->setMarginBottom(this->recycled ? 0.0f : spec.gap);
+    this->setLineTop(0);
+    this->setLineBottom(0);
+    this->setHighlightCornerRadius(spec.radius);
+    this->setHighlightPadding(spec.joined ? 1.0f : 0.0f); // libadwaita's ring is astride the edge
+    this->setHideHighlightBackground(true);
+    this->setHideHighlight(spec.focus > 0.0f);
+    this->setHideClickAnimation(true);
+    this->setTracksPointer(true);
+    if (this->growsWithText)
+        this->growWithText();
+    this->onRowForm();
+}
+
+void RecyclerCell::setPlainRow()
+{
+    if (!this->row)
+        return;
+    const YGValue under = YGNodeStyleGetMargin(this->getYGNode(), YGEdgeBottom);
+    if (!this->recycled && under.unit == YGUnitPoint && under.value == this->row->gap)
+        this->setMarginBottom(0); // else the app's
+    this->row          = nullptr;
+    Style style        = Application::getStyle();
+    const float indent = style["aurore/listitem/descriptionIndent"], side = this->radio ? 0.0f : indent;
+    this->setHeight(style["aurore/sidebar/item_height"]);
+    this->setPadding(12.5f, side, 12.5f, side);
+    this->setLineBottom(1);
+    this->setHighlightCornerRadius(style["aurore/highlight/corner_radius"]);
+    this->setHighlightSquareCorners({});
+    this->setHighlightPadding(0);
+    this->setHideHighlightBackground(false);
+    this->setHideHighlight(false);
+    this->setHideClickAnimation(false);
+    this->setTracksPointer(false);
+    if (this->growsWithText)
+        this->growWithText();
+    this->onRowForm();
+}
+
+RecyclerCell* RecyclerCell::joinedRow(int step)
+{
+    Box* parent = this->getParent();
+    if (!this->row || !this->row->joined || !parent)
+        return nullptr;
+    const auto& children = parent->getChildren();
+    if (this->recycled)
+    {
+        // In no order there: found by their place in the data
+        for (View* child : children)
+            if (auto* cell = static_cast<RecyclerCell*>(child); cell->indexPath.section == this->indexPath.section && cell->indexPath.row == this->indexPath.row + step && cell->indexPath.row >= 0)
+                return cell->row ? cell : nullptr;
+        return nullptr;
+    }
+    auto at = std::find(children.begin(), children.end(), this);
+    while (at != children.end() && (step > 0 || at != children.begin()))
+    {
+        at += step;
+        if (at == children.end())
+            return nullptr;
+        if ((*at)->getVisibility() == Visibility::GONE)
+            continue;
+        auto* cell = dynamic_cast<RecyclerCell*>(*at);
+        if (!cell || !cell->row || cell->getBackground() != ViewBackground::NONE)
+            return nullptr;
+        // Side by side, or set apart by the app: another card
+        RecyclerCell *above = step > 0 ? this : cell, *under = step > 0 ? cell : this;
+        const bool touches = std::fabs(under->getY() - above->getY() - above->getHeight() - this->row->gap) < 0.6f && std::fabs(under->getX() - above->getX()) < 0.6f;
+        return touches ? cell : nullptr;
+    }
+    return nullptr;
+}
+
+void RecyclerCell::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    // A background the app gave stays the app's
+    if (this->row && this->getBackground() == ViewBackground::NONE)
+    {
+        if (this->row->joined)
+            this->drawJoinedRow(vg, x, y, width, height, ctx);
+        else
+            this->drawFluentRow(vg, x, y, width, height, ctx);
+    }
+    Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+// A part of the card its neighbours are on too: libadwaita's .boxed-list
+// (_lists.scss, _misc.scss) and Kirigami Addons' FormCard. Each row draws its own
+// slice, as those out of sight are not drawn.
+void RecyclerCell::drawJoinedRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const ListSpec& spec  = *this->row;
+    const bool breeze     = spec.focus > 0.0f;
+    const ControlColors c = ControlColors::of(breeze ? ControlKit::BREEZE : ControlKit::ADWAITA, ctx);
+    RecyclerCell* under   = this->joinedRow(1);
+    // The rows of a RecyclerFrame out of sight are not there: the data says
+    bool first = !this->joinedRow(-1), last = !under;
+    if (this->recycled)
+    {
+        height -= spec.gap;
+        first               = this->indexPath.row <= 0;
+        RecyclerFrame* list = this->getParent() ? dynamic_cast<RecyclerFrame*>(this->getParent()->getParent()) : nullptr;
+        if (list && list->getDataSource())
+            last = this->indexPath.row + 1 >= list->getDataSource()->numberOfRows(list, (int)this->indexPath.section);
+    }
+
+    const bool live    = this->isFocusable();
+    const bool hovered = live && this->hasStyleState(StyleState::HOVER), pressed = live && this->hasStyleState(StyleState::PRESSED);
+    const bool focused = this->isFocused() && Application::getInputType() != InputType::TOUCH;
+    const float share  = pressed ? spec.pressed : focused && spec.focus > 0.0f ? spec.focus
+         : hovered                                                             ? spec.hover
+                                                                               : 0.0f;
+    this->wash.to(share, Motion::scaled(spec.fade), breeze ? MotionCurve(EasingFunction::linear) : markStateMotion(ControlKit::ADWAITA).curve);
+    this->busy.to(breeze && share > 0.0f ? 1.0f : 0.0f, Motion::scaled(200), EasingFunction::quadraticInOut);
+
+    this->setHighlightSquareCorners({ !first, !first, !last, !last });
+
+    // The card goes on over and under the slice where it has other rows
+    static constexpr float BEYOND = 60.0f;
+    const float top = first ? y : y - BEYOND, bottom = last ? y + height : y + height + spec.gap + BEYOND;
+    const float upper = first ? spec.radius : 0.0f, lower = last ? spec.radius : 0.0f;
+    nvgSave(vg);
+    nvgIntersectScissor(vg, x - BEYOND, first ? top - BEYOND : y, width + BEYOND * 2, (last ? bottom + BEYOND : y + height + spec.gap) - (first ? top - BEYOND : y));
+
+    static const ElevationSpec CARD_SHADOW = { .shadows = { { 0, 1, 3, 1, { 0.07f, 0.07f } }, { 0, 2, 6, 2, { 0.03f, 0.03f } } }, .tone = {}, .material = {}, .scrim = {} };
+    const SurfaceShape card { Rect(x - spec.border, top - spec.border, width + spec.border * 2, bottom - top + spec.border * 2), { upper, upper, lower, lower } };
+    if (!breeze)
+    {
+        drawElevationShadows(vg, CARD_SHADOW, c.dark, card, nvgRGB(0, 0, 6), this->getAlpha());
+        // The first of them is a line of 1
+        nvgBeginPath(vg);
+        nvgRoundedRectVarying(vg, x - 0.5f, top - 0.5f, width + 1, bottom - top + 1, upper > 0.0f ? upper + 0.5f : 0.0f, upper > 0.0f ? upper + 0.5f : 0.0f,
+            lower > 0.0f ? lower + 0.5f : 0.0f, lower > 0.0f ? lower + 0.5f : 0.0f);
+        nvgStrokeWidth(vg, 1);
+        nvgStrokeColor(vg, this->a(nvgRGBAf(0, 0, 6 / 255.0f, 0.03f)));
+        nvgStroke(vg);
+    }
+    else
+    {
+        // Kirigami's ShadowedRectangle: the text's colour at 10 %, over 8 (dark: 4), half of it
+        // under the card; a little less as measured on its own render
+        const float size = (c.dark ? 4.0f : 8.0f) * 0.9f, reach = size / 2 + 1;
+        nvgBeginPath(vg);
+        nvgRect(vg, card.box.getMinX() - reach, card.box.getMinY() - reach, card.box.getWidth() + reach * 2, card.box.getHeight() + reach * 2);
+        nvgRoundedRectVarying(vg, card.box.getMinX(), card.box.getMinY(), card.box.getWidth(), card.box.getHeight(), upper, upper, lower, lower);
+        nvgPathWinding(vg, NVG_HOLE);
+        nvgFillPaint(vg, nvgBoxGradient(vg, card.box.getMinX(), card.box.getMinY(), card.box.getWidth(), card.box.getHeight(), spec.radius, size, this->a(markFade(c.text, 0.1f)), this->a(markFade(c.text, 0.0f))));
+        nvgFill(vg);
+    }
+    const auto path = [&](float inset, float from, float to)
+    {
+        const float r1 = upper > 0.0f ? std::max(0.0f, upper - inset - spec.border) : 0.0f, r2 = lower > 0.0f ? std::max(0.0f, lower - inset - spec.border) : 0.0f;
+        nvgBeginPath(vg);
+        nvgRoundedRectVarying(vg, x + inset, from + inset, width - inset * 2, to - from - inset * 2, r1, r1, r2, r2);
+    };
+    path(0, top, bottom);
+    nvgFillColor(vg, this->a(ctx->theme["aurore/list/background"]));
+    nvgFill(vg);
+    if (spec.border > 0.0f)
+    {
+        path(-spec.border / 2, top, bottom);
+        nvgStrokeWidth(vg, spec.border);
+        nvgStrokeColor(vg, this->a(ctx->theme["aurore/list/border"]));
+        nvgStroke(vg);
+    }
+    if (const float wash = this->wash.get(); wash > 0.0f)
+    {
+        path(0, y, y + height);
+        nvgFillColor(vg, this->a(markFade(c.text, wash)));
+        nvgFill(vg);
+    }
+    if (!last)
+    {
+        const float shown = 1.0f - std::max(this->busy.get(), under ? under->busy.get() : 0.0f);
+        markFillRect(vg, x + spec.separatorInset, y + height, width - spec.separatorInset * 2, spec.gap, 0, this->a(markFade(ctx->theme["aurore/list/separator"], shown)));
+    }
+    nvgRestore(vg);
+}
+
+// The CommunityToolkit's SettingsCard, or in a RecyclerFrame WinUI's
+// ListViewItem, which only has a fill under the pointer
+void RecyclerCell::drawFluentRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const ListSpec& spec    = *this->row;
+    const bool dark         = ControlColors::of(ControlKit::FLUENT, ctx).dark;
+    const MotionSpec motion = markStateMotion(ControlKit::FLUENT);
+    const float ms          = Motion::scaled(spec.fade);
+    const bool live         = this->isFocusable();
+    this->hover.to(live && this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, ms, motion.curve);
+    this->press.to(live && this->hasStyleState(StyleState::PRESSED) ? 1.0f : 0.0f, ms, motion.curve);
+    const float hover = this->hover.get(), press = this->press.get();
+    this->onRowPressed(press);
+
+    if (spec.border <= 0.0f)
+    {
+        // SubtleFillColorSecondary and Tertiary; the backplate is 4 and 2 inside
+        const NVGcolor over = dark ? nvgRGBA(255, 255, 255, 0x0f) : nvgRGBA(0, 0, 0, 0x09), held = dark ? nvgRGBA(255, 255, 255, 0x0a) : nvgRGBA(0, 0, 0, 0x06);
+        markFillRect(vg, x + 4, y + 2, width - 8, height - 4, spec.radius, this->a(press > 0.0f ? held : markFade(over, hover)));
+        return;
+    }
+
+    const NVGcolor fill = markMixColor(markMixColor(ctx->theme["aurore/list/background"], dark ? nvgRGBA(255, 255, 255, 0x15) : nvgRGBA(0xf9, 0xf9, 0xf9, 0x80), hover),
+        dark ? nvgRGBA(255, 255, 255, 0x08) : nvgRGBA(0xf9, 0xf9, 0xf9, 0x4d), press);
+    markFillRect(vg, x + 1, y + 1, width - 2, height - 2, spec.radius - 1, this->a(fill));
+
+    // CardStrokeColorDefault; ControlElevationBorder under the pointer, darker (on dark:
+    // lighter) over 3 px of the edge the light catches; ControlStrokeColorDefault pressed
+    const NVGcolor rest = ctx->theme["aurore/list/border"], sides = dark ? nvgRGBA(255, 255, 255, 0x12) : nvgRGBA(0, 0, 0, 0x0f);
+    const NVGcolor lit  = dark ? nvgRGBA(255, 255, 255, 0x18) : nvgRGBA(0, 0, 0, 0x29);
+    const NVGcolor edge = markMixColor(markMixColor(rest, lit, hover), sides, press), around = markMixColor(rest, sides, std::max(hover, press));
+    const float from = dark ? y + 1 : y + height - 1, to = dark ? y + 3 : y + height - 3;
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, x + 0.5f, y + 0.5f, width - 1, height - 1, spec.radius - 0.5f);
+    nvgStrokePaint(vg, nvgLinearGradient(vg, 0, from, 0, to, this->a(edge), this->a(around)));
+    nvgStrokeWidth(vg, 1);
+    nvgStroke(vg);
 }
 
 void RecyclerCell::onFocusGained()
@@ -106,6 +352,8 @@ RecyclerHeader::RecyclerHeader()
     this->header = new Header();
     this->addView(header);
     header->setGrow(1);
+    if (listSpec(parseControlKit(Application::getVariant("list"))))
+        this->setLineBottom(0); // the title is over the card
 }
 
 void RecyclerHeader::setTitle(std::string title)
@@ -327,6 +575,7 @@ RecyclerCell* RecyclerFrame::dequeueReusableCell(std::string identifier)
         {
             cell                  = allocationMap.at(identifier)();
             cell->reuseIdentifier = identifier;
+            cell->setRecycled();
             cell->detach();
         }
     }
@@ -544,7 +793,8 @@ void RecyclerFrame::addCellAt(size_t index, size_t downSide)
     else
     {
         cell = dataSource->cellForRow(this, indexPath);
-        cell->setLineBottom(1);
+        if (!cell->getRowSpec())
+            cell->setLineBottom(1);
     }
 
     cell->setWidth(renderedFrame.getWidth() - paddingLeft - paddingRight);
