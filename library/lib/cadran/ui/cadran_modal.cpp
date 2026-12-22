@@ -80,11 +80,18 @@ constexpr float PILL = 56;
 
 // A desktop's own corners under its profile: WinUI's ControlCornerRadius (the
 // button metric) and OverlayCornerRadius; libadwaita's $alert_radius and the
-// radius of an alert's buttons
+// radius of an alert's buttons; Breeze's Frame_FrameRadius for both
 bool fluent() { return aurore::Application::getVariant("button") == "fluent"; }
 bool adwaita() { return aurore::Application::getVariant("button") == "adwaita"; }
-float card_radius() { return fluent() ? 8.0f : adwaita() ? 18.0f
-                                                         : aurore::dp(cadran::kit::RADIUS_MODAL); }
+bool breeze() { return aurore::Application::getVariant("button") == "breeze"; }
+float card_radius()
+{
+    if (fluent())
+        return 8.0f;
+    if (adwaita())
+        return 18.0f;
+    return breeze() ? 5.0f : aurore::dp(cadran::kit::RADIUS_MODAL);
+}
 // An alert has the window's colour there, not a card's
 const char* card_color() { return adwaita() ? "aurore/background" : "cadran/surf"; }
 
@@ -95,8 +102,8 @@ void pill(aurore::Button* button, const aurore::ButtonStyle* style)
                                                                                    : &ADWAITA_DANGER;
     button->setStyle(style);
     button->setFontSize(21);
-    const float radius = fluent() ? aurore::getStyle()["aurore/button/corner_radius"] : adwaita() ? 12.0f
-                                                                                                  : aurore::dp(PILL / 2);
+    const float radius = fluent() || breeze() ? aurore::getStyle()["aurore/button/corner_radius"] : adwaita() ? 12.0f
+                                                                                                              : aurore::dp(PILL / 2);
     button->setCornerRadius(radius);
     button->setHighlightCornerRadius(radius);
 }
@@ -319,7 +326,8 @@ aurore::Box* cadran::dialog_body(const std::string& text)
     // A warning first, in an amber card under the title (a game about to be
     // suspended matters before the details); the other notes under a line,
     // each with its icon.
-    size_t at = body->getView("cadran_dialog_head") ? 1 : 0;
+    size_t at          = body->getView("cadran_dialog_head") ? 1 : 0;
+    const size_t under = at;
     for (const Note& note : notes)
     {
         if (!note.warn)
@@ -346,8 +354,9 @@ aurore::Box* cadran::dialog_body(const std::string& text)
     notes.erase(std::remove_if(notes.begin(), notes.end(), [](const Note& n)
                     { return n.warn; }),
         notes.end());
-    // What follows the warning, apart from it.
-    if (at > 0 && at < body->getChildren().size())
+    // What follows the warning, apart from it (or the title, which has a
+    // platform's own space under it already).
+    if (at > (native ? under : 0) && at < body->getChildren().size())
         body->getChildren()[at]->setMarginTop(aurore::dp(14));
     for (size_t i = 0; i < notes.size(); i++)
     {

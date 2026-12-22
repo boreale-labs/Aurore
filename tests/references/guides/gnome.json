@@ -222,6 +222,12 @@
       "source": "libadwaita 1.10.0, src/stylesheet/widgets/_popovers.scss and _menus.scss; measured on GTK 4.24.1 with libadwaita 1.10.0, 2026-12-22"
     },
     {
+      "key": "aurore/menu/icon_gap",
+      "value": 12,
+      "status": "chosen",
+      "source": "Chosen: the side padding of the item, as before the key existed"
+    },
+    {
       "key": "aurore/menu/separator_margin",
       "value": 6,
       "status": "official",

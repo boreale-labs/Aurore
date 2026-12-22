@@ -197,7 +197,7 @@ class Button : public Box
     bool textColorOverritten = false;
     bool pill                = false; ///< the profile's "pill" button variant (see onLayout)
 
-    /// The fill a toolkit's variant ("fluent", "adwaita") draws itself, with its states
+    /// The fill a toolkit's variant ("fluent", "adwaita", "breeze") draws itself, with its states
     enum class Fill
     {
         NONE, ///< another variant, or a style with colours of its own
@@ -211,6 +211,7 @@ class Button : public Box
     void applyStyle();
     void drawFluent(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
     void drawAdwaita(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
+    void drawBreeze(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 
     AURORE_BIND(Label, label, "aurore/button/label");
 };

@@ -5,11 +5,12 @@
 # C++ file that gives builtinProfileTexts() (aurore/core/profile.hpp), so a
 # profile written as a file is built into the library and every app has it,
 # whatever resources the app ships. The files stay the one source.
-# A change of a file needs CMake to run again (the build tree of a test or a
-# release is configured fresh); the GLOB below does not track one.
+# An edited file configures the build again; a new one needs CMake to be run.
 function(aurore_generate_profiles out_var dir)
+    get_filename_component(dir ${dir} ABSOLUTE)
     file(GLOB files ${dir}/*.theme)
     list(SORT files)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${files})
     set(body "")
     foreach (f ${files})
         file(READ ${f} text)
