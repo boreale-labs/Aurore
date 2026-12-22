@@ -703,10 +703,13 @@ void View::setAlpha(float alpha)
     this->alpha = alpha;
 }
 
-// The highlight's border glides from the view that had it to the next one.
-// Only the rectangle drawn last is kept, never the view (it may be gone).
+// The highlight's border glides from the view that had it to the next one, on
+// the same screen: into a dialog or another activity, it would cross what
+// comes in. Only the rectangle drawn last is kept; the view and its activity
+// are compared, never read (they may be gone).
 static bool highlightGlide          = true;
 static const View* glideLastView    = nullptr;
+static const Activity* glideLastTop = nullptr;
 static float glideLast[4]           = { 0, 0, 0, 0 };
 static float glideFrom[4]           = { 0, 0, 0, 0 };
 static uint64_t glideLastFrame      = 0; // the frame it was drawn on
@@ -760,13 +763,14 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
 
     if (!background)
     {
-        Time now = getCPUTimeUsec() / 1000;
+        Time now            = getCPUTimeUsec() / 1000;
+        const Activity* top = this->getParentActivity();
         if (this != glideLastView)
         {
             // From where the border was drawn last, if that was on the frame
             // drawn before (not after a while in touch mode, or on another
             // screen; a frame skipped by redraw on demand does not count)
-            gliding = highlightGlide && !Application::isReduceMotionSet() && glideLastView
+            gliding = highlightGlide && !Application::isReduceMotionSet() && glideLastView && glideLastTop == top
                 && glideLastFrame + 1 >= Application::getDrawnFrameCount();
             if (gliding)
             {
@@ -774,6 +778,7 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
                 glideStart = now;
             }
             glideLastView = this;
+            glideLastTop  = top;
         }
 
         if (gliding)
