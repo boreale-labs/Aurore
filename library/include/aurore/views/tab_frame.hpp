@@ -50,6 +50,8 @@ class TabFrame : public Box
 
     SafeAreaEdges getBarEdges() override;
     void onWindowSizeChanged() override;
+    View* hitTest(Point point) override;
+    void onChildFocusGained(View* directChild, View* focusedView) override;
 
     ~TabFrame();
 
@@ -62,6 +64,9 @@ class TabFrame : public Box
     bool keepTabs   = false;
     int tabCount    = 0;
     std::map<int, View*> keptTabs;
+
+    /// What takes the clicks beside an open pane, and closes it (Sidebar::setPaneOpen)
+    View* dismissLayer = nullptr;
 
     void freeKeptTabs();
     /// Before the sidebar when that is a bar at the bottom, else after it

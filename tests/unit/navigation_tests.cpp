@@ -48,6 +48,7 @@ aurore::TabFrame* makeTabs(bool icons = true)
         tabs->addTab(label, icons ? icon : "", [label]
             {
             auto* box = new aurore::Box(aurore::Axis::COLUMN);
+            box->setId("content");
             box->setPadding(40);
             auto* button = new aurore::Button();
             button->setText(label);
@@ -268,6 +269,100 @@ AURORE_TEST(navigation_view_marks_the_item)
     h.settle();
     h.tap(aurore::BUTTON_A);
     AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
+}
+
+AURORE_TEST(navigation_view_folds_in_a_narrow_window)
+{
+    aurore::test::Options options;
+    options.width  = 800;
+    options.height = 480;
+    DesignSize back;
+    DesignSize::set(800, 480);
+    Harness h(options);
+    Variant variant("sidebar = navigation-view");
+    const aurore::CompactPaneSpec& spec = *aurore::compactPaneSpec(aurore::NavigationKit::FLUENT);
+    auto* tabs                          = makeTabs();
+    h.push(new aurore::Activity(tabs));
+    AURORE_CHECK(h.settle()); // the focused item's label, out of sight, asks for no frame
+    aurore::Sidebar* pane = sidebarOf(tabs);
+    aurore::View* button  = tabs->getView("aurore/sidebar/pane_button");
+    const auto content    = [&]()
+    { return tabs->getView("content"); };
+    AURORE_CHECK(pane->isCompact() && !pane->isPaneOpen() && button);
+    AURORE_CHECK(near(pane->getWidth(), spec.length));
+    AURORE_CHECK(near(button->getX(), 4) && near(button->getY(), spec.buttonTop) && near(button->getWidth(), spec.buttonWidth));
+    AURORE_CHECK(near(pane->getItem(0)->getWidth(), spec.length - 8));
+    AURORE_CHECK(h.focus() == pane->getItem(0)); // not the button
+    AURORE_CHECK(content() && near(content()->getX(), spec.length));
+    AURORE_CHECK(h.matchesReference("navigation_pane_fluent_compact"));
+
+    // The menu button opens it over the content, which stays where it is
+    const auto click = [&](float x, float y)
+    {
+        h.touchDown(x, y);
+        h.step(2);
+        h.touchUp();
+        h.step(2);
+    };
+    click(button->getFrame().getMidX(), button->getFrame().getMidY());
+    AURORE_CHECK(pane->isPaneOpen() && pane->getShownWidth() > spec.length && pane->getShownWidth() < spec.openLength);
+    h.settle();
+    AURORE_CHECK(near(pane->getShownWidth(), spec.openLength) && near(content()->getX(), spec.length));
+    AURORE_CHECK(h.matchesReference("navigation_pane_fluent_compact_open"));
+
+    // Beside it, a click closes it and goes no further
+    click(700, 300);
+    AURORE_CHECK(!pane->isPaneOpen());
+    h.settle();
+    AURORE_CHECK(!pane->isOverContent() && near(pane->getWidth(), spec.length) && near(content()->getX(), spec.length));
+
+    // An item closes it, the one shown too
+    for (int item : { 2, 2 })
+    {
+        pane->setPaneOpen(true);
+        h.settle();
+        click(200, pane->getItem(item)->getFrame().getMidY());
+        AURORE_CHECK(!pane->isPaneOpen() && pane->getItem(item)->isActive());
+        h.settle();
+    }
+
+    // The pad: up to the button, A opens, B closes, and into the content
+    aurore::Application::giveFocus(pane->getItem(0));
+    h.tap(aurore::BUTTON_NAV_UP); // the pad takes over from the mouse
+    h.tap(aurore::BUTTON_NAV_UP);
+    AURORE_CHECK(h.focus() == button && pane->getItem(0)->isActive());
+    h.tap(aurore::BUTTON_A);
+    AURORE_CHECK(pane->isPaneOpen());
+    h.tap(aurore::BUTTON_B);
+    AURORE_CHECK(!pane->isPaneOpen() && h.focus() == button);
+    h.tap(aurore::BUTTON_A);
+    h.tap(aurore::BUTTON_NAV_DOWN);
+    AURORE_CHECK(h.focus() == pane->getItem(0) && pane->isPaneOpen());
+    h.tap(aurore::BUTTON_A);
+    AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr && !pane->isPaneOpen());
+    h.settle();
+
+    // A kit that dresses the sidebar gets the whole list
+    tabs->useList();
+    h.settle();
+    AURORE_CHECK(!pane->isCompact() && !tabs->getView("aurore/sidebar/pane_button"));
+    AURORE_CHECK(near(pane->getWidth(), aurore::Application::getStyle()["aurore/tab_frame/sidebar_width"]));
+}
+
+// Without an icon a folded item would show nothing
+AURORE_TEST(navigation_view_without_icons_stays_whole)
+{
+    aurore::test::Options options;
+    options.width  = 800;
+    options.height = 480;
+    DesignSize back;
+    DesignSize::set(800, 480);
+    Harness h(options);
+    Variant variant("sidebar = navigation-view");
+    auto* tabs = makeTabs(false);
+    h.push(new aurore::Activity(tabs));
+    h.settle();
+    AURORE_CHECK(!sidebarOf(tabs)->isCompact());
 }
 
 AURORE_TEST(panes_of_gnome_and_kde)

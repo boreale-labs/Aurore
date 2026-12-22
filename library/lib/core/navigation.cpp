@@ -86,6 +86,12 @@ const PaneSpec& paneSpec(NavigationKit kit)
     }
 }
 
+const CompactPaneSpec* compactPaneSpec(NavigationKit kit)
+{
+    static constexpr CompactPaneSpec COMPACT = { .below = 1008, .length = 48, .openLength = 320, .button = 36, .buttonWidth = 40, .buttonIcon = 16, .buttonRadius = 4, .buttonTop = 6, .buttonBottom = 2, .radius = 8, .openDuration = 350, .closeDuration = 120 };
+    return kit == NavigationKit::FLUENT ? &COMPACT : nullptr;
+}
+
 PaneIndicator paneIndicatorAt(const PaneSpec& spec, float from, float to, float ms)
 {
     constexpr CubicBezier grow { 0.9f, 0.1f, 1.0f, 0.2f }, shrink { 0.1f, 0.9f, 0.2f, 1.0f };

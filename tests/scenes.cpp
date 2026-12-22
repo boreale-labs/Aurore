@@ -499,6 +499,20 @@ std::vector<Scene> scenes()
             h.settle();
         },
         nullptr });
+    // The same with Windows' folded pane open; the other platforms have no such button
+    list.push_back({ "tabs-open", tabsBody(), tabIds, [](Harness& h)
+        {
+            setupTabs(h, 1);
+            if (aurore::View* button = h.find("aurore/sidebar/pane_button"))
+            {
+                const aurore::Rect at = button->getFrame();
+                h.touchDown(at.getMidX(), at.getMidY());
+                h.step(2);
+                h.touchUp();
+                h.settle();
+            }
+        },
+        nullptr });
     list.push_back({ "tab-select", tabsBody(), tabIds, [](Harness& h)
         { setupTabs(h, 0); },
         [](Harness& h)
