@@ -200,6 +200,121 @@ namespace
         .rowHeight = 42, .radioHeight = 47, .padding = 12, .radius = 5, .border = 1, .joined = true, .gap = 1, .separatorInset = 8, .markGap = 8, .arrow = 12, .arrowGap = 4, .headerTop = 13, .headerBottom = 5, .headerInset = 3, .header = { 13, 18, 600 }, .hover = 0.07f, .pressed = 0.2f, .focus = 0.1f, .fade = 100
     };
 
+    // WinUI's ComboBox, 120 wide at least in a SettingsCard
+    constexpr DropdownSpec FLUENT_DROPDOWN = {
+        .boxHeight   = 32,
+        .boxMinWidth = 120,
+        .boxRadius   = 4,
+        .boxPadding  = 12,
+        .arrow       = 12,
+        .arrowInset  = 14,
+        .arrowGap    = 12,
+        .rowHeight   = 0,
+        .labelGap    = 0,
+        .boxBottom   = 0,
+        .boxLeft     = 0,
+        .boxRight    = 0,
+        .minWidth    = 80,
+        .maxHeight   = 504,
+        .radius      = 8,
+        .border      = 1,
+        .top         = 7,
+        .bottom      = 7,
+        .itemMargin  = 6,
+        .itemHeight  = 32,
+        .touchHeight = 44,
+        .itemGap     = 4,
+        .itemRadius  = 3,
+        .itemPadding = 11,
+        .check       = 0,
+        .checkGap    = 0,
+        .pill        = 16,
+        .pillWidth   = 3,
+        .pillPressed = 0.625f,
+        .offset      = 0,
+        .side        = 0,
+        .tail        = 0,
+        .covers      = true,
+        .open        = 250,
+        .close       = 167,
+    };
+    // AdwComboRow: a popover whose point is under the arrow
+    constexpr DropdownSpec ADWAITA_DROPDOWN = {
+        .boxHeight   = 0,
+        .boxMinWidth = 0,
+        .boxRadius   = 0,
+        .boxPadding  = 0,
+        .arrow       = 16,
+        .arrowInset  = 0,
+        .arrowGap    = 6,
+        .rowHeight   = 0,
+        .labelGap    = 0,
+        .boxBottom   = 0,
+        .boxLeft     = 0,
+        .boxRight    = 0,
+        .minWidth    = 120,
+        .maxHeight   = 400,
+        .radius      = 15,
+        .border      = 0,
+        .top         = 6,
+        .bottom      = 6,
+        .itemMargin  = 6,
+        .itemHeight  = 37,
+        .touchHeight = 37,
+        .itemGap     = 0,
+        .itemRadius  = 9,
+        .itemPadding = 12,
+        .check       = 16,
+        .checkGap    = 6,
+        .pill        = 0,
+        .pillWidth   = 0,
+        .pillPressed = 0,
+        .offset      = 0,
+        .side        = 0,
+        .tail        = 12,
+        .covers      = false,
+        .open        = 0,
+        .close       = 0,
+    };
+    // FormComboBoxDelegate: the title over the control
+    constexpr DropdownSpec BREEZE_DROPDOWN = {
+        .boxHeight   = 30,
+        .boxMinWidth = 0,
+        .boxRadius   = 5,
+        .boxPadding  = 6,
+        .arrow       = 12,
+        .arrowInset  = 5,
+        .arrowGap    = 4,
+        .rowHeight   = 78,
+        .labelGap    = 7,
+        .boxBottom   = 13,
+        .boxLeft     = 1,
+        .boxRight    = 5,
+        .minWidth    = 313,
+        .maxHeight   = 0,
+        .radius      = 5,
+        .border      = 1,
+        .top         = 4,
+        .bottom      = 5,
+        .itemMargin  = 4,
+        .itemHeight  = 30,
+        .touchHeight = 30,
+        .itemGap     = 0,
+        .itemRadius  = 5,
+        .itemPadding = 13,
+        .check       = 0,
+        .checkGap    = 0,
+        .pill        = 0,
+        .pillWidth   = 0,
+        .pillPressed = 0,
+        .offset      = 1,
+        .side        = -1,
+        .tail        = 0,
+        .covers      = false,
+        .open        = 100,
+        .close       = 100,
+    };
+
     constexpr std::string_view KITS[] = { "fluent", "appkit", "uikit", "material", "adwaita", "breeze" };
 
     static_assert(std::size(SWITCHES) == std::size(KITS) && std::size(CHECK_BOXES) == std::size(KITS)
@@ -268,6 +383,81 @@ const ListSpec* listSpec(ControlKit kit, bool recycled)
         default:
             return nullptr;
     }
+}
+
+const DropdownSpec* dropdownSpec(ControlKit kit)
+{
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+            return &FLUENT_DROPDOWN;
+        case ControlKit::ADWAITA:
+            return &ADWAITA_DROPDOWN;
+        case ControlKit::BREEZE:
+            return &BREEZE_DROPDOWN;
+        default:
+            return nullptr;
+    }
+}
+
+DropdownFit placeDropdown(const DropdownSpec& spec, const DropdownRoom& room, float item, int count, int selected, float itemHeight)
+{
+    const float pitch  = itemHeight + spec.itemGap;
+    const float around = spec.top + spec.bottom - spec.itemGap;
+    const float whole  = around + pitch * (float)std::max(count, 0);
+    selected           = std::clamp(selected, 0, std::max(count - 1, 0));
+
+    DropdownFit fit {};
+    fit.width  = std::max({ spec.minWidth, spec.covers ? room.width : 0.0f, std::ceil(item) + spec.itemMargin * 2 });
+    fit.width  = std::min(fit.width, room.windowWidth);
+    fit.height = std::min({ whole, room.windowHeight, spec.maxHeight > 0 ? spec.maxHeight : whole });
+    fit.x      = spec.tail > 0 ? room.x + room.width / 2 - fit.width / 2 : room.x + spec.side;
+    fit.x      = std::clamp(fit.x, 0.0f, room.windowWidth - fit.width);
+
+    if (spec.covers)
+    {
+        // CComboBox::GetNonPannablePopupLayout: whole lines only, 15 at most, the
+        // chosen one over the control, then as many as fit above and under it
+        const float middle = room.y + room.height / 2;
+        const int most     = std::max(1, std::min({ count, 15, (int)((fit.height - around) / pitch + 0.001f) }));
+        const float upper  = std::max(middle - spec.maxHeight / 2, 0.0f);
+        const float lower  = std::min(middle + spec.maxHeight / 2, room.windowHeight);
+        const auto linesIn = [&](float space)
+        { return std::max(0, (int)std::floor((space - itemHeight / 2) / pitch)); };
+        int above       = std::min({ selected, 7, most - 1, linesIn(middle - upper - spec.top) });
+        const int under = std::min({ count - 1 - selected, most - 1 - above, linesIn(lower - middle - spec.bottom) });
+        above           = std::min(selected, most - 1 - under);
+        fit.height      = around + pitch * (float)most;
+        fit.scroll      = pitch * (float)std::min(selected - above, count - most);
+        fit.y           = middle - itemHeight / 2 - spec.top - pitch * (float)selected + fit.scroll;
+        fit.y           = std::clamp(fit.y, 0.0f, std::max(0.0f, room.windowHeight - fit.height));
+        return fit;
+    }
+
+    const float away  = spec.offset + spec.tail;
+    const float under = room.windowHeight - (room.y + room.height + away), over = room.y - away;
+    fit.above = fit.height > under && (fit.height <= over || (spec.tail > 0 && over > under));
+    if (spec.tail > 0) // the point keeps to the arrow: what does not fit scrolls
+        fit.height = std::min(fit.height, std::max(fit.above ? over : under, around + pitch));
+    fit.y = fit.above ? room.y - away - fit.height : room.y + room.height + away;
+    fit.y = std::clamp(fit.y, 0.0f, room.windowHeight - fit.height);
+
+    // The chosen line in sight
+    const float end = spec.top + pitch * (float)(selected + 1) - spec.itemGap + spec.bottom;
+    fit.scroll      = std::clamp(end - fit.height, 0.0f, std::max(0.0f, whole - fit.height));
+    return fit;
+}
+
+float dropdownReveal(float ms, bool opening, float away)
+{
+    static const MotionCurve curve = MotionCurve::fromBezier(0, 0, 0, 1);
+    away                           = std::fabs(away);
+    const float full               = (0.5f + away) * 2;
+    if (!opening)
+        return controlMix(full, 0.15f, controlPart(ms, 0, FLUENT_DROPDOWN.close, curve));
+    // Far from the middle, half of the height would show less than a half of the list
+    const float from = away > 0.25f ? 0.5f + 2 * (away - 0.25f) : 0.5f;
+    return controlMix(from, full, controlPart(ms, 0, FLUENT_DROPDOWN.open, curve));
 }
 
 DialogFit fitDialog(const DialogSpec& spec, float content, float title, std::span<const float> buttons, float width)

@@ -26,6 +26,9 @@ void drawElevationShadows(NVGcontext* vg, const ElevationSpec& spec, bool dark, 
 /// the role has a material, `blur` allows it and the driver can. Opaque otherwise.
 void drawElevatedBackground(NVGcontext* vg, const ElevationSpec& spec, bool dark, const SurfaceShape& shape, NVGcolor color, float alpha, bool blur);
 
+/// `color` with the role's tone: what is drawn against such a background
+NVGcolor elevatedColor(const ElevationSpec& spec, bool dark, NVGcolor color);
+
 /// `backdrop` (what dims the screen) as the role asks for it, unchanged without a `_scrim`
 NVGcolor elevationScrim(ElevationRole role, NVGcolor backdrop);
 

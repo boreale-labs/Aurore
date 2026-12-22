@@ -68,7 +68,7 @@ Dialogs, dropdowns, the text input dialog and context menus are made in code, no
 | `aurore:DetailCell` | `DetailCell` (`views/cells/cell_detail.hpp`) | A line with a `title` and a detail on the right; the base of the cells below. A line that opens a screen of its own (or another tab) shows a chevron "›" at its end: `setOpens(true)`, or `opens="true"` in XML |
 | `aurore:BooleanCell` | `BooleanCell` (`views/cells/cell_bool.hpp`) | A line that is on or off: in words, or with the platform's switch or check box ([profiles](profiles.md#controls)); `control`: `switch`, `checkbox`, `text` |
 | `aurore:RadioCell` | `RadioCell` (`views/cells/cell_radio.hpp`) | A line with a check mark or a radio button, one of several |
-| `aurore:SelectorCell` | `SelectorCell` (`views/cells/cell_selector.hpp`) | A line that opens a `Dropdown` of values |
+| `aurore:SelectorCell` | `SelectorCell` (`views/cells/cell_selector.hpp`) | A line that opens a `Dropdown` of values, or the platform's own drop-down list on `windows`, `gnome` and `kde` ([profiles](profiles.md#drop-down-lists)) |
 | `aurore:InputCell` | `InputCell` (`views/cells/cell_input.hpp`) | A line that opens the keyboard for a text (`secure` hides it) |
 | `aurore:InputNumericCell` | `InputNumericCell` (`views/cells/cell_input.hpp`) | The same for a number |
 | `aurore:SliderCell` | `SliderCell` (`views/cells/cell_slider.hpp`) | A line with a `Slider` |

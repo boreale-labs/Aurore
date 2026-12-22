@@ -182,9 +182,10 @@ void RecyclerCell::drawJoinedRow(NVGcontext* vg, float x, float y, float width, 
             last = this->indexPath.row + 1 >= list->getDataSource()->numberOfRows(list, (int)this->indexPath.section);
     }
 
-    const bool live    = this->isFocusable();
-    const bool hovered = live && this->hasStyleState(StyleState::HOVER), pressed = live && this->hasStyleState(StyleState::PRESSED);
-    const bool focused = this->isFocused() && Application::getInputType() != InputType::TOUCH;
+    const RowState look = this->getRowState();
+    const bool live     = this->isFocusable() && look != RowState::HIDDEN;
+    const bool hovered = live && (look == RowState::LIT || this->hasStyleState(StyleState::HOVER)), pressed = live && this->hasStyleState(StyleState::PRESSED);
+    const bool focused = live && this->isFocused() && Application::getInputType() != InputType::TOUCH;
     const float share  = pressed ? spec.pressed : focused && spec.focus > 0.0f ? spec.focus
          : hovered                                                             ? spec.hover
                                                                                : 0.0f;
@@ -263,7 +264,7 @@ void RecyclerCell::drawFluentRow(NVGcontext* vg, float x, float y, float width, 
     const bool dark         = ControlColors::of(ControlKit::FLUENT, ctx).dark;
     const MotionSpec motion = markStateMotion(ControlKit::FLUENT);
     const float ms          = Motion::scaled(spec.fade);
-    const bool live         = this->isFocusable();
+    const bool live         = this->isFocusable() && this->getRowState() != RowState::HIDDEN;
     this->hover.to(live && this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, ms, motion.curve);
     this->press.to(live && this->hasStyleState(StyleState::PRESSED) ? 1.0f : 0.0f, ms, motion.curve);
     const float hover = this->hover.get(), press = this->press.get();

@@ -26,7 +26,8 @@
     "field": "fluent",
     "progress": "fluent",
     "segmented": "fluent",
-    "list": "fluent"
+    "list": "fluent",
+    "dropdown": "fluent"
   },
   "controls": {
     "switch": {
@@ -184,6 +185,44 @@
       "pressed": 0,
       "focus": 0,
       "fade_ms": 0
+    },
+    "dropdown": {
+      "status": "official",
+      "source": "microsoft-ui-xaml (main), read 2026-12-22: ComboBox_themeresources.xaml (box, lines, paddings, 504), ComboBox_Partial.cpp (GetNonPannablePopupLayout: the chosen line over the control, 15 lines at most), ThemeAnimations.cpp (SplitOpen 250 and SplitClose 167); CommunityToolkit SettingsCard.xaml (120 wide at least). Not compared with a real window",
+      "box_height": 32,
+      "box_min_width": 120,
+      "box_radius": 4,
+      "box_padding": 12,
+      "arrow": 12,
+      "arrow_inset": 14,
+      "arrow_gap": 12,
+      "row_height": 0,
+      "label_gap": 0,
+      "box_bottom": 0,
+      "box_left": 0,
+      "box_right": 0,
+      "min_width": 80,
+      "max_height": 504,
+      "radius": 8,
+      "border": 1,
+      "top": 7,
+      "bottom": 7,
+      "item_margin": 6,
+      "item_height": 32,
+      "touch_height": 44,
+      "item_gap": 4,
+      "item_radius": 3,
+      "item_padding": 11,
+      "check": 0,
+      "check_gap": 0,
+      "pill": 16,
+      "pill_width": 3,
+      "pill_pressed": 0.625,
+      "offset": 0,
+      "side": 0,
+      "tail": 0,
+      "open_ms": 250,
+      "close_ms": 167
     }
   },
   "navigation": {

@@ -111,6 +111,15 @@ class RecyclerCell : public Box
     /// How far it is pressed, 0 to 1, for the platforms whose text then fades
     virtual void onRowPressed(float) { }
 
+    /// What a platform's row shows of the hover, the press and the focus
+    enum class RowState
+    {
+        SHOWN,
+        HIDDEN, ///< nothing: a control on it does
+        LIT, ///< as hovered: what it opened is still there
+    };
+    virtual RowState getRowState() { return RowState::SHOWN; }
+
     /// The height set grows with the text (Application::setTextScale), as a
     /// minimum height: a larger text keeps the cell's padding. DetailCell and
     /// RadioCell (and the cells made from them) do it.

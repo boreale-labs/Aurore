@@ -24,7 +24,8 @@
     "field": "adwaita",
     "progress": "adwaita",
     "segmented": "adwaita",
-    "list": "adwaita"
+    "list": "adwaita",
+    "dropdown": "adwaita"
   },
   "controls": {
     "switch": {
@@ -147,6 +148,44 @@
       "pressed": 0.08,
       "focus": 0,
       "fade_ms": 200
+    },
+    "dropdown": {
+      "status": "official",
+      "source": "GNOME/libadwaita, adw-combo-row.ui, _menus.scss and _popovers.scss, GTK gtkdropdown.ui, read 2026-12-22 and measured on GTK's own render (AdwComboRow, libadwaita 1.10.0, GTK 4.24.1): a popover of 120 at least under the arrow, its point 12 high, lines of 37, 400 high at most, no movement",
+      "box_height": 0,
+      "box_min_width": 0,
+      "box_radius": 0,
+      "box_padding": 0,
+      "arrow": 16,
+      "arrow_inset": 0,
+      "arrow_gap": 6,
+      "row_height": 0,
+      "label_gap": 0,
+      "box_bottom": 0,
+      "box_left": 0,
+      "box_right": 0,
+      "min_width": 120,
+      "max_height": 400,
+      "radius": 15,
+      "border": 0,
+      "top": 6,
+      "bottom": 6,
+      "item_margin": 6,
+      "item_height": 37,
+      "touch_height": 37,
+      "item_gap": 0,
+      "item_radius": 9,
+      "item_padding": 12,
+      "check": 16,
+      "check_gap": 6,
+      "pill": 0,
+      "pill_width": 0,
+      "pill_pressed": 0,
+      "offset": 0,
+      "side": 0,
+      "tail": 12,
+      "open_ms": 0,
+      "close_ms": 0
     }
   },
   "navigation": {

@@ -409,6 +409,7 @@ Without a theme file, each variant has the core's defaults, then Cadran's palett
 | `aurore/applet_frame/separator` | The header's and footer's lines |
 | `aurore/sidebar/background`, `aurore/sidebar/active_item`, `aurore/sidebar/separator`, `aurore/sidebar/edge` | The sidebar; `edge`, the line at the side of GNOME's and KDE's |
 | `aurore/list/background`, `aurore/list/border`, `aurore/list/separator` | The rows of a [platform's own list](profiles.md#lists) (`fluent`, `adwaita`, `breeze`): their card, its outline, the line between two |
+| `aurore/dropdown/border` | The outline of KDE's [drop-down list](profiles.md#drop-down-lists) (`breeze`) |
 | `aurore/header/border`, `aurore/header/rectangle`, `aurore/header/subtitle` | A list's header |
 | `aurore/button/{primary,default}_{enabled,disabled}_{background,text}`, `aurore/button/highlight_{enabled,disabled}_text`, `aurore/button/{enabled,disabled}_border_color` | Buttons, by style and state |
 | `aurore/list/listItem_value_color` | A cell's value |

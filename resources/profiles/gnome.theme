@@ -26,6 +26,7 @@ field = adwaita
 progress = adwaita
 segmented = adwaita
 list = adwaita
+dropdown = adwaita
 
 [behavior]
 glyphs = auto
