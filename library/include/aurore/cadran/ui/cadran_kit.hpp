@@ -43,8 +43,9 @@ NVGcolor color(const char* key);
 /// several lines when it has to.
 aurore::Label* label(const std::string& text, float size, const char* color_key = "cadran/text");
 
-/// The same in the boards' display face (Sora; the other scripts from the
-/// app's fonts): a dialog's title, a code to read out, a figure.
+/// The same in the boards' display face (Sora, bold; the other scripts in
+/// Inter's or the system's bold, or the whole text in the app's font where there
+/// is none, never two weights): a dialog's title, a code to read out, a figure.
 aurore::Label* display(const std::string& text, float size, const char* color_key = "cadran/text");
 
 /// An icon of the boards, `size` px square.

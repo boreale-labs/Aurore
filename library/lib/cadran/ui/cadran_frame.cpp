@@ -157,6 +157,12 @@ void cadran::install_theme()
     // the app's own fonts (fontstash looks one level deep: each of them).
     NVGcontext* vg   = aurore::Application::getNVGContext();
     const int digits = aurore::Application::getFont("cadran/digits");
+    // First Inter's bold, for the letters it has: the accented Latin, the
+    // Greek and the Cyrillic of a title are as bold as the rest of it.
+    if (aurore::Application::loadFontFromFile("cadran/bold", AURORE_ASSET("font/aurore_text_bold.ttf")))
+        nvgAddFallbackFontId(vg, digits, aurore::Application::getFont("cadran/bold"));
+    else
+        aurore::Logger::warning("cadran: bold text font not loaded, titles may mix two weights");
     for (int font : { aurore::Application::getDefaultFont(), aurore::Application::getFont(aurore::FONT_REGULAR),
              aurore::Application::getFont(aurore::FONT_CHINESE_SIMPLIFIED),
              aurore::Application::getFont(aurore::FONT_CHINESE_SIMPLIFIED_EXT),

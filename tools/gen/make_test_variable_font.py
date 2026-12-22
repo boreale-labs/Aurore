@@ -6,6 +6,8 @@ axis (100 to 900, default 400) for the tests of the weight axes.
 
 Its glyphs are boxes (nothing of any real font): "H" and "I" are a bar that gets
 wider with the weight, so the advance and the ink both grow from 100 to 900.
+A hiragana and a hangul are there too, for the tests of a script the text font
+has not.
 Needs fontTools:  python3 tools/gen/make_test_variable_font.py tests/fonts
 """
 import sys
@@ -31,7 +33,7 @@ def box(width, ink):
 
 
 def main(folder):
-    letters = "HIilMmWw"
+    letters = "HIilMmWw\u3042\uac00"
     names = [".notdef", "space"] + [f"uni{ord(c):04X}" for c in letters]
     fb = FontBuilder(UPEM, isTTF=True)
     fb.setupGlyphOrder(names)
@@ -73,6 +75,8 @@ def main(folder):
             TupleVariation({"wght": (0.0, 1.0, 1.0)}, coords(900)),
         ]
     fb.setupGvar(variations)
+    fb.font["head"].created = fb.font["head"].modified = 0
+    fb.font.recalcTimestamp = False
     fb.save(f"{folder}/aurore_variable_test.ttf")
     # Check the result reads back
     font = TTFont(f"{folder}/aurore_variable_test.ttf")

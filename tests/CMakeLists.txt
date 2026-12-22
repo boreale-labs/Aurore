@@ -114,7 +114,8 @@ aurore_add_tests(aurore_profile_hardware_tests REFERENCES ${CMAKE_CURRENT_SOURCE
 # Font weights (a variable font's axis, a static face per weight) and a profile's type roles
 add_executable(aurore_font_weight_tests unit/font_weight_tests.cpp)
 target_link_libraries(aurore_font_weight_tests PRIVATE Aurore::test)
-target_compile_definitions(aurore_font_weight_tests PRIVATE AURORE_TEST_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/fonts/")
+target_compile_definitions(aurore_font_weight_tests PRIVATE AURORE_TEST_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/fonts/"
+    AURORE_TEST_RESOURCES="${PROJECT_SOURCE_DIR}/resources/")
 aurore_add_tests(aurore_font_weight_tests)
 
 # The system's text rasterizer (DirectWrite, FreeType), without a window

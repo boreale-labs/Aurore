@@ -5,17 +5,21 @@
 // axis (tests/fonts/aurore_variable_test.ttf: a bar that widens with the
 // weight; made by tools/gen/make_test_variable_font.py), the face a Label draws
 // with at a weight, a font with one weight (drawn as it is, never smeared),
-// a static face registered for a weight, and a profile's type roles.
+// a static face registered for a weight, the nearest one for another weight,
+// the fallbacks of a bold text, the titles of Cadran, and a profile's type roles.
 //
 // The axes need FreeType (AURORE_FREETYPE=ON); without it the font is drawn at
 // its default instance, which the first test checks too.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <vector>
 #include <aurore.hpp>
+#include <aurore/cadran.hpp>
 #include <aurore/test/harness.hpp>
 
 namespace
@@ -117,6 +121,103 @@ AURORE_TEST(a_static_face_serves_its_weight)
     AURORE_CHECK(face != host && face != aurore::FONT_INVALID);
     AURORE_CHECK_EQ(aurore::Application::getFontForWeight(host, 640), face); // rounded to 600
     (void)regular;
+}
+
+AURORE_TEST(the_nearest_static_face_serves_a_weight_the_font_has_not)
+{
+    aurore::test::Harness h;
+    using aurore::Application;
+    // Not variable: the axis would serve every weight
+    const std::string inter = AURORE_TEST_RESOURCES "font/aurore_text.ttf";
+    std::ifstream in(inter, std::ios::binary);
+    std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    AURORE_CHECK(!bytes.empty());
+    AURORE_CHECK(Application::loadFontFromMemory("one-weight", bytes.data(), bytes.size(), false));
+    const int font = Application::getFont("one-weight");
+    AURORE_CHECK_EQ(Application::getFontForWeight(font, 600), font); // asked before there is any
+    AURORE_CHECK(Application::loadFontWeight("one-weight", 700, bytes.data(), bytes.size()));
+    AURORE_CHECK(Application::loadFontWeight("one-weight", 300, bytes.data(), bytes.size()));
+    const int bold  = Application::getFontForWeight(font, 700);
+    const int light = Application::getFontForWeight(font, 300);
+    AURORE_CHECK(bold != font && light != font && bold != light);
+    for (int weight : { 600, 800, 900 })
+        AURORE_CHECK_EQ(Application::getFontForWeight(font, weight), bold);
+    for (int weight : { 100, 200 })
+        AURORE_CHECK_EQ(Application::getFontForWeight(font, weight), light);
+    AURORE_CHECK_EQ(Application::getFontForWeight(font, 500), font); // a medium is a regular rather than a bold
+}
+
+AURORE_TEST(a_bold_text_has_bold_fallbacks)
+{
+    aurore::test::Harness h;
+    using aurore::Application;
+    NVGcontext* vg = Application::getNVGContext();
+    for (const char* name : { "text", "script", "icons" })
+        AURORE_CHECK(Application::loadFontFromMemory(name, fontBytes().data(), fontBytes().size(), false));
+    const int text = Application::getFont("text"), script = Application::getFont("script"), icons = Application::getFont("icons");
+    AURORE_CHECK(Application::addFontFallback("text", "script"));
+    AURORE_CHECK(Application::addFontFallback("text", "icons"));
+    AURORE_CHECK(Application::addFontFallback("script", "text")); // each the other's
+    AURORE_CHECK(Application::loadFontWeight("text", 700, fontBytes().data(), fontBytes().size()));
+    AURORE_CHECK(Application::loadFontWeight("script", 700, fontBytes().data(), fontBytes().size()));
+
+    const int bold   = Application::getFontForWeight(text, 700);
+    const int second = Application::getFontForWeight(script, 700);
+    AURORE_CHECK(bold != text && second != script);
+    std::vector<int> fallbacks;
+    for (int i = 0, font; (font = nvgGetFallbackFont(vg, bold, i)) != aurore::FONT_INVALID; i++)
+        fallbacks.push_back(font);
+    // Its regular, then the fallbacks at that weight, in their order, then as they are
+    AURORE_CHECK(fallbacks.size() >= 4);
+    AURORE_CHECK_EQ(fallbacks[0], text);
+    AURORE_CHECK_EQ(fallbacks[1], second);
+    AURORE_CHECK_EQ(fallbacks[2], Application::getFontForWeight(icons, 700));
+    AURORE_CHECK(std::ranges::contains(fallbacks, script) && std::ranges::contains(fallbacks, icons));
+}
+
+AURORE_TEST(a_cadran_title_has_one_weight)
+{
+    aurore::test::Harness h;
+    using aurore::Application;
+    cadran::install_theme();
+    NVGcontext* vg   = Application::getNVGContext();
+    const int digits = Application::getFont("cadran/digits");
+    const int inter  = Application::getFont("cadran/bold");
+    const int text   = Application::getDefaultFont();
+    AURORE_CHECK(digits != aurore::FONT_INVALID && inter != aurore::FONT_INVALID);
+
+    // Russian, Greek and the letters Sora has not: Inter's bold, looked up first
+    AURORE_CHECK_EQ(nvgGetFallbackFont(vg, digits, 0), inter);
+    for (const char* title : { "Aurore 2", "Настройки Aurore", "Ρυθμίσεις", "Cœur d’acier", "Aurore → 2 ★" })
+    {
+        std::unique_ptr<aurore::Label> label(cadran::kit::display(title, 28));
+        AURORE_CHECK_EQ(label->getFont(), digits);
+    }
+    AURORE_CHECK(nvgFontHasGlyph(vg, inter, 0x0416) && nvgFontHasGlyph(vg, inter, 0x2019) && nvgFontHasGlyph(vg, inter, 0x0153));
+
+    // A script with no bold: the whole title in the text font, until its text changes
+    std::unique_ptr<aurore::Label> label(cadran::kit::display("Aurore あ", 28));
+    AURORE_CHECK_EQ(label->getFont(), text);
+    label->setText("Aurore");
+    AURORE_CHECK_EQ(label->getFont(), digits);
+}
+
+AURORE_TEST(a_cadran_title_takes_the_bold_of_a_script)
+{
+    aurore::test::Harness h;
+    using aurore::Application;
+    cadran::install_theme();
+    AURORE_CHECK(Application::loadFontFromMemory("script", fontBytes().data(), fontBytes().size(), false));
+    AURORE_CHECK(Application::loadFontWeight("script", 700, fontBytes().data(), fontBytes().size()));
+    nvgAddFallbackFontId(Application::getNVGContext(), Application::getDefaultFont(), Application::getFont("script"));
+
+    std::unique_ptr<aurore::Label> label(cadran::kit::display("Aurore あ 가", 28));
+    const int face = label->getFont();
+    AURORE_CHECK(face != Application::getDefaultFont() && face != Application::getFont("cadran/digits"));
+    label->setText("Aurore 漢"); // not in that bold
+    AURORE_CHECK_EQ(label->getFont(), Application::getDefaultFont());
+    label->setText("가");
+    AURORE_CHECK_EQ(label->getFont(), face);
 }
 
 AURORE_TEST(label_draws_with_the_face_of_its_weight)
