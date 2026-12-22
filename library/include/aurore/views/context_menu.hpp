@@ -86,6 +86,7 @@ class ContextMenu : public Box
     bool closing  = false;
     bool material = false;
     Rect anchorFrame;
+    Point placed; ///< the panel's corner, without what its opening moves
     ControlTransition grown, shown; ///< the "material" menu opening and closing
 
     void place();

@@ -302,7 +302,7 @@ void ContextMenu::grow()
             return 1.0f;
         return to <= from ? 0.0f : ((std::max(from, anchorFrom) + std::min(to, anchorTo)) / 2 - from) / (to - from);
     };
-    const float left = this->panel->getLocalX(), top = this->panel->getLocalY();
+    const float left = this->placed.x, top = this->placed.y;
     const float width = this->panel->getWidth(), height = this->panel->getHeight();
     const float px = origin(left, left + width, this->anchorFrame.getMinX(), this->anchorFrame.getMaxX());
     const float py = origin(top, top + height, this->anchorFrame.getMinY(), this->anchorFrame.getMaxY());
@@ -338,8 +338,9 @@ void ContextMenu::place()
     left = std::clamp(left, PANEL_MARGIN, std::max(PANEL_MARGIN, screenWidth - PANEL_MARGIN - width));
 
     // Only when it moves: setting the position lays the screen out again
-    if ((int)top != (int)this->panel->getLocalY() || (int)left != (int)this->panel->getLocalX())
+    if ((int)top != (int)this->placed.y || (int)left != (int)this->placed.x)
     {
+        this->placed = Point(left, top);
         this->panel->setPositionTop(top);
         this->panel->setPositionLeft(left);
     }

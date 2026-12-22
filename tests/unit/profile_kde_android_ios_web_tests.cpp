@@ -437,6 +437,19 @@ AURORE_TEST(android_menu_is_as_wide_as_its_lines)
         row.h.settle();
         return panel.getWidth();
     };
+    // It grows from its anchor: its top stays there while it opens (from the middle, it would start 11 lower)
+    auto* menu = new aurore::ContextMenu(row.first);
+    auto* line = menu->addItem("Cut", [] {});
+    auto* last = menu->addItem("Copy", [] {});
+    menu->open();
+    row.h.advance(50);
+    const aurore::Rect opening = line->getParent()->getFrame();
+    row.h.settle();
+    const aurore::Rect open = line->getParent()->getFrame();
+    AURORE_CHECK(opening.getMinY() < open.getMinY() - 0.5f && opening.getMinY() > open.getMinY() - 12.0f);
+    AURORE_CHECK_EQ(last->getFrame().getMinY(), line->getFrame().getMaxY());
+    row.h.tap(aurore::BUTTON_B);
+    row.h.settle();
     AURORE_CHECK_EQ(width({ "Cut", "Copy" }, row.first), 112.0f);
     const float middle = width({ "Cut", "Add to the list of games" }, row.first);
     AURORE_CHECK(middle > 112.0f && middle < 280.0f);
