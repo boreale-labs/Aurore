@@ -199,7 +199,9 @@ std::optional<float> motionScaleFromAndroid(float animatorDurationScale)
     return animatorDurationScale;
 }
 
-std::optional<float> motionScaleFromKdeglobals(std::string_view text)
+// A number of the `[KDE]` group of `kdeglobals`, nothing when it is absent or
+// not one from `low` to `high`
+static std::optional<float> numberFromKdeglobals(std::string_view text, std::string_view key, float low, float high)
 {
     bool inKde = false;
     size_t pos = 0;
@@ -215,17 +217,35 @@ std::optional<float> motionScaleFromKdeglobals(std::string_view text)
             inKde = line == "[KDE]";
             continue;
         }
-        constexpr std::string_view key = "AnimationDurationFactor=";
         if (!inKde || line.substr(0, key.size()) != key)
             continue;
         std::string value(line.substr(key.size()));
         char* end = nullptr;
         float f   = std::strtof(value.c_str(), &end);
-        if (value.empty() || *end != '\0' || !std::isfinite(f) || f < 0.0f || f > 10.0f)
+        if (value.empty() || *end != '\0' || !std::isfinite(f) || f < low || f > high)
             return std::nullopt;
         return f;
     }
     return std::nullopt;
+}
+
+std::optional<float> motionScaleFromKdeglobals(std::string_view text)
+{
+    return numberFromKdeglobals(text, "AnimationDurationFactor=", 0.0f, 10.0f);
+}
+
+std::optional<float> wheelLinesFromWindows(uint32_t lines)
+{
+    if (lines == 0xFFFFFFFFu)
+        return 0.0f;
+    if (lines == 0 || lines > 100)
+        return std::nullopt;
+    return (float)lines;
+}
+
+std::optional<float> wheelLinesFromKdeglobals(std::string_view text)
+{
+    return numberFromKdeglobals(text, "WheelScrollLines=", 1.0f, 100.0f);
 }
 
 std::string colorText(uint32_t rgb)

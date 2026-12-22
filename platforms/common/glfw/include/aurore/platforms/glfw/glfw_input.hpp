@@ -38,6 +38,7 @@ class GLFWInputManager : public InputManager
 
   private:
     Point scrollOffset;
+    Point wheelNotches; // since the last frame, as reported
     Point pointerOffset;
     Point pointerOffsetBuffer;
     static void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);

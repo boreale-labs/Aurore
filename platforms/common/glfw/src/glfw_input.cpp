@@ -157,6 +157,8 @@ void GLFWInputManager::scrollCallback(GLFWwindow* window, double xoffset, double
     self->scrollOffset.x += xoffset * 10;
     self->scrollOffset.y += yoffset * 10;
 #endif
+    self->wheelNotches.x += xoffset;
+    self->wheelNotches.y += yoffset;
     self->getMouseScrollOffsetChanged()->fire(Point(xoffset, yoffset));
     Application::setActiveEvent(true);
 }
@@ -377,6 +379,8 @@ void GLFWInputManager::updateMouseStates(RawMouseState* state)
 #endif
     state->offset = pointerOffset;
     state->scroll = scrollOffset;
+    state->wheel  = wheelNotches;
+    wheelNotches  = Point();
 }
 
 void GLFWInputManager::setPointerLock(bool lock)

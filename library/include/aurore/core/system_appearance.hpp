@@ -27,6 +27,8 @@ struct SystemAppearance
     /// ("Show animations" off on Windows, "Reduce motion" on macOS and iOS, Android's
     /// animator duration scale, KDE's AnimationDurationFactor, the web's prefers-reduced-motion)
     std::optional<float> motionScale;
+    /// The lines a notch of the mouse wheel scrolls (Windows, KDE); 0: a page a notch
+    std::optional<float> wheelLines;
     std::optional<AccentShades> accentShades; ///< the shades the system gives that accent (Windows)
     std::optional<SystemCaret> caret; ///< how its edit caret blinks (Windows, macOS, GNOME, KDE)
 };
@@ -46,6 +48,14 @@ std::optional<float> motionScaleFromAndroid(float animatorDurationScale);
 /// key is absent or not a number from 0 to 10. The system's own slider goes
 /// from 0 (instant) to 1 (default) and below it, "slower" settings.
 std::optional<float> motionScaleFromKdeglobals(std::string_view text);
+
+/// Windows' `SPI_GETWHEELSCROLLLINES`: the lines, `WHEEL_PAGESCROLL` (all the
+/// bits) for a page a notch (0 here). 0, which turns the wheel off there,
+/// says nothing: a list that cannot be scrolled is no use.
+std::optional<float> wheelLinesFromWindows(uint32_t lines);
+
+/// KDE's `WheelScrollLines` in the `[KDE]` group of `kdeglobals`, 1 to 100
+std::optional<float> wheelLinesFromKdeglobals(std::string_view text);
 
 /// The portal's `accent-color` (org.freedesktop.appearance): three doubles in
 /// [0, 1]. Anything else (out of range, NaN: the portal's way to say "none")

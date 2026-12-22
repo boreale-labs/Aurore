@@ -5,6 +5,8 @@ cmake_minimum_required(VERSION 3.20...3.31)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/")
 include(GNUInstallDirs)
 set(AURORE_PATH ${CMAKE_CURRENT_SOURCE_DIR})
+# nanovg: the boreale-labs/nanovg fork, a submodule
+set(AURORE_NANOVG_PATH ${AURORE_PATH}/lib/extern/nanovg)
 # The platforms: the code of each one, its public headers (include/aurore/platforms/<name>)
 # and its packaging live in platforms/<name>/; what several share is in platforms/common/
 get_filename_component(AURORE_PLATFORMS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../platforms" ABSOLUTE)
@@ -39,7 +41,7 @@ option(AURORE_INSTALL "Install the library, its headers and its CMake package (A
 
 # tinyxml2, GLFW and SDL (2 or 3) from the system when find_package()
 # finds them, downloaded at configure time otherwise, instead of the copies in
-# lib/extern (for packagers). nanovg, yoga and the others stay vendored.
+# lib/extern (for packagers). nanovg (a submodule), yoga and the others stay vendored.
 option(AURORE_FETCH_DEPS "Use tinyxml2, GLFW and SDL from the system or downloaded (CMake 3.24+)" OFF)
 if (AURORE_FETCH_DEPS)
     if (CMAKE_VERSION VERSION_LESS 3.24)
@@ -295,7 +297,7 @@ elseif(PLATFORM_PS4)
     list(APPEND AURORE_SOURCE
             ${AURORE_PLATFORMS_PATH}/common/sdl/src
             ${AURORE_PLATFORMS_PATH}/common/desktop/src
-            ${AURORE_PATH}/lib/extern/nanovg/ps4)
+            ${AURORE_NANOVG_PATH}/backends/ps4)
     file(GLOB_RECURSE PS4_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/ps4/src/*.cpp")
     list(APPEND AURORE_SRC ${PS4_PLATFORM_SRC})
     list(APPEND AURORE_INCLUDE /opt/OpenOrbis-PS4-Toolchain/include)
@@ -434,7 +436,7 @@ elseif(PLATFORM_3DS)
     # The renderer's vertex shader, assembled by picasso and built into the
     # library (bin2s writes it as assembly): nanovg_citro3d_shbin.h
     enable_language(ASM)
-    ctr_add_shader_library(nanovg_citro3d "${AURORE_PATH}/lib/extern/nanovg/citro3d/nanovg_citro3d.v.pica")
+    ctr_add_shader_library(nanovg_citro3d "${AURORE_NANOVG_PATH}/shaders/citro3d/nanovg_citro3d.v.pica")
     dkp_add_embedded_binary_library(nanovg_citro3d_shaders nanovg_citro3d)
     list(APPEND AURORE_PLATFORM_LIBS nanovg_citro3d_shaders citro3d ctru m)
     set(AURORE_PLATFORM_RESOURCES_PATH "\"romfs:/\"")
@@ -458,11 +460,12 @@ if (PLATFORM_PSV OR PLATFORM_PS4 OR PLATFORM_3DS OR AURORE_USE_SDLGPU)
         list(REMOVE_ITEM AURORE_SOURCE ${AURORE_PATH}/lib/extern/glad)
 endif ()
 
-# nanovg
-list(APPEND AURORE_SRC ${AURORE_PATH}/lib/extern/nanovg/nanovg.c)
+# nanovg: the boreale-labs/nanovg fork, a submodule (core and fontstash in src/, one
+# folder per renderer in backends/, the shaders in shaders/)
+list(APPEND AURORE_SRC ${AURORE_NANOVG_PATH}/src/nanovg.c)
 if (AURORE_FONTSTASH_STREAM)
     set_source_files_properties(
-        ${AURORE_PATH}/lib/extern/nanovg/nanovg.c
+        ${AURORE_NANOVG_PATH}/src/nanovg.c
         PROPERTIES
         COMPILE_DEFINITIONS "FONTSTASH_STREAM_IMPLEMENTATION"
     )
@@ -481,7 +484,7 @@ if (USE_FREETYPE)
         find_package(Freetype REQUIRED)
         list(APPEND AURORE_PLATFORM_LIBS Freetype::Freetype)
     endif ()
-    set_property(SOURCE ${AURORE_PATH}/lib/extern/nanovg/nanovg.c APPEND PROPERTY COMPILE_DEFINITIONS FONS_USE_FREETYPE)
+    set_property(SOURCE ${AURORE_NANOVG_PATH}/src/nanovg.c APPEND PROPERTY COMPILE_DEFINITIONS FONS_USE_FREETYPE)
     list(APPEND AURORE_PUBLIC_DEFINITIONS AURORE_USE_FREETYPE)
     message(STATUS "aurore: fontstash uses FreeType")
 endif ()
@@ -493,7 +496,7 @@ if (USE_FRIBIDI)
     message(STATUS "aurore: labels reorder right-to-left text with FriBidi")
 endif ()
 if (PLATFORM_SWITCH AND AURORE_USE_DEKO3D)
-    file(GLOB_RECURSE NANOVG_PLATFORM_SRC CONFIGURE_DEPENDS ${AURORE_PATH}/lib/extern/nanovg/*.cpp)
+    file(GLOB_RECURSE NANOVG_PLATFORM_SRC CONFIGURE_DEPENDS ${AURORE_NANOVG_PATH}/backends/deko3d/*.cpp)
     list(APPEND AURORE_SRC ${NANOVG_PLATFORM_SRC})
 
     # nanovg's deko3d shaders, compiled and built into the library: an app
@@ -517,7 +520,7 @@ if (PLATFORM_SWITCH AND AURORE_USE_DEKO3D)
     else ()
         find_program(NX_UAM_EXE NAMES uam HINTS "${DEVKITPRO}/tools/bin")
     endif ()
-    set(DKSH_GLSL "${AURORE_PATH}/lib/extern/nanovg/deko3d/shaders")
+    set(DKSH_GLSL "${AURORE_NANOVG_PATH}/shaders/deko3d")
     set(DKSH_PREBUILT "${DKSH_GLSL}/prebuilt")
     set(DKSH_OUT "${CMAKE_CURRENT_BINARY_DIR}/dksh")
     file(MAKE_DIRECTORY "${DKSH_OUT}")
@@ -630,7 +633,7 @@ foreach (dir ${AURORE_PLATFORM_INCLUDES})
 endforeach ()
 # The headers of other projects shipped in include/aurore/extern, before
 # the ones found on the system
-set(AURORE_EXTERN_INCLUDE extern extern/nanovg extern/qrcodegen)
+set(AURORE_EXTERN_INCLUDE extern extern/qrcodegen)
 if (NOT USE_SYSTEM_TINYXML2 AND NOT AURORE_FETCH_DEPS)
     list(APPEND AURORE_EXTERN_INCLUDE extern/tinyxml2)
 endif ()
@@ -639,6 +642,16 @@ foreach (dir ${AURORE_EXTERN_INCLUDE})
             $<BUILD_INTERFACE:${AURORE_PATH}/include/aurore/${dir}>
             $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/aurore/${dir}>)
 endforeach ()
+# nanovg's headers: where the fork keeps them for the build, one flat folder once
+# installed (install.cmake), so <nanovg.h>, <nanovg_gl.h> and <dk_renderer.hpp> work in both
+file(GLOB AURORE_NANOVG_BACKENDS LIST_DIRECTORIES true CONFIGURE_DEPENDS "${AURORE_NANOVG_PATH}/backends/*")
+foreach (dir ${AURORE_NANOVG_PATH}/src ${AURORE_NANOVG_BACKENDS} ${AURORE_NANOVG_PATH}/shaders/sdlgpu)
+    if (IS_DIRECTORY ${dir})
+        target_include_directories(aurore SYSTEM PUBLIC $<BUILD_INTERFACE:${dir}>)
+    endif ()
+endforeach ()
+target_include_directories(aurore SYSTEM PUBLIC
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/aurore/extern/nanovg>)
 if (AURORE_INCLUDE)
     target_include_directories(aurore SYSTEM PUBLIC ${AURORE_INCLUDE})
 endif ()

@@ -26,8 +26,8 @@ inline constexpr const char* PROFILE_NEUTRAL = "aurore";
  * `[providers]` it asks the system for (font, icons, accent, sounds), and
  * `[colors]`/`[metrics]` tokens in the format of a theme file.
  *
- * Read so far: `[metrics]`, `[type]`, `[motion]`, `[providers] accent`, `[behavior] glyphs`,
- * `confirm`, `caret`, `pointer` and `haptics`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
+ * Read so far: `[metrics]`, `[type]`, `[motion]`, `[scroll]`, `[providers] accent`,
+ * `[behavior] glyphs`, `confirm`, `caret`, `pointer` and `haptics`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
  * (section.key) and logged, so a newer file loses nothing.
  */
 struct Profile
@@ -41,6 +41,7 @@ struct Profile
     std::map<std::string, std::string> behavior; ///< `[behavior]`: key -> value
     std::map<std::string, std::vector<std::string>> providers; ///< `[providers]`: resource -> choices, in order
     std::map<std::string, std::string> motion; ///< `[motion]`: role -> "duration curve" (core/motion.hpp)
+    std::map<std::string, std::string> scroll; ///< `[scroll]`: how a list moves, its bar (core/scroll_physics.hpp)
     std::map<std::string, std::string> colors; ///< `[colors]` (a theme's keys)
     std::map<std::string, std::string> metrics; ///< `[metrics]` (a theme's keys)
     std::map<std::string, std::string> type; ///< `[type]`: role -> `size, line, weight` (core/type_scale.hpp)

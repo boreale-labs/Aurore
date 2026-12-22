@@ -251,5 +251,67 @@
       "status": "documented",
       "source": "a PC has none"
     }
-  ]
+  ],
+  "scroll": {
+    "fling": {
+      "value": "deceleration(10000, 2.5)",
+      "status": "official",
+      "source": "Kirigami, wheelhandler.cpp, read 2026-12-22: the speed times 2.5, 10000 px/s^2 against it"
+    },
+    "overscroll": {
+      "value": "none",
+      "status": "official",
+      "source": "Kirigami, wheelhandler.cpp, read 2026-12-22: it stops at the bounds"
+    },
+    "wheel": {
+      "value": "lines(20)",
+      "status": "official",
+      "source": "Kirigami, wheelhandler.cpp, read 2026-12-22: 20 px a line; the lines come from kdeglobals, WheelScrollLines"
+    },
+    "wheel_motion": {
+      "value": "200 cubic-out",
+      "status": "official",
+      "source": "Kirigami, wheelhandler.cpp and units.cpp, read 2026-12-22: 200 ms, OutCubic, from 50 ms for a short way"
+    },
+    "bar_width": {
+      "value": "8",
+      "status": "official",
+      "source": "Breeze, breezemetrics.h, read 2026-12-22: ScrollBar_SliderWidth 8"
+    },
+    "bar_margin": {
+      "value": "6.5",
+      "status": "official",
+      "source": "Breeze, breezemetrics.h, read 2026-12-22: the slider in the middle of ScrollBar_Extend 21"
+    },
+    "bar_inset": {
+      "value": "3",
+      "status": "official",
+      "source": "Breeze, breezemetrics.h, read 2026-12-22: ScrollBar_NoButtonHeight 3"
+    },
+    "bar_min_length": {
+      "value": "20",
+      "status": "official",
+      "source": "Breeze, breezemetrics.h, read 2026-12-22: ScrollBar_MinSliderHeight 20"
+    },
+    "bar_opacity": {
+      "value": "0.35",
+      "status": "official",
+      "source": "Breeze, breezehelper.cpp and breezestyle.cpp, read 2026-12-22: the text at 0.5, times 0.7 away from the pointer"
+    },
+    "bar_opacity_hover": {
+      "value": "0.5",
+      "status": "official",
+      "source": "Breeze, breezehelper.cpp and breezestyle.cpp, read 2026-12-22: the text at 0.5"
+    },
+    "bar_color_hover": {
+      "value": "accent",
+      "status": "official",
+      "source": "Breeze, breezehelper.cpp, read 2026-12-22: scrollBarHandleColor mixes the hover colour in"
+    },
+    "bar_hide": {
+      "value": "never",
+      "status": "official",
+      "source": "Breeze, read 2026-12-22: the bar has its own place and stays"
+    }
+  }
 }

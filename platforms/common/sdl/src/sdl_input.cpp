@@ -871,6 +871,8 @@ void SDLInputManager::updateMouseStates(RawMouseState* state)
     state->offset = pointerOffset;
 
     state->scroll = scrollOffset;
+    state->wheel  = wheelNotches;
+    wheelNotches  = Point();
 }
 
 void SDLInputManager::setPointerShape(PointerShape shape)
@@ -968,6 +970,8 @@ void SDLInputManager::updateMouseWheel(SDL_MouseWheelEvent event)
     this->scrollOffset.y += preciseY * 10;
 #endif
 
+    this->wheelNotches.x += preciseX;
+    this->wheelNotches.y += preciseY;
     this->getMouseScrollOffsetChanged()->fire(Point(preciseX, preciseY));
 }
 

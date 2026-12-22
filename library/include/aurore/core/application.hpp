@@ -498,6 +498,9 @@ class Application
     /// Reads both again: call it after the system's setting changed (called by refreshProfile).
     static void applyCaretBlink();
 
+    /// The mouse, as this frame read it.
+    static const MouseState& getMouseState() { return Application::currentMouseState; }
+
     /// The metrics in use (aurore::getStyle()).
     inline static Style getStyle()
     {

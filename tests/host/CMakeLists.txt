@@ -92,6 +92,13 @@ aurore_host_test(motion motion_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/
     ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp ${AURORE_PROFILES_SRC})
 target_include_directories(aurore_host_motion PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
 
+# How a list moves: flings, edges and wheel against the platforms' formulas, the
+# `[scroll]` section of a profile and the system's wheel lines
+aurore_host_test(scroll scroll_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/scroll_physics.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/curve.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/motion.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/logger.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
+target_include_directories(aurore_host_scroll PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
+
 # The page transitions of each platform as functions of time
 aurore_host_test(page_transition page_transition_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/page_transition_curves.cpp
     ${PROJECT_SOURCE_DIR}/library/lib/core/motion.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/curve.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/logger.cpp)
@@ -133,4 +140,4 @@ aurore_host_test(osk_model osk_model_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib
 # Controller glyph sets: the controller's name to a set, `[behavior] glyphs`,
 # and each button's glyph in each set (input.hpp wants nanovg's header)
 aurore_host_test(glyphs glyphs_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/glyphs.cpp)
-target_include_directories(aurore_host_glyphs PRIVATE ${PROJECT_SOURCE_DIR}/library/include/aurore/extern/nanovg ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
+target_include_directories(aurore_host_glyphs PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/nanovg/src ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)

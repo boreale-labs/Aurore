@@ -1445,11 +1445,17 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
         aurore::Logger::debug("Motion: SPI_GETCLIENTAREAANIMATION failed (error {})", (long)GetLastError());
     // Settings > Accessibility > Text cursor, and the keyboard's own blink rate
     appearance.caret = caretFromWindows(GetCaretBlinkTime());
+    // Settings > Bluetooth & devices > Mouse > Lines to scroll at a time
+    UINT wheelLines = 0;
+    if (SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &wheelLines, 0))
+        appearance.wheelLines = wheelLinesFromWindows(wheelLines);
+    else
+        aurore::Logger::debug("Scroll: SPI_GETWHEELSCROLLLINES failed (error {})", (long)GetLastError());
 #elif defined(__linux__) && !defined(__SDL__) && !defined(ANDROID)
     double rgb[3] = {};
     if (portalAccent(dbus_conn.get(), rgb))
         appearance.accent = accentFromPortal(rgb[0], rgb[1], rgb[2]);
-    // KDE's animation speed slider (~/.config/kdeglobals); GNOME's switch is not read yet
+    // KDE's animation speed slider and wheel lines (~/.config/kdeglobals); GNOME's switch is not read yet
     {
         const char* config = getenv("XDG_CONFIG_HOME");
         const char* home   = getenv("HOME");
@@ -1464,6 +1470,7 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
                 appearance.motionScale = motionScaleFromKdeglobals(text.str());
                 if (this->getSystemProfile() == "kde")
                     appearance.caret = caretFromKdeglobals(text.str());
+                appearance.wheelLines = wheelLinesFromKdeglobals(text.str());
             }
         }
     }

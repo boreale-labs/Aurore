@@ -47,6 +47,7 @@ MouseState InputManager::computeMouseState(RawMouseState currentTouch, MouseStat
     state.position     = currentTouch.position;
     state.offset       = currentTouch.offset;
     state.scroll       = currentTouch.scroll;
+    state.wheel        = currentTouch.wheel;
     state.leftButton   = getPhase(lastFrameState.leftButton, currentTouch.leftButton);
     state.middleButton = getPhase(lastFrameState.middleButton, currentTouch.middleButton);
     state.rightButton  = getPhase(lastFrameState.rightButton, currentTouch.rightButton);

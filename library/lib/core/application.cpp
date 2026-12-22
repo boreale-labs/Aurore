@@ -33,6 +33,7 @@
 #include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/profiler.hpp>
+#include <aurore/core/scroll_physics.hpp>
 #include <aurore/core/service_failures.hpp>
 #include <aurore/core/theme_decor.hpp>
 #include <aurore/core/theme_image.hpp>
@@ -816,7 +817,7 @@ void Application::processInput()
 
     MouseState mouseState = InputManager::computeMouseState(rawMouse, currentMouseState);
 
-    if (mouseState.offset.x != 0 || mouseState.offset.y != 0 || mouseState.scroll.x != 0 || mouseState.scroll.y != 0 || mouseState.leftButton != TouchPhase::NONE || mouseState.middleButton != TouchPhase::NONE || mouseState.rightButton != TouchPhase::NONE)
+    if (mouseState.offset.x != 0 || mouseState.offset.y != 0 || mouseState.scroll.x != 0 || mouseState.scroll.y != 0 || mouseState.wheel.x != 0 || mouseState.wheel.y != 0 || mouseState.leftButton != TouchPhase::NONE || mouseState.middleButton != TouchPhase::NONE || mouseState.rightButton != TouchPhase::NONE)
     {
         Application::setInputType(InputType::TOUCH);
         Application::setDrawCoursor(true);
@@ -831,9 +832,11 @@ void Application::processInput()
     {
         lastPointer = mouseState.position;
         Application::updateHover(mouseState.position, true);
+        if (ScrollSettings::spec())
+            Application::requestRedraw(); // a native scroll bar follows the pointer
     }
 
-    if (mouseState.scroll.x == 0 && mouseState.scroll.y == 0 && mouseState.leftButton == TouchPhase::NONE && mouseState.middleButton == TouchPhase::NONE && mouseState.rightButton == TouchPhase::NONE)
+    if (mouseState.scroll.x == 0 && mouseState.scroll.y == 0 && mouseState.wheel.x == 0 && mouseState.wheel.y == 0 && mouseState.leftButton == TouchPhase::NONE && mouseState.middleButton == TouchPhase::NONE && mouseState.rightButton == TouchPhase::NONE)
         mouseState.view = nullptr;
     else if (mouseState.view == nullptr)
     {
@@ -2206,6 +2209,7 @@ void Application::applyProfileMotion()
 {
     std::vector<std::string> warnings;
     Motion::load(Application::currentProfile.motion, &warnings);
+    ScrollSettings::load(Application::currentProfile.scroll, &warnings);
     for (const std::string& warning : warnings)
         Logger::warning("Profile \"{}\": {}", Application::profileId, warning);
     Application::applySystemMotion();
@@ -2213,6 +2217,11 @@ void Application::applyProfileMotion()
 
 void Application::applySystemMotion()
 {
+    SystemAppearance appearance;
+    if (Application::platform)
+        appearance = Application::platform->getSystemAppearance();
+    ScrollSettings::setWheelLines(appearance.wheelLines);
+
     // By hand first: a capture, a test, a user who wants it
     if (const char* forced = environmentVariable("REDUCE_MOTION"); forced && *forced && *forced != '0')
     {
@@ -2222,7 +2231,6 @@ void Application::applySystemMotion()
     }
     if (!Application::platform)
         return;
-    SystemAppearance appearance = Application::platform->getSystemAppearance();
     if (!appearance.motionScale)
     {
         Logger::debug("Motion: the platform gives no animation setting ({}), the usual speed", Application::platform->getName());
