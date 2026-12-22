@@ -4,15 +4,18 @@
 // The SDL driver's input, on a virtual controller (built when the library
 // uses SDL2 or SDL3): a press shorter than a frame, the wheel's fractions,
 // SDL's event watcher running on another thread than the frame, as on
-// Android, and under SDL3 the face buttons read by their label
+// Android, and under SDL3 the face buttons read by their label. And the text
+// typed on the keyboard, which reaches the text fields
 
 #include <aurore/platforms/sdl/sdl_input.hpp>
+#include <aurore/platforms/sdl/sdl_platform.hpp>
 #include <aurore/test/harness.hpp>
 
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <thread>
 
 using aurore::ControllerState;
@@ -326,6 +329,32 @@ AURORE_TEST(sdl_watcher_on_another_thread_does_not_block_the_frame)
     watchdog.join();
     AURORE_CHECK_EQ(manager.getControllersConnectedCount(), 1);
     closeController(joystick);
+}
+
+// A text field listens to the events the platform does not keep for itself
+// (SDLImeManager): the characters typed must be among them
+AURORE_TEST(sdl_typed_text_reaches_the_text_fields)
+{
+    struct Platform : aurore::SDLPlatform
+    {
+        using SDLPlatform::otherEvent;
+    } platform;
+
+    std::string typed;
+    platform.otherEvent.subscribe([&typed](SDL_Event* event)
+        {
+        if (event->type == SDL_EVENT_TEXT_INPUT)
+            typed += event->text.text; });
+
+    SDL_Event event {};
+    event.type = SDL_EVENT_TEXT_INPUT;
+#ifdef __SDL3__
+    event.text.text = "a";
+#else
+    event.text.text[0] = 'a';
+#endif
+    AURORE_CHECK(platform.processEvent(&event));
+    AURORE_CHECK_EQ(typed, std::string("a"));
 }
 
 int main(int argc, char** argv)
