@@ -189,5 +189,63 @@
         "curve": "decelerate_mid"
       }
     }
-  }
+  },
+  "type": [
+    {
+      "role": "caption",
+      "size": 12.0,
+      "line": 16.0,
+      "weight": 400,
+      "status": "official",
+      "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
+    },
+    {
+      "role": "label",
+      "size": 14.0,
+      "line": 20.0,
+      "weight": 400,
+      "status": "official",
+      "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
+    },
+    {
+      "role": "body",
+      "size": 14.0,
+      "line": 20.0,
+      "weight": 400,
+      "status": "official",
+      "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
+    },
+    {
+      "role": "body_strong",
+      "size": 14.0,
+      "line": 20.0,
+      "weight": 600,
+      "status": "official",
+      "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
+    },
+    {
+      "role": "subtitle",
+      "size": 20.0,
+      "line": 28.0,
+      "weight": 600,
+      "status": "official",
+      "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
+    },
+    {
+      "role": "title",
+      "size": 28.0,
+      "line": 36.0,
+      "weight": 600,
+      "status": "official",
+      "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
+    },
+    {
+      "role": "title_large",
+      "size": 40.0,
+      "line": 52.0,
+      "weight": 600,
+      "status": "official",
+      "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
+    }
+  ]
 }

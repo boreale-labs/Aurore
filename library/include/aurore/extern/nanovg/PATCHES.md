@@ -36,3 +36,11 @@ dropped for the frame and the atlas grows again once memory is back. The fork's 
 (`ci/texture_fail_test.c`, a recording backend that refuses textures) passes against these
 copies. The vendored `nanovg.c` and `fontstash.h` are older than the fork's (no merging of
 draw calls), so the hunks were applied by hand, not by copying the files.
+
+## `fontstash.h`, `nanovg.h`: variable font axes (2026-12-21)
+
+`fonsFontAxis` / `fonsSetFontVariation` and `nvgFontAxis` / `nvgSetFontVariation` read and set an
+OpenType variation axis (`wght`, `opsz`) of a loaded face through FreeType's
+`FT_Set_Var_Design_Coordinates`; without `FONS_USE_FREETYPE` they return 0 and change nothing.
+Aurore loads one face per weight from the same bytes and sets `wght` before the first glyph is drawn.
+To send upstream with the other fontstash changes.

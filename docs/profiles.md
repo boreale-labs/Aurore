@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[motion]` (the native profiles: see Motion below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -56,6 +56,24 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
 Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/unit/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
+
+## The type scale
+
+A profile's `[type]` gives a size, a line height (both in logical pixels) and a weight for each role of text: `size, line, weight`, such as `body = 14, 20, 400`. The weight and the line may be left out (400, and 1.4 times the size).
+
+| Role | Is for |
+|---|---|
+| `caption` | small print under a control, a count |
+| `label` | the text of controls: buttons, the header's small text |
+| `body` | the text of a screen: labels, list rows, the sidebar |
+| `body_strong` | the same, emphasised |
+| `subtitle` | a second-level heading |
+| `title` | a screen's title (the applet frame's header) |
+| `title_large` | a large title, where the platform has one |
+
+The roles set the text metrics the profile does not write itself in `[metrics]` (`label/default_font_size` and `default_line_height` from `body`, `button/text_size` and `header/font_size` from `label`, `sidebar/item_font_size` and `dropdown/listItemTextSize` from `body`, `applet_frame/header_title_font_size` from `title`), so a native profile states its scale once. `Label::setTypeRole("title")` (XML `typeRole="title"`) takes a role's size, line height and weight; `Application::getTypeRole(name)` reads it. A profile with no `[type]` (`switch`, `aurore`, the other consoles) has the console's scale. The weights are drawn with the font's own faces ([fonts](fonts.md#weights)).
+
+The six native profiles write the scale of their platform's guide at 100 %, so KDE, Android and iOS are no longer drawn at the console's scale: Fluent's ramp (Body 14/20, Title 28/36...) for `windows`, the HIG's text styles for `macos` and `ios` (Body 13/16 and 17/22), libadwaita's classes for `gnome`, Plasma's 13 px for `kde`, Material 3's type scale for `android`. `tests/references/guides/<id>.json` lists each role with its status and source (`type`), and `tests/host/profile_reference_tests.cpp` checks it.
 
 ## The gap to the design guides (`tests/references/guides/<id>.json`)
 
@@ -187,6 +205,9 @@ confirm = a
 [providers]                  # what to ask the system, in order of preference
 font  = system-ui
 icons = segoe-fluent, material
+[type]                       # a role of text: size, line height, weight
+body  = 14, 20, 400
+title = 28, 36, 600
 [colors]                     # a theme's keys, like [metrics]
 [metrics]
 aurore/button/corner_radius = 4

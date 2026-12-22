@@ -112,5 +112,63 @@
         "curve": "ease_out_cubic"
       }
     }
-  }
+  },
+  "type": [
+    {
+      "role": "caption",
+      "size": 12.0,
+      "line": 16.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
+    },
+    {
+      "role": "label",
+      "size": 15.0,
+      "line": 20.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
+    },
+    {
+      "role": "body",
+      "size": 15.0,
+      "line": 21.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
+    },
+    {
+      "role": "body_strong",
+      "size": 15.0,
+      "line": 21.0,
+      "weight": 700,
+      "status": "documented",
+      "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
+    },
+    {
+      "role": "subtitle",
+      "size": 17.0,
+      "line": 24.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
+    },
+    {
+      "role": "title",
+      "size": 20.0,
+      "line": 26.0,
+      "weight": 800,
+      "status": "documented",
+      "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
+    },
+    {
+      "role": "title_large",
+      "size": 27.0,
+      "line": 34.0,
+      "weight": 800,
+      "status": "documented",
+      "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
+    }
+  ]
 }

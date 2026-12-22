@@ -12,7 +12,7 @@
 #              prefix moved, and tests/consumer built against it
 #              (find_package(Aurore 0.1)) and run
 #   fetch      AURORE_FETCH_DEPS: tinyxml2 and GLFW downloaded
-#   fonts      FreeType and FriBidi
+#   fonts      FreeType and FriBidi, and the font weight tests
 #   unity      the unity build, the whole library in one batch, with the tests
 #   template   template/, the app to copy
 #
@@ -56,8 +56,12 @@ fetch)
     cmake --build "${out}/fetch" -j "${jobs}"
     ;;
 fonts)
-    cmake -S . -B "${out}/fonts" "${desktop[@]}" -DAURORE_LIBROMFS=ON -DAURORE_FREETYPE=ON -DAURORE_FRIBIDI=ON
-    cmake --build "${out}/fonts" -j "${jobs}"
+    cmake -S . -B "${out}/fonts" "${desktop[@]}" -DAURORE_LIBROMFS=ON -DAURORE_FREETYPE=ON -DAURORE_FRIBIDI=ON \
+        -DAURORE_BUILD_TESTS=ON
+    # The demo and the weight test only: other tests call stb_truetype, which a FreeType build leaves out
+    cmake --build "${out}/fonts" --target aurore_demo aurore_font_weight_tests -j "${jobs}"
+    # The weight axes of a variable font only work with FreeType: their test runs here, not with the stb build's
+    ctest --test-dir "${out}/fonts" -R font_weight --output-on-failure
     ;;
 unity)
     cmake -S . -B "${out}/unity" "${desktop[@]}" -DAURORE_LIBROMFS=ON -DAURORE_UNITY_BUILD=ON \

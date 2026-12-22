@@ -128,8 +128,27 @@ class Label : public View
     void setFont(int font);
     bool setFontFamily(const std::string& name);
 
-    /// The font id the label draws with.
+    /// The font id the label draws with (the face of its weight when the font has one).
     int getFont();
+
+    /**
+     * The weight of the text, 100 to 900 (400 by default), rounded to the
+     * hundred. Drawn with the font's own face at that weight: a variable
+     * font's axis, or the static face a platform registered
+     * (Application::getFontForWeight); a font with one weight is drawn as it
+     * is. XML: fontWeight="600".
+     */
+    void setFontWeight(int weight);
+    int getFontWeight();
+
+    /**
+     * Takes the size, line height and weight of a role of the profile's type
+     * scale (`caption`, `label`, `body`, `body_strong`, `subtitle`, `title`,
+     * `title_large`: docs/profiles.md, `[type]`). Later setFontSize,
+     * setLineHeight and setFontWeight calls change it again. XML: typeRole="title".
+     */
+    void setTypeRole(const std::string& name);
+    const std::string& getTypeRole();
     /// The font size asked, before the font scale.
     float getFontSize();
     float getFontQuality();
@@ -208,6 +227,8 @@ class Label : public View
     std::string fullText;
 
     int font;
+    int fontWeight = 400;
+    std::string typeRole;
     float fontSize;
     bool fontScaled    = true;
     float fontScaleMax = 1e6f;

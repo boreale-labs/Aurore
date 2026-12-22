@@ -7,6 +7,7 @@
 
 #include <deque>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -27,6 +28,7 @@
 #include <aurore/core/screen_rest.hpp>
 #include <aurore/core/style.hpp>
 #include <aurore/core/theme.hpp>
+#include <aurore/core/type_scale.hpp>
 #include <aurore/core/view.hpp>
 #include <aurore/views/label.hpp>
 
@@ -190,6 +192,15 @@ class Application
     inline static std::string profileId = PROFILE_NEUTRAL; ///< the one in use
     inline static ProfileRegistry profileRegistry;
     inline static Profile currentProfile = neutralProfile();
+    inline static std::map<std::string, type_scale::Role> currentRoles;
+    inline static std::map<std::pair<int, int>, int> weightFonts; ///< (font, weight) -> face, getFontForWeight()
+    struct StaticFace
+    {
+        void* data;
+        size_t size;
+        int faceIndex;
+    };
+    inline static std::map<std::pair<int, int>, StaticFace> staticFaces; ///< (font, weight) -> bytes, loadFontWeight()
     /// The generation of the theme just after the system's accent was applied
     /// (0: not applied): a theme chosen since is not ours to replace.
     inline static uint64_t systemAccentGeneration = 0;
@@ -533,6 +544,28 @@ class Application
 
     /// The font a new Label draws with: the regular font (the Chinese one on the Switch).
     static int getDefaultFont();
+
+    /**
+     * The face of `font` at an OpenType weight (100 to 900, rounded to the
+     * hundred), the one `font` itself when it has no such face. In order: a
+     * static face the platform registered for that weight (loadFontWeight), a
+     * variable font's `wght` axis set to it (FreeType builds: one more face of
+     * the same bytes, made on the first request), `font` as it is (a font with
+     * one weight is never made bolder by smearing it). 400 is `font`.
+     */
+    static int getFontForWeight(int font, int weight);
+
+    /**
+     * Registers the static face `data` (a font of one weight, `weight`) as the
+     * weight `weight` of the font loaded as `base`: getFontForWeight() then
+     * gives it. What the platform loaders do with Segoe UI Semibold or
+     * Roboto Medium. The bytes must stay alive; the face is made on first use,
+     * with the fallbacks `base` has by then. False when `base` is not loaded.
+     */
+    [[nodiscard]] static bool loadFontWeight(const std::string& base, int weight, void* data, size_t size, int faceIndex = 0);
+
+    /// The role `name` of the profile in use (`[type]`, core/type_scale.hpp), the console's scale where it has none
+    static type_scale::Role getTypeRole(std::string_view name);
 
     /// Shows a toast with `text`, and `leading` (an icon) before it when given; the
     /// focus announcer says the text. The `notice_sink` hook may take it over first

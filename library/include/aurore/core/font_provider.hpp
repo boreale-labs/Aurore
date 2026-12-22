@@ -41,9 +41,9 @@ namespace font_provider
 
     /**
      * Whether a TrueType/OpenType font (the first face of a collection) has
-     * variation axes (an `fvar` table). fontstash cannot vary them: it draws
-     * the default instance, which is the regular weight for the system fonts
-     * above. The loader logs it so that a surprising weight is explained.
+     * variation axes (an `fvar` table). With FreeType the weights are its
+     * `wght` axis (Application::getFontForWeight); without it fontstash draws
+     * the default instance, the regular weight for the system fonts above.
      */
     bool isVariable(const unsigned char* data, size_t size);
     bool isVariableFile(const std::string& path);

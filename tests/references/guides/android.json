@@ -19,7 +19,20 @@
     "button": "pill",
     "focus": "fill"
   },
-  "checks": [],
+  "checks": [
+    {
+      "key": "aurore/button/text_size",
+      "value": 14,
+      "status": "official",
+      "source": "Material Components for Android (button/res/values/dimens.xml), read 2026-12-21: mtrl_btn_text_size 14sp"
+    },
+    {
+      "key": "aurore/label/default_font_size",
+      "value": 16,
+      "status": "documented",
+      "source": "Material 3 body large is 16 sp (documented)"
+    }
+  ],
   "known_gaps": [
     {
       "key": "aurore/button/padding_sides",
@@ -29,24 +42,6 @@
       "source": "Material Components for Android (button/res/values/dimens.xml), read 2026-12-21: m3_btn_padding_left/right 24dp",
       "why": "drawn at the console scale; reworked with the Material buttons in M7a",
       "lot": "M7a"
-    },
-    {
-      "key": "aurore/button/text_size",
-      "guide": 14,
-      "current": 18,
-      "status": "official",
-      "source": "Material Components for Android (button/res/values/dimens.xml), read 2026-12-21: mtrl_btn_text_size 14sp",
-      "why": "same",
-      "lot": "M4"
-    },
-    {
-      "key": "aurore/label/default_font_size",
-      "guide": 16,
-      "current": 20,
-      "status": "documented",
-      "source": "Material 3 body large is 16 sp (documented)",
-      "why": "same",
-      "lot": "M4"
     }
   ],
   "motion": {
@@ -169,5 +164,63 @@
         "spring": "default_spatial"
       }
     }
-  }
+  },
+  "type": [
+    {
+      "role": "caption",
+      "size": 12.0,
+      "line": 16.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
+    },
+    {
+      "role": "label",
+      "size": 14.0,
+      "line": 20.0,
+      "weight": 500,
+      "status": "documented",
+      "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
+    },
+    {
+      "role": "body",
+      "size": 16.0,
+      "line": 24.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
+    },
+    {
+      "role": "body_strong",
+      "size": 16.0,
+      "line": 24.0,
+      "weight": 500,
+      "status": "documented",
+      "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
+    },
+    {
+      "role": "subtitle",
+      "size": 22.0,
+      "line": 28.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
+    },
+    {
+      "role": "title",
+      "size": 28.0,
+      "line": 36.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
+    },
+    {
+      "role": "title_large",
+      "size": 32.0,
+      "line": 40.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
+    }
+  ]
 }

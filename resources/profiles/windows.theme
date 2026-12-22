@@ -27,6 +27,17 @@ font = segoe-ui-variable, segoe-ui, inter
 icons = segoe-fluent, segoe-mdl2, material
 accent = system
 
+[type]
+# The type ramp of Fluent 2 (Caption 12/16, Body 14/20, Body Strong 14/20 semibold, Subtitle 20/28,
+# Title 28/36, Title Large 40/52): size, line height, weight. The text metrics below follow it.
+caption = 12, 16, 400
+label = 14, 20, 400
+body = 14, 20, 400
+body_strong = 14, 20, 600
+subtitle = 20, 28, 600
+title = 28, 36, 600
+title_large = 40, 52, 600
+
 [motion]
 show = 200 bezier(0, 0, 0, 1)
 hide = 150 bezier(1, 0, 1, 1)
@@ -66,7 +77,6 @@ aurore/applet_frame/header_height = 64
 aurore/applet_frame/header_padding_top_bottom = 12
 aurore/applet_frame/header_padding_sides = 24
 aurore/applet_frame/header_image_title_spacing = 12
-aurore/applet_frame/header_title_font_size = 20
 aurore/applet_frame/header_title_top_offset = 4
 aurore/applet_frame/footer_height = 48
 aurore/applet_frame/footer_padding_top_bottom = 10
@@ -87,24 +97,19 @@ aurore/sidebar/item_height = 40
 aurore/sidebar/item_accent_margin_top_bottom = 8
 aurore/sidebar/item_accent_margin_sides = 6
 aurore/sidebar/item_accent_rect_width = 3
-aurore/sidebar/item_font_size = 14
 aurore/sidebar/separator_height = 16
 
 # Label
-aurore/label/default_font_size = 14
-aurore/label/default_line_height = 1.4
 aurore/label/highlight_padding = 2
 
 # Button
 aurore/button/padding_top_bottom = 7
 aurore/button/padding_sides = 16
 aurore/button/corner_radius = 4
-aurore/button/text_size = 14
 aurore/button/border_thickness = 1
 
 # Dropdown
 aurore/dropdown/listItemHeight = 40
-aurore/dropdown/listItemTextSize = 14
 aurore/dropdown/header_height = 48
 aurore/dropdown/header_title_font_size = 20
 
@@ -114,7 +119,6 @@ aurore/listitem/indent = 20
 aurore/listitem/selectRadius = 4
 
 # Header
-aurore/header/font_size = 14
 
 # Dialog
 aurore/dialog/paddingTopBottom = 28

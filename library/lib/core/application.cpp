@@ -23,6 +23,7 @@
 #include <string>
 #include <aurore/core/application.hpp>
 #include <aurore/core/font.hpp>
+#include <aurore/core/font_provider.hpp>
 #include <aurore/core/hook_types.hpp>
 #include <aurore/core/hooks.hpp>
 #include <aurore/core/hot_reload.hpp>
@@ -2174,7 +2175,24 @@ void Application::applyProfileMetrics()
         }
         layer[name] = value;
     }
-    Logger::verbose("Profile \"{}\": {} metric(s) over the core's table", Application::profileId, layer.size());
+
+    // The type scale: its roles set the text metrics the profile does not write itself
+    std::vector<std::string> rejected;
+    Application::currentRoles = type_scale::read(Application::currentProfile.type, &rejected);
+    for (const std::string& entry : rejected)
+        Logger::warning("Profile \"{}\": [type] {} is not a role with \"size, line, weight\", skipped", Application::profileId, entry);
+    size_t derived = 0;
+    for (const auto& [name, value] : type_scale::derivedMetrics(Application::currentRoles))
+        if (!Application::currentProfile.metrics.contains(name))
+        {
+            layer[name] = value;
+            derived++;
+        }
+    for (const auto& [name, role] : Application::currentRoles)
+        Logger::debug("Profile \"{}\": type role {} is {}/{} at weight {}", Application::profileId, name, role.size, role.line, role.weight);
+    // Faces made for another profile's weights stay valid: they depend on the font, not on the profile
+    Logger::verbose("Profile \"{}\": {} metric(s) over the core's table, {} of them from {} type role(s)", Application::profileId,
+        layer.size(), derived, Application::currentRoles.size());
     getStyle().getValues()->setProfileLayer(layer);
 }
 
@@ -3621,6 +3639,79 @@ void Application::checkThemeChanged()
 
     Application::themeChangedEvent.fire(variant);
     Application::requestRedraw();
+}
+
+type_scale::Role Application::getTypeRole(std::string_view name)
+{
+    auto it = Application::currentRoles.find(std::string(name));
+    if (it != Application::currentRoles.end())
+        return it->second;
+    if (!type_scale::isRole(name))
+        Logger::warning("Type role \"{}\" is not one of the scale's, using the body", name);
+    return type_scale::neutral(name);
+}
+
+bool Application::loadFontWeight(const std::string& base, int weight, void* data, size_t size, int faceIndex)
+{
+    int font = Application::getFont(base);
+    if (font == FONT_INVALID || !data || size == 0)
+    {
+        Logger::warning("Font weight {}: the font \"{}\" is not loaded, or there is no face", weight, base);
+        return false;
+    }
+    weight                                     = type_scale::clampWeight(weight);
+    Application::staticFaces[{ font, weight }] = { data, size, faceIndex };
+    Application::weightFonts.erase({ font, weight });
+    Logger::debug("Font \"{}\" has a static face at weight {} ({} bytes)", base, weight, size);
+    return true;
+}
+
+int Application::getFontForWeight(int font, int weight)
+{
+    weight = type_scale::clampWeight(weight);
+    if (font == FONT_INVALID || weight == 400)
+        return font;
+    auto found = Application::weightFonts.find({ font, weight });
+    if (found != Application::weightFonts.end())
+        return found->second;
+
+    NVGcontext* vg = Application::getNVGContext();
+    int result     = font;
+    if (auto fixed = Application::staticFaces.find({ font, weight }); fixed != Application::staticFaces.end())
+    {
+        const std::string id = "static@" + std::to_string(font) + "@" + std::to_string(weight);
+        int face             = nvgCreateFontMemAtIndex(vg, id.c_str(), (unsigned char*)fixed->second.data, (int)fixed->second.size, false, fixed->second.faceIndex);
+        if (face != FONT_INVALID)
+        {
+            nvgCopyFallbackFonts(vg, font, face);
+            Application::weightFonts[{ font, weight }] = face;
+            Logger::debug("Font {}: static face at weight {} ({})", font, weight, face);
+            return face;
+        }
+        Logger::warning("Font {}: the static face for weight {} could not be read", font, weight);
+    }
+    int size = 0, index = 0;
+    const unsigned char* data = nvgGetFontData(vg, font, &size, &index);
+    float low = 0, def = 0, high = 0;
+    if (data && font_provider::isVariable(data, (size_t)size) && nvgFontAxis(vg, font, "wght", &low, &def, &high))
+    {
+        // The nearest weight the axis has (a variable font from 300 to 700 asked for 900 gives 700)
+        const float wanted   = std::clamp((float)weight, low, high);
+        const std::string id = "variable@" + std::to_string(font) + "@" + std::to_string(weight);
+        int face             = nvgCreateFontMemAtIndex(vg, id.c_str(), const_cast<unsigned char*>(data), size, false, index);
+        if (face != FONT_INVALID && nvgSetFontVariation(vg, face, "wght", wanted))
+        {
+            nvgCopyFallbackFonts(vg, font, face);
+            result = face;
+            Logger::debug("Font {}: variable face at weight {} (axis {}..{}, asked {})", font, wanted, low, high, weight);
+        }
+        else
+            Logger::warning("Font {}: could not set the weight axis to {}, drawn at its default", font, wanted);
+    }
+    else
+        Logger::verbose("Font {}: one weight only, weight {} is drawn as the font is", font, weight);
+    Application::weightFonts[{ font, weight }] = result;
+    return result;
 }
 
 int Application::getFont(std::string fontName)

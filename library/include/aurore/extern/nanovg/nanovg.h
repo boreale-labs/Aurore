@@ -587,6 +587,16 @@ int nvgCreateFontMem(NVGcontext* ctx, const char* name, unsigned char* data, int
 // fontIndex specifies which font face to load from a .ttf/.ttc file.
 int nvgCreateFontMemAtIndex(NVGcontext* ctx, const char* name, unsigned char* data, int ndata, int freeData, const int fontIndex);
 
+// Variable fonts (FreeType builds; 0 elsewhere). `tag` is an OpenType axis tag ("wght", "opsz").
+// nvgFontAxis reads the axis's range of a loaded font; nvgSetFontVariation sets it (clamped), to call
+// right after the font is created and before it draws.
+int nvgFontAxis(NVGcontext* ctx, int font, const char* tag, float* minValue, float* defaultValue, float* maxValue);
+int nvgSetFontVariation(NVGcontext* ctx, int font, const char* tag, float value);
+// The bytes a font was made from (NULL when not kept), their size and face index; and the fallbacks of
+// `from` added to `to`: what a second face of the same bytes needs.
+const unsigned char* nvgGetFontData(NVGcontext* ctx, int font, int* size, int* faceIndex);
+int nvgCopyFallbackFonts(NVGcontext* ctx, int from, int to);
+
 // Finds a loaded font of specified name, and returns handle to it, or -1 if the font is not found.
 int nvgFindFont(NVGcontext* ctx, const char* name);
 

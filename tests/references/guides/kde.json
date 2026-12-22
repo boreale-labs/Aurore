@@ -41,37 +41,27 @@
       "value": 3,
       "status": "official",
       "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: TabBar_ActiveEffectSize 3"
-    }
-  ],
-  "known_gaps": [
+    },
     {
       "key": "aurore/label/default_font_size",
-      "guide": 13,
-      "current": 18,
+      "value": 13,
       "status": "documented",
-      "source": "Plasma's default font is 10 pt, about 13 px (documented)",
-      "why": "drawn at the console scale like android and ios; the type scale by role (M4) brings it to 100 %",
-      "lot": "M4"
+      "source": "Plasma's default font is 10 pt, about 13 px (documented)"
     },
     {
       "key": "aurore/button/text_size",
-      "guide": 13,
-      "current": 16,
+      "value": 13,
       "status": "documented",
-      "source": "same",
-      "why": "same",
-      "lot": "M4"
+      "source": "same"
     },
     {
       "key": "aurore/button/padding_top_bottom",
-      "guide": 6,
-      "current": 9,
+      "value": 6,
       "status": "official",
-      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Button_MarginWidth 6",
-      "why": "same",
-      "lot": "M4"
+      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Button_MarginWidth 6"
     }
   ],
+  "known_gaps": [],
   "motion": {
     "status": "documented",
     "source": "Kirigami.Units (documented)",
@@ -146,5 +136,63 @@
         "curve": "out_cubic"
       }
     }
-  }
+  },
+  "type": [
+    {
+      "role": "caption",
+      "size": 11.0,
+      "line": 15.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "label",
+      "size": 13.0,
+      "line": 18.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "body",
+      "size": 13.0,
+      "line": 18.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "body_strong",
+      "size": 13.0,
+      "line": 18.0,
+      "weight": 600,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "subtitle",
+      "size": 16.0,
+      "line": 22.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "title",
+      "size": 18.0,
+      "line": 24.0,
+      "weight": 600,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "title_large",
+      "size": 24.0,
+      "line": 30.0,
+      "weight": 600,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    }
+  ]
 }

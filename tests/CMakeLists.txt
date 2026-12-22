@@ -95,6 +95,12 @@ add_executable(aurore_profile_hardware_tests unit/profile_hardware_tests.cpp)
 target_link_libraries(aurore_profile_hardware_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_hardware_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
+# Font weights (a variable font's axis, a static face per weight) and a profile's type roles
+add_executable(aurore_font_weight_tests unit/font_weight_tests.cpp)
+target_link_libraries(aurore_font_weight_tests PRIVATE Aurore::test)
+target_compile_definitions(aurore_font_weight_tests PRIVATE AURORE_TEST_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/fonts/")
+aurore_add_tests(aurore_font_weight_tests)
+
 # The kde, android, ios and web profiles: forms, metrics, a drawn screen and dialog
 add_executable(aurore_profile_kde_android_ios_web_tests unit/profile_kde_android_ios_web_tests.cpp)
 target_link_libraries(aurore_profile_kde_android_ios_web_tests PRIVATE Aurore::test)

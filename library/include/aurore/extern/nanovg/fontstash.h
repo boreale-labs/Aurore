@@ -125,6 +125,17 @@ int fonsAddFont(FONScontext* s, const char* name, const char* path, int fontInde
 int fonsAddFontMem(FONScontext* s, const char* name, unsigned char* data, int ndata, int freeData, int fontIndex);
 int fonsGetFontByName(FONScontext* s, const char* name);
 
+// Variable fonts (FreeType only; 0 and no change otherwise). `tag` is an
+// OpenType axis tag as four characters ("wght", "opsz"). fonsFontAxis reads
+// the axis's range; fonsSetFontVariation sets it, clamped to the range, before
+// the font draws anything (the glyphs already in the atlas keep their shape).
+int fonsFontAxis(FONScontext* s, int font, const char* tag, float* minValue, float* defaultValue, float* maxValue);
+int fonsSetFontVariation(FONScontext* s, int font, const char* tag, float value);
+// The bytes a font was made from (NULL when they are not kept: a streamed font), their size and the
+// face index; and the fallbacks of one font given to another, for a second face of the same bytes.
+const unsigned char* fonsGetFontData(FONScontext* s, int font, int* size, int* faceIndex);
+int fonsCopyFallbacks(FONScontext* s, int from, int to);
+
 // State handling
 void fonsPushState(FONScontext* s);
 void fonsPopState(FONScontext* s);
@@ -278,6 +289,7 @@ void fonsDeleteStream(FONSstream* stream) {
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_ADVANCES_H
+#include FT_MULTIPLE_MASTERS_H
 #include <math.h>
 
 struct FONSttFontImpl {
@@ -391,6 +403,7 @@ struct FONSfont
 	int lut[FONS_HASH_LUT_SIZE];
 	int fallbacks[FONS_MAX_FALLBACKS];
 	int nfallbacks;
+	int faceIndex;
 };
 typedef struct FONSfont FONSfont;
 
@@ -475,6 +488,61 @@ int fons__tt_loadFont(FONScontext *context, FONSttFontImpl *font, unsigned char 
 
 	ftError = FT_New_Memory_Face(context->ftLibrary, (const FT_Byte*)data, dataSize, fontIndex, &font->font);
 	return ftError == 0;
+}
+
+
+// OpenType variations: the axis `tag` of a variable face, or -1
+static int fons__tt_findAxis(FT_MM_Var* mm, const char* tag)
+{
+	unsigned i;
+	FT_ULong want = ((FT_ULong)(unsigned char)tag[0] << 24) | ((FT_ULong)(unsigned char)tag[1] << 16)
+		| ((FT_ULong)(unsigned char)tag[2] << 8) | (FT_ULong)(unsigned char)tag[3];
+	for (i = 0; i < mm->num_axis; i++)
+		if (mm->axis[i].tag == want) return (int)i;
+	return -1;
+}
+
+int fons__tt_axis(FONSttFontImpl *font, const char* tag, float* minValue, float* defaultValue, float* maxValue)
+{
+	FT_MM_Var* mm = NULL;
+	int axis, found = 0;
+	if (!tag || strlen(tag) != 4 || !FT_HAS_MULTIPLE_MASTERS(font->font)) return 0;
+	if (FT_Get_MM_Var(font->font, &mm) != 0 || !mm) return 0;
+	axis = fons__tt_findAxis(mm, tag);
+	if (axis >= 0) {
+		if (minValue) *minValue = (float)mm->axis[axis].minimum / 65536.0f;
+		if (defaultValue) *defaultValue = (float)mm->axis[axis].def / 65536.0f;
+		if (maxValue) *maxValue = (float)mm->axis[axis].maximum / 65536.0f;
+		found = 1;
+	}
+	FT_Done_MM_Var(font->font->glyph->library, mm);
+	return found;
+}
+
+int fons__tt_setVariation(FONSttFontImpl *font, const char* tag, float value)
+{
+	FT_MM_Var* mm = NULL;
+	FT_Fixed coords[16];
+	unsigned i;
+	int axis, ok = 0;
+	if (!tag || strlen(tag) != 4 || !FT_HAS_MULTIPLE_MASTERS(font->font)) return 0;
+	if (FT_Get_MM_Var(font->font, &mm) != 0 || !mm) return 0;
+	axis = fons__tt_findAxis(mm, tag);
+	if (axis >= 0 && mm->num_axis <= 16) {
+		// The other axes stay where the face has them (at their default
+		// until something sets them)
+		if (FT_Get_Var_Design_Coordinates(font->font, mm->num_axis, coords) != 0)
+			for (i = 0; i < mm->num_axis; i++) coords[i] = mm->axis[i].def;
+		{
+			FT_Fixed v = (FT_Fixed)(value * 65536.0f);
+			if (v < mm->axis[axis].minimum) v = mm->axis[axis].minimum;
+			if (v > mm->axis[axis].maximum) v = mm->axis[axis].maximum;
+			coords[axis] = v;
+		}
+		ok = FT_Set_Var_Design_Coordinates(font->font, mm->num_axis, coords) == 0;
+	}
+	FT_Done_MM_Var(font->font->glyph->library, mm);
+	return ok;
 }
 
 // A font of bitmaps only (CBDT emoji) has no units: its metrics are given in
@@ -1365,6 +1433,7 @@ int fonsAddFontMem(FONScontext* stash, const char* name, unsigned char* data, in
 	font->dataSize = dataSize;
 	font->data = data;
 	font->freeData = (unsigned char)freeData;
+	font->faceIndex = fontIndex;
 
 	// Init font
 	stash->nscratch = 0;
@@ -1396,6 +1465,46 @@ int fonsGetFontByName(FONScontext* s, const char* name)
 			return i;
 	}
 	return FONS_INVALID;
+}
+
+const unsigned char* fonsGetFontData(FONScontext* s, int font, int* size, int* faceIndex)
+{
+	if (font < 0 || font >= s->nfonts || !s->fonts[font]->data) return NULL;
+	if (size) *size = s->fonts[font]->dataSize;
+	if (faceIndex) *faceIndex = s->fonts[font]->faceIndex;
+	return s->fonts[font]->data;
+}
+
+int fonsCopyFallbacks(FONScontext* s, int from, int to)
+{
+	int i, n = 0;
+	if (from < 0 || from >= s->nfonts || to < 0 || to >= s->nfonts) return 0;
+	for (i = 0; i < s->fonts[from]->nfallbacks; i++)
+		n += fonsAddFallbackFont(s, to, s->fonts[from]->fallbacks[i]);
+	return n;
+}
+
+int fonsFontAxis(FONScontext* s, int font, const char* tag, float* minValue, float* defaultValue, float* maxValue)
+{
+#ifdef FONS_USE_FREETYPE
+	if (font < 0 || font >= s->nfonts) return 0;
+	return fons__tt_axis(&s->fonts[font]->font, tag, minValue, defaultValue, maxValue);
+#else
+	FONS_NOTUSED(s); FONS_NOTUSED(font); FONS_NOTUSED(tag);
+	FONS_NOTUSED(minValue); FONS_NOTUSED(defaultValue); FONS_NOTUSED(maxValue);
+	return 0;
+#endif
+}
+
+int fonsSetFontVariation(FONScontext* s, int font, const char* tag, float value)
+{
+#ifdef FONS_USE_FREETYPE
+	if (font < 0 || font >= s->nfonts) return 0;
+	return fons__tt_setVariation(&s->fonts[font]->font, tag, value);
+#else
+	FONS_NOTUSED(s); FONS_NOTUSED(font); FONS_NOTUSED(tag); FONS_NOTUSED(value);
+	return 0;
+#endif
 }
 
 

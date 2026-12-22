@@ -81,7 +81,17 @@ A [profile](profiles.md) can ask the system for its text font: `[providers] font
 
 The first one found becomes `FONT_REGULAR`, with Inter behind it for the characters it lacks. Nothing is found, or the list is empty (the neutral profile's): Inter, as before. An id this version does not know is skipped with a warning. The app's own `font/font.ttf` wins over any profile, and the test harness reads no system font, so its pictures do not change.
 
-**Variable fonts.** fontstash does not vary axes: a variable font (`fvar` table: Segoe UI Variable, SF, Roboto's variable file) is drawn at its **default instance**, the regular weight with the default optical size. That is what the system calls "regular", so the text looks right, but bold text is synthesized by the rasterizer. The loader checks `fvar` and says at Info level that the font is drawn at its default instance. Not verified on a Windows 11 or macOS machine: the profiles that use these providers (N7) check it on captures.
+## Weights
+
+A label has a weight, 100 to 900 (`Label::setFontWeight()`, XML `fontWeight="600"`, or the one of a [type role](profiles.md#the-type-scale)); 400 is the font as loaded. `Application::getFontForWeight(font, weight)` gives the face the label draws with, the first of:
+
+1. **A static face the platform registered** for that weight (`Application::loadFontWeight()`). The desktop loader does it for the system fonts that have a file per weight: Segoe UI (`segoeuil`, `seguisb`, `segoeuib`, `seguibl`), Roboto on Android (`Roboto-Medium`, `-Bold`...), fontconfig's pick for `sans-serif:weight=...` on Linux.
+2. **A variable font's `wght` axis** set to the weight (Segoe UI Variable, SF, Roboto's variable file, a Linux system font that is variable): one more face made from the same bytes at the first request, with the fallbacks of the font. The axis is clamped to its range (a font from 300 to 700 asked for 900 gives 700), the other axes stay at their default. **Needs FreeType** (`-DAURORE_FREETYPE=ON`): stb_truetype cannot vary a font.
+3. **The font as it is.** A font with one weight (the bundled Inter, the console's shared fonts, a build without FreeType) is drawn at that weight whatever the label asks: nothing is smeared to look bolder.
+
+The loader says at Info level which of the three each system font has. `tests/unit/font_weight_tests.cpp` covers the three with `tests/fonts/aurore_variable_test.ttf`, a font of boxes made by `tools/gen/make_test_variable_font.py` (nothing of a real font), whose bars widen with the weight; the axes part runs in CI's `fonts` variant (FreeType).
+
+macOS and iOS have no static faces to register: SF is a variable font there, so its axis serves. Not verified on a Windows 11, macOS or Android machine: the profiles check it on captures (the maintainer's readings).
 
 ## In tests
 
