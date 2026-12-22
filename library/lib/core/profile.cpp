@@ -163,6 +163,8 @@ ProfileParse parseProfile(std::string_view text)
             p.providers[key] = splitList(value);
         else if (section == "motion")
             p.motion[key] = value; // not lower-cased: a curve's names are read case-blind later
+        else if (section == "scroll")
+            p.scroll[key] = value;
         else if (section == "colors")
             p.colors[key] = value;
         else if (section == "metrics")
@@ -292,6 +294,8 @@ Profile ProfileRegistry::resolve(std::string_view id, std::vector<std::string>* 
             out.providers[k] = v;
         for (const auto& [k, v] : layer.motion)
             out.motion[k] = v;
+        for (const auto& [k, v] : layer.scroll)
+            out.scroll[k] = v;
         for (const auto& [k, v] : layer.colors)
             out.colors[k] = v;
         for (const auto& [k, v] : layer.metrics)

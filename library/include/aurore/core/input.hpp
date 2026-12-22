@@ -273,7 +273,8 @@ struct RawMouseState
 {
     Point position;
     Point offset;
-    Point scroll;
+    Point scroll; // the wheel in pixels, smoothed over several frames on some platforms
+    Point wheel; // the wheel as the system reports it, this frame only: 1 a notch, a fraction from a trackpad
     bool leftButton   = false;
     bool middleButton = false;
     bool rightButton  = false;
@@ -309,6 +310,7 @@ struct MouseState
     Point position;
     Point offset;
     Point scroll;
+    Point wheel;
     TouchPhase leftButton   = TouchPhase::NONE;
     TouchPhase middleButton = TouchPhase::NONE;
     TouchPhase rightButton  = TouchPhase::NONE;

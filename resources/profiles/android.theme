@@ -52,6 +52,20 @@ dialog_out = spring(3800, 1)
 dialog_fade = spring(1600, 1)
 sheet_out = spring(3800, 1)
 
+[scroll]
+# How a list moves and its bar (docs/profiles.md, "Scrolling"): OverScroller, EdgeEffect's stretch, View's scroll bar
+fling = spline(0.015)
+overscroll = stretch
+bounce = spring(607.97, 0.98, 13)
+wheel = px(64)
+bar_width = 4
+bar_margin = 0
+bar_min_length = 8
+bar_radius = 0
+bar_opacity = 0.518
+bar_delay = 300
+bar_fade = 250 linear
+
 [metrics]
 # Larger touch targets, rounded shapes
 aurore/button/padding_top_bottom = 14

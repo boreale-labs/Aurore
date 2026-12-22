@@ -45,6 +45,38 @@ namespace
 // so Harness::find() does not reach it (nullptr outside a dialog scene)
 aurore::Dialog* sceneDialog = nullptr;
 
+// A list longer than the page, for the scrolling scenes
+std::string scrollBody()
+{
+    static const char* titles[] = { "Aurora Drift", "Paper Kingdom", "Night Courier", "Moss and Stone", "Tiny Harbour", "Copper Line",
+        "The Quiet Orbit", "Lantern Road", "Salt and Sails", "Cloud Orchard" };
+    std::string rows;
+    for (int i = 0; i < 24; i++)
+        rows += "<aurore:DetailCell id=\"row_" + std::to_string(i) + "\" title=\"" + titles[i % 10] + (i < 10 ? "" : (i < 20 ? " II" : " III")) + "\"/>";
+    return "<aurore:ScrollingFrame id=\"list\" width=\"auto\" height=\"auto\" grow=\"1\" backgroundColor=\"@theme/aurore/background\">"
+           "<aurore:Box id=\"rows\" width=\"auto\" height=\"auto\" axis=\"column\" paddingLeft=\"32\" paddingRight=\"32\">"
+        + rows + "</aurore:Box></aurore:ScrollingFrame>";
+}
+
+// Where the scenes' list starts, and a finger or the wheel on it
+void scrollTo(Harness& h, float offset)
+{
+    if (auto* list = dynamic_cast<aurore::ScrollingFrame*>(h.find("list")))
+        list->setContentOffsetY(offset, false);
+    h.step(1);
+}
+
+void dragList(Harness& h, float from, float to, int steps)
+{
+    h.touchDown(400, from);
+    h.step(1);
+    for (int i = 1; i <= steps; i++)
+    {
+        h.touchMove(400, from + (to - from) * i / steps);
+        h.step(1);
+    }
+}
+
 // A view of the scene by its id: the activity's, else the open dialog's
 aurore::View* findSceneView(Harness& h, const std::string& id)
 {
@@ -69,6 +101,7 @@ struct Scene
     std::vector<std::string> ids; // views whose frame is written (T0) and traced (film)
     std::function<void(Harness&)> setup; // after the first frame (cells initialised, a state set)
     std::function<void(Harness&)> trigger; // film only: starts the motion; the film steps from here
+    bool moving = false; // a still taken as `setup` leaves it, without waiting for it to settle
 };
 
 constexpr int BASE_WIDTH  = 800;
@@ -272,6 +305,42 @@ std::vector<Scene> scenes()
     list.push_back({ "toast-show", page(buttonsRow()), {}, nullptr, [](Harness&)
         { aurore::Application::notify("Toast message"); } });
 
+    // Scrolling: the bar while the list moves, under the pointer, an edge pulled
+    // by a finger; then a fling, an edge let go and a notch of the wheel. The
+    // view traced is the content: its place is the offset
+    const std::vector<std::string> scrollIds = { "list", "rows" };
+    list.push_back({ "scroll-bar", scrollBody(), scrollIds, [](Harness& h)
+        {
+            h.mouseMove(300, 200);
+            scrollTo(h, 300);
+            h.advance(200);
+        },
+        nullptr, true });
+    list.push_back({ "scroll-bar-hover", scrollBody(), scrollIds, [](Harness& h)
+        {
+            scrollTo(h, 300);
+            h.mouseMove(793, 200);
+            h.advance(1200);
+        },
+        nullptr, true });
+    list.push_back({ "scroll-pull", scrollBody(), scrollIds, [](Harness& h)
+        { dragList(h, 100, 340, 12); }, nullptr, true });
+    list.push_back({ "scroll-fling", scrollBody(), scrollIds, nullptr, [](Harness& h)
+        {
+            dragList(h, 400, 300, 5);
+            h.touchUp();
+        } });
+    list.push_back({ "scroll-bounce", scrollBody(), scrollIds, nullptr, [](Harness& h)
+        {
+            dragList(h, 100, 340, 12);
+            h.touchUp();
+        } });
+    list.push_back({ "scroll-wheel", scrollBody(), scrollIds, nullptr, [](Harness& h)
+        {
+            h.mouseMove(300, 200);
+            h.platform()->getHeadlessInput()->scroll(aurore::Point(0, -30)); // one notch down
+        } });
+
     return list;
 }
 
@@ -423,7 +492,7 @@ int main(int argc, char** argv)
         h.settle();
         if (scene.setup)
             scene.setup(h);
-        if (!h.settle())
+        if (!scene.moving && !h.settle())
             std::printf("%s: still moving after 5 s\n", scene.name.c_str());
 
         if (!film)

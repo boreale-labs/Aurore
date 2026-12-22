@@ -214,5 +214,102 @@
       "status": "documented",
       "source": "libadwaita style classes (GNOME HIG, Typography): .body 11 pt, .caption 9 pt, .heading bold, .title-1/-2/-3 at 96 dpi"
     }
-  ]
+  ],
+  "scroll": {
+    "fling": {
+      "value": "decay(4)",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: DECELERATION_FRICTION 4"
+    },
+    "overscroll": {
+      "value": "glow(100, 50)",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c and gtkkineticscrolling.c, read 2026-12-22: MAX_OVERSHOOT_DISTANCE 100, 50 for a fling; libadwaita draws it (`overshoot`, _drawing.scss)"
+    },
+    "bounce": {
+      "value": "spring(100, 1)",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: OVERSHOOT_FRICTION 20, critically damped, so a stiffness of (20 / 2)^2"
+    },
+    "wheel": {
+      "value": "page(0.6667)",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: get_wheel_detent_scroll_step, the page to the power 2/3"
+    },
+    "wheel_elastic": {
+      "value": "1",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: the wheel moves the unclamped value, let go after 50 ms"
+    },
+    "bar_width": {
+      "value": "3",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_width_hover": {
+      "value": "8",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_margin": {
+      "value": "4",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_margin_hover": {
+      "value": "8",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_inset": {
+      "value": "9",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_min_length": {
+      "value": "40",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_opacity": {
+      "value": "0.2",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_opacity_hover": {
+      "value": "0.4",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_track_opacity": {
+      "value": "0.1",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22"
+    },
+    "bar_show": {
+      "value": "pointer",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: the indicators show when the pointer moves over the view"
+    },
+    "bar_delay": {
+      "value": "2000",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: INDICATOR_FADE_OUT_DELAY 2000"
+    },
+    "bar_fade": {
+      "value": "1000 cubic-out",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: INDICATOR_FADE_OUT_DURATION 1000, ease out cubic"
+    },
+    "bar_fade_in": {
+      "value": "1000 cubic-out",
+      "status": "official",
+      "source": "GTK 4, gtkscrolledwindow.c, read 2026-12-22: the same as the fade out"
+    },
+    "bar_resize": {
+      "value": "200 linear",
+      "status": "official",
+      "source": "libadwaita, _scrolling.scss, read 2026-12-22: 200 ms linear"
+    }
+  }
 }

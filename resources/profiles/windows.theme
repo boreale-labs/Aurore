@@ -56,6 +56,28 @@ dialog_out = 167 bezier(0, 0, 0, 1)
 dialog_fade = 83 bezier(0, 0, 1, 1)
 sheet_out = 150 bezier(1, 0, 1, 1)
 
+[scroll]
+# How a list moves and its bar (docs/profiles.md, "Scrolling"): WinUI 3's ScrollBar and InteractionTracker
+fling = decay(2.996)
+overscroll = none
+wheel = lines(16)
+wheel_motion = 250 bezier(0, 0, 0, 1)
+bar_width = 2
+bar_width_hover = 6
+bar_margin = 3
+bar_inset = 12
+bar_min_length = 30
+bar_radius = 3
+bar_color = ink
+bar_opacity = 0.447, 0.545
+bar_show = pointer
+bar_delay = 2000
+bar_fade = 83 linear
+bar_fade_in = 83 linear
+bar_resize = 167 bezier(0, 0, 0, 1)
+bar_hover_delay = 400
+bar_leave_delay = 500
+
 [metrics]
 
 # Notification

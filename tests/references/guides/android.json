@@ -250,5 +250,62 @@
       "status": "documented",
       "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
     }
-  ]
+  ],
+  "scroll": {
+    "fling": {
+      "value": "spline(0.015)",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/widget/OverScroller.java and view/ViewConfiguration.java, read 2026-12-22: the spline, SCROLL_FRICTION 0.015, 8000 dp/s at most"
+    },
+    "overscroll": {
+      "value": "stretch",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/widget/EdgeEffect.java, read 2026-12-22: TYPE_STRETCH, the default since Android 12"
+    },
+    "bounce": {
+      "value": "spring(607.97, 0.98, 13)",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/widget/EdgeEffect.java, read 2026-12-22: NATURAL_FREQUENCY 24.657, DAMPING_RATIO 0.98, ON_ABSORB_VELOCITY_ADJUSTMENT 13"
+    },
+    "wheel": {
+      "value": "px(64)",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/view/ViewConfiguration.java, read 2026-12-22: the scroll factor, 64 dp a notch"
+    },
+    "bar_width": {
+      "value": "4",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/view/ViewConfiguration.java, read 2026-12-22: SCROLL_BAR_SIZE 4"
+    },
+    "bar_margin": {
+      "value": "0",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/view/View.java, read 2026-12-22: insideOverlay, against the edge"
+    },
+    "bar_min_length": {
+      "value": "8",
+      "status": "official",
+      "source": "core/java/com/android/internal/widget/ScrollBarUtils.java, read 2026-12-22: twice the thickness"
+    },
+    "bar_radius": {
+      "value": "0",
+      "status": "official",
+      "source": "frameworks/base, core/res/res/drawable/scrollbar_handle_material.xml, read 2026-12-22: a plain rectangle"
+    },
+    "bar_opacity": {
+      "value": "0.518",
+      "status": "official",
+      "source": "frameworks/base, core/res/res/drawable/scrollbar_handle_material.xml, read 2026-12-22: #84ffffff, tinted"
+    },
+    "bar_delay": {
+      "value": "300",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/view/ViewConfiguration.java, read 2026-12-22: SCROLL_BAR_DEFAULT_DELAY 300"
+    },
+    "bar_fade": {
+      "value": "250 linear",
+      "status": "official",
+      "source": "AOSP frameworks/base, core/java/android/view/ViewConfiguration.java, read 2026-12-22: SCROLL_BAR_FADE_DURATION 250"
+    }
+  }
 }
