@@ -8,6 +8,7 @@
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
 #include <aurore/views/cells/cell_detail.hpp>
+#include <aurore/views/control_dropdown.hpp>
 #include <aurore/views/recycler.hpp>
 
 namespace aurore
@@ -36,15 +37,26 @@ class SelectorCell : public DetailCell
         return &event;
     }
 
+    /// The platform's own control, on a profile that has one (its `dropdown` and
+    /// `list` slots); nullptr where the value is text and a Dropdown opens
+    ControlDropdown* getDropdown() const { return this->dropdown; }
+
     static View* create();
 
   protected:
+    void onRowForm() override;
+    RowState getRowState() override;
+
     int selection;
     std::vector<std::string> data;
 
     Event<int> event;
     Event<int>::Callback dismissCb;
     void updateUI();
+
+  private:
+    ControlDropdown* dropdown = nullptr;
+    void showDropdown(ControlKit kit);
 };
 
 } // namespace aurore

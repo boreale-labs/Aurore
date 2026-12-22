@@ -60,6 +60,42 @@ static bool number(const std::map<std::string, std::string>& metrics, const std:
 static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios", "switch" };
 static const std::set<std::string> STATUSES { "official", "kit", "documented", "measured" };
 
+// Where a list goes: on its control or beside it, always in the window, its chosen line in sight
+static void test_dropdown_place(const std::string& where, const aurore::DropdownSpec& s)
+{
+    using namespace aurore;
+    int off = 0;
+    for (const float windowHeight : { 200.0f, 480.0f, 1080.0f })
+        for (float y = 0; y + 32 <= windowHeight; y += 24)
+            for (const int count : { 1, 4, 14, 60 })
+                for (const int selected : { 0, count / 2, count - 1 })
+                    for (const float itemHeight : { s.itemHeight, s.touchHeight })
+                    {
+                        const DropdownFit fit = placeDropdown(s, { 600, y, 120, 32, 800, windowHeight }, 90, count, selected, itemHeight);
+                        const float line      = fit.y + s.top + (itemHeight + s.itemGap) * (float)selected - fit.scroll;
+                        const float whole     = s.top + s.bottom - s.itemGap + (itemHeight + s.itemGap) * (float)count;
+                        const bool inside     = fit.x >= 0 && fit.x + fit.width <= 800 && fit.y >= -0.01f && fit.y + fit.height <= windowHeight + 0.01f;
+                        const bool shown      = line >= fit.y - 0.01f && line + itemHeight <= fit.y + fit.height + 0.01f;
+                        const bool limits     = fit.scroll >= 0 && fit.scroll <= whole - fit.height + 0.01f && (s.maxHeight <= 0 || fit.height <= s.maxHeight);
+                        // With room around, WinUI's chosen line is on its control
+                        const bool on = !s.covers || windowHeight < 1000 || y < 300 || y > 700 || count > 4 || std::fabs(line + itemHeight / 2 - y - 16) < 0.01f;
+                        if (!inside || !shown || !limits || !on)
+                        {
+                            if (off++ == 0)
+                                fprintf(stderr, "  %s: %d lines from %g in %g: at %g, %g high, scrolled by %g\n", where.c_str(), count, y, windowHeight, fit.y, fit.height, fit.scroll);
+                        }
+                    }
+    CHECK(off == 0);
+    if (!s.covers)
+        return;
+    // WinUI's opens from its half and shows whole at the end, wherever the control is
+    for (const float away : { 0.0f, 0.2f, -0.45f })
+    {
+        CHECK(dropdownReveal(0, true, away) >= 0.5f && std::fabs(dropdownReveal(s.open, true, away) - 1 - 2 * std::fabs(away)) < 0.001f);
+        CHECK(std::fabs(dropdownReveal(s.close, false, away) - 0.15f) < 0.001f);
+    }
+}
+
 // The bars and the arcs of an unknown length: inside the bar, and back where
 // they were at the end of the loop
 static void test_progress_motion(const std::string& where, aurore::ControlKit kit)
@@ -170,6 +206,12 @@ static void test_controls(const std::string& where, const json& ref)
             const ListSpec& s = *list;
             compare(recycled ? "list_items" : "list", "list", { { "row_height", s.rowHeight }, { "radio_height", s.radioHeight }, { "padding", s.padding }, { "radius", s.radius }, { "border", s.border }, { "gap", s.gap }, { "separator_inset", s.separatorInset }, { "mark_gap", s.markGap }, { "arrow", s.arrow }, { "arrow_gap", s.arrowGap }, { "header_top", s.headerTop }, { "header_bottom", s.headerBottom }, { "header_inset", s.headerInset }, { "header_size", s.header.size }, { "header_line", s.header.line }, { "header_weight", (float)s.header.weight }, { "hover", s.hover }, { "pressed", s.pressed }, { "focus", s.focus }, { "fade_ms", s.fade }, { "value_height", s.valueHeight }, { "title_size", s.title.size }, { "title_line", s.title.line }, { "value_size", s.value.size }, { "value_line", s.value.line }, { "radius_hover", s.radiusHover }, { "radius_active", s.radiusActive }, { "radio_inset", s.radioInset } });
         }
+    if (const DropdownSpec* dropdown = dropdownSpec(kitOf("dropdown")))
+    {
+        const DropdownSpec& s = *dropdown;
+        compare("dropdown", "dropdown", { { "box_height", s.boxHeight }, { "box_min_width", s.boxMinWidth }, { "box_radius", s.boxRadius }, { "box_padding", s.boxPadding }, { "arrow", s.arrow }, { "arrow_inset", s.arrowInset }, { "arrow_gap", s.arrowGap }, { "row_height", s.rowHeight }, { "label_gap", s.labelGap }, { "box_bottom", s.boxBottom }, { "box_left", s.boxLeft }, { "box_right", s.boxRight }, { "min_width", s.minWidth }, { "max_height", s.maxHeight }, { "radius", s.radius }, { "border", s.border }, { "top", s.top }, { "bottom", s.bottom }, { "item_margin", s.itemMargin }, { "item_height", s.itemHeight }, { "touch_height", s.touchHeight }, { "item_gap", s.itemGap }, { "item_radius", s.itemRadius }, { "item_padding", s.itemPadding }, { "check", s.check }, { "check_gap", s.checkGap }, { "pill", s.pill }, { "pill_width", s.pillWidth }, { "pill_pressed", s.pillPressed }, { "offset", s.offset }, { "side", s.side }, { "tail", s.tail }, { "open_ms", s.open }, { "close_ms", s.close } });
+        test_dropdown_place(where, s);
+    }
     if (const DialogSpec* dialog = dialogSpec(kitOf("dialog")))
     {
         const DialogSpec& s = *dialog;

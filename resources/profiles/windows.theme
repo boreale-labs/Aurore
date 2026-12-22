@@ -27,6 +27,7 @@ field = fluent
 progress = fluent
 segmented = fluent
 list = fluent
+dropdown = fluent
 
 [behavior]
 glyphs = auto

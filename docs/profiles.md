@@ -441,6 +441,7 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | `menu` | none (default), `material` | `ContextMenu`: the metrics' width, or [Material's](#menus-and-the-ripple) |
 | `switch`, `checkbox`, `radio`, `slider`, `field`, `progress`, `segmented` | none (default: Aurore's own), `fluent`, `appkit`, `uikit`, `material`, `adwaita`, `breeze` | The [controls](#controls), each drawn as that toolkit does |
 | `list` | none (default: Aurore's own), `fluent`, `adwaita`, `breeze`, `material` | The rows of a list and the titles of its groups ([Lists](#lists)) |
+| `dropdown` | none (default: Aurore's panel at the bottom of the screen), `fluent`, `adwaita`, `breeze` | The control of a `SelectorCell` and the list it opens ([Drop-down lists](#drop-down-lists)); needs a `list` |
 
 The sidebar, dialog, toast, button and controls are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
 
@@ -473,7 +474,7 @@ The six native profiles draw the switch, the check box, the radio button, the sl
 - A `SegmentedControl` shows one of several choices side by side. Its mark moves with the role `segment`. Without a kit it is a capsule in the accent.
 - A menu's corners, its items' and what is around them are metrics: `aurore/menu/corner_radius` (16 by default; 8 on `windows`, 12 on `macos` and `ios`, 4 on `android`, 15 on `gnome`, 5 on `kde`), `aurore/menu/item_radius` and `aurore/menu/padding`. So are its size and its items': `aurore/menu/width` (340), `item_height` (52), `item_padding` (14, on the sides), `item_gap` (0), `item_text_size` (18), `title_text_size` (15), `icon_size` (24), `icon_gap` (14, before the label), `separator_margin` (6, above and below) and `separator_inset` (10, on the sides). `windows` writes WinUI's: items of 37 with 14 px text, 4 apart; `kde` Breeze's: items of 29 with 13 px text.
 - What is on takes the accent (`aurore/button/primary_enabled_background`), except the green of iOS. What is off is the toolkit's own black or white tint, and Material's roles come from the accent's tones.
-- The list of a `Dropdown`, the rows, the text dialog and the waiting dialog Cadran dresses keep their own look.
+- The panel of a `Dropdown`, the rows, the text dialog and the waiting dialog Cadran dresses keep their own look.
 
 The measures are in `core/controls.cpp`; the `controls` of each guide's table say where each was read (`official` for Windows, Android, GNOME and KDE, `measured` on the HIG's figures for Apple's) and `ctest -R host_profile_reference` compares them. Not measured yet: the knob of the macOS 26 switch, the slider and the check mark's size on iOS, how long Apple's controls take to move, the segmented control of macOS 26 (a capsule; the one drawn is the earlier 22 px one), and the corners, focus ring, caret and selection of Apple's text fields. How far WinUI's indeterminate bar travels comes from its code, which was not read again. Breeze turns an icon of its theme: an arc stands for it.
 
@@ -505,6 +506,26 @@ What `button = material`, `menu = material`, `list = material`, `segmented = mat
 The measures are in `core/controls.cpp` (`listSpec`), and under `controls.list` in each guide's table with where each was read: the sources of WinUI and the Windows Community Toolkit, of libadwaita, and of Kirigami Addons and Breeze. GNOME's and KDE's were then compared with a real window of each toolkit; Windows' were not, for lack of one. Android's were compared with Compose's own render; the title of a group is that of the system's settings (SettingsLib). `ctest -R host_profile_reference` compares the tables, `tests/unit/native_list_tests.cpp` checks the groups and draws each form (`tests/references/native_list_*.png`).
 
 Chosen, for lack of an equivalent: the arrow of a row that opens a screen on `android`, whose settings show none; the titles and values an app writes on two lines or in another size keep them; on `gnome` and `kde` a long list is one card per section, though these desktops draw some of theirs flat; the page is not narrowed to 600 or 540 as their preferences windows are; a row with a radio button is 47 high on `kde`, as the button's own row makes it. The list of a `Dropdown` keeps its own look.
+
+### Drop-down lists
+
+On `windows`, `gnome` and `kde` a `SelectorCell` shows its choice in the platform's control and opens the platform's list beside it, instead of Aurore's panel at the bottom of the screen.
+
+| `dropdown` | The control | Its list | How it moves |
+|---|---|---|---|
+| `fluent` | WinUI's `ComboBox`: a box of 32, corners 4, 120 wide at least, at the end of the row | over the control, the chosen line on it: lines of 32 (44 under a finger) 4 apart, a mark of 3x16 in the accent at the left of the chosen one; corners 8, the menu's material and shadow; 504 high at most | opens in 250 ms from the middle of the control, closes on it in 167 ms and fades at the end |
+| `adwaita` | `AdwComboRow`: the value and an arrow on the row, which stays lit while the list is open | a popover under the arrow, its point on it: lines of 37, a check after the chosen one; corners 15, 120 wide at least and 400 high at most; it goes over the row for lack of room | none, as GTK |
+| `breeze` | Kirigami Addons' `FormComboBoxDelegate`: the title over a box of 30 as wide as the row, corners 5 | under the control, or over it for lack of room: lines of 30, the current one outlined and tinted with the accent, filled with it when pressed; corners 5, 313 wide at least | fades in 100 ms |
+
+- The whole row opens the list, as every row of Aurore does. The list opens on the choice; a pad's or the keyboard's up and down go along it, A picks, B or a click outside leaves the choice as it was. A long list scrolls. The motion is left out when it is [reduced](#motion-motion).
+- With `fluent` and `breeze` the row itself stays still under the pointer: its control shows the hover and the press.
+- `setPlainRow()` on the cell gives the plain value and Aurore's panel back, and an app that pushes a `Dropdown` itself still gets that panel on every profile. Cadran's own pickers do not change.
+- `ControlDropdown` (`views/control_dropdown.hpp`) is that control for a view of an app's own: `setLabel`, `setOwner`, then `open(title, values, selected, chosen)`. `SelectorCell::getDropdown()` gives the cell's, `nullptr` without one.
+- The outline of Breeze's list is `aurore/dropdown/border` ([themes](themes.md)); the rest takes the colours of the buttons, the menus and the accent.
+
+The measures are in `core/controls.cpp` (`dropdownSpec`), and where a list goes in `placeDropdown`; they are under `controls.dropdown` in each guide's table with where each was read. GNOME's and KDE's were compared with a real window of each toolkit; Windows' come from WinUI's sources only. `tests/unit/native_dropdown_tests.cpp` drives them with a pad, a mouse and a finger and draws each (`tests/references/native_dropdown_*.png`).
+
+Chosen, for lack of an equivalent: without the platform's icon set the arrow and the check are drawn by Aurore, to the same size; a list with a pad has the lines of the mouse; nothing is searched by typing its first letters.
 
 ### Navigation
 

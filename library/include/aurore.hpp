@@ -45,6 +45,7 @@
 #include <aurore/views/applet_frame.hpp>
 #include <aurore/views/button.hpp>
 #include <aurore/views/context_menu.hpp>
+#include <aurore/views/control_dropdown.hpp>
 #include <aurore/views/control_field.hpp>
 #include <aurore/views/control_mark.hpp>
 #include <aurore/views/dialog.hpp>

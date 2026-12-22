@@ -13,6 +13,8 @@
 #include <yoga/Yoga.h>
 #include <cmath>
 
+#include "control_paint.hpp"
+
 using namespace aurore::literals;
 
 namespace aurore
@@ -218,15 +220,7 @@ static float naturalWidth(View* view)
     if (const YGValue width = YGNodeStyleGetWidth(node); width.unit == YGUnitPoint && width.value > 0)
         return width.value + margins;
     if (auto* label = dynamic_cast<Label*>(view))
-    {
-        NVGcontext* vg = Application::getNVGContext();
-        float bounds[4];
-        nvgFontSize(vg, label->getFullFontSize());
-        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
-        nvgFontFaceId(vg, label->getFont());
-        nvgTextBoxBounds(vg, 0, 0, 1e6f, label->getFullText().c_str(), nullptr, bounds);
-        return std::ceil(bounds[2] - bounds[0]) + margins;
-    }
+        return markTextWidth(label) + margins;
     auto* box = dynamic_cast<Box*>(view);
     if (!box)
         return margins;

@@ -9,8 +9,8 @@
 
 /**
  * The measures of the switch, the check box, the radio button, the slider, the
- * text field, the progress bar and spinner, the segmented control, the dialog
- * and the rows of a list of each platform, in logical pixels, as its own toolkit writes them
+ * text field, the progress bar and spinner, the segmented control, the dialog,
+ * the rows of a list and the drop-down list of each platform, in logical pixels, as its own toolkit writes them
  * (docs/profiles.md, "Controls"). No window needed: the drawing is in
  * views/control_mark.hpp, and `ctest -R host_profile_reference` compares these
  * with the platforms' reference tables (tests/references/guides).
@@ -19,7 +19,7 @@ namespace aurore
 {
 
 /// Whose controls: the value of the `switch`, `checkbox`, `radio`, `slider`,
-/// `field`, `progress`, `segmented`, `dialog` and `list` slots of a profile's `[components]`.
+/// `field`, `progress`, `segmented`, `dialog`, `list` and `dropdown` slots of a profile's `[components]`.
 enum class ControlKit
 {
     NONE, ///< no such slot, or an unknown value: Aurore's own look
@@ -182,6 +182,30 @@ struct ListSpec
     bool quietArrow    = false; ///< the mark of a row that opens something in the secondary ink
 };
 
+/// A drop-down list: the control that shows the choice, and the list it opens
+struct DropdownSpec
+{
+    float boxHeight; ///< the control's, 0: the value and the arrow are on the row itself
+    float boxMinWidth; ///< unused when it is as wide as its row
+    float boxRadius, boxPadding; ///< its corners, and before the value
+    float arrow, arrowInset, arrowGap; ///< the arrow's side, after it and before it
+    float rowHeight, labelGap, boxBottom; ///< the title above the control: the row's height, between the two and under it. 0: beside it
+    float boxLeft, boxRight; ///< then, what the control leaves at its row's sides
+
+    float minWidth, maxHeight; ///< the list's, its outline included; 0: as high as the window
+    float radius, border;
+    float top, bottom; ///< before the first line and after the last, from the edge
+    float itemMargin; ///< from the list's sides to a line's
+    float itemHeight, touchHeight; ///< a line's, and under a finger
+    float itemGap, itemRadius, itemPadding;
+    float check, checkGap; ///< the mark of the chosen line, after its text; 0 for none
+    float pill, pillWidth, pillPressed; ///< the one at its left, its height pressed as a share
+    float offset, side; ///< from the control: under it, and from its left edge
+    float tail; ///< the point of a list centred on the arrow, 0 for none
+    bool covers; ///< the chosen line opens over the control, else the list is under it
+    float open, close; ///< ms
+};
+
 /// The specs of a kit; ControlKit::NONE has none and must not be asked for.
 const SwitchSpec& switchSpec(ControlKit kit);
 const MarkSpec& checkBoxSpec(ControlKit kit);
@@ -200,6 +224,33 @@ const DialogSpec* dialogSpec(ControlKit kit);
 /// `recycled`: those of a long list (a RecyclerFrame), which Windows draws
 /// without a card.
 const ListSpec* listSpec(ControlKit kit, bool recycled = false);
+
+/// The drop-down list of a kit; nullptr for one whose list is not drawn its own way.
+const DropdownSpec* dropdownSpec(ControlKit kit);
+
+/// What a drop-down list is placed from, in the window's coordinates
+struct DropdownRoom
+{
+    float x, y, width, height; ///< the control (with a tail, its arrow)
+    float windowWidth, windowHeight;
+};
+
+/// Where the list goes
+struct DropdownFit
+{
+    float x, y, width, height; ///< without its tail
+    float scroll; ///< how far its lines start scrolled
+    bool above; ///< over the control, for lack of room under it
+};
+
+/// The list of `count` lines `itemHeight` high, the widest `item` wide with its
+/// paddings, that opens on line `selected`.
+DropdownFit placeDropdown(const DropdownSpec& spec, const DropdownRoom& room, float item, int count, int selected, float itemHeight);
+
+/// The part of WinUI's list that shows, `ms` after it starts to open or to close:
+/// a share of its height, cut from the middle of the control. `away` is how far that
+/// is from the list's own middle, as a share too.
+float dropdownReveal(float ms, bool opening, float away);
 
 /// How a dialog fits what is in it
 struct DialogFit

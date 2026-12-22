@@ -24,7 +24,8 @@
     "field": "breeze",
     "progress": "breeze",
     "segmented": "breeze",
-    "list": "breeze"
+    "list": "breeze",
+    "dropdown": "breeze"
   },
   "controls": {
     "switch": {
@@ -153,6 +154,44 @@
       "pressed": 0.2,
       "focus": 0.1,
       "fade_ms": 100
+    },
+    "dropdown": {
+      "status": "official",
+      "source": "KDE kirigami-addons FormComboBoxDelegate.qml and qqc2-desktop-style ComboBox.qml, read 2026-12-22 and measured on their own render (Breeze 6.7.5): a row of 78 with the title over a box of 30, a list of 313 at least, 1 under it, lines of 30; it fades in 100 ms",
+      "box_height": 30,
+      "box_min_width": 0,
+      "box_radius": 5,
+      "box_padding": 6,
+      "arrow": 12,
+      "arrow_inset": 5,
+      "arrow_gap": 4,
+      "row_height": 78,
+      "label_gap": 7,
+      "box_bottom": 13,
+      "box_left": 1,
+      "box_right": 5,
+      "min_width": 313,
+      "max_height": 0,
+      "radius": 5,
+      "border": 1,
+      "top": 4,
+      "bottom": 5,
+      "item_margin": 4,
+      "item_height": 30,
+      "touch_height": 30,
+      "item_gap": 0,
+      "item_radius": 5,
+      "item_padding": 13,
+      "check": 0,
+      "check_gap": 0,
+      "pill": 0,
+      "pill_width": 0,
+      "pill_pressed": 0,
+      "offset": 1,
+      "side": -1,
+      "tail": 0,
+      "open_ms": 100,
+      "close_ms": 100
     }
   },
   "navigation": {
@@ -900,6 +939,13 @@
       "dark": "#4e5359",
       "status": "official",
       "source": "Kirigami, OverlayDrawer.qml: the drawer's separator; measured on its own render, 2026-12-22"
+    },
+    {
+      "key": "aurore/dropdown/border",
+      "light": "#c2c5c9",
+      "dark": "#474c51",
+      "status": "measured",
+      "source": "qqc2-desktop-style, ComboBox.qml: the outline of its list, measured on its own render, 2026-12-22"
     }
   ]
 }

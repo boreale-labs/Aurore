@@ -26,6 +26,7 @@ field = breeze
 progress = breeze
 segmented = breeze
 list = breeze
+dropdown = breeze
 
 [behavior]
 # Plasma: CursorBlinkRate, the user's own read over it
@@ -150,6 +151,7 @@ aurore/list/background = #ffffff
 aurore/list/border = #dadcdf
 aurore/list/separator = #e7e9ea
 aurore/sidebar/edge = #b5b9bd
+aurore/dropdown/border = #c2c5c9
 
 [dark]
 # The same keys, dark
@@ -189,6 +191,7 @@ aurore/list/background = #141618
 aurore/list/border = #111214
 aurore/list/separator = #282b2f
 aurore/sidebar/edge = #4e5359
+aurore/dropdown/border = #474c51
 
 [metrics]
 

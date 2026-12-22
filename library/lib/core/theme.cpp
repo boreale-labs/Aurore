@@ -66,6 +66,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
     { "aurore/list/border", nvgRGBA(0, 0, 0, 18) },
     { "aurore/list/separator", nvgRGBA(0, 0, 0, 18) },
     { "aurore/sidebar/edge", nvgRGBA(0, 0, 0, 18) },
+    { "aurore/dropdown/border", nvgRGB(208, 208, 208) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 18) }, // over a page another slides on
     { "aurore/window/layer", nvgRGBA(255, 255, 255, 128) }, // a tab's content over a window material
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 15) },
@@ -150,6 +151,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
     { "aurore/list/border", nvgRGBA(255, 255, 255, 18) },
     { "aurore/list/separator", nvgRGBA(255, 255, 255, 18) },
     { "aurore/sidebar/edge", nvgRGBA(255, 255, 255, 18) },
+    { "aurore/dropdown/border", nvgRGB(81, 81, 81) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 64) },
     { "aurore/window/layer", nvgRGBA(58, 58, 58, 76) },
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 25) },
@@ -400,6 +402,7 @@ static ColorMap derivePalette(const ColorMap& seeds, const ColorMap& base)
         out["aurore/list/border"]                  = line;
         out["aurore/list/separator"]               = line;
         out["aurore/sidebar/edge"]                 = line;
+        out["aurore/dropdown/border"]              = line;
         out["cadran/line"]                         = line;
         out["cadran/track"]                        = alpha(T, 23, 26);
         out["cadran/border"]                       = withAlpha(T, 60);

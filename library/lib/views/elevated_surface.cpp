@@ -138,6 +138,11 @@ void drawElevatedBackground(NVGcontext* vg, const ElevationSpec& spec, bool dark
     nvgFill(vg);
 }
 
+NVGcolor elevatedColor(const ElevationSpec& spec, bool dark, NVGcolor color)
+{
+    return shifted(color, spec.tone[dark]);
+}
+
 NVGcolor elevationScrim(ElevationRole role, NVGcolor backdrop)
 {
     const ElevationSpec* spec = Elevation::spec(role);

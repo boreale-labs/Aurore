@@ -10,8 +10,10 @@
 #include <cmath>
 #include <cstdint>
 
+#include <aurore/core/application.hpp>
 #include <aurore/core/motion.hpp>
 #include <aurore/views/control_mark.hpp>
+#include <aurore/views/label.hpp>
 
 namespace aurore
 {
@@ -83,6 +85,18 @@ inline void markShadow(NVGcontext* vg, float x, float y, float w, float h, float
     nvgFill(vg);
 }
 
+// The width of a label's text on one line, before any layout
+inline float markTextWidth(Label* label)
+{
+    NVGcontext* vg = Application::getNVGContext();
+    float bounds[4];
+    nvgFontSize(vg, label->getFullFontSize());
+    nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+    nvgFontFaceId(vg, label->getFont());
+    nvgTextBoxBounds(vg, 0, 0, 1e6f, label->getFullText().c_str(), nullptr, bounds);
+    return std::ceil(bounds[2] - bounds[0]);
+}
+
 struct MarkPoint
 {
     float x, y;
@@ -152,6 +166,39 @@ inline void markArc(NVGcontext* vg, float cx, float cy, float r, float start, fl
     nvgStrokeWidth(vg, width);
     nvgStroke(vg);
     nvgRestore(vg);
+}
+
+// WinUI's ControlFillColorDefault, Secondary under the pointer and Tertiary pressed,
+// inside a translucent outline of 1 (ControlElevationBorder) darker (dark theme:
+// lighter) along the edge the light catches, over 3 px. `lit`: that edge shows.
+inline void markFluentButton(NVGcontext* vg, float x, float y, float w, float h, float r, bool dark, NVGcolor fill, float hover, float press, bool lit, float alpha)
+{
+    if (fill.a >= 1.0f) // a theme's own surface
+        fill = markFade(fill, markMix(markMix(1.0f, 0.9f, hover), 0.8f, press));
+    else
+        fill = markMixColor(markMixColor(fill, dark ? nvgRGBA(255, 255, 255, 0x15) : nvgRGBA(0xf9, 0xf9, 0xf9, 0x80), hover),
+            dark ? nvgRGBA(255, 255, 255, 0x08) : nvgRGBA(0xf9, 0xf9, 0xf9, 0x4d), press);
+    markFillRect(vg, x + 1, y + 1, w - 2, h - 2, std::max(0.0f, r - 1), markFade(fill, alpha));
+
+    const NVGcolor sides = dark ? nvgRGBA(255, 255, 255, 0x12) : nvgRGBA(0, 0, 0, 0x0f);
+    const NVGcolor edge  = markMixColor(dark ? nvgRGBA(255, 255, 255, 0x18) : nvgRGBA(0, 0, 0, 0x29), sides, lit ? press : 1.0f);
+    const float from = dark ? y + 1 : y + h - 1, to = dark ? y + 3 : y + h - 3;
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, x + 0.5f, y + 0.5f, w - 1, h - 1, std::max(0.0f, std::min(r, std::min(w, h) / 2) - 0.5f));
+    nvgStrokePaint(vg, nvgLinearGradient(vg, 0, from, 0, to, markFade(edge, alpha), markFade(sides, alpha)));
+    nvgStrokeWidth(vg, 1);
+    nvgStroke(vg);
+}
+
+// Breeze's (breezehelper.cpp, renderButtonFrame): `fill` and `outline` at rest, the
+// outline takes the accent under the pointer, the button a third of it pressed,
+// without its line of shadow
+inline void markBreezeButton(NVGcontext* vg, float x, float y, float w, float h, float r, NVGcolor button, NVGcolor fill, NVGcolor outline, NVGcolor accent, float hover, float press, bool shadow, float alpha)
+{
+    if (shadow)
+        markStrokeRect(vg, x, y + 1, w, h, r, 1, nvgRGBAf(0, 0, 0, 0.125f * (1.0f - press) * alpha));
+    markFillRect(vg, x, y, w, h, r, markFade(markMixColor(fill, markMixColor(button, accent, 0.3f), press), alpha));
+    markStrokeRect(vg, x, y, w, h, r, 1, markFade(markMixColor(outline, accent, hover), alpha));
 }
 
 } // namespace aurore
