@@ -61,6 +61,9 @@ namespace icon_provider
      */
     std::string logicalName(std::string_view text);
 
+    /// The logical names of the table, in its order
+    std::vector<std::string> names();
+
     /// The path, under the resources, of the font a provider ships with ("" for the others)
     std::string_view bundledFontFile(std::string_view id);
 

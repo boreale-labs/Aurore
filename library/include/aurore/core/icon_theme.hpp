@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -53,11 +54,58 @@ namespace icon_theme
     bool available(const std::vector<std::string>& dirs, std::string_view id);
 
     /**
-     * The SVG of a logical icon in a theme: the path of the first file found,
-     * "" when the theme lacks it. Adwaita's are in `symbolic/<category>/`,
-     * Breeze's in `<category>/<size>/` (the sizes tried: 22, 24, 16).
+     * The `key` of the `[group]` of an ini file's text (kdeglobals, GTK's
+     * settings.ini, an index.theme); "" when it is absent.
      */
-    std::string find(const std::vector<std::string>& dirs, std::string_view id, std::string_view logical, Entry* entryOut = nullptr);
+    std::string iniValue(std::string_view text, std::string_view group, std::string_view key);
+
+    /**
+     * The theme folders an icon is looked up in, in order: the user's theme
+     * (`userTheme`, "" when the desktop names none), what it inherits from
+     * (`Inherits` of its index.theme, depth first), then the provider's stock
+     * theme (Adwaita or Breeze), which has every icon of the table.
+     */
+    std::vector<std::string> chain(const std::vector<std::string>& dirs, std::string_view id, const std::string& userTheme);
+
+    /// The side an icon is drawn at in a box of `size`: Breeze's icons only come in
+    /// the sizes of Kirigami's `roundedIconSize` (16, 22, 32, 48), Adwaita's symbolic ones in any
+    float drawnSize(std::string_view id, float size);
+
+    /**
+     * The SVG files of a logical icon, best first: for each theme of `themes`
+     * (chain()), the folders of its index.theme by their distance to `size`,
+     * as the freedesktop icon theme specification says.
+     */
+    std::vector<std::string> find(const std::vector<std::string>& dirs, const std::vector<std::string>& themes,
+        std::string_view id, std::string_view logical, float size, Entry* entryOut = nullptr);
+
+    /// What a part of an icon is painted with: a colour of the interface, by its name in the theme
+    enum class Ink
+    {
+        TEXT, ///< the colour of the text beside it
+        BACKGROUND,
+        HIGHLIGHT, ///< the accent
+        HIGHLIGHTED_TEXT, ///< the text on the accent
+        POSITIVE,
+        NEUTRAL,
+        NEGATIVE,
+        OWN, ///< the colour written in the file
+    };
+
+    /**
+     * An icon's SVG with the colours its style sheet gives by class
+     * (Breeze's `ColorScheme-NegativeText`, GTK's `error`...) written as marker
+     * colours an SVG parser without style sheets keeps, for inkOf() to read back.
+     */
+    std::string markInks(std::string_view svg, std::string_view id);
+
+    /// The ink of a colour (0xRRGGBB) parsed from markInks()'s text. A symbolic
+    /// icon (Adwaita) has no colour of its own: what is not marked is TEXT.
+    Ink inkOf(uint32_t rgb, std::string_view id);
+
+    /// The colour (0xRRGGBB) of POSITIVE, NEUTRAL and NEGATIVE: libadwaita's
+    /// success, warning and error, Breeze's PositiveText, NeutralText and NegativeText
+    uint32_t inkColor(Ink ink, std::string_view id, bool dark);
 } // namespace icon_theme
 
 } // namespace aurore

@@ -121,6 +121,9 @@ class HeadlessPlatform : public DesktopPlatform
     SystemAppearance getSystemAppearance() override { return systemAppearance; }
     void setSystemAppearance(SystemAppearance appearance) { systemAppearance = appearance; }
 
+    /// The user's icon theme: none, so that a drawing does not follow the machine
+    std::string getSystemIconTheme(const std::string&) override { return ""; }
+
     /// The system's variant changes, as SDL3 tells it
     void setSystemTheme(ThemeVariant theme) { this->systemThemeChanged(theme); }
 

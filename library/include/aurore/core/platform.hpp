@@ -124,6 +124,17 @@ class Platform
     virtual SystemAppearance getSystemAppearance() { return {}; }
 
     /**
+     * The icon theme the user chose on the desktop an icon provider stands
+     * for: GNOME's `icon-theme` for `adwaita`, KDE's `[Icons] Theme` for
+     * `breeze` (icon_theme.hpp). "" when there is none: the stock theme serves.
+     */
+    virtual std::string getSystemIconTheme(const std::string& provider)
+    {
+        (void)provider;
+        return "";
+    }
+
+    /**
      * Returns true if device has wireless connection.
      */
     virtual bool hasWirelessConnection() { return false; };

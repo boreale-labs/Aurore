@@ -42,6 +42,7 @@ class DesktopPlatform : public Platform
     void setThemeVariant(ThemeVariant theme) override;
     void followSystemTheme() override;
     SystemAppearance getSystemAppearance() override;
+    std::string getSystemIconTheme(const std::string& provider) override;
     std::string getSystemProfile() override;
     std::string getLocale() override;
     ImeManager* getImeManager() override;

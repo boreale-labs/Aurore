@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2023 xfangfang
 // SPDX-License-Identifier: Apache-2.0
 
+#include <aurore/core/icon_theme.hpp>
 #include <aurore/core/strings_compat.hpp>
 
 #include <cctype>
@@ -552,10 +553,9 @@ bool DesktopPlatform::localeFromEnvironmentVariable(std::string* locale)
 }
 
 #if defined(__linux__) && !defined(__SDL__) && !defined(ANDROID)
-// The desktop portal's org.freedesktop.appearance accent-color: (ddd) in [0, 1],
-// out of range when the user has none. False without a session bus, a portal
-// or a version that has the key; at most half a second is waited.
-static bool portalAccent(DBusConnection* connection, double rgb[3])
+// One of the desktop portal's settings, handed to `read` out of its variants.
+// False without a session bus, a portal or that key; at most half a second is waited.
+static bool portalSetting(DBusConnection* connection, const char* space, const char* key, const std::function<bool(DBusMessageIter*)>& read)
 {
     if (!connection)
         return false;
@@ -563,8 +563,6 @@ static bool portalAccent(DBusConnection* connection, double rgb[3])
         "org.freedesktop.portal.Settings", "Read");
     if (!msg)
         return false;
-    const char* space = "org.freedesktop.appearance";
-    const char* key   = "accent-color";
     dbus_message_append_args(msg, DBUS_TYPE_STRING, &space, DBUS_TYPE_STRING, &key, DBUS_TYPE_INVALID);
 
     DBusError error;
@@ -573,12 +571,12 @@ static bool portalAccent(DBusConnection* connection, double rgb[3])
     dbus_message_unref(msg);
     if (!reply)
     {
-        aurore::Logger::debug("dbus: no accent colour from the desktop portal: {}", error.message ? error.message : "?");
+        aurore::Logger::debug("dbus: no {} from the desktop portal: {}", key, error.message ? error.message : "?");
         dbus_error_free(&error);
         return false;
     }
 
-    // A variant, in a variant with older portals, holding a struct of three doubles
+    // A variant, in a variant with older portals
     bool ok = false;
     DBusMessageIter iter;
     if (dbus_message_iter_init(reply, &iter))
@@ -589,21 +587,44 @@ static bool portalAccent(DBusConnection* connection, double rgb[3])
             dbus_message_iter_recurse(&iter, &inner);
             iter = inner;
         }
-        if (dbus_message_iter_get_arg_type(&iter) == DBUS_TYPE_STRUCT)
+        ok = read(&iter);
+    }
+    dbus_message_unref(reply);
+    return ok;
+}
+
+// The accent colour (org.freedesktop.appearance, portal 1.18 and later): a
+// struct of three doubles, out of range when the user has none
+static bool portalAccent(DBusConnection* connection, double rgb[3])
+{
+    return portalSetting(connection, "org.freedesktop.appearance", "accent-color", [rgb](DBusMessageIter* value)
         {
+            if (dbus_message_iter_get_arg_type(value) != DBUS_TYPE_STRUCT)
+                return false;
             DBusMessageIter fields;
-            dbus_message_iter_recurse(&iter, &fields);
+            dbus_message_iter_recurse(value, &fields);
             int count = 0;
             while (count < 3 && dbus_message_iter_get_arg_type(&fields) == DBUS_TYPE_DOUBLE)
             {
                 dbus_message_iter_get_basic(&fields, &rgb[count++]);
                 dbus_message_iter_next(&fields);
             }
-            ok = count == 3;
-        }
-    }
-    dbus_message_unref(reply);
-    return ok;
+            return count == 3; });
+}
+
+// A text setting of the portal, "" when it has none
+static std::string portalString(DBusConnection* connection, const char* space, const char* key)
+{
+    std::string out;
+    portalSetting(connection, space, key, [&out](DBusMessageIter* value)
+        {
+            if (dbus_message_iter_get_arg_type(value) != DBUS_TYPE_STRING)
+                return false;
+            const char* text = nullptr;
+            dbus_message_iter_get_basic(value, &text);
+            out = text ? text : "";
+            return true; });
+    return out;
 }
 #endif
 
@@ -1355,6 +1376,44 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
     if (appearance.motionScale)
         aurore::Logger::verbose("Motion: the system's animation speed is {}x", *appearance.motionScale);
     return appearance;
+}
+
+std::string DesktopPlatform::getSystemIconTheme(const std::string& provider)
+{
+#ifdef AURORE_ICON_THEMES
+    std::string theme;
+#if !defined(__SDL__)
+    // GNOME keeps it in dconf, which the portal reads for us
+    if (provider == "adwaita")
+        theme = portalString(dbus_conn.get(), "org.gnome.desktop.interface", "icon-theme");
+#endif
+    const char* config = getenv("XDG_CONFIG_HOME");
+    const char* home   = getenv("HOME");
+    std::string folder = config && *config ? std::string(config) : (home ? std::string(home) + "/.config" : std::string());
+    auto fromFile      = [&](const char* name, const char* group, const char* key)
+    {
+        if (folder.empty() || !theme.empty())
+            return;
+        std::ifstream file(folder + name);
+        if (!file)
+            return;
+        std::stringstream text;
+        text << file.rdbuf();
+        theme = icon_theme::iniValue(text.str(), group, key);
+    };
+    if (provider == "adwaita")
+    {
+        fromFile("/gtk-4.0/settings.ini", "Settings", "gtk-icon-theme-name");
+        fromFile("/gtk-3.0/settings.ini", "Settings", "gtk-icon-theme-name");
+    }
+    else if (provider == "breeze")
+        fromFile("/kdeglobals", "Icons", "Theme");
+    Logger::debug("Icon provider {}: the user's theme is \"{}\"", provider, theme);
+    return theme;
+#else
+    (void)provider;
+    return "";
+#endif
 }
 
 std::string DesktopPlatform::getLocale()
