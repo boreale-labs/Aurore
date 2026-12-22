@@ -706,7 +706,8 @@ class Application
      * Raises the CPU for loading work (Platform::setCpuBoost), counted: the boost goes on with the
      * first holder and off with the last release, from any thread, so two overlapping jobs do not
      * switch it off under each other. Prefer CpuBoostGuard, which lets go on every way out of a
-     * scope. Every holder is released at exit.
+     * scope. Every holder is released at exit, and the boost is refused from there on: a job that
+     * asks while the app closes holds nothing, and its release does nothing.
      */
     static void acquireCpuBoost();
 
