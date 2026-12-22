@@ -34,11 +34,22 @@ enum class ThemeVariant
 class ThemeValues
 {
   public:
-    /// The base colours.
+    /// The library's own colours.
     ThemeValues(std::initializer_list<std::pair<std::string, NVGcolor>> list);
 
-    /// A colour of the base: what the variant is without a theme file.
+    /// A colour the app gives to the base (what the variant is without a theme
+    /// file), over the library's and the profile's.
     void addColor(const std::string&, NVGcolor color);
+    /// The library's own colours, under the profile's (Cadran's look).
+    void addDefaults(const StringMap<NVGcolor>& colors);
+    /// The profile's colours (docs/profiles.md, "Colours"), over the library's:
+    /// a palette (`seeds`: accent, background...) and the keys it names itself.
+    void setProfileColors(const StringMap<NVGcolor>& seeds, const StringMap<NVGcolor>& colors);
+    /// The keys the profile names itself: a theme that only changes the accent
+    /// leaves them as they are.
+    const StringMap<NVGcolor>& getProfileColors() const { return this->profileColors; }
+    /// Whether the app gave this key a colour of its own (addColor).
+    bool hasOwnColor(std::string_view name) const { return this->own.contains(name); }
     /// A colour as drawn now; an unknown key is fatal (check with hasColor()).
     NVGcolor getColor(std::string_view);
     /// Whether the key exists.
@@ -52,7 +63,13 @@ class ThemeValues
     const StringMap<NVGcolor>& getBaseColors() const { return this->base; }
 
   private:
-    StringMap<NVGcolor> base;
+    void rebuildBase();
+
+    StringMap<NVGcolor> defaults; ///< the library's
+    StringMap<NVGcolor> profileSeeds;
+    StringMap<NVGcolor> profileColors;
+    StringMap<NVGcolor> own; ///< the app's
+    StringMap<NVGcolor> base; ///< defaults, the profile's, then the app's
     StringMap<NVGcolor> overlay;
     StringMap<NVGcolor> values; ///< base, then overlay
 };
@@ -294,6 +311,8 @@ class Theme
 
     /// A colour of the base (see ThemeValues::addColor).
     void addColor(const std::string&, NVGcolor color);
+    /// The library's own colours (see ThemeValues::addDefaults).
+    void addDefaults(const StringMap<NVGcolor>& colors);
     /// The colour `name` as drawn now; an unknown key is fatal (check with hasColor()).
     NVGcolor getColor(std::string_view name);
     /// Whether the key exists.
@@ -307,6 +326,12 @@ class Theme
     static Theme& getDarkTheme();
     /// The colours of `variant`.
     static Theme& get(ThemeVariant variant);
+    /// The profile's colours as its file writes them (`both` for the two
+    /// variants, then each one's): palette and keys, as in a theme file. They
+    /// go under the app's colours and the theme file. `warnings` gets what was
+    /// skipped. Empty maps: none.
+    static void setProfileColors(const std::map<std::string, std::string>& both, const std::map<std::string, std::string>& light,
+        const std::map<std::string, std::string>& dark, std::vector<std::string>* warnings = nullptr);
 
     /**
      * Uses a theme file (docs/themes.md), replacing the one used before:

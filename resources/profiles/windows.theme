@@ -16,8 +16,8 @@ sidebar = navigation-view
 dialog = center
 page = entrance
 toast = bottom-right
-button = rect
-focus = ring-thin
+button = fluent
+focus = ring-double
 hints = footer
 switch = fluent
 checkbox = fluent
@@ -110,12 +110,115 @@ sheet = 0 0 8 0 0.12 0.24, 0 32 64 0 0.14 0.28
 sheet_scrim = 0.3, 0.3
 toast = 0 0 2 0 0.12 0.24, 0 4 8 0 0.14 0.28
 
+# WinUI 3's colours (Common_themeresources_any.xaml), under the app's own and a theme file. Those it
+# lays translucent over the page are written flat where a view needs an opaque one; "chosen" marks
+# what has no counterpart there.
+[light]
+# SystemAccentColorDark1 of the default blue, SolidBackgroundFillColorBase, CardBackgroundFillColorDefault
+# on it, TextFillColorPrimary, SystemFillColorCaution and SystemFillColorCritical
+accent = #0067c0
+background = #f3f3f3
+surface = #fbfbfb
+text = #1a1a1a
+warning = #9d5d00
+danger = #c42b1c
+cadran/surf2 = #f5f5f5
+# TextFillColorSecondary (the third level too: TextFillColorTertiary is under 4.5:1), then TextFillColorDisabled
+aurore/text_secondary = #5c5c5c
+aurore/header/subtitle = #5c5c5c
+aurore/list/listItem_value_color = #5c5c5c
+cadran/text2 = #5c5c5c
+cadran/text3 = #5c5c5c
+aurore/text_disabled = #9b9b9b
+cadran/text_off = #9b9b9b
+# DividerStrokeColorDefault
+aurore/sidebar/separator = #0000000f
+aurore/applet_frame/separator = #0000000f
+aurore/header/border = #0000000f
+cadran/line = #0000000f
+# ControlFillColorDefault and Disabled, AccentFillColorDisabled, TextOnAccentFillColor
+aurore/button/default_enabled_background = #ffffffb3
+aurore/button/default_disabled_background = #f9f9f94d
+aurore/button/default_disabled_text = #9b9b9b
+aurore/button/primary_enabled_text = #ffffff
+cadran/navy = #ffffff
+aurore/button/primary_disabled_background = #00000037
+aurore/button/primary_disabled_text = #ffffff
+# ControlStrongStrokeColorDefault (chosen: WinUI has no outlined button)
+aurore/button/enabled_border_color = #00000072
+# FocusStrokeColorOuter and Inner
+aurore/highlight/color1 = #1a1a1a
+aurore/highlight/color2 = #1a1a1a
+aurore/highlight/inner = #ffffffb3
+cadran/hl1 = #1a1a1a
+cadran/hl2 = #1a1a1a
+# AcrylicBackgroundFillColorDefault's fallback
+aurore/notification/background = #f9f9f9
+aurore/notification/text = #1a1a1a
+# SubtleFillColorSecondary; no glow behind the page
+cadran/rail_active = #00000009
+cadran/glow = #00000000
+# A chart's bars (chosen)
+cadran/bar = #8a8a8a
+cadran/bar_today = #5c5c5c
+
+[dark]
+# The same keys, dark: SystemAccentColorLight2 of the default blue...
+accent = #4cc2ff
+background = #202020
+surface = #2b2b2b
+text = #ffffff
+warning = #fce100
+danger = #ff99a4
+cadran/surf2 = #373737
+aurore/text_secondary = #cccccc
+aurore/header/subtitle = #cccccc
+aurore/list/listItem_value_color = #cccccc
+cadran/text2 = #cccccc
+cadran/text3 = #cccccc
+aurore/text_disabled = #717171
+cadran/text_off = #717171
+aurore/sidebar/separator = #ffffff15
+aurore/applet_frame/separator = #ffffff15
+aurore/header/border = #ffffff15
+cadran/line = #ffffff15
+aurore/button/default_enabled_background = #ffffff0f
+aurore/button/default_disabled_background = #ffffff0b
+aurore/button/default_disabled_text = #717171
+aurore/button/primary_enabled_text = #000000
+cadran/navy = #000000
+aurore/button/primary_disabled_background = #ffffff28
+aurore/button/primary_disabled_text = #ffffff87
+aurore/button/enabled_border_color = #ffffff8b
+aurore/highlight/color1 = #ffffff
+aurore/highlight/color2 = #ffffff
+aurore/highlight/inner = #000000b3
+cadran/hl1 = #ffffff
+cadran/hl2 = #ffffff
+aurore/notification/background = #2c2c2c
+aurore/notification/text = #ffffff
+cadran/rail_active = #ffffff0f
+cadran/glow = #ffffff00
+cadran/bar = #7a7a7a
+cadran/bar_today = #cccccc
+
 [metrics]
 
 # Context menu: WinUI 3's OverlayCornerRadius and ControlCornerRadius, items 4 from the sides
 aurore/menu/corner_radius = 8
 aurore/menu/item_radius = 4
 aurore/menu/padding = 4
+# MenuFlyoutItem: padding 11,8,11,9 around a line of 20, margin 4,2, icon 16, separator across the
+# panel. The width is chosen: the same count of characters as the other profiles'
+aurore/menu/width = 264
+aurore/menu/item_height = 37
+aurore/menu/item_padding = 11
+aurore/menu/item_gap = 4
+aurore/menu/item_text_size = 14
+aurore/menu/title_text_size = 12
+aurore/menu/icon_size = 16
+aurore/menu/separator_margin = 0
+aurore/menu/separator_inset = -4
 
 # Notification
 aurore/notification/width = 320
@@ -167,8 +270,10 @@ aurore/sidebar/separator_height = 16
 aurore/label/highlight_padding = 2
 
 # Button
-aurore/button/padding_top_bottom = 7
-aurore/button/padding_sides = 16
+# ButtonPadding 11,5,11,6 and its outline of 1, around a line of 20: 32 high. A label is as high as
+# its font size here, so the 6 left of the line go to the padding
+aurore/button/padding_top_bottom = 9
+aurore/button/padding_sides = 12
 aurore/button/corner_radius = 4
 aurore/button/border_thickness = 1
 

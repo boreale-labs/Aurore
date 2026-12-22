@@ -24,9 +24,9 @@ inline constexpr const char* PROFILE_NEUTRAL = "aurore";
  * data. Four parts (docs/profiles.md): the `[components]` variants it picks
  * (sidebar, dialog, toast, button, focus...), its `[behavior]` rules, the
  * `[providers]` it asks the system for (font, icons, accent, sounds), and
- * `[colors]`/`[metrics]` tokens in the format of a theme file.
+ * `[colors]`, `[light]`, `[dark]` and `[metrics]` tokens in the format of a theme file.
  *
- * Read so far: `[metrics]`, `[type]`, `[motion]`, `[scroll]`, `[providers] accent` and `window`,
+ * Read so far: `[colors]`, `[light]`, `[dark]`, `[metrics]`, `[type]`, `[motion]`, `[scroll]`, `[providers] accent` and `window`,
  * `[behavior] glyphs`, `confirm`, `caret`, `pointer` and `haptics`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
  * (section.key) and logged, so a newer file loses nothing.
  */
@@ -43,7 +43,9 @@ struct Profile
     std::map<std::string, std::string> motion; ///< `[motion]`: role -> "duration curve" (core/motion.hpp)
     std::map<std::string, std::string> scroll; ///< `[scroll]`: how a list moves, its bar (core/scroll_physics.hpp)
     std::map<std::string, std::string> elevation; ///< `[elevation]`: what is lifted -> shadows, tone, material (core/elevation.hpp)
-    std::map<std::string, std::string> colors; ///< `[colors]` (a theme's keys)
+    std::map<std::string, std::string> colors; ///< `[colors]` (a theme's palette and keys), for both variants
+    std::map<std::string, std::string> light; ///< `[light]`: the same, for the light variant
+    std::map<std::string, std::string> dark; ///< `[dark]`: the same, for the dark one
     std::map<std::string, std::string> metrics; ///< `[metrics]` (a theme's keys)
     std::map<std::string, std::string> type; ///< `[type]`: role -> `size, line, weight` (core/type_scale.hpp)
     std::map<std::string, std::string> unknown; ///< what no section above knows

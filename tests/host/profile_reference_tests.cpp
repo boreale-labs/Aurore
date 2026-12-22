@@ -294,7 +294,7 @@ static void test_profile(const std::string& id)
     for (const json& entry : ref["checks"])
     {
         const std::string key = entry.value("key", "");
-        CHECK(STATUSES.count(entry.value("status", "")) == 1);
+        CHECK(STATUSES.count(entry.value("status", "")) == 1 || entry.value("status", "") == "chosen");
         CHECK(!entry.value("source", "").empty());
         double got = 0;
         if (!CHECK(number(values, key, &got)))
@@ -324,6 +324,28 @@ static void test_profile(const std::string& id)
         if (!CHECK(std::fabs(got - gap.value("guide", 0.0)) >= 0.001))
             fprintf(stderr, "  %s: %s now matches the guide, move it to checks\n", where.c_str(), key.c_str());
     }
+
+    // The colours: the table names each one the profile writes, and nothing else
+    if (ref.contains("colors"))
+    {
+        CHECK(profile.colors.empty());
+        CHECK(profile.light.size() == ref["colors"].size());
+        CHECK(profile.dark.size() == ref["colors"].size());
+        for (const json& entry : ref["colors"])
+        {
+            const std::string key = entry.value("key", "");
+            CHECK(STATUSES.count(entry.value("status", "")) == 1 || entry.value("status", "") == "chosen");
+            CHECK(!entry.value("source", "").empty());
+            for (const auto& [variant, colors] : { std::pair("light", &profile.light), std::pair("dark", &profile.dark) })
+            {
+                auto it = colors->find(key);
+                if (!CHECK(it != colors->end() && it->second == entry.value(variant, "")))
+                    fprintf(stderr, "  %s: %s (%s) is not the guide's %s\n", where.c_str(), key.c_str(), variant, entry.value(variant, "").c_str());
+            }
+        }
+    }
+    else
+        CHECK(profile.colors.empty() && profile.light.empty() && profile.dark.empty());
 
     // The feedback (caret, pointer, haptics): the profile's word for each, null where it writes none
     for (const json& entry : ref.value("feedback", json::array()))

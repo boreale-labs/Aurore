@@ -228,7 +228,6 @@ class Application
     inline static WindowMaterial windowMaterial = WindowMaterial::NONE;
     inline static bool windowMaterialDark       = false;
     static std::vector<WindowMaterial> windowMaterialList(); ///< AURORE_WINDOW_MATERIAL, else the profile's
-    inline static NVGcolor libraryClear[2] {}; ///< the library's `aurore/clear`, light then dark
     inline static uint64_t systemAccentGeneration = 0;
     inline static std::optional<GlyphSet> controllerGlyphs; ///< setControllerGlyphs(): the controller in use
     inline static GlyphSet glyphSet = GlyphSet::NINTENDO; ///< the one the hints draw with
@@ -431,6 +430,10 @@ class Application
     static void chooseGlyphSet();
     /// The profile's metrics over the core's table (called by refreshProfile).
     static void applyProfileMetrics();
+    /// Puts the profile's `[colors]`, `[light]` and `[dark]` under the app's colours and the theme
+    static void applyProfileColors();
+    /// Runs what changes the base colours: a system accent applied before is still the core's own
+    static void keepSystemAccent(const std::function<void()>& change);
     /// The profile's `[motion]` (a duration and a curve per role of movement), and the
     /// system's speed for animations (applySystemMotion). Called by refreshProfile.
     static void applyProfileMotion();

@@ -6,6 +6,7 @@
 
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
 
 namespace aurore
@@ -137,6 +138,7 @@ class Button : public Box
     void onFocusGained() override;
     void onLayout() override;
     void onFocusLost() override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
 
     static View* create();
 
@@ -195,7 +197,19 @@ class Button : public Box
     bool textColorOverritten = false;
     bool pill                = false; ///< the profile's "pill" button variant (see onLayout)
 
+    /// The fill the profile's "fluent" variant draws itself, with its states
+    enum class Fluent
+    {
+        NONE, ///< another variant, or a style with colours of its own
+        PLAIN,
+        ACCENT,
+    };
+    bool fluentVariant = false;
+    Fluent fluent      = Fluent::NONE;
+    ControlTransition hover, press;
+
     void applyStyle();
+    void drawFluent(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 
     AURORE_BIND(Label, label, "aurore/button/label");
 };

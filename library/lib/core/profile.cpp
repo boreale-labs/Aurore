@@ -49,13 +49,16 @@ namespace
         return out;
     }
 
-    // Comment: `#` or `;` at the start of a line, or ` #` after a value
+    // Comment: `#` or `;` at the start of a line, or ` #` after a value.
+    // A value that begins with one is a colour.
     std::string stripComment(std::string_view line)
     {
         std::string s = trim(line);
         if (s.empty() || s[0] == '#' || s[0] == ';')
             return "";
-        size_t hash = s.find(" #");
+        size_t from = s.find('=');
+        from        = from == std::string::npos ? from : s.find_first_not_of(" \t", from + 1);
+        size_t hash = s.find(" #", from == std::string::npos ? 0 : from);
         if (hash != std::string::npos)
             s.resize(hash);
         return trim(s);
@@ -169,6 +172,10 @@ ProfileParse parseProfile(std::string_view text)
             p.elevation[key] = lower(value);
         else if (section == "colors")
             p.colors[key] = value;
+        else if (section == "light")
+            p.light[key] = value;
+        else if (section == "dark")
+            p.dark[key] = value;
         else if (section == "metrics")
             p.metrics[key] = value;
         else if (section == "type")
@@ -302,6 +309,10 @@ Profile ProfileRegistry::resolve(std::string_view id, std::vector<std::string>* 
             out.elevation[k] = v;
         for (const auto& [k, v] : layer.colors)
             out.colors[k] = v;
+        for (const auto& [k, v] : layer.light)
+            out.light[k] = v;
+        for (const auto& [k, v] : layer.dark)
+            out.dark[k] = v;
         for (const auto& [k, v] : layer.metrics)
             out.metrics[k] = v;
         for (const auto& [k, v] : layer.type)

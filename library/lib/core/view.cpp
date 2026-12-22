@@ -723,6 +723,9 @@ void View::setHighlightGlide(bool glide)
     gliding        = false;
 }
 
+// The width of the inner line of the "ring-double" focus variant
+static constexpr float DUAL_RING_INNER = 1.0f;
+
 // The "fill" and "hover" focus variants mark the focus by the background alone
 static bool focusFillsBackground()
 {
@@ -739,10 +742,12 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     nvgResetScissor(vg);
 
     // The profile's focus variant (docs/profiles.md): "" or "ring" is the
-    // core's pulsing ring; "ring-thin" a thin solid ring; "fill" a filled
+    // core's pulsing ring; "ring-thin" a thin solid ring;
+    // "ring-double" a solid ring with a lighter line inside it; "fill" a filled
     // background only; "hover" a light fill only, like a pointer hover
     const std::string& focusVariant = Application::getVariant("focus");
-    const bool thin                 = focusVariant == "ring-thin";
+    const bool dual                 = focusVariant == "ring-double";
+    const bool thin                 = focusVariant == "ring-thin" || dual;
     const bool fillOnly             = focusVariant == "fill" || focusVariant == "hover";
     if (fillOnly && !background)
         return nvgRestore(vg);
@@ -752,8 +757,14 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     float padding      = this->highlightPadding;
     float cornerRadius = this->highlightCornerRadius;
     float strokeWidth  = style["aurore/highlight/stroke_width"];
-    if (thin)
+    if (thin && !dual)
         strokeWidth = std::max(1.5f, strokeWidth * 0.4f);
+    // Room for the inner line, against the view
+    if (dual)
+    {
+        padding += DUAL_RING_INNER;
+        cornerRadius += DUAL_RING_INNER + strokeWidth / 2;
+    }
 
     float x      = this->getX() - padding - strokeWidth / 2;
     float y      = this->getY() - padding - strokeWidth / 2;
@@ -864,6 +875,16 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
             nvgStrokeWidth(vg, strokeWidth);
             nvgRoundedRect(vg, x, y, width, height, cornerRadius);
             nvgStroke(vg);
+            if (dual)
+            {
+                const NVGcolor inner = theme["aurore/highlight/inner"];
+                const float inset    = (strokeWidth + DUAL_RING_INNER) / 2;
+                nvgBeginPath(vg);
+                nvgStrokeColor(vg, RGBAf(inner.r, inner.g, inner.b, inner.a * alpha * this->getAlpha()));
+                nvgStrokeWidth(vg, DUAL_RING_INNER);
+                nvgRoundedRect(vg, x + inset, y + inset, width - inset * 2, height - inset * 2, std::max(0.0f, cornerRadius - inset));
+                nvgStroke(vg);
+            }
             nvgRestore(vg);
             return;
         }

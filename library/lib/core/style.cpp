@@ -126,6 +126,15 @@ static StyleValues styleValues = {
     { "aurore/menu/corner_radius", 16.0f, MetricKind::LENGTH },
     { "aurore/menu/item_radius", 10.0f, MetricKind::LENGTH },
     { "aurore/menu/padding", 8.0f, MetricKind::LENGTH },
+    { "aurore/menu/width", 340.0f, MetricKind::LENGTH },
+    { "aurore/menu/item_height", 52.0f, MetricKind::LENGTH },
+    { "aurore/menu/item_padding", 14.0f, MetricKind::LENGTH },
+    { "aurore/menu/item_gap", 0.0f, MetricKind::LENGTH },
+    { "aurore/menu/item_text_size", 18.0f, MetricKind::LENGTH },
+    { "aurore/menu/title_text_size", 15.0f, MetricKind::LENGTH },
+    { "aurore/menu/icon_size", 24.0f, MetricKind::LENGTH },
+    { "aurore/menu/separator_margin", 6.0f, MetricKind::LENGTH },
+    { "aurore/menu/separator_inset", 10.0f, MetricKind::LENGTH },
 
     // ListItem
     { "aurore/listitem/descriptionIndent", 16.0f, MetricKind::LENGTH },

@@ -435,12 +435,10 @@ void Application::createWindow(std::string windowTitle)
     Application::registerBuiltInXMLViews();
 
     // Cadran's look, from the first screen on
-    cadran::start_window();
+    Application::keepSystemAccent([]
+        { cadran::start_window(); });
 
-    // What a theme or the app may colour otherwise from here on
-    Application::libraryClear[0] = Theme::getLightTheme().getValues()->getBaseColors().at("aurore/clear");
-    Application::libraryClear[1] = Theme::getDarkTheme().getValues()->getBaseColors().at("aurore/clear");
-    Application::windowMaterial  = WindowMaterial::NONE; // a new window has none
+    Application::windowMaterial = WindowMaterial::NONE; // a new window has none
     Application::applyWindowMaterial();
 
     Application::getWindowCreationDoneEvent()->fire();
@@ -2219,6 +2217,26 @@ void Application::applyProfileMetrics()
     getStyle().getValues()->setProfileLayer(layer);
 }
 
+void Application::keepSystemAccent(const std::function<void()>& change)
+{
+    const bool ours = Application::systemAccentGeneration != 0 && Theme::getGeneration() == Application::systemAccentGeneration;
+    change();
+    if (ours)
+        Application::systemAccentGeneration = Theme::getGeneration();
+}
+
+void Application::applyProfileColors()
+{
+    const Profile& profile = Application::currentProfile;
+    std::vector<std::string> warnings;
+    Application::keepSystemAccent([&]
+        { Theme::setProfileColors(profile.colors, profile.light, profile.dark, &warnings); });
+    for (const std::string& warning : warnings)
+        Logger::warning("Profile \"{}\": {}", Application::profileId, warning);
+    Logger::verbose("Profile \"{}\": {} colour(s) for both variants, {} light, {} dark", Application::profileId,
+        profile.colors.size(), profile.light.size(), profile.dark.size());
+}
+
 void Application::applyProfileMotion()
 {
     std::vector<std::string> warnings;
@@ -2277,6 +2295,7 @@ void Application::refreshProfile()
     else
         Logger::info("Profile \"{}\" in use, from {}", id, why);
     Application::applyProfileMetrics();
+    Application::applyProfileColors();
     Application::applyProfileMotion();
     Logger::debug("Profile \"{}\": {} registered ({} components, {} providers)", id, Application::profileRegistry.ids().size(),
         Application::currentProfile.components.size(), Application::currentProfile.providers.size());
@@ -2596,7 +2615,10 @@ void Application::applyWindowMaterial()
     std::vector<WindowMaterial> choices = Application::windowMaterialList();
     const ThemeVariant variant          = Application::getThemeVariant();
     const bool dark                     = variant == ThemeVariant::DARK;
-    if (!choices.empty() && (!sameWindowColor(Application::getTheme().getColor("aurore/clear"), Application::libraryClear[dark]) || Application::hasThemeBackground()))
+    ThemeValues* colors                 = Application::getTheme().getValues();
+    const bool ownBackground            = colors->hasOwnColor("aurore/clear")
+        || !sameWindowColor(colors->getColor("aurore/clear"), colors->getBaseColors().at("aurore/clear"));
+    if (!choices.empty() && (ownBackground || Application::hasThemeBackground()))
     {
         Logger::debug("Window material: the theme or the app has a background of its own, it stays");
         choices.clear();

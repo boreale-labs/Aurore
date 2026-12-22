@@ -64,12 +64,18 @@ const aurore::ButtonStyle DANGER = {
 
 constexpr float PILL = 56;
 
+// Windows' own corners under its profile: WinUI's ControlCornerRadius (the
+// button metric) and OverlayCornerRadius
+bool fluent() { return aurore::Application::getVariant("button") == "fluent"; }
+float card_radius() { return fluent() ? 8.0f : aurore::dp(cadran::kit::RADIUS_MODAL); }
+
 void pill(aurore::Button* button, const aurore::ButtonStyle* style)
 {
     button->setStyle(style);
     button->setFontSize(21);
-    button->setCornerRadius(aurore::dp(PILL / 2));
-    button->setHighlightCornerRadius(aurore::dp(PILL / 2));
+    const float radius = fluent() ? aurore::getStyle()["aurore/button/corner_radius"] : aurore::dp(PILL / 2);
+    button->setCornerRadius(radius);
+    button->setHighlightCornerRadius(radius);
 }
 
 aurore::Button* button(aurore::Dialog* dialog, const char* id)
@@ -379,7 +385,7 @@ void cadran::style_dialog(aurore::Dialog* dialog, Emphasis emphasis)
     if (!dialog || dialog->getView("cadran_dialog"))
         return;
     aurore::AppletFrame* card = dialog->getAppletFrame();
-    card->setCornerRadius(aurore::dp(kit::RADIUS_MODAL));
+    card->setCornerRadius(card_radius());
     card->setThemeColor("backgroundColor", "cadran/surf");
     card->setThemeColor("borderColor", "cadran/line");
     card->setBorderThickness(1);
@@ -458,7 +464,7 @@ void cadran::style_edit_text_dialog(aurore::EditTextDialog* dialog)
     if (!card || dialog->getView("cadran_dialog"))
         return;
     dialog->setFieldShown(false);
-    card->setCornerRadius(aurore::dp(kit::RADIUS_MODAL));
+    card->setCornerRadius(card_radius());
     card->setThemeColor("backgroundColor", "cadran/surf");
     card->setThemeColor("borderColor", "cadran/line");
     card->setBorderThickness(1);

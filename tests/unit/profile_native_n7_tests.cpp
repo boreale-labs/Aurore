@@ -11,8 +11,10 @@
 #include <aurore/core/profile.hpp>
 #include <aurore/core/system_appearance.hpp>
 #include <aurore/test/harness.hpp>
+#include <aurore/test/headless_platform.hpp>
 
 #include <cmath>
+#include <cstdlib>
 #include <set>
 #include <string>
 
@@ -90,8 +92,8 @@ AURORE_TEST(desktop_profiles_are_built_in_and_well_formed)
             AURORE_CHECK(values->hasMetric(name));
         // Every slot and variant is one this version draws
         const std::set<std::string> sidebars { "list", "rail", "tabbar", "navigation-view" }, dialogs { "center", "sheet", "sheet-top" },
-            toasts { "top-right", "bottom-center", "bottom-right" }, buttons { "rect", "pill" },
-            focuses { "ring", "ring-thin", "fill", "hover" };
+            toasts { "top-right", "bottom-center", "bottom-right" }, buttons { "rect", "pill", "fluent" },
+            focuses { "ring", "ring-thin", "ring-double", "fill", "hover" };
         AURORE_CHECK(sidebars.count(profile->components.at("sidebar")));
         AURORE_CHECK(dialogs.count(profile->components.at("dialog")));
         AURORE_CHECK(toasts.count(profile->components.at("toast")));
@@ -112,7 +114,7 @@ AURORE_TEST(desktop_profiles_each_pick_their_own_look)
     auto get = [](const char* id, const char* slot)
     { return aurore::Application::getProfiles().find(id)->components.at(slot); };
     AURORE_CHECK_EQ(get("windows", "toast"), std::string("bottom-right"));
-    AURORE_CHECK_EQ(get("windows", "button"), std::string("rect"));
+    AURORE_CHECK_EQ(get("windows", "button"), std::string("fluent"));
     AURORE_CHECK_EQ(get("macos", "dialog"), std::string("sheet-top"));
     AURORE_CHECK_EQ(get("macos", "button"), std::string("pill"));
     AURORE_CHECK_EQ(get("gnome", "toast"), std::string("bottom-center"));
@@ -170,6 +172,82 @@ AURORE_TEST(gnome_look)
     aurore::Application::notify("Settings saved");
     h.step(20);
     AURORE_CHECK(h.matchesReference("profile_gnome_tabs_toast"));
+}
+
+// WinUI's Button, its states over SolidBackgroundFillColorBase (the values of
+// Themes/generic.xaml, tests/references/guides/windows.json)
+AURORE_TEST(windows_buttons_have_the_states_of_winui)
+{
+    for (const bool dark : { false, true })
+    {
+        Harness h;
+        h.platform()->setThemeVariant(dark ? aurore::ThemeVariant::DARK : aurore::ThemeVariant::LIGHT);
+        aurore::Application::setUserProfile("windows");
+        aurore::Application::refreshProfile();
+        auto* box = new aurore::Box(aurore::Axis::ROW);
+        box->setPadding(40);
+        box->setAlignItems(aurore::AlignItems::FLEX_START);
+        auto add = [box](const char* text, const aurore::ButtonStyle* style)
+        {
+            auto* button = new aurore::Button();
+            button->setText(text);
+            button->setWidth(160);
+            button->setMarginRight(20);
+            button->registerClickAction([](aurore::View*)
+                { return true; });
+            if (style)
+                button->setStyle(style);
+            box->addView(button);
+            return button;
+        };
+        aurore::Button* first  = add("First", nullptr);
+        aurore::Button* plain  = add("Default", nullptr);
+        aurore::Button* accent = add("Primary", &aurore::BUTTONSTYLE_PRIMARY);
+        aurore::Button* off    = add("Disabled", nullptr);
+        off->setState(aurore::ButtonState::DISABLED);
+        h.push(new aurore::Activity(box));
+        h.tap(aurore::BUTTON_LEFT); // the focus shows with keys, not after a touch
+        h.settle();
+        AURORE_CHECK_EQ(first->getHeight(), 32.0f);
+
+        auto shade = [&h](aurore::View* view, float y)
+        {
+            aurore::Rect f = view->getFrame();
+            return (int)h.screenshot().at((int)f.getMinX() + 20, (int)(f.getMinY() + y))[0];
+        };
+        auto near = [](int got, int want)
+        { return std::abs(got - want) <= 1; };
+        AURORE_CHECK_EQ(shade(plain, 8), dark ? 45 : 251);
+        AURORE_CHECK_EQ(shade(off, 8), dark ? 42 : 245);
+        // The outline: darker at the bottom on light, lighter at the top on dark
+        AURORE_CHECK(near(shade(plain, 0), dark ? 53 : 229));
+        AURORE_CHECK(near(shade(plain, 31), dark ? 48 : 204));
+        // The focus: 2 outside, 1 inside, against the button
+        AURORE_CHECK_EQ(shade(first, -3), dark ? 255 : 26);
+        AURORE_CHECK_EQ(shade(first, -2), dark ? 255 : 26);
+        AURORE_CHECK(near(shade(first, -1), dark ? 10 : 251));
+
+        aurore::Rect f = plain->getFrame();
+        h.mouseMove(f.getMidX(), f.getMidY());
+        h.settle();
+        AURORE_CHECK_EQ(shade(plain, 8), dark ? 50 : 246);
+
+        h.touchDown(f.getMidX(), f.getMidY());
+        h.advance(400);
+        AURORE_CHECK_EQ(shade(plain, 8), dark ? 39 : 245);
+        h.touchUp();
+        h.settle();
+
+        f = accent->getFrame();
+        h.touchDown(f.getMidX(), f.getMidY());
+        h.advance(400);
+        // The accent at 80 %: over 0x4c on the dark page, 0 on the light one
+        AURORE_CHECK(near(shade(accent, 8), dark ? 67 : 49));
+        h.touchUp();
+        h.settle();
+        aurore::Application::setUserProfile("");
+        aurore::Application::refreshProfile();
+    }
 }
 
 int main(int argc, char** argv)

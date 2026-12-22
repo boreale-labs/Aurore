@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` and `[providers] rasterizer` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)), `[providers] window` (see [Window material](#window-material-window)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[colors]`, `[light]` and `[dark]` (see [Colours](#colours-colors-light-dark)), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` and `[providers] rasterizer` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)), `[providers] window` (see [Window material](#window-material-window)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -36,11 +36,11 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
-| `windows` | sidebar `navigation-view`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
+| `windows` | sidebar `navigation-view`, dialog `center`, toast `bottom-right`, button `fluent`, focus `ring-double` | Fluent-like: its neutral grays, 40 px rows, 14 px text, radius 4 and 8, 32 px buttons, a double keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
 | `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
-Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. They read no `[colors]` (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/unit/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
+Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. `windows` brings its own [colours](#colours-colors-light-dark); the others write none (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/unit/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
 
 A profile's `[metrics]` sit in the style in this order, the last one winning: the core's table, the profile, what the code or the app sets with `addMetric` / `addLength` (Cadran's sizes), then the theme file's `[metrics]`. A value that is not a number is skipped with a warning.
 
@@ -226,6 +226,21 @@ The accent alone is one colour; the platforms that give more are followed:
 
 `ctest -R host_dynamic_color` checks HCT against the values Material publishes (the primaries, the baseline purple's tones 40, 80 and 90), the gamut, the scheme and the Windows value; `tests/unit/profile_accent_tests.cpp` the two choices (the shades, the tonal surfaces).
 
+## Colours (`[colors]`, `[light]`, `[dark]`)
+
+A profile may write colours in the words of a [theme file](themes.md): a palette (`accent`, `background`, `surface`, `text`, `warning`, `danger`), from which the other keys are derived, then any key by its name. `[colors]` is for both variants, `[light]` and `[dark]` for one. A key or a colour that is not known is skipped, with a warning for the colour.
+
+They sit in the middle of four layers, each over the one before:
+
+1. the library's colours, Cadran's included;
+2. the profile's;
+3. the app's own (`Theme::addColor`);
+4. the theme file, or the system's accent.
+
+A theme that changes no surface, such as the system's accent, moves what is derived from the accent but not the keys the profile names itself: under `windows` the focus ring stays black or white whatever the accent, as in WinUI. The ink on the accent (`aurore/button/primary_enabled_text`) is kept only while it reads there (4.5:1). A theme with a `background`, a `surface` or a `text` of its own derives everything. Back on a profile without colours, the library's return. The [window material](#window-material-window) shows through the profile's background as through the library's; a background from the app or a theme covers it.
+
+`windows` writes WinUI 3's neutral colours, so an app's cards, dialogs and rail are gray on Mica rather than navy. Each value and its source, or why it was chosen, is in the `colors` table of `tests/references/guides/windows.json`, checked by `tests/host/profile_reference_tests.cpp`.
+
 ## Window material (`window`)
 
 `[providers] window` lists what the system may draw behind the window, in order of preference; the first one it has is used, and `none` (or no list) is the theme's own opaque background. The core draws no blur itself: it asks for the material, leaves the window's background empty and lets the system's compositor fill it.
@@ -365,7 +380,7 @@ body  = 14, 20, 400
 title = 28, 36, 600
 [elevation]                  # what is lifted: its shadows, tone, material
 menu  = 0 0 2 0 0.12 0.24, 0 8 16 0 0.14 0.28
-[colors]                     # a theme's keys, like [metrics]
+[colors]                     # a theme's palette and keys, for both variants; [light] and [dark] for one
 [metrics]
 aurore/button/corner_radius = 4
 ```
@@ -413,9 +428,9 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | `header` | `large-title`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it ([Navigation](#navigation)) |
 | `dialog` | `center` (default), `sheet`, `sheet-top` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet) |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades |
-| `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
+| `button` | `rect` (default), `pill`, `fluent` | `Button`: the style's corner radius, or ends rounded fully, or WinUI's (the default and primary styles: an outline of 1 px darker along one edge instead of a shadow, hover and pressed looks that fade in 83 ms; Cadran's dialogs take its corners, 4 and 8). A background or a style of the app's own stays as it is |
 | `page` | none (default: a fade), `cut`, `fade`, `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
-| `focus` | `ring` (default), `ring-thin`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, the accent tinted behind the view (no ring), or a lighter tint |
+| `focus` | `ring` (default), `ring-thin`, `ring-double`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, a solid ring (`aurore/highlight/stroke_width`) with a line of 1 px inside it (`aurore/highlight/inner`) that keeps it visible on any fill, the accent tinted behind the view (no ring), or a lighter tint |
 | `switch`, `checkbox`, `radio`, `slider`, `field`, `progress`, `segmented` | none (default: Aurore's own), `fluent`, `appkit`, `uikit`, `material`, `adwaita`, `breeze` | The [controls](#controls), each drawn as that toolkit does |
 
 The sidebar, dialog, toast, button and controls are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
@@ -447,7 +462,7 @@ The six native profiles draw the switch, the check box, the radio button, the sl
 - An `InputCell` and an `InputNumericCell` show their value in the platform's field on `fluent`, `adwaita` and `breeze`; on the others a settings row writes the value as text, as macOS, iOS and Android do. `setFieldShown(false)` does the same anywhere. The dialog where a text is typed (`EditTextDialog`) shows it in the field of all six, with the platform's caret. Ctrl+A (Cmd+A on a Mac) selects the whole text, on every profile: what is typed or pasted replaces it.
 - A `ProgressBar` says how far a task is (`value`), or that it goes on (`indeterminate`), and a `ProgressSpinner` turns, both to the platform's own loop. `setControlKit(ControlKit::NONE)` keeps Aurore's bars in a spinner.
 - A `SegmentedControl` shows one of several choices side by side. Its mark moves with the role `segment`. Without a kit it is a capsule in the accent.
-- A menu's corners, its items' and what is around them are metrics: `aurore/menu/corner_radius` (16 by default; 8 on `windows`, 12 on `macos` and `ios`, 4 on `android`, 15 on `gnome`, 5 on `kde`), `aurore/menu/item_radius` and `aurore/menu/padding`.
+- A menu's corners, its items' and what is around them are metrics: `aurore/menu/corner_radius` (16 by default; 8 on `windows`, 12 on `macos` and `ios`, 4 on `android`, 15 on `gnome`, 5 on `kde`), `aurore/menu/item_radius` and `aurore/menu/padding`. So are its size and its items': `aurore/menu/width` (340), `item_height` (52), `item_padding` (14, on the sides), `item_gap` (0), `item_text_size` (18), `title_text_size` (15), `icon_size` (24), `separator_margin` (6, above and below) and `separator_inset` (10, on the sides). `windows` writes WinUI's: items of 37 with 14 px text, 4 apart.
 - What is on takes the accent (`aurore/button/primary_enabled_background`), except the green of iOS. What is off is the toolkit's own black or white tint, and Material's roles come from the accent's tones.
 - The list of a `Dropdown` and the rows, the text dialog and the waiting dialog Cadran dresses keep their own look.
 
