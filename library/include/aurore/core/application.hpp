@@ -223,6 +223,8 @@ class Application
         int faceIndex;
     };
     inline static std::map<std::pair<int, int>, StaticFace> staticFaces; ///< (font, weight) -> bytes, loadFontWeight()
+    static int nearestStaticWeight(int font, int weight); ///< the weight of `font`'s nearest static face, 400 for none
+    static void addWeightFallbacks(int font, int face, int weight); ///< `font`'s fallbacks to its face at `weight`, at that weight
     /// The generation of the theme just after the system's accent was applied
     /// (0: not applied): a theme chosen since is not ours to replace.
     inline static WindowMaterial windowMaterial = WindowMaterial::NONE;
@@ -610,8 +612,11 @@ class Application
      * hundred), the one `font` itself when it has no such face. In order: a
      * static face the platform registered for that weight (loadFontWeight), a
      * variable font's `wght` axis set to it (FreeType builds: one more face of
-     * the same bytes, made on the first request), `font` as it is (a font with
-     * one weight is never made bolder by smearing it). 400 is `font`.
+     * the same bytes, made on the first request), its static face of the
+     * nearest weight (its bold for 600 or 800, as CSS picks one), `font` as it
+     * is (a font with one weight is never made bolder by smearing it). 400 is
+     * `font`. What the face has not is drawn by the fallbacks of `font` at the
+     * same weight, where they have one.
      */
     static int getFontForWeight(int font, int weight);
 

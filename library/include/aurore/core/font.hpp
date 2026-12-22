@@ -44,6 +44,18 @@ class FontLoader
     virtual void loadFonts() = 0;
 
     /**
+     * Called before `font` is drawn at a weight it has no face for: the place to
+     * look for one and give it to Application::loadFontWeight, for the fonts
+     * whose weights are not worth reading at start (a Chinese, Japanese or
+     * Korean bold weighs megabytes). Called once per font and weight.
+     */
+    virtual void loadWeight(int font, int weight)
+    {
+        (void)font;
+        (void)weight;
+    }
+
+    /**
      * Has the system draw `face`, made from the bytes of `font` at an OpenType
      * weight (Application::getFontForWeight), when it draws `font` already. True
      * when it does, a variable font's `wght` axis then being set to `weight`.

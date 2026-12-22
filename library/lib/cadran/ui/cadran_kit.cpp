@@ -11,7 +11,10 @@
 #include <cstdlib>
 #include <ctime>
 #include <format>
+#include <map>
+#include <string>
 #include <tuple>
+#include <vector>
 
 #include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/ui/effects.hpp>
@@ -39,15 +42,107 @@ aurore::Label* label(const std::string& text, float size, const char* color_key)
 
 namespace
 {
-    // A label in the display face: Sora, the other scripts from the app's fonts.
+    // Whether `c` is a letter whose weight shows: no punctuation, symbol, button nor emoji
+    bool isLetter(uint32_t c)
+    {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= 0xC0 && c < 0x2000) || (c >= 0x2C00 && c < 0x2E00)
+            || (c >= 0x3041 && c < 0xD800) || (c >= 0xF900 && c < 0xFE00) || (c >= 0xFF66 && c < 0xFFA0) || (c >= 0x20000 && c < 0x32000);
+    }
+
+    // The letters of a text the display face (Sora, and Inter's bold behind it) has not
+    std::vector<uint32_t> otherLetters(NVGcontext* vg, const std::string& text)
+    {
+        const int digits = aurore::Application::getFont("cadran/digits");
+        const int bold   = aurore::Application::getFont("cadran/bold");
+        std::vector<uint32_t> letters;
+        for (size_t i = 0; i < text.size();)
+        {
+            const auto byte  = (unsigned char)text[i++];
+            const int others = byte >= 0xF0 ? 3 : byte >= 0xE0 ? 2
+                : byte >= 0xC0                                 ? 1
+                                                               : 0;
+            uint32_t c       = others == 0 ? byte : byte & (0x3F >> others);
+            for (int k = 0; k < others && i < text.size() && ((unsigned char)text[i] & 0xC0) == 0x80; k++)
+                c = (c << 6) | ((unsigned char)text[i++] & 0x3F);
+            if (isLetter(c) && !nvgFontHasGlyph(vg, digits, c) && (bold == aurore::FONT_INVALID || !nvgFontHasGlyph(vg, bold, c)))
+                letters.push_back(c);
+        }
+        return letters;
+    }
+
+    // Sora again, with the default font's fallbacks at the display face's weight behind it, and
+    // which of them are bold. Made for the first title that needs it: the system's bold for
+    // Chinese, Japanese or Korean is read then.
+    struct BoldFace
+    {
+        int face = aurore::FONT_INVALID;
+        std::vector<int> bold;
+    };
+
+    const BoldFace& boldFace(NVGcontext* vg)
+    {
+        static std::map<int, BoldFace> faces; // by default font: a language may change it
+        const int text        = aurore::Application::getDefaultFont();
+        auto [it, first_time] = faces.try_emplace(text);
+        BoldFace& made        = it->second;
+        if (!first_time)
+            return made;
+
+        std::vector<int> regular = { text };
+        for (int i = 0, other; (other = nvgGetFallbackFont(vg, text, i)) != aurore::FONT_INVALID; i++)
+            regular.push_back(other);
+        for (int font : regular)
+            if (int bold = aurore::Application::getFontForWeight(font, 700); bold != font)
+                made.bold.push_back(bold);
+        int size = 0, index = 0;
+        const unsigned char* data = nvgGetFontData(vg, aurore::Application::getFont("cadran/digits"), &size, &index);
+        if (made.bold.empty() || !data)
+            return made;
+
+        const std::string id = "cadran/display@" + std::to_string(text);
+        made.face            = nvgCreateFontMemAtIndex(vg, id.c_str(), const_cast<unsigned char*>(data), size, false, index);
+        if (made.face == aurore::FONT_INVALID)
+            return made;
+        if (int latin = aurore::Application::getFont("cadran/bold"); latin != aurore::FONT_INVALID)
+            nvgAddFallbackFontId(vg, made.face, latin);
+        for (const auto& fonts : { made.bold, regular })
+            for (int font : fonts)
+                nvgAddFallbackFontId(vg, made.face, font);
+        return made;
+    }
+
+    // The face a title is drawn with, so that all its letters have one weight: the display face,
+    // the same with the system's bold for the scripts it has not, or the text font alone where
+    // there is no such bold (the console's shared fonts)
+    int displayFace(const std::string& text)
+    {
+        const int digits = aurore::Application::getFont("cadran/digits");
+        NVGcontext* vg   = aurore::Application::getNVGContext();
+        if (digits == aurore::FONT_INVALID)
+            return aurore::Application::getDefaultFont();
+        const std::vector<uint32_t> letters = otherLetters(vg, text);
+        if (letters.empty())
+            return digits;
+        const BoldFace& bold = boldFace(vg);
+        const auto isBold    = [&](uint32_t c)
+        { return std::ranges::any_of(bold.bold, [&](int font)
+              { return nvgFontHasGlyph(vg, font, c) != 0; }); };
+        return bold.face != aurore::FONT_INVALID && std::ranges::all_of(letters, isBold) ? bold.face : aurore::Application::getDefaultFont();
+    }
+
+    // A label in the display face: Sora, the other scripts in bold behind it.
     class DisplayLabel : public aurore::Label
     {
       public:
         DisplayLabel()
         {
-            const int face = aurore::Application::getFont("cadran/digits");
-            if (face != aurore::FONT_INVALID)
-                this->font = face;
+            this->font = displayFace("");
+        }
+
+        void setText(const std::string& text) override
+        {
+            aurore::Label::setText(text);
+            this->setFont(displayFace(this->fullText));
         }
     };
 } // namespace

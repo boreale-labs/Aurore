@@ -3934,9 +3934,59 @@ bool Application::loadFontWeight(const std::string& base, int weight, void* data
     }
     weight                                     = type_scale::clampWeight(weight);
     Application::staticFaces[{ font, weight }] = { data, size, faceIndex };
-    Application::weightFonts.erase({ font, weight });
+    // What another weight of it drew with may be this one now
+    std::erase_if(Application::weightFonts, [font](const auto& face)
+        { return face.first.first == font; });
     Logger::debug("Font \"{}\" has a static face at weight {} ({} bytes)", base, weight, size);
     return true;
+}
+
+// The static face nearest to a weight, as CSS picks one: for bold text the heavier ones first, then
+// the lighter ones down to 500; for light text the lighter ones first. 400, the font itself: none.
+int Application::nearestStaticWeight(int font, int weight)
+{
+    const auto has = [font](int candidate)
+    { return Application::staticFaces.contains({ font, candidate }); };
+    if (has(weight))
+        return weight;
+    if (weight > 500)
+    {
+        for (int heavier = weight + 100; heavier <= 900; heavier += 100)
+            if (has(heavier))
+                return heavier;
+        for (int lighter = weight - 100; lighter >= 500; lighter -= 100)
+            if (has(lighter))
+                return lighter;
+    }
+    else if (weight < 400)
+    {
+        for (int lighter = weight - 100; lighter >= 100; lighter -= 100)
+            if (has(lighter))
+                return lighter;
+        for (int heavier = weight + 100; heavier < 400; heavier += 100)
+            if (has(heavier))
+                return heavier;
+    }
+    return 400;
+}
+
+void Application::addWeightFallbacks(int font, int face, int weight)
+{
+    NVGcontext* vg = Application::getNVGContext();
+    std::vector<int> regular;
+    for (int i = 0, other; (other = nvgGetFallbackFont(vg, font, i)) != FONT_INVALID; i++)
+        regular.push_back(other);
+
+    // The bold of a font may have fewer characters than its regular: those come from the regular,
+    // then what neither has from the fallbacks at the same weight, and at their own after them
+    std::vector<int> order = { font };
+    for (int other : regular)
+        order.push_back(Application::getFontForWeight(other, weight));
+    order.insert(order.end(), regular.begin(), regular.end());
+    std::set<int> added = { face };
+    for (int other : order)
+        if (added.insert(other).second)
+            nvgAddFallbackFontId(vg, face, other);
 }
 
 int Application::getFontForWeight(int font, int weight)
@@ -3949,14 +3999,19 @@ int Application::getFontForWeight(int font, int weight)
         return found->second;
 
     NVGcontext* vg = Application::getNVGContext();
-    int result     = font;
+    if (!Application::staticFaces.contains({ font, weight }))
+        Application::platform->getFontLoader()->loadWeight(font, weight);
+    // Two fonts may be the fallback of each other: the one asked again meanwhile is drawn as it is
+    Application::weightFonts[{ font, weight }] = font;
+
+    int result = font;
     if (auto fixed = Application::staticFaces.find({ font, weight }); fixed != Application::staticFaces.end())
     {
         const std::string id = "static@" + std::to_string(font) + "@" + std::to_string(weight);
         int face             = nvgCreateFontMemAtIndex(vg, id.c_str(), (unsigned char*)fixed->second.data, (int)fixed->second.size, false, fixed->second.faceIndex);
         if (face != FONT_INVALID)
         {
-            nvgCopyFallbackFonts(vg, font, face);
+            Application::addWeightFallbacks(font, face, weight);
             Application::platform->getFontLoader()->rasterizeWeight(font, face, weight);
             Application::weightFonts[{ font, weight }] = face;
             Logger::debug("Font {}: static face at weight {} ({})", font, weight, face);
@@ -3979,7 +4034,7 @@ int Application::getFontForWeight(int font, int weight)
         const bool drawn = face != FONT_INVALID && Application::platform->getFontLoader()->rasterizeWeight(font, face, weight);
         if (varied || drawn)
         {
-            nvgCopyFallbackFonts(vg, font, face);
+            Application::addWeightFallbacks(font, face, weight);
             result = face;
             Logger::debug("Font {}: variable face at weight {} (axis {}..{}, asked {}{})", font, wanted, low, high, weight, drawn ? ", drawn by the system" : "");
         }
@@ -3987,6 +4042,11 @@ int Application::getFontForWeight(int font, int weight)
             Logger::warning("Font {}: could not set the weight axis to {}, drawn at its default", font, wanted);
         else
             Logger::debug("Font {}: a variable font whose axes this build cannot set, drawn at its default", font);
+    }
+    else if (const int nearest = Application::nearestStaticWeight(font, weight); nearest != 400 && nearest != weight)
+    {
+        result = Application::getFontForWeight(font, nearest);
+        Logger::debug("Font {}: no face at weight {}, drawn at {}", font, weight, nearest);
     }
     else
         Logger::verbose("Font {}: one weight only, weight {} is drawn as the font is", font, weight);
