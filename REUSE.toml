@@ -87,48 +87,6 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # The bundled code (resources/THIRD_PARTY_NOTICES.md). A file with tags of its
 # own keeps them; these add what it does not say.
 [[annotations]]
-path = ["library/lib/extern/nanovg/**", "library/include/aurore/extern/nanovg/**"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = "2013 Mikko Mononen"
-SPDX-License-Identifier = "Zlib"
-
-[[annotations]]
-path = ["library/lib/extern/nanovg/deko3d/**", "library/include/aurore/extern/nanovg/dk_renderer.hpp", "library/include/aurore/extern/nanovg/nanovg_dk.h"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = ["2020 Adubbz", "2013 Mikko Mononen"]
-SPDX-License-Identifier = "Zlib"
-
-[[annotations]]
-path = ["library/lib/extern/nanovg/deko3d/framework/**", "library/include/aurore/extern/nanovg/framework/**"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = "2020 fincs"
-SPDX-License-Identifier = "Zlib"
-
-[[annotations]]
-path = ["library/include/aurore/extern/nanovg/nanovg_gxm*.h"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = ["2024 xfangfang", "2013 Mikko Mononen"]
-SPDX-License-Identifier = "Zlib"
-
-[[annotations]]
-path = ["library/lib/extern/nanovg/ps4/**", "library/include/aurore/extern/nanovg/nanovg_ps4.h"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = ["2023 xfangfang", "2013 Mikko Mononen"]
-SPDX-License-Identifier = "Zlib"
-
-[[annotations]]
-path = ["library/lib/extern/nanovg/citro3d/**", "library/include/aurore/extern/nanovg/nanovg_citro3d.h"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = ["2026 JigSawFr", "2013 Mikko Mononen"]
-SPDX-License-Identifier = "Zlib"
-
-[[annotations]]
-path = ["library/include/aurore/extern/nanovg/stb_*.h"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = "2017 Sean Barrett"
-SPDX-License-Identifier = "MIT OR Unlicense"
-
-[[annotations]]
 path = ["library/lib/extern/yoga/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Meta Platforms, Inc. and affiliates"

@@ -15,3 +15,7 @@
 	path = library/lib/extern/libromfs
 	url = https://github.com/boreale-labs/libromfs.git
 	branch = aurore
+[submodule "library/lib/extern/nanovg"]
+	path = library/lib/extern/nanovg
+	url = https://github.com/boreale-labs/nanovg
+	branch = aurore
