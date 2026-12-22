@@ -33,6 +33,10 @@ aurore::Application::clearKeyMap();                                   // Enter, 
 
 A key a view registers an action for (`registerAction(AuroreKeyCombination(...), ...)`) keeps that action only: an app that already gave X its own meaning on the desktop is not pressed twice.
 
+## Typing in a list
+
+Letters go to the line of a list, or of an open drop-down list, that starts with them, as on the profile's platform; the table's letters stay buttons where something answers to them. What each profile does, and what an app's list gives for it: [profiles.md](profiles.md#typing-in-a-list).
+
 ## The mouse
 
 A left click is a touch; the right button is B, the middle one X. The buttons are read from their events: a quick click or a touchpad tap, let go before the next frame, still counts.

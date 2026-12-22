@@ -147,6 +147,10 @@ class Harness
     void pressKey(AuroreKeyboardScancode key);
     void releaseKey(AuroreKeyboardScancode key);
     void tapKey(AuroreKeyboardScancode key, int times = 1);
+    // Types a text (UTF-8), a key at a time, outside of a text field: what a
+    // keyboard gives a list. The keys of the ASCII letters and digits are held
+    // for a frame, `gap` ms from one to the next
+    void typeText(const std::string& text, double gap = 60);
 
     // Touch, in the views' coordinates (View::getFrame()). tapAt() and
     // tapView() touch down, wait a frame, lift and settle.

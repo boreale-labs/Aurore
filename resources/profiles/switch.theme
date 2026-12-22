@@ -23,6 +23,7 @@ sounds = system
 
 [behavior]  # the Switch font draws the buttons: Nintendo's, whatever pad is plugged in
 glyphs = nintendo
+type-ahead = none
 
 [motion]  # measured on a recording of the console's menu (tests/references/guides/switch.json)
 highlight = 51 linear

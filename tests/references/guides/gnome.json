@@ -582,6 +582,18 @@
       "value": null,
       "status": "documented",
       "source": "a PC has none"
+    },
+    {
+      "key": "type-ahead",
+      "value": "5000 field",
+      "status": "official",
+      "source": "gtk 4, gtktreeview.c: enable-search is on by default, GTK_TREE_VIEW_SEARCH_DIALOG_TIMEOUT 5000 ms, the first row that starts with the text, Up and Down to the others, Escape closes; GtkListView has no search of its own, read 2026-12-22"
+    },
+    {
+      "key": "type-ahead-dropdown",
+      "value": "filter",
+      "status": "official",
+      "source": "gtk 4, gtkdropdown.c: enable-search puts a GtkSearchEntry over the lines and keeps those that start with the text; it is off by default, here the field comes with the first letter, read 2026-12-22"
     }
   ],
   "scroll": {

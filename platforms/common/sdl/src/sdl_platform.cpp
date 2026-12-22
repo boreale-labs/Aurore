@@ -404,6 +404,11 @@ bool SDLPlatform::processEvent(SDL_Event* event)
         if (manager)
             manager->updateKeyboardState(event->key);
     }
+    else if (event->type == SDL_EVENT_TEXT_INPUT)
+    {
+        // For the list around the focus; a text field reads it itself (sdl_ime.cpp)
+        Application::typeText(event->text.text);
+    }
     else if (event->type == SDL_EVENT_MOUSE_MOTION)
     {
         auto* manager = this->inputManager;

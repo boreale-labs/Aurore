@@ -20,6 +20,7 @@ toast = top-right
 
 [behavior]
 glyphs = playstation
+type-ahead = none
 
 [metrics]
 aurore/button/corner_radius = 20

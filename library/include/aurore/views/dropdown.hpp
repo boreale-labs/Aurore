@@ -43,6 +43,7 @@ class Dropdown : public Box, private RecyclerDataSource
 
     int numberOfRows(RecyclerFrame* recycler, int section) override;
     RecyclerCell* cellForRow(RecyclerFrame* recycler, IndexPath index) override;
+    std::string textForRow(RecyclerFrame* recycler, IndexPath index) override { return this->values[index.row]; }
     void didSelectRowAt(RecyclerFrame* recycler, IndexPath index) override;
 
     void offsetTick();

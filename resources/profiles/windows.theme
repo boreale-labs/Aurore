@@ -34,6 +34,9 @@ glyphs = auto
 # Twice GetCaretBlinkTime's default (530 ms), the user's own read over it; the arrow over controls
 caret = 1060
 pointer = system
+# The combo box's second and its text, the same letter again as Win32's list view
+type-ahead = 1000 cycle
+type-ahead-dropdown = 1000
 
 [providers]
 font = segoe-ui-variable, segoe-ui, inter

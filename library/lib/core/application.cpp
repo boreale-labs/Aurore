@@ -402,6 +402,12 @@ void Application::createWindow(std::string windowTitle)
             VideoContext::posX, VideoContext::posY);
     }
 
+    // The text typed comes with the key it was made of
+    Application::typedText.clear();
+    Application::mappedKeysDown.clear();
+    Application::platform->getInputManager()->getKeyboardKeyStateChanged()->subscribe([](KeyState state)
+        { Application::keyPressed(state); });
+
     // The safe area again, now that the window is there to convert it
     Application::updateSafeArea();
 
@@ -951,6 +957,91 @@ void Application::processInput()
         }
 
         oldWatchedKeys[i] = watchedKeys[i];
+    }
+
+    Application::processTypedText();
+}
+
+void Application::keyPressed(const KeyState& state)
+{
+    if (!state.pressed)
+        return;
+    // The locks are in the platforms' modifiers too
+    Application::lastKey = AuroreKeyCombination(state.key, state.mods & (AURORE_KBD_MODIFIER_SHIFT | AURORE_KBD_MODIFIER_CTRL | AURORE_KBD_MODIFIER_ALT | AURORE_KBD_MODIFIER_META));
+    // No platform makes a character of it
+    if (state.key == AURORE_KBD_KEY_BACKSPACE && !Application::lastKey.mod)
+        Application::typeText("\b");
+}
+
+void Application::typeText(const std::string& text)
+{
+    if (!text.empty())
+        Application::typedText.push_back({ text, Application::lastKey });
+}
+
+TypeAheadTarget* Application::typeAheadTarget()
+{
+    if (!Application::currentFocus || Application::activitiesStack.empty() || Application::isInputBlocks())
+        return nullptr;
+    if (dynamic_cast<EditTextDialog*>(Application::activitiesStack.back()->getContentView()))
+        return nullptr;
+    for (View* view = Application::currentFocus; view; view = view->hasParent() ? view->getParent() : nullptr)
+        if (auto* target = dynamic_cast<TypeAheadTarget*>(view))
+            return target->takesTyping() ? target : nullptr;
+    return nullptr;
+}
+
+bool Application::isKeyTyped(AuroreKeyCombination key, ControllerButton button)
+{
+    TypeAheadTarget* target = Application::typeAheadTarget();
+    if (!target)
+        return false;
+    if (key.code == AURORE_KBD_KEY_BACKSPACE)
+        return target->erasesTyping();
+    if (target->isTyping() || target->ownsLetters())
+        return true;
+    // The first letter of a search: the button, if it does something here
+    for (View* view = Application::currentFocus; view; view = view->hasParent() ? view->getParent() : nullptr)
+        for (const auto& action : view->getActions())
+            if (action && action->getType() == ACTION_GAMEPAD && action->getButton() == button && action->isAvailable())
+                return false;
+    return true;
+}
+
+// What was typed since the last frame, for the list around the focus
+void Application::processTypedText()
+{
+    if (Application::typedText.empty())
+        return;
+    const std::vector<TypedText> pending = std::move(Application::typedText);
+    Application::typedText.clear();
+
+    for (const TypedText& typed : pending)
+    {
+        TypeAheadTarget* target = Application::typeAheadTarget();
+        if (!target)
+            return;
+        const bool erase = typed.text == "\b";
+        if (erase ? !target->erasesTyping() : (unsigned char)typed.text[0] < 0x20 || typed.text[0] == 0x7F)
+            continue;
+        if (typed.text == " " && !target->isTyping())
+            continue; // no line starts with one, and it may be the app's key
+        auto watched = Application::watchedKeysMap.find((int)typed.key);
+        if (watched != Application::watchedKeysMap.end() && watched->second > 0)
+            continue;
+        // A key that stands for a button is one or the other until it is released
+        auto held   = Application::mappedKeysDown.find((int)typed.key);
+        auto mapped = std::find_if(Application::keyMap.begin(), Application::keyMap.end(), [&typed](const auto& entry)
+            { return (int)entry.first == (int)typed.key; });
+        if (held != Application::mappedKeysDown.end() ? !held->second : mapped != Application::keyMap.end() && !Application::isKeyTyped(mapped->first, mapped->second))
+            continue;
+
+        // The focus shows where it goes, as with the arrows
+        Application::setInputType(InputType::GAMEPAD);
+        Application::lastInputTime = getCPUTimeUsec();
+        Application::requestRedraw();
+        if (target->typed(typed.text))
+            Application::getAudioPlayer()->play(SOUND_FOCUS_CHANGE);
     }
 }
 
@@ -2376,6 +2467,7 @@ void Application::applyProfileBehavior()
     }
 
     Application::applyCaretBlink();
+    Application::applyTypeAhead();
     Application::chooseGlyphSet();
     Application::applyProfileSounds();
 }
@@ -2449,6 +2541,30 @@ void Application::applyCaretBlink()
     Logger::debug("Caret: {} ms on, {} ms off{}, stops after {} ms (profile \"{}\")", blink.on, blink.off, blink.fade ? ", fading" : "",
         blink.timeout, Application::profileId);
     Application::requestRedraw();
+}
+
+// Without a key, the rule of the web's lists (WebKit's TypeAhead, the ARIA practices)
+void Application::applyTypeAhead()
+{
+    static const TypeAheadSpec USUAL { .mode = TypeAheadSpec::Mode::PREFIX, .timeout = 1000, .cycle = true };
+    const auto read = [](const char* key, const TypeAheadSpec& otherwise)
+    {
+        const auto& behavior = Application::currentProfile.behavior;
+        auto it              = behavior.find(key);
+        if (it == behavior.end())
+            return otherwise;
+        if (std::optional<TypeAheadSpec> spec = parseTypeAhead(it->second))
+            return *spec;
+        Logger::warning("Profile \"{}\": {} = \"{}\" is not none, letter, filter or a time in ms, the usual search is used", Application::profileId, key, it->second);
+        return otherwise;
+    };
+    const TypeAheadSpec list = read("type-ahead", USUAL), dropdown = read("type-ahead-dropdown", list);
+    if (list == Application::typeAhead && dropdown == Application::typeAheadDropdown)
+        return;
+    Application::typeAhead         = list;
+    Application::typeAheadDropdown = dropdown;
+    Logger::debug("Typing in a list: mode {}, {} ms; in a drop-down list: mode {}, {} ms (profile \"{}\")", std::to_underlying(list.mode), list.timeout,
+        std::to_underlying(dropdown.mode), dropdown.timeout, Application::profileId);
 }
 
 // `[providers] sounds = system, pack, none`: the first choice that is
@@ -3468,6 +3584,9 @@ void Application::applyKeyMap(InputManager* inputManager, ControllerState* state
     if (inputManager->getKeyboardKeyState(AURORE_KBD_KEY_LEFT_SUPER) || inputManager->getKeyboardKeyState(AURORE_KBD_KEY_RIGHT_SUPER))
         mods |= AURORE_KBD_MODIFIER_META;
 
+    std::erase_if(mappedKeysDown, [inputManager](const auto& held)
+        { return !inputManager->getKeyboardKeyState(AuroreKeyCombination(held.first).code); });
+
     for (const auto& [key, button] : keyMap)
     {
         if (key.mod != mods)
@@ -3476,7 +3595,13 @@ void Application::applyKeyMap(InputManager* inputManager, ControllerState* state
         auto watched = watchedKeysMap.find((int)key);
         if (watched != watchedKeysMap.end() && watched->second > 0)
             continue;
-        if (inputManager->getKeyboardKeyState(key.code))
+        if (!inputManager->getKeyboardKeyState(key.code))
+            continue;
+        // In a list that letters search, it may be one
+        auto held = mappedKeysDown.find((int)key);
+        if (held == mappedKeysDown.end())
+            held = mappedKeysDown.emplace((int)key, isKeyTyped(key, button)).first;
+        if (!held->second)
             state->buttons[button] = true;
     }
 

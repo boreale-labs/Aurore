@@ -600,6 +600,18 @@
       "value": null,
       "status": "documented",
       "source": "a PC has none"
+    },
+    {
+      "key": "type-ahead",
+      "value": "400",
+      "status": "official",
+      "source": "qtbase, qabstractitemview.cpp keyboardSearch and QPlatformTheme::KeyboardInputInterval, 400 ms: the letters add up, another search starts at the next row, read 2026-12-22"
+    },
+    {
+      "key": "type-ahead-dropdown",
+      "value": "letter",
+      "status": "official",
+      "source": "qtdeclarative, qquickcombobox.cpp keySearch, which qqc2-desktop-style keeps: each letter alone, the next line that starts with it, read 2026-12-22"
     }
   ],
   "scroll": {
