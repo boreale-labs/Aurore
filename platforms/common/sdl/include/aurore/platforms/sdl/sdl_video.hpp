@@ -6,6 +6,7 @@
 #include <aurore/platforms/sdl/sdl.hpp>
 
 #include <aurore/core/video.hpp>
+#include <aurore/platforms/desktop/kwin_blur.hpp>
 
 namespace aurore
 {
@@ -39,6 +40,9 @@ class SDLVideoContext : public VideoContext
     SDL_Window* window     = nullptr;
     NVGcontext* nvgContext = nullptr;
     float displayScale     = 0.0f; // SDL_GetWindowDisplayScale, last seen
+#if defined(AURORE_KWIN_BLUR) && defined(__SDL3__)
+    std::unique_ptr<KwinBlur> blur; // with the first material asked for
+#endif
 };
 
 } // namespace aurore

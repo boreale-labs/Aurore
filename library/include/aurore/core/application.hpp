@@ -227,6 +227,7 @@ class Application
     /// (0: not applied): a theme chosen since is not ours to replace.
     inline static WindowMaterial windowMaterial = WindowMaterial::NONE;
     inline static bool windowMaterialDark       = false;
+    static std::vector<WindowMaterial> windowMaterialList(); ///< AURORE_WINDOW_MATERIAL, else the profile's
     inline static NVGcolor libraryClear[2] {}; ///< the library's `aurore/clear`, light then dark
     inline static uint64_t systemAccentGeneration = 0;
     inline static std::optional<GlyphSet> controllerGlyphs; ///< setControllerGlyphs(): the controller in use
@@ -454,14 +455,19 @@ class Application
     static void applySystemAccent();
     /**
      * The material the profile's `[providers] window` asks the system for
-     * behind the window (Mica on Windows 11, docs/profiles.md, "Window
+     * behind the window (Mica on Windows 11, KWin's blur, docs/profiles.md, "Window
      * material"): the first of the list the system has. Not over a background
      * of the theme's or the app's own (`aurore/clear` in another colour than
-     * the library's, a background image). `AURORE_WINDOW_MATERIAL` (none, mica, mica-alt, acrylic)
-     * chooses it by hand. Called by refreshProfile(), when the window is made
+     * the library's, a background image). `AURORE_WINDOW_MATERIAL` (none, mica, mica-alt, acrylic,
+     * blur) chooses it by hand. Called by refreshProfile(), when the window is made
      * and when the theme changed.
      */
     static void applyWindowMaterial();
+    /**
+     * Whether `material` is in the list applyWindowMaterial() goes through: a
+     * window that needs a transparent framebuffer for it asks before it is made.
+     */
+    static bool wantsWindowMaterial(WindowMaterial material);
     /// The material behind the window now; NONE where its background is opaque, in full screen too.
     static WindowMaterial getWindowMaterial() { return VideoContext::FULLSCREEN ? WindowMaterial::NONE : Application::windowMaterial; }
     /**

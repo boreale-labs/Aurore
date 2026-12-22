@@ -36,7 +36,7 @@ The debugging aids above (`AURORE_INSPECTOR`, `AURORE_HOT_RELOAD`, `AURORE_PROFI
 | Variable | Effect |
 | --- | --- |
 | `AURORE_REDUCE_MOTION` | `1`: no movement, as if the system asked for it (every duration 0, `Application::getReduceMotion()` true); for captures and tests ([profiles.md](profiles.md), Motion) |
-| `AURORE_WINDOW_MATERIAL` | `none`, `mica`, `mica-alt` or `acrylic`: what the system draws behind the window, in place of the profile's choice ([profiles.md](profiles.md#window-material-window), Windows 11 only) |
+| `AURORE_WINDOW_MATERIAL` | `none`, `mica`, `mica-alt`, `acrylic` or `blur`: what the system draws behind the window, in place of the profile's choice ([profiles.md](profiles.md#window-material-window), the first three on Windows 11, `blur` on Linux under KWin) |
 | `AURORE_STILL_FOCUS` | The focus glow and every movement held still (`Application::getReduceMotion()` is then true), and a list's scroll indicator that hides itself never drawn |
 | `AURORE_CADRAN_NOGLOW` | No background glow on the screens |
 | `AURORE_FOCUS_LOG` | Each focused line logged by its title |

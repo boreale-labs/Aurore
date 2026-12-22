@@ -11,7 +11,7 @@ using namespace aurore;
 
 static void test_names()
 {
-    for (WindowMaterial material : { WindowMaterial::NONE, WindowMaterial::MICA, WindowMaterial::MICA_ALT, WindowMaterial::ACRYLIC })
+    for (WindowMaterial material : { WindowMaterial::NONE, WindowMaterial::MICA, WindowMaterial::MICA_ALT, WindowMaterial::ACRYLIC, WindowMaterial::BLUR })
         CHECK(windowMaterialFromName(toString(material)) == material);
     CHECK(!windowMaterialFromName(""));
     CHECK(!windowMaterialFromName("Mica"));
@@ -39,6 +39,18 @@ static void test_windows_numbers()
     CHECK(dwmBackdropType(WindowMaterial::MICA) == 2);
     CHECK(dwmBackdropType(WindowMaterial::ACRYLIC) == 3);
     CHECK(dwmBackdropType(WindowMaterial::MICA_ALT) == 4);
+    // Not one of Windows'
+    CHECK(dwmBackdropType(WindowMaterial::BLUR) == 0);
+}
+
+static void test_tint()
+{
+    // The system tints its own materials, the core a bare blur
+    for (WindowMaterial material : { WindowMaterial::NONE, WindowMaterial::MICA, WindowMaterial::MICA_ALT, WindowMaterial::ACRYLIC })
+        CHECK(windowMaterialTint(material, 0.85f) == 0.0f);
+    CHECK(windowMaterialTint(WindowMaterial::BLUR, 0.85f) == 0.85f);
+    CHECK(windowMaterialTint(WindowMaterial::BLUR, 1.5f) == 1.0f);
+    CHECK(windowMaterialTint(WindowMaterial::BLUR, -1.0f) == 0.0f);
 }
 
 int main()
@@ -46,5 +58,6 @@ int main()
     test_names();
     test_choices();
     test_windows_numbers();
+    test_tint();
     return CHECK_DONE("window_material");
 }
