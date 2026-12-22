@@ -397,6 +397,7 @@ Without a theme file, each variant has the core's defaults, then Cadran's palett
 | `aurore/text_secondary` | Secondary text at 4.5:1: a switch cell's Off, a placeholder, a counter (Cadran: `cadran/text3`) |
 | `aurore/accent`, `aurore/accent/hover`, `…/pressed`, `…/disabled`, `…/ink` | The accent (a dialog's buttons) and its state shades |
 | `aurore/backdrop` | Behind a dialog or a picker |
+| `aurore/page/shade` | Over the page below while another slides over it (the `gnome` profile) |
 | `aurore/notification/background`, `aurore/notification/text` | Toasts |
 | `aurore/click_pulse` | A press's flash |
 | `aurore/highlight/background`, `aurore/highlight/color1`, `aurore/highlight/color2`, `aurore/highlight/shadow` | The focus: its fill, its ring pulsing between the two colours, its shadow |

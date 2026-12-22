@@ -8,7 +8,9 @@
   "checked": "2026-12-22",
   "unit": "1 logical px of the 1280x720 screen",
   "note": "Values measured on a recording; the recording itself is not in this repository.",
-  "components": {},
+  "components": {
+    "page": "fade"
+  },
   "checks": [],
   "known_gaps": [],
   "motion": {
@@ -21,7 +23,8 @@
       "list": 95,
       "page": 94,
       "page_back": 196,
-      "dialog": 126
+      "dialog": 126,
+      "dialog_close": 173
     },
     "curves": {
       "list": [
@@ -47,6 +50,12 @@
         0.55,
         0.62,
         0.84
+      ],
+      "linear": [
+        0,
+        0,
+        1,
+        1
       ]
     },
     "reduced_motion": "the console has no such setting",
@@ -75,6 +84,10 @@
       "dialog": {
         "duration": "dialog",
         "curve": "dialog"
+      },
+      "dialog_out": {
+        "duration": "dialog_close",
+        "curve": "linear"
       }
     },
     "measures": [
@@ -165,7 +178,9 @@
       },
       {
         "what": "dialog closing",
-        "roles": [],
+        "roles": [
+          "dialog_out"
+        ],
         "fit": "173 linear",
         "sightings": 2,
         "moving_samples": 10,
@@ -174,7 +189,19 @@
         "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
         "note": "No role of its own."
       }
-    ]
+    ],
+    "transitions": {
+      "page": {
+        "status": "measured",
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
+        "what": "the pages cross-fade, they do not slide"
+      },
+      "dialog": {
+        "status": "measured",
+        "source": "System menu of the Switch, firmware of 2017 (direct capture, 1920x1080, 60 images a second; archive.org youtube-pzuJj9_vD2w)",
+        "what": "the dialog and the dimming fade, without a movement"
+      }
+    }
   },
   "type": []
 }

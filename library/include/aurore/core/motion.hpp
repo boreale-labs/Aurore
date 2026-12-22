@@ -31,13 +31,16 @@ enum class MotionRole
     SCROLL, ///< a list scrolls to its target, or snaps back
     TOAST, ///< a notification slides in and out
     DROPDOWN, ///< a dropdown's list rises
-    PAGE_IN, ///< an incoming page (read by the page transitions, lot M2)
-    PAGE_OUT, ///< a leaving page (lot M2)
-    DIALOG, ///< a dialog appears (lot M2)
-    SHEET, ///< a sheet slides (lot M2)
+    PAGE_IN, ///< a page arrives (page_transition.hpp)
+    PAGE_OUT, ///< a page leaves
+    DIALOG, ///< a dialog appears
+    SHEET, ///< a sheet slides in
+    DIALOG_OUT, ///< a dialog goes
+    DIALOG_FADE, ///< the opacity of a dialog and of the backdrop behind a sheet, both ways
+    SHEET_OUT, ///< a sheet slides out
 };
 
-inline constexpr int MOTION_ROLE_COUNT = 12;
+inline constexpr int MOTION_ROLE_COUNT = 15;
 
 /// The key of `role` in `[motion]`: "show", "page_in"...
 const char* motionRoleName(MotionRole role);
@@ -48,6 +51,12 @@ struct MotionSpec
 {
     float duration = 0.0f;
     MotionCurve curve;
+
+    /// The progress `ms` after the start: 0 before it, 1 from the end on
+    float progress(float ms) const;
+    /// When it first reaches its target, in ms: the end, or earlier for a
+    /// spring that overshoots (a movement that must not come back stops there)
+    float arrival() const;
 };
 
 /// A curve as a profile writes it: `bezier(x1, y1, x2, y2)` (CSS's
