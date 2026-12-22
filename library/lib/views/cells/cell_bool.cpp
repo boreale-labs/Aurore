@@ -16,10 +16,10 @@ BooleanCell::BooleanCell()
 {
     baseDetailTextSize = detail->getFontSize();
     setOn(false, false);
-    setControl(BooleanControl::SWITCH);
+    setControl(BooleanControl::TOGGLE);
     AURORE_REGISTER_ENUM_XML_ATTRIBUTE("control", BooleanControl, this->setControl,
         {
-            { "switch", BooleanControl::SWITCH },
+            { "switch", BooleanControl::TOGGLE },
             { "checkbox", BooleanControl::CHECKBOX },
             { "text", BooleanControl::TEXT },
         });
@@ -49,7 +49,7 @@ void BooleanCell::setControl(BooleanControl control)
     if (control == BooleanControl::TEXT)
         return;
 
-    const auto kind = control == BooleanControl::CHECKBOX ? ControlMark::Kind::CHECKBOX : ControlMark::Kind::SWITCH;
+    const auto kind = control == BooleanControl::CHECKBOX ? ControlMark::Kind::CHECKBOX : ControlMark::Kind::TOGGLE;
     if (ControlMark::kitOf(kind) == ControlKit::NONE)
         return;
     this->mark = new ControlMark(kind);

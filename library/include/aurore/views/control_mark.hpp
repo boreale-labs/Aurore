@@ -53,7 +53,7 @@ class ControlMark : public View
   public:
     enum class Kind
     {
-        SWITCH,
+        TOGGLE,
         CHECKBOX,
         RADIO,
     };

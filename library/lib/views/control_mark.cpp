@@ -213,7 +213,7 @@ void ControlTransition::to(float target, float duration, const MotionCurve& curv
 
 ControlKit ControlMark::kitOf(Kind kind)
 {
-    const char* slot = kind == Kind::SWITCH ? "switch" : kind == Kind::CHECKBOX ? "checkbox"
+    const char* slot = kind == Kind::TOGGLE ? "switch" : kind == Kind::CHECKBOX ? "checkbox"
                                                                                 : "radio";
     return parseControlKit(Application::getVariant(slot));
 }
@@ -226,7 +226,7 @@ ControlMark::ControlMark(Kind kind)
     this->setShrink(0);
     if (this->kit == ControlKit::NONE)
         return;
-    if (kind == Kind::SWITCH)
+    if (kind == Kind::TOGGLE)
     {
         const SwitchSpec& spec = switchSpec(this->kit);
         this->setWidth(spec.width);
@@ -256,13 +256,13 @@ void ControlMark::setOn(bool on, bool animated)
         this->invalidate();
         return;
     }
-    const MotionRole role = this->kind == Kind::SWITCH ? MotionRole::TOGGLE : this->kind == Kind::CHECKBOX ? MotionRole::CHECK
+    const MotionRole role = this->kind == Kind::TOGGLE ? MotionRole::TOGGLE : this->kind == Kind::CHECKBOX ? MotionRole::CHECK
                                                                                                            : MotionRole::RADIO;
     this->position.to(target, Motion::duration(role, Application::getStyle()["aurore/animations/highlight"]),
         Motion::curve(role, EasingFunction::cubicOut));
     // Fluent fades the marks' colours as it does the switch's
     const float fade = this->kit == ControlKit::NONE ? -1
-        : this->kind == Kind::SWITCH                 ? switchSpec(this->kit).fade
+        : this->kind == Kind::TOGGLE                 ? switchSpec(this->kit).fade
         : this->kit == ControlKit::FLUENT            ? switchSpec(this->kit).fade
                                                      : -1;
     if (fade >= 0)
@@ -282,7 +282,7 @@ void ControlMark::draw(NVGcontext* vg, float x, float y, float width, float heig
     const ControlColors colors = ControlColors::of(this->kit, ctx);
     switch (this->kind)
     {
-        case Kind::SWITCH:
+        case Kind::TOGGLE:
             this->drawSwitch(vg, x, y, colors);
             break;
         case Kind::CHECKBOX:

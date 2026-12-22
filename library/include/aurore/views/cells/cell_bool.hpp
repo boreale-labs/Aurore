@@ -16,7 +16,7 @@ namespace aurore
 /// What a BooleanCell is drawn with, on a profile that has the control
 enum class BooleanControl
 {
-    SWITCH, ///< the profile's switch, at the end of the line
+    TOGGLE, ///< the profile's switch, at the end of the line (`SWITCH` is a macro of the console build)
     CHECKBOX, ///< the profile's check box, before the title
     TEXT, ///< the words "On" and "Off", as without a profile's control
 };
