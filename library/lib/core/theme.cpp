@@ -57,6 +57,8 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
     { "aurore/text_secondary", nvgRGB(100, 100, 100) }, // 4.5:1 on the background
     { "aurore/backdrop", nvgRGBA(0, 0, 0, 178) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 18) }, // over a page another slides on
+    { "aurore/window/layer", nvgRGBA(255, 255, 255, 128) }, // a tab's content over a window material
+    { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 15) },
     { "aurore/notification/background", nvgRGBA(0, 0, 0, 178) }, // as the backdrop
     { "aurore/notification/text", nvgRGB(255, 255, 255) },
     { "aurore/click_pulse", nvgRGBA(13, 182, 213, 38) }, // same as highlight color1 with different opacity
@@ -128,6 +130,8 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
     { "aurore/text_secondary", nvgRGB(170, 170, 170) }, // 4.5:1 on the background
     { "aurore/backdrop", nvgRGBA(0, 0, 0, 178) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 64) },
+    { "aurore/window/layer", nvgRGBA(58, 58, 58, 76) },
+    { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 25) },
     { "aurore/notification/background", nvgRGBA(0, 0, 0, 178) }, // as the backdrop
     { "aurore/notification/text", nvgRGB(255, 255, 255) },
     { "aurore/click_pulse", nvgRGBA(25, 138, 198, 38) }, // same as highlight color1 with different opacity

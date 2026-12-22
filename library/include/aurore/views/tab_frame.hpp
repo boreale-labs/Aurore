@@ -29,6 +29,8 @@ class TabFrame : public Box
     void clearTabs();
     void addSeparator();
 
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
+
     /**
      * When on, a tab's content is kept once made rather than freed when
      * another tab is shown: coming back to it finds its scroll and focus as

@@ -9,6 +9,7 @@
 #include <glad/gl.h>
 #define NANOVG_GL3 1
 #include <nanovg_gl.h>
+#include <algorithm>
 #include <aurore/platforms/driver/gl_loader.hpp>
 #include <aurore/platforms/driver/gl_read_pixels.hpp>
 
@@ -192,8 +193,20 @@ void HeadlessVideoContext::resize(int newWidth, int newHeight)
     Application::getWindowSizeChangedEvent()->fire();
 }
 
+bool HeadlessVideoContext::setWindowMaterial(WindowMaterial material, bool dark)
+{
+    if (material != WindowMaterial::NONE && std::ranges::find(this->availableMaterials, material) == this->availableMaterials.end())
+        return false;
+    this->windowMaterial = material;
+    this->materialDark   = dark;
+    return true;
+}
+
 void HeadlessVideoContext::clear(NVGcolor color)
 {
+    // WinUI's SolidBackgroundFillColorBase
+    if (this->windowMaterial != WindowMaterial::NONE && color.a == 0.0f)
+        color = this->materialDark ? nvgRGB(32, 32, 32) : nvgRGB(243, 243, 243);
     glClearColor(color.r, color.g, color.b, color.a);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 }

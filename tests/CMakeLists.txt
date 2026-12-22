@@ -147,6 +147,10 @@ add_executable(aurore_profile_feedback_tests unit/profile_feedback_tests.cpp)
 target_link_libraries(aurore_profile_feedback_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_feedback_tests)
 
+add_executable(aurore_window_material_tests unit/window_material_tests.cpp)
+target_link_libraries(aurore_window_material_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_window_material_tests)
+
 # The platform's own scrolling: wheel, edges, flings and bar (`[scroll]` of a profile)
 add_executable(aurore_scroll_tests unit/scroll_tests.cpp)
 target_link_libraries(aurore_scroll_tests PRIVATE Aurore::test)

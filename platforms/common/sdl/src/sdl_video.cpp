@@ -27,6 +27,10 @@
 #define NOMINMAX // windows.h's min/max macros break std::min/std::max
 #endif
 #include <windows.h>
+#include <aurore/platforms/desktop/win32_material.hpp>
+#ifndef __SDL3__
+#include <SDL2/SDL_syswm.h>
+#endif
 #endif
 #ifdef AURORE_USE_OPENGL
 #ifdef __PSV__
@@ -392,7 +396,12 @@ SDLVideoContext::SDLVideoContext(std::string windowTitle, uint32_t windowWidth, 
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 5);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 6);
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 5);
+#ifdef _WIN32
+    // The window material shows where the alpha is below 1 (setWindowMaterial)
+    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
+#else
     SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
 #endif
@@ -589,6 +598,25 @@ void SDLVideoContext::resetState()
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_SCISSOR_TEST);
     glDisable(GL_STENCIL_TEST);
+#endif
+}
+
+bool SDLVideoContext::setWindowMaterial(WindowMaterial material, bool dark)
+{
+    // Not with SDL_GPU: its Direct3D 12 swapchain has no alpha
+#if defined(_WIN32) && !defined(__WINRT__) && defined(AURORE_USE_OPENGL)
+    if (!this->window)
+        return false;
+#ifdef __SDL3__
+    void* handle = SDL_GetPointerProperty(SDL_GetWindowProperties(this->window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+#else
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    void* handle = SDL_GetWindowWMInfo(this->window, &info) ? info.info.win.window : nullptr;
+#endif
+    return setWin32WindowMaterial(handle, material, dark);
+#else
+    return false;
 #endif
 }
 

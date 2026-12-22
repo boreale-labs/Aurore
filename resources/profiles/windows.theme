@@ -30,6 +30,8 @@ pointer = system
 font = segoe-ui-variable, segoe-ui, inter
 icons = segoe-fluent, segoe-mdl2, material
 accent = system
+# The system's own material behind the window (Windows 11 22H2 and later), else the theme's background
+window = mica, none
 
 [type]
 # The type ramp of Fluent 2 (Caption 12/16, Body 14/20, Body Strong 14/20 semibold, Subtitle 20/28,
@@ -112,6 +114,7 @@ aurore/applet_frame/footer_padding_top_bottom = 10
 aurore/applet_frame/footer_padding_sides = 20
 
 # TabFrame
+aurore/tab_frame/layer_radius = 8
 aurore/tab_frame/sidebar_width = 300
 aurore/tab_frame/content_padding_top_bottom = 24
 aurore/tab_frame/content_padding_sides = 32
