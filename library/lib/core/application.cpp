@@ -2553,7 +2553,7 @@ void Application::applySystemAccent()
     Logger::info("Accent: the system's {} applied ({})", colorText(*appearance.accent), Application::profileId);
 }
 
-static bool sameColor(NVGcolor a, NVGcolor b)
+static bool sameWindowColor(NVGcolor a, NVGcolor b)
 {
     return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 }
@@ -2578,7 +2578,7 @@ void Application::applyWindowMaterial()
 
     const ThemeVariant variant = Application::getThemeVariant();
     const bool dark            = variant == ThemeVariant::DARK;
-    if (!choices.empty() && (!sameColor(Application::getTheme().getColor("aurore/clear"), Application::libraryClear[dark]) || Application::hasThemeBackground()))
+    if (!choices.empty() && (!sameWindowColor(Application::getTheme().getColor("aurore/clear"), Application::libraryClear[dark]) || Application::hasThemeBackground()))
     {
         Logger::debug("Window material: the theme or the app has a background of its own, it stays");
         choices.clear();
