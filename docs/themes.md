@@ -398,6 +398,7 @@ Without a theme file, each variant has the core's defaults, then Cadran's palett
 | `aurore/accent`, `aurore/accent/hover`, `…/pressed`, `…/disabled`, `…/ink` | The accent (a dialog's buttons) and its state shades |
 | `aurore/backdrop` | Behind a dialog or a picker |
 | `aurore/page/shade` | Over the page below while another slides over it (the `gnome` profile) |
+| `aurore/window/layer`, `aurore/window/layer_border` | A tab's content and its edge when the system draws a [material](profiles.md#window-material-window) behind the window |
 | `aurore/notification/background`, `aurore/notification/text` | Toasts |
 | `aurore/click_pulse` | A press's flash |
 | `aurore/highlight/background`, `aurore/highlight/color1`, `aurore/highlight/color2`, `aurore/highlight/shadow` | The focus: its fill, its ring pulsing between the two colours, its shadow |

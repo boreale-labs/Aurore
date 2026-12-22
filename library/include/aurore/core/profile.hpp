@@ -26,7 +26,7 @@ inline constexpr const char* PROFILE_NEUTRAL = "aurore";
  * `[providers]` it asks the system for (font, icons, accent, sounds), and
  * `[colors]`/`[metrics]` tokens in the format of a theme file.
  *
- * Read so far: `[metrics]`, `[type]`, `[motion]`, `[scroll]`, `[providers] accent`,
+ * Read so far: `[metrics]`, `[type]`, `[motion]`, `[scroll]`, `[providers] accent` and `window`,
  * `[behavior] glyphs`, `confirm`, `caret`, `pointer` and `haptics`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
  * (section.key) and logged, so a newer file loses nothing.
  */
