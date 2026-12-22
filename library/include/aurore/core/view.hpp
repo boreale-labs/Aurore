@@ -11,6 +11,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -18,6 +19,7 @@
 #include <aurore/core/actions.hpp>
 #include <aurore/core/animation.hpp>
 #include <aurore/core/event.hpp>
+#include <aurore/core/feedback.hpp>
 #include <aurore/core/frame_context.hpp>
 #include <aurore/core/geometry.hpp>
 #include <aurore/core/gesture.hpp>
@@ -266,8 +268,9 @@ class View
 
     bool wireframeEnabled = false;
     bool clipsToBounds    = false;
-    float scaleX          = 1.0f;
-    float scaleY          = 1.0f;
+    std::optional<PointerShape> pointerShape;
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
 
     void applyScale(NVGcontext* vg, const Rect& frame);
     // The scale of the views above this one: the focus ring is drawn on its own
@@ -1778,6 +1781,15 @@ class View
     /// (Activity::setTopScreenView()), then TopScreenHeader.
     void setTopScreenView(View* view);
     View* getTopScreenView() { return this->topScreenView; }
+
+    /**
+     * The shape the mouse pointer takes over this view and its children
+     * (XML `pointer="arrow | hand | ibeam"`): a hand on a link, an I-beam on a
+     * text that can be edited. Nothing (the default) leaves it to the parent, then to
+     * the profile (`[behavior] pointer`, docs/profiles.md). Seen where there is a mouse.
+     */
+    void setPointerShape(std::optional<PointerShape> shape) { this->pointerShape = shape; }
+    std::optional<PointerShape> getPointerShape() const { return this->pointerShape; }
 
     /// Whether the children are clipped to the view's frame when drawn.
     bool getClipsToBounds() const

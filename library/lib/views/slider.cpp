@@ -150,7 +150,13 @@ Slider::Slider()
         float paddingWidth = getWidth() - pointer->getWidth();
         float delta        = status.position.x - status.startPosition.x;
 
+        const float before = progress;
         setProgress(lastProgress + delta / paddingWidth);
+        // Under the finger: the end of the range, or one more notch passed
+        if (progress != before && (progress <= 0 || progress >= 1))
+            Application::playHaptic(Haptic::LIMIT);
+        else if (discreteStep > 0 && std::lround(progress / discreteStep) != std::lround(before / discreteStep))
+            Application::playHaptic(Haptic::SELECTION);
 
         if (status.state == GestureState::END)
         {

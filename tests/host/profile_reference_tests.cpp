@@ -212,6 +212,23 @@ static void test_profile(const std::string& id)
             fprintf(stderr, "  %s: %s now matches the guide, move it to checks\n", where.c_str(), key.c_str());
     }
 
+    // The feedback (caret, pointer, haptics): the profile's word for each, null where it writes none
+    for (const json& entry : ref.value("feedback", json::array()))
+    {
+        const std::string key    = entry.value("key", "");
+        const std::string status = entry.value("status", "");
+        CHECK(STATUSES.count(status) == 1 || status == "unverified");
+        CHECK(!entry.value("source", "").empty());
+        auto it                 = profile.behavior.find(key);
+        const std::string wrote = it == profile.behavior.end() ? "" : it->second;
+        const std::string want  = entry["value"].is_null() ? "" : entry["value"].get<std::string>();
+        if (!CHECK(wrote == want))
+            fprintf(stderr, "  %s: %s is \"%s\", the guide says \"%s\"\n", where.c_str(), key.c_str(), wrote.c_str(), want.c_str());
+        // A value nobody publishes is not written as if it were
+        if (key == "caret" && status == "unverified")
+            CHECK(wrote == "system");
+    }
+
     // The type scale: each role the guide lists is the profile's, size, line height and weight
     const auto roles = aurore::type_scale::read(profile.type);
     CHECK(roles.size() == profile.type.size()); // none rejected

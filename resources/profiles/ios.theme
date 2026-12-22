@@ -22,6 +22,11 @@ checkbox = uikit
 radio = uikit
 slider = uikit
 
+[behavior]
+# UIKit's caret is not published: the core's blink stands in for it
+caret = system
+haptics = system
+
 [providers]
 accent = system
 font = system-ui, inter

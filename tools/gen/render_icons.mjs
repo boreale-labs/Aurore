@@ -62,7 +62,7 @@ const ICONS = [
   ["resources/img/aurore_256.png", 288, "tile"],
   ["resources/img/aurore_96.png", 96, "tile"],
   ["resources/img/demo_icon.jpg", 256, "full"],
-  ["template/icon.jpg", 256, "full"],
+  ["examples/template/icon.jpg", 256, "full"],
   ["platforms/ps4/sce_sys/icon0.png", 512, "full"],
   ["platforms/psv/sce_sys/icon0.png", 128, "full"],
   ["platforms/webos/icon.png", 80, "tile"],

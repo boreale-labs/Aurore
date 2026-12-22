@@ -272,6 +272,26 @@
       "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
     }
   ],
+  "feedback": [
+    {
+      "key": "caret",
+      "value": "system",
+      "status": "unverified",
+      "source": "UIKit does not publish its blink, and no recording of it was measured"
+    },
+    {
+      "key": "pointer",
+      "value": null,
+      "status": "documented",
+      "source": "iPadOS' pointer takes the shape of the control by itself"
+    },
+    {
+      "key": "haptics",
+      "value": "system",
+      "status": "documented",
+      "source": "HIG, Playing haptics: switches, sliders and pickers play them by themselves; the strength of each (light, medium) is not published"
+    }
+  ],
   "scroll": {
     "fling": {
       "value": "decay(2.002)",

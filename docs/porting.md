@@ -5,9 +5,9 @@ What to mind when an app on Aurore runs on more than the platform it was written
 ## The build
 
 - One `CMakeLists.txt` for every platform: `commonOption.cmake` and `toolchain.cmake` before `project()`, the platform picked with `-DAURORE_PLATFORM=…`. Make the program with `program_target(name sources)` rather than `add_executable`: on Android it is a shared library SDL's Java activity loads, on Windows a GUI program unless `AURORE_WIN32_TERMINAL`.
-- Add the platform's own source where it has one: `platforms/switch/src/switch_wrapper.c` on the Switch (as [`template/`](../template/CMakeLists.txt) does), `platforms/ps4/src/crashlog.c` on the PS4 for a backtrace when the app crashes.
+- Add the platform's own source where it has one: `platforms/switch/src/switch_wrapper.c` on the Switch (as [`examples/template/`](../examples/template/CMakeLists.txt) does), `platforms/ps4/src/crashlog.c` on the PS4 for a backtrace when the app crashes.
 - The packaging is per platform: the `.nro` and its romfs, the `.vpk` and its LiveArea, the PS4's `.pkg`, the macOS and iOS bundles, the Android project. Copy each from the demo's `CMakeLists.txt` (and `platforms/android/`), with the app's name, IDs and icon.
-- Keep `main()` as it is everywhere: `init()`, `createWindow()`, a first activity, `while (mainLoop())`. Android and iOS start it through SDL: include `<SDL3/SDL_main.h>` (`<SDL2/SDL_main.h>` on SDL2) before it there; UWP includes `<aurore/core/main.hpp>` after it. The demo's `demo/src/main.cpp` does both:
+- Keep `main()` as it is everywhere: `init()`, `createWindow()`, a first activity, `while (mainLoop())`. Android and iOS start it through SDL: include `<SDL3/SDL_main.h>` (`<SDL2/SDL_main.h>` on SDL2) before it there; UWP includes `<aurore/core/main.hpp>` after it. The demo's `examples/demo/src/main.cpp` does both:
 
   ```cpp
   #if (defined(ANDROID) || defined(IOS)) && defined(__SDL3__)

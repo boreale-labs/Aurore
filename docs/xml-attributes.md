@@ -69,6 +69,7 @@ Any attribute prefixed with `compact:`, `medium:` or `expanded:` applies on a sc
 | `maxWidth` | `auto`, number, percentage (`50%`) |
 | `minHeight` | `auto`, number, percentage (`50%`) |
 | `minWidth` | `auto`, number, percentage (`50%`) |
+| `pointer` | text (`@i18n/…`) |
 | `positionBottom` | number, percentage (`50%`) |
 | `positionLeft` | number, percentage (`50%`) |
 | `positionRight` | number, percentage (`50%`) |

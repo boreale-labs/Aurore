@@ -26,6 +26,9 @@ BooleanCell::BooleanCell()
     this->registerClickAction([this](View* view)
         {
         this->setOn(!state);
+        // Felt under a finger, not on a pad's press
+        if (Application::getInputType() == InputType::TOUCH)
+            Application::playHaptic(state ? Haptic::TOGGLE_ON : Haptic::TOGGLE_OFF);
         this->event.fire(state);
         return true; });
 }

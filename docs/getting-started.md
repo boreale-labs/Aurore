@@ -23,7 +23,7 @@ cmake --build build
 
 The arrows move the focus, Enter is A, Escape is B, X, Y, L and R are themselves ([the other keys](input.md)), the mouse and a controller work too. `-DAURORE_LIBROMFS=ON` builds the `resources/` folder into the program; without it, the folder is copied next to it. Press **F12**: that is the [inspector](inspector.md), showing the views on screen, the focus and what a frame costs. Press it twice more to close it.
 
-The demo is a guided tour of the library: a tab per subject (a game library, every component, motion, text and languages, themes, input, tools for developers), each saying what it shows. Its code is in `demo/` (its tabs in `demo/src/tab/`, the views that draw themselves with nanovg in `demo/src/view/`), its XML in `resources/xml/`: they are the examples for what follows.
+The demo is a guided tour of the library: a tab per subject (a game library, every component, motion, text and languages, themes, input, tools for developers), each saying what it shows. Its code is in `examples/demo/` (its tabs in `examples/demo/src/tab/`, the views that draw themselves with nanovg in `examples/demo/src/view/`), its XML in `resources/xml/`: they are the examples for what follows.
 
 ## 2. Your app
 
@@ -35,7 +35,7 @@ git submodule update --init --recursive
 cp -r library/aurore/resources resources
 ```
 
-Aurore's `template/` folder (see its `README.md`) is such an app, with the `CMakeLists.txt` for the desktop and the Switch ([platforms.md](platforms.md#platforms) has the other platforms'). The program itself starts the app, pushes a first screen and runs the loop:
+Aurore's `examples/template/` folder (see its `README.md`) is such an app, with the `CMakeLists.txt` for the desktop and the Switch ([platforms.md](platforms.md#platforms) has the other platforms'). The program itself starts the app, pushes a first screen and runs the loop:
 
 ```cpp
 #include <aurore.hpp>
@@ -151,7 +151,7 @@ class ScoreCard : public aurore::Box
 </aurore:Box>
 ```
 
-Register it before the first screen that uses it, `aurore::Application::registerXMLView("ScoreCard", ScoreCard::create);`, and it can be written in any XML: `<ScoreCard id="p1" player="Ada" />`. Override `draw()` for a view that draws itself with nanovg (`demo/src/view/` has both kinds), and `onFocusGained()`, `registerAction()` or gesture recognizers to react.
+Register it before the first screen that uses it, `aurore::Application::registerXMLView("ScoreCard", ScoreCard::create);`, and it can be written in any XML: `<ScoreCard id="p1" player="Ada" />`. Override `draw()` for a view that draws itself with nanovg (`examples/demo/src/view/` has both kinds), and `onFocusGained()`, `registerAction()` or gesture recognizers to react.
 
 Slow work (a file, the network) runs on the task thread with `aurore::async`, and its result comes back to the UI thread with `aurore::sync`; views are only touched there. The view may be gone by then: capture its `aliveToken()` and check it first.
 

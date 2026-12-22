@@ -17,6 +17,7 @@
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
 #include <aurore/core/event.hpp>
+#include <aurore/core/feedback.hpp>
 #include <aurore/core/font.hpp>
 #include <aurore/core/frame_context.hpp>
 #include <aurore/core/geometry.hpp>

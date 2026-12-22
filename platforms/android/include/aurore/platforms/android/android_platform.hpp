@@ -27,6 +27,10 @@ class AndroidPlatform : public SDLPlatform
     Insets getSafeAreaInsets() override;
     std::string getSystemProfile() override;
     SystemAppearance getSystemAppearance() override;
+    /// The touch sounds (AudioManager.playSoundEffect), under the user's "Touch sounds" setting
+    AudioPlayer* getSystemSoundPlayer() override;
+    /// View.performHapticFeedback, under the user's touch feedback setting: no permission needed
+    bool playHaptic(Haptic haptic) override;
 };
 
 } // namespace aurore

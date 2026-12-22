@@ -8,6 +8,7 @@
 
 #include <vector>
 #include <aurore/core/event.hpp>
+#include <aurore/core/feedback.hpp>
 #include <aurore/core/geometry.hpp>
 #include <aurore/core/time.hpp>
 
@@ -358,6 +359,10 @@ class InputManager
     virtual void drawCursor(NVGcontext* vg) {};
 
     virtual void setPointerLock(bool lock) {};
+
+    /// Gives the mouse pointer one of the system's standard shapes. Called when it changes
+    /// (Application chooses it from the view under the pointer: View::setPointerShape).
+    virtual void setPointerShape(PointerShape shape) {};
 
     inline Event<bool>* getMouseCusorEntered()
     {

@@ -22,6 +22,11 @@ checkbox = breeze
 radio = breeze
 slider = breeze
 
+[behavior]
+# Plasma: CursorBlinkRate, the user's own read over it
+caret = 1000
+pointer = system
+
 [providers]
 accent = system
 font = sans-serif, inter

@@ -313,6 +313,26 @@
       "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
     }
   ],
+  "feedback": [
+    {
+      "key": "caret",
+      "value": "1000",
+      "status": "official",
+      "source": "AOSP, core/java/android/widget/Editor.java: BLINK = 500, on then off, read 2026-12-22"
+    },
+    {
+      "key": "pointer",
+      "value": "hand",
+      "status": "official",
+      "source": "AOSP, core/java/android/widget/Button.java: onResolvePointerIcon gives TYPE_HAND to a clickable button under a mouse, read 2026-12-22 (a flag of newer systems gives the arrow)"
+    },
+    {
+      "key": "haptics",
+      "value": "system",
+      "status": "official",
+      "source": "AOSP, core/java/android/view/HapticFeedbackConstants.java: LONG_PRESS, TOGGLE_ON, TOGGLE_OFF, SEGMENT_TICK, CONFIRM, REJECT; View.java plays LONG_PRESS itself, the others are for the controls to ask, read 2026-12-22"
+    }
+  ],
   "scroll": {
     "fling": {
       "value": "spline(0.015)",

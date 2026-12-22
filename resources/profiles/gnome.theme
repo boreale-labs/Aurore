@@ -25,6 +25,9 @@ slider = adwaita
 
 [behavior]
 glyphs = auto
+# GTK: gtk-cursor-blink-time and -timeout, and its fade (gtktext.c); the user's own read over it
+caret = 1200 fade 10000
+pointer = system
 
 [providers]
 font = sans-serif, inter

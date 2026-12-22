@@ -26,6 +26,9 @@ slider = appkit
 
 [behavior]
 glyphs = auto
+# The blink is AppKit's, not published: the user's own is read, else the core's stands in
+caret = system
+pointer = system
 
 [providers]
 font = system-ui, inter

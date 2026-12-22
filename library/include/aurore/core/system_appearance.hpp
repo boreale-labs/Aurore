@@ -4,6 +4,7 @@
 #pragma once
 
 #include <aurore/core/dynamic_color.hpp>
+#include <aurore/core/feedback.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -29,6 +30,7 @@ struct SystemAppearance
     /// The lines a notch of the mouse wheel scrolls (Windows, KDE); 0: a page a notch
     std::optional<float> wheelLines;
     std::optional<AccentShades> accentShades; ///< the shades the system gives that accent (Windows)
+    std::optional<SystemCaret> caret; ///< how its edit caret blinks (Windows, macOS, GNOME, KDE)
 };
 
 /// Windows' `SPI_GETCLIENTAREAANIMATION`: animations on or off (1 or 0)

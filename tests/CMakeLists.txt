@@ -3,10 +3,10 @@
 
 # The demo's views, without its main(): what the tests, the bench and
 # aurore-preview show
-file(GLOB_RECURSE DEMO_VIEWS_SRC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/demo/src/*.cpp)
-list(REMOVE_ITEM DEMO_VIEWS_SRC ${PROJECT_SOURCE_DIR}/demo/src/main.cpp)
+file(GLOB_RECURSE DEMO_VIEWS_SRC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/examples/demo/src/*.cpp)
+list(REMOVE_ITEM DEMO_VIEWS_SRC ${PROJECT_SOURCE_DIR}/examples/demo/src/main.cpp)
 add_library(aurore_demo_views STATIC ${DEMO_VIEWS_SRC})
-target_include_directories(aurore_demo_views PUBLIC ${PROJECT_SOURCE_DIR}/demo/include ${PROJECT_SOURCE_DIR}/demo)
+target_include_directories(aurore_demo_views PUBLIC ${PROJECT_SOURCE_DIR}/examples/demo/include ${PROJECT_SOURCE_DIR}/examples/demo)
 target_link_libraries(aurore_demo_views PUBLIC Aurore::aurore)
 
 # Test cases over the demo (ctest runs each in a process of its own)
@@ -134,6 +134,11 @@ aurore_add_tests(aurore_profile_sounds_tests)
 add_executable(aurore_motion_tests unit/motion_tests.cpp)
 target_link_libraries(aurore_motion_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_motion_tests)
+
+# The caret, the pointer, the vibrations and the system's sounds by profile
+add_executable(aurore_profile_feedback_tests unit/profile_feedback_tests.cpp)
+target_link_libraries(aurore_profile_feedback_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_feedback_tests)
 
 # The platform's own scrolling: wheel, edges, flings and bar (`[scroll]` of a profile)
 add_executable(aurore_scroll_tests unit/scroll_tests.cpp)

@@ -146,6 +146,7 @@ Side by side with borealis, change by change: [aurore.boreale.dev/borealis/](htt
 | A look per platform as data: components' variants, behavior, system providers | `Application::setProfile` · `Platform::getNativeProfile` · `Application::getSystemProfile` (windows, macos, gnome) · `AURORE_PROFILE` ([docs/profiles.md](docs/profiles.md)) |
 | The platform's own switch, check box, radio button and slider, to its toolkit's measures (WinUI 3, macOS, iOS, Material 3, libadwaita, Breeze) | the `switch`, `checkbox`, `radio` and `slider` slots of a profile · `BooleanCell::setControl` · `control="checkbox"` in XML ([docs/profiles.md](docs/profiles.md#controls)) |
 | The platform's own motion: a duration and a Bezier or spring curve per role, from each guide's tokens; its page and dialog transitions; the system's "reduce motion" | `[motion]` and `page` in a profile · `Motion::duration` / `Motion::curve` · `Animatable::addStep(…, MotionCurve)` · `AURORE_REDUCE_MOTION` ([docs/profiles.md](docs/profiles.md)) |
+| The platform's own feedback: vibrations, the blink of the edit caret, the mouse pointer's shape, the system's sounds when the user asks | `caret`, `pointer`, `haptics` in a profile · `Application::playHaptic`, `setSystemSounds` · `View::setPointerShape`, `pointer="hand"` (XML) · `on_haptic` ([docs/profiles.md](docs/profiles.md#feedback-behavior)) |
 | The platform's own scrolling: fling, elastic, stretched or lit edges, wheel step with the system's lines, scroll bar | `[scroll]` in a profile ([docs/profiles.md](docs/profiles.md#scrolling-scroll)) |
 | Safe areas: notches, rounded corners and system bars (Android, iOS), a TV's overscan kept clear, backgrounds still edge to edge | `safeArea="…"` (XML) · `Box::setSafeArea`, `Application::getSafeArea`, `Application::setOverscan` · `AURORE_SAFE_AREA` · [docs/safe-areas.md](docs/safe-areas.md) |
 | Horizontal gradient background, gradients from code | `background="horizontal_linear"` · `View::setBackgroundLinearGradient` |
@@ -265,7 +266,7 @@ Every pull request is checked by the headless test harness, pixel-by-pixel compa
 5. Pick a version: the submodule can follow a release tag (`vX.Y.Z`), and [`CHANGELOG.md`](CHANGELOG.md) says what each one changes. From 1.0, semantic versioning: a breaking change waits for 2.0. In code, `AURORE_VERSION` and `AURORE_VERSION_AT_LEAST(1, 1, 0)` come with `aurore.hpp`; an installed Aurore answers `find_package(Aurore 1.0)`.
 
 > [!TIP]
-> Starting from scratch? Copy [**`template/`**](template/README.md): a minimal app (one XML screen, its strings, an icon) whose CMake builds a desktop binary and a Switch `.nro` with Aurore as a submodule. Upstream's [template](https://github.com/xfangfang/borealis_template) has the build files for the other platforms.
+> Starting from scratch? Copy [**`examples/template/`**](examples/template/README.md): a minimal app (one XML screen, its strings, an icon) whose CMake builds a desktop binary and a Switch `.nro` with Aurore as a submodule. Upstream's [template](https://github.com/xfangfang/borealis_template) has the build files for the other platforms.
 
 ## 🛠️ Build the demo
 

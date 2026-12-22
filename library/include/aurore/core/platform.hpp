@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <aurore/core/audio.hpp>
+#include <aurore/core/feedback.hpp>
 #include <aurore/core/font.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/ime.hpp>
@@ -280,6 +281,21 @@ class Platform
      * serves. Default false.
      */
     virtual bool hasSystemSounds() { return false; }
+
+    /**
+     * The player of the sounds the system makes for its own apps (its alert, Android's touch
+     * sounds), asked from it at run time; nullptr where there is none. Unlike the Switch's
+     * (hasSystemSounds()) it is silent until the user asks for it
+     * (Application::setSystemSounds()).
+     */
+    virtual AudioPlayer* getSystemSoundPlayer() { return nullptr; }
+
+    /**
+     * Asks the device for a vibration, the system's own pattern for it, under
+     * the user's settings. False when the device or the system has none. Application::
+     * playHaptic() is what the views and the apps call.
+     */
+    virtual bool playHaptic(Haptic haptic) { return false; }
 
     /**
      * Returns the VideoContext for the platform.
