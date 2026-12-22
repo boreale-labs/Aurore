@@ -1,0 +1,67 @@
+# Called by ci.yml: Android. iOS, not required, is in ci-optional.yml.
+name: Mobile
+
+on:
+  workflow_call:
+    inputs:
+      # The outputs of ci.yml's `changes` job, as JSON: what this run builds
+      plan:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  gradle-wrapper:
+    if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).gradle == 'true' }}
+    name: android (Gradle wrapper)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      # Without the submodules: SDL's own Android project carries an old wrapper Aurore does not run
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+  android:
+    if: ${{ fromJSON(inputs.plan).code == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    name: android (sdl${{ matrix.sdl }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(fromJSON(inputs.plan).m_android) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Setup
+        run: |
+          sudo apt-get update
+          sudo apt-get install ninja-build pkg-config
+      # Gradle's distribution and dependencies kept from one run to the next
+      # (not setup-gradle: it validates SDL's own wrappers too, which the
+      # job above leaves out, and caches through a proprietary provider)
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('platforms/android/**/*.gradle*', 'platforms/android/gradle/wrapper/gradle-wrapper.properties', 'platforms/android/gradle/libs.versions.toml') }}
+          restore-keys: gradle-
+      - name: Build
+        id: build
+        run: |
+          ./tools/build/build_libromfs_generator.sh
+          cd platforms/android && ./gradlew assembleDebug -PauroreSdl=${{ matrix.sdl }}
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-android-sdl${{ matrix.sdl }}
+          path: platforms/android/app/build/outputs/apk/debug/*.apk

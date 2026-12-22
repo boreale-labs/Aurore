@@ -56,7 +56,7 @@ fi
 # The build report: the CI run of the tagged commit.
 sha=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha 2>/dev/null || true)
 run_url=
-[ -z "$sha" ] || run_url=$(gh run list -w ci.yaml --commit "$sha" -L 1 --json url --jq '.[0].url // empty' 2>/dev/null || true)
+[ -z "$sha" ] || run_url=$(gh run list -w ci.yml --commit "$sha" -L 1 --json url --jq '.[0].url // empty' 2>/dev/null || true)
 [ -z "$run_url" ] || args+=(--run-url "$run_url")
 
 python3 "$here/release_notes.py" --version "$version" --repo-url "$repo_url" "${args[@]}" < "$work/notes.md" > "$work/new.md"

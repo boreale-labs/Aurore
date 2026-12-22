@@ -1,6 +1,6 @@
 # Platforms
 
-How to build Aurore's demo, and an app on Aurore, for each platform. The configure and build commands are those the CI runs (`.github/workflows/ci.yaml`, where the toolchains are pinned; `site.yml` for a browser, with the web tools' versions in `tools/versions.env`); its artifacts are the demo built for each platform. Getting the toolchains themselves is each SDK's business: the links say where.
+How to build Aurore's demo, and an app on Aurore, for each platform. The configure and build commands are those the CI runs (`.github/workflows/ci-*.yml`, one file per family, where the toolchains are pinned; `site.yml` for a browser, with the web tools' versions in `tools/versions.env`); its artifacts are the demo built for each platform. Getting the toolchains themselves is each SDK's business: the links say where.
 
 An app builds the same way as the demo: its `CMakeLists.txt` includes `library/aurore/library/cmake/commonOption.cmake` and `toolchain.cmake` before `project()`, then `add_subdirectory(library/aurore/library)` and links `Aurore::aurore` (see the [README](../README.md#-use-it-in-your-project) and [`examples/template/`](../examples/template/README.md)). The platform is chosen with `-DAURORE_PLATFORM=…`, and the packaging (an `.nro`, a `.vpk`, a `.pkg`, an app bundle) is the app's own: the demo's `CMakeLists.txt` has each one, to copy. [porting.md](porting.md) has what an app's code should mind on each.
 
@@ -160,7 +160,7 @@ A second way to draw on the console, beside the EGL one, for when SDL_GPU leaves
 The toolchain:
 
 
-The image (`platforms/ps5/scripts/Dockerfile`, published as `ghcr.io/boreale-labs/aurore-ps5` by `ps5-image.yml`) holds, all pinned in `platforms/ps5/scripts/toolchain.env`:
+The image (`platforms/ps5/scripts/Dockerfile`, published as `ghcr.io/boreale-labs/aurore-ps5` by `toolchain-images.yml`) holds, all pinned in `platforms/ps5/scripts/toolchain.env`:
 
 - LLVM's clang and lld (23.1.8, digests checked), and the runtimes (libc++, libc++abi, libunwind) built from the same release with exceptions, RTTI and threads: C++23 and its library, `<print>` and `<expected>` included. The SDK's own `libcxx.sh` builds LLVM 18.1.8, which is C++20; `libcxx-ps5.patch` is the one line libc++ needs (the PS5's libc has no `copy_file_range`).
 - [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk) (GPL-3.0+, a commit): the sysroot, the stubs of the console's libraries and the `prospero-*` wrappers, built from source.

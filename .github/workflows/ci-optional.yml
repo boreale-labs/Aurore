@@ -1,0 +1,346 @@
+# Called by ci.yml: the jobs `ci-ok` does not wait for, so that a missing
+# machine or a beta toolchain never holds a pull request: macOS and iOS (suspended,
+# see CONTRIBUTING.md), PS5, Switch 2, the Switch with GCC 16, and MSVC. A job
+# that becomes required moves to its family's file.
+name: Optional
+
+on:
+  workflow_call:
+    inputs:
+      # The outputs of ci.yml's `changes` job, as JSON: what this run builds
+      plan:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    # Suspended while GitHub's macOS runners are short (2026-12-21): runs only
+    # when the repository (or organisation) variable MACOS_CI is 'on'; ci-ok
+    # does not wait for this job. See CONTRIBUTING.md.
+    if: ${{ vars.MACOS_CI == 'on' && fromJSON(inputs.plan).code == 'true' }}
+    # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
+    # given a machine. The build still targets 26.0 here; the code defaults to 27.
+    runs-on: macos-26
+    # Not required: GitHub's macOS runners sometimes leave the job without a
+    # machine until it is cancelled. A failure here is still shown, and
+    # looked at, but does not make the run fail (CONTRIBUTING.md).
+    continue-on-error: true
+    timeout-minutes: 40
+    name: ios (${{ matrix.window }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(fromJSON(inputs.plan).m_ios) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: cache
+        id: cache-key
+        run: echo "IOS_CACHE_KEY=ios-${{ matrix.window }}-cmake-build-dir-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake', '.github/workflows/ci-optional.yml') }}-${{ github.sha }}" >> $GITHUB_OUTPUT
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ios-cache
+        with:
+          path: build
+          key: ${{ steps.cache-key.outputs.IOS_CACHE_KEY }}
+          restore-keys: ios-${{ matrix.window }}-cmake-build-dir-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake', '.github/workflows/ci-optional.yml') }}-
+      - name: Build
+        run: |
+          ./tools/build/build_libromfs_generator.sh
+          cmake -B build -G Xcode -DAURORE_PLATFORM=IOS -DAURORE_WINDOW=${{ matrix.window }} -DPLATFORM=OS64 -DDEPLOYMENT_TARGET=26.0
+          cmake --build build
+          ditto -ck --rsrc --sequesterRsrc --keepParent build/Debug-iphoneos/aurore_demo.app aurore_demo.zip
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !steps.ios-cache.outputs.cache-hit }}
+        with:
+          path: build
+          key: ${{ steps.cache-key.outputs.IOS_CACHE_KEY }}
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-ios-${{ matrix.window }}
+          path: aurore_demo.zip
+
+  macos:
+    # Suspended while GitHub's macOS runners are short (2026-12-21): runs only
+    # when the repository (or organisation) variable MACOS_CI is 'on'; ci-ok
+    # does not wait for this job. See CONTRIBUTING.md.
+    if: ${{ vars.MACOS_CI == 'on' && fromJSON(inputs.plan).code == 'true' }}
+    # macOS 26 and its default Xcode 26.6: the xcode-27 preview image is rarely
+    # given a machine. The build still targets 26.0 here; the code defaults to 27.
+    runs-on: macos-26
+    # Not required: GitHub's macOS runners sometimes leave the job without a
+    # machine until it is cancelled. A failure here is still shown, and
+    # looked at, but does not make the run fail (CONTRIBUTING.md).
+    continue-on-error: true
+    timeout-minutes: 30
+    name: macos (${{ matrix.name }})
+    strategy:
+      matrix:
+        include: ${{ fromJSON(fromJSON(inputs.plan).m_macos) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Compiler cache
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
+        with:
+          key: ${{ github.job }}-${{ strategy.job-index }}
+      - name: Build
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=DESKTOP -DBUNDLE_MACOS_APP=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 ${{ matrix.cmake }}
+          make -C build -j$(sysctl -n hw.ncpu)
+          mkdir aurore-macos-${{ matrix.name }}
+          mv build/aurore_demo.app aurore-macos-${{ matrix.name }}/
+          tar -czvf aurore-macos-${{ matrix.name }}.tar.gz aurore-macos-${{ matrix.name }}
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-macos-${{ matrix.name }}
+          path: aurore-macos-${{ matrix.name }}.tar.gz
+
+  # PS5: ps5-payload-dev's SDK, LLVM 23 and the boilerplate's converter (platforms/ps5/scripts).
+  # Compiles only: the demo is a title folder nothing has run, as nobody here has a
+  # console (docs/platforms.md). Also compiles the library for AURORE_PLATFORM=PS5,
+  # with EGL and with SDL3 (no link: neither ps5-opengl nor PS5_Vulkan is in the image).
+  ps5:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # nanovg's sources: the library compiles them (the other submodules are not needed here)
+      - name: nanovg submodule
+        run: git submodule update --init --depth 1 library/lib/extern/nanovg
+      # The image from its recipe (SDK, runtimes and tools built from pinned
+      # sources, 20 minutes); GitHub's cache keeps it while platforms/ps5/scripts/ stays the same
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Toolchain image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: platforms/ps5/scripts
+          tags: aurore-ps5
+          load: true
+          cache-from: type=gha,scope=ps5
+          cache-to: type=gha,scope=ps5,mode=max
+      - name: Build the demo
+        run: |
+          docker run --rm -v $(pwd):/src/ aurore-ps5 \
+            "cmake -S platforms/ps5/demo -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_TOOLCHAIN_FILE=/src/platforms/ps5/cmake/toolchain.cmake && \
+                cmake --build build"
+      - name: Build the library for the PS5 platform
+        run: |
+          docker run --rm -v $(pwd):/src/ aurore-ps5 \
+            "cmake -S . -B build-lib -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DAURORE_PLATFORM=PS5 \
+                -DCMAKE_TOOLCHAIN_FILE=/src/platforms/ps5/cmake/toolchain.cmake && \
+                cmake --build build-lib --target aurore"
+      # The SDL3 prototype (AURORE_WINDOW=SDL3, SDL_GPU on the console's Vulkan):
+      # SDL3 from its submodule, patched by SDL-PS5 (the pin in platforms/ps5/cmake/sdl-ps5.env,
+      # fetched by CMake) and built for the console. Compiles only, like the rest
+      - name: SDL3 submodule
+        run: git submodule update --init --depth 1 library/lib/extern/SDL3
+      - name: Build the library for the PS5 platform with SDL3 and SDL_GPU
+        run: |
+          docker run --rm -v $(pwd):/src/ aurore-ps5 \
+            "cmake -S . -B build-lib-sdl -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DAURORE_PLATFORM=PS5 -DAURORE_WINDOW=SDL3 -DAURORE_GRAPHICS=SDLGPU \
+                -DCMAKE_TOOLCHAIN_FILE=/src/platforms/ps5/cmake/toolchain.cmake && \
+                cmake --build build-lib-sdl --target aurore"
+      - name: Upload the title folder
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-ps5
+          path: build/title/
+
+  # The Switch demo with devkitA64 r30 (GCC 16.1), which devkitPro published
+  # as packages but not yet as an image: platforms/switch/scripts/Dockerfile puts r30
+  # over the image ci-consoles.yml pins, libnx unchanged. Not required until a
+  # build has run on a console; GitHub's cache keeps the image while
+  # platforms/switch/scripts/ stays the same.
+  switch-gcc16:
+    if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).gcc16 == 'true' }}
+    name: switch (gcc 16)
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The image is the one `toolchain-images.yml` published for this recipe
+      # (tagged by the hash of platforms/switch/scripts/): pulling it needs no
+      # sync with pkg.devkitpro.org, which answers 403 to CI runners. A pull
+      # request that changes the recipe, a fork, or a registry hiccup builds it here.
+      - name: Log in to ghcr.io
+        continue-on-error: true
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Published toolchain image
+        id: published
+        continue-on-error: true
+        run: |
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          recipe=$(tools/ci/image_tag.sh platforms/switch/scripts)
+          docker pull "ghcr.io/$owner/aurore-devkita64-r30:$recipe"
+          docker tag "ghcr.io/$owner/aurore-devkita64-r30:$recipe" aurore-devkita64-r30
+          echo "pulled=true" >> "$GITHUB_OUTPUT"
+      - name: Toolchain image
+        if: steps.published.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: platforms/switch/scripts
+          tags: aurore-devkita64-r30
+          load: true
+          cache-from: type=gha,scope=devkita64-r30
+          cache-to: type=gha,scope=devkita64-r30,mode=max
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-switch-gcc16-${{ github.sha }}
+          restore-keys: ccache-switch-gcc16-
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src \
+            -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            aurore-devkita64-r30 sh -c '
+              git config --global --add safe.directory '*' 2> /dev/null
+              /opt/devkitpro/devkitA64/bin/aarch64-none-elf-gcc --version | head -1
+              cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=SWITCH -DAURORE_GRAPHICS=DEKO3D &&
+              make -C build aurore_demo.nro -j$(nproc) &&
+              ccache --show-stats'
+          # The container wrote as root
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-switch-deko3d-gcc16
+          path: build/aurore_demo.nro
+
+  # The Switch 2 demo (beta): libounce and drako3d, shaders by uam2. Compiles
+  # only: it has never run on a console (docs/platforms.md). The image holds
+  # ounce-devkit, drakotools, drako3d and uam2 built from source; building it
+  # takes a while (Mesa's shader compiler) and GitHub's cache keeps it while
+  # platforms/switch2/scripts/ stays the same. Not required, like the other betas.
+  switch2:
+    if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).switch2 == 'true' }}
+    name: switch2 (drako3d)
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The image is the one `toolchain-images.yml` published for this recipe
+      # (tagged by the hash of platforms/switch2/scripts/): pulling it needs no
+      # sync with pkg.devkitpro.org, which answers 403 to CI runners. A pull
+      # request that changes the recipe, a fork, or a registry hiccup builds it here.
+      - name: Log in to ghcr.io
+        continue-on-error: true
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Published toolchain image
+        id: published
+        continue-on-error: true
+        run: |
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          recipe=$(tools/ci/image_tag.sh platforms/switch2/scripts)
+          docker pull "ghcr.io/$owner/ounce-devkit-drako3d:$recipe"
+          docker tag "ghcr.io/$owner/ounce-devkit-drako3d:$recipe" aurore-switch2
+          echo "pulled=true" >> "$GITHUB_OUTPUT"
+      - name: Toolchain image
+        if: steps.published.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: platforms/switch2/scripts
+          tags: aurore-switch2
+          load: true
+          cache-from: type=gha,scope=switch2
+          cache-to: type=gha,scope=switch2,mode=max
+      - name: Toolchain versions
+        run: docker run --rm aurore-switch2 sh -c 'dkp-pacman -Q libounce ouncevk libkaihen devkitA64; uam2 --version'
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src aurore-switch2 sh -c '
+            git config --global --add safe.directory "*" 2> /dev/null
+            . $DEVKITPRO/switch2vars.sh
+            aarch64-none-elf-cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=SWITCH2 -DAURORE_GRAPHICS=DEKO3D &&
+            cmake --build build --target aurore_demo.nro -j$(nproc)'
+          # The container wrote as root
+          sudo chown -R "$(id -u):$(id -g)" build
+      - name: Shaders built by uam2
+        # No prebuilt (Maxwell) shader may be taken on a Switch 2
+        run: |
+          for name in fill_vsh fill_aa_fsh fill_fsh; do
+            built=$(find build -path "*/dksh/$name.dksh" | head -n 1)
+            test -n "$built" || { echo "::error::$name.dksh was not built"; exit 1; }
+            if cmp -s "$built" "library/lib/extern/nanovg/shaders/deko3d/prebuilt/$name.dksh"; then
+              echo "::error::$name.dksh is the Maxwell one, not uam2's"; exit 1
+            fi
+            echo "$name.dksh: $(stat -c %s "$built") bytes, built by uam2"
+          done
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-switch2-drako3d
+          path: build/aurore_demo.nro
+
+  # The library with MSVC (the image's Visual Studio), next to MSYS2's GCC (ci-desktop.yml). Not
+  # required until it has passed once: a failure is shown, not fatal. It fails
+  # today (unistd.h, strings.h: the library is not ported to MSVC), so it runs
+  # with the whole matrix, not on every pull request.
+  windows-msvc:
+    name: windows (msvc)
+    if: ${{ fromJSON(inputs.plan).mode == 'full' }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build
+        shell: bash
+        run: |
+          # The newest Visual Studio on the image: its generator picks it
+          cmake -B build \
+            -DAURORE_PLATFORM=DESKTOP -DAURORE_WIN32_TERMINAL=OFF -DAURORE_LIBROMFS=ON
+          cmake --build build --config Release --parallel

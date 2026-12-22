@@ -111,15 +111,19 @@ def matrix_size(matrix):
 
 
 def jobs(workflow):
-    """The jobs a workflow runs, each matrix entry one job"""
+    """The jobs a workflow runs, each matrix entry one job, those of the
+    workflows it calls included"""
     count = 0
     for job in yaml.safe_load(read(".github", "workflows", workflow))["jobs"].values():
+        if job.get("uses", "").startswith("./"):
+            count += jobs(pathlib.PurePosixPath(job["uses"]).name)
+            continue
         matrix = (job.get("strategy") or {}).get("matrix") or {}
         include = matrix.get("include") if isinstance(matrix, dict) else None
         if isinstance(include, str):
-            # fromJSON(needs.changes.outputs.m_<key>): the whole matrix, the
+            # fromJSON(fromJSON(inputs.plan).m_<key>): the whole matrix, the
             # night's, is that key of .github/ci-matrices.json
-            key = re.search(r"outputs\.m_(\w+)", include)
+            key = re.search(r"plan\)\.m_(\w+)", include)
             if not key:
                 sys.exit(f"stack: {workflow}: a matrix from an expression")
             count += len(json.loads(read(".github", "ci-matrices.json"))[key.group(1)])
@@ -145,7 +149,7 @@ def figures():
         "tests": tests,
         "host_checks": checks,
         "references": len(list((ROOT / "tests" / "references").glob("*.png"))),
-        "ci_jobs": jobs("ci.yaml"),
+        "ci_jobs": jobs("ci.yml"),
         "languages": len([p for p in (ROOT / "resources" / "i18n").iterdir() if p.is_dir()]),
         "actions": len(actions),
         "actions_pinned": len([u for u in actions if re.search(r"@[0-9a-f]{40}$", u)]),
