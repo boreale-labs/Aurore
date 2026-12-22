@@ -17,7 +17,8 @@
     "dialog": "center",
     "toast": "bottom-right",
     "button": "rect",
-    "focus": "ring-thin"
+    "focus": "ring-thin",
+    "page": "entrance"
   },
   "checks": [
     {
@@ -55,6 +56,18 @@
       "value": 14,
       "status": "official",
       "source": "WinUI 3 default styles (microsoft-ui-xaml, dxaml/xcp/dxaml/themes/generic.xaml), read 2026-12-21: ControlContentThemeFontSize 14"
+    },
+    {
+      "key": "aurore/dialog/motion_scale",
+      "value": 1.05,
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/ContentDialog_themeresources.xaml (DialogShowing, DialogHidden) and Common_themeresources_any.xaml, read 2026-12-22"
+    },
+    {
+      "key": "aurore/dialog/motion_offset",
+      "value": 0,
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/ContentDialog_themeresources.xaml (DialogShowing, DialogHidden) and Common_themeresources_any.xaml, read 2026-12-22"
     }
   ],
   "known_gaps": [
@@ -79,7 +92,12 @@
       "gentle": 250,
       "slow": 300,
       "slower": 400,
-      "ultra_slow": 500
+      "ultra_slow": 500,
+      "control_normal": 250,
+      "control_fast": 167,
+      "control_faster": 83,
+      "entrance_in": 300,
+      "entrance_out": 150
     },
     "curves": {
       "decelerate_max": [
@@ -135,10 +153,28 @@
         0,
         1,
         1
+      ],
+      "control_fast_out_slow_in": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "entrance_in": [
+        0.1,
+        0.9,
+        0.2,
+        1
+      ],
+      "entrance_out": [
+        0.7,
+        0,
+        1,
+        0.5
       ]
     },
     "reduced_motion": "SPI_GETCLIENTAREAANIMATION (documented)",
-    "note": "Fluent 2 says top-level page changes use a quick fade, not a slide (fluent2.microsoft.design/motion).",
+    "note": "Fluent 2 (web) says top-level page changes use a quick fade, not a slide (fluent2.microsoft.design/motion); the profile follows WinUI, what the system's own apps are built with.",
     "roles": {
       "show": {
         "duration": "normal",
@@ -173,20 +209,45 @@
         "curve": "decelerate_mid"
       },
       "page_in": {
-        "duration": "normal",
-        "curve": "decelerate_mid"
+        "duration": "entrance_in",
+        "curve": "entrance_in"
       },
       "page_out": {
-        "duration": "faster",
-        "curve": "accelerate_mid"
+        "duration": "entrance_out",
+        "curve": "entrance_out"
       },
       "dialog": {
-        "duration": "normal",
-        "curve": "decelerate_mid"
+        "duration": "control_normal",
+        "curve": "control_fast_out_slow_in"
       },
       "sheet": {
         "duration": "gentle",
         "curve": "decelerate_mid"
+      },
+      "dialog_out": {
+        "duration": "control_fast",
+        "curve": "control_fast_out_slow_in"
+      },
+      "dialog_fade": {
+        "duration": "control_faster",
+        "curve": "linear"
+      },
+      "sheet_out": {
+        "duration": "fast",
+        "curve": "accelerate_mid"
+      }
+    },
+    "transitions": {
+      "page": {
+        "status": "official",
+        "source": "microsoft-ui-xaml, dxaml/phone/lib/ThemeTransitions.cpp, EntranceNavigationTransitionInfo::CreateStoryboards (the default of a Frame), read 2026-12-22",
+        "what": "forward: the page fades out in 150 ms, then the next one shows at once 140 px lower and rises in 300 ms; back: the page drops by 140 px in 150 ms and goes, then the one before fades in in 300 ms",
+        "distance": 140
+      },
+      "dialog": {
+        "status": "official",
+        "source": "microsoft-ui-xaml, controls/dev/CommonStyles/ContentDialog_themeresources.xaml (DialogShowing, DialogHidden) and Common_themeresources_any.xaml, read 2026-12-22",
+        "what": "scale 1.05 to 1 in 250 ms and back in 167 ms, opacity linear in 83 ms both ways"
       }
     }
   },

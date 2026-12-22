@@ -14,7 +14,8 @@
     "sidebar": "tabbar",
     "dialog": "sheet",
     "button": "pill",
-    "focus": "ring-thin"
+    "focus": "ring-thin",
+    "page": "parallax"
   },
   "checks": [
     {
@@ -98,6 +99,15 @@
       },
       "sheet": {
         "spring": "navigation"
+      },
+      "dialog_out": {
+        "spring": "smooth"
+      },
+      "dialog_fade": {
+        "spring": "smooth"
+      },
+      "sheet_out": {
+        "spring": "navigation"
       }
     },
     "measures": [
@@ -128,7 +138,8 @@
       {
         "what": "sheet presented and dismissed in Settings (y)",
         "roles": [
-          "sheet"
+          "sheet",
+          "sheet_out"
         ],
         "fit": "spring(325, 1)",
         "sightings": 2,
@@ -137,7 +148,19 @@
         "max": 0.0061,
         "source": "Apple Support, \"How to customize accessibility settings app by app on iPhone\" (Settings, 1280x720, 30 images a second; archive.org youtube-7sHaXuFb6uk)"
       }
-    ]
+    ],
+    "transitions": {
+      "page": {
+        "status": "measured",
+        "source": "Apple Support, \"How to customize accessibility settings app by app on iPhone\" (Settings, 1280x720, 30 images a second; archive.org youtube-7sHaXuFb6uk)",
+        "what": "the page slides in from the right, the one below moves back by a third; a dimming of the page below was not measured and is not drawn"
+      },
+      "dialog": {
+        "status": "measured",
+        "source": "Apple Support, \"How to customize accessibility settings app by app on iPhone\" (Settings, 1280x720, 30 images a second; archive.org youtube-7sHaXuFb6uk)",
+        "what": "the sheet slides up from the bottom edge and back; the fade of the backdrop is not measured, it takes the smooth preset of the HIG"
+      }
+    }
   },
   "type": [
     {

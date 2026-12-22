@@ -319,10 +319,21 @@ void View::frameHighlight(FrameContext* ctx)
     if (this->alpha > 0.0f && this->collapseState != 0.0f && this->highlightAlpha > 0.0f && !this->hideHighlightBorder && !this->hideHighlight)
     {
         nvgSave(ctx->vg);
+        this->applyParentsScale(ctx->vg);
         this->applyScale(ctx->vg, this->getFrame());
         this->drawHighlight(ctx->vg, ctx->theme, this->highlightAlpha, Application::getStyle(), false);
         nvgRestore(ctx->vg);
     }
+}
+
+void View::applyParentsScale(NVGcontext* vg)
+{
+    if (!this->hasParent())
+        return;
+    View* above = this->getParent();
+    above->applyParentsScale(vg);
+    if (above->scaleX != 1.0f || above->scaleY != 1.0f)
+        above->applyScale(vg, above->getFrame());
 }
 
 void View::applyScale(NVGcontext* vg, const Rect& frame)

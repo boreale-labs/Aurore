@@ -24,6 +24,7 @@
 #include "check.h"
 
 #include <aurore/core/motion.hpp>
+#include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/type_scale.hpp>
 #include <aurore/extern/nlohmann/json.hpp>
@@ -192,6 +193,16 @@ static void test_profile(const std::string& id)
             CHECK(curve[0].get<double>() >= 0 && curve[0].get<double>() <= 1);
             CHECK(curve[2].get<double>() >= 0 && curve[2].get<double>() <= 1);
         }
+
+    // How a page and a dialog move: what was read, where, or that nobody could yet
+    for (const char* moved : { "page", "dialog" })
+    {
+        const json& transition   = motion["transitions"][moved];
+        const std::string status = transition.value("status", "");
+        CHECK(STATUSES.count(status) == 1 || status == "unverified");
+        CHECK(!transition.value("source", "").empty() && !transition.value("what", "").empty());
+    }
+    CHECK(aurore::parsePageVariant(ref["components"].value("page", "")) != aurore::PageVariant::NONE);
 
     // What was measured on a recording (tools/refcompare/curvefit.py): the curve is
     // within the bench's threshold, and says so when too few images draw its shape

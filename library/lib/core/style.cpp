@@ -140,6 +140,8 @@ static StyleValues styleValues = {
     { "aurore/dialog/paddingLeftRight", 115, MetricKind::LENGTH },
 
     { "aurore/dialog/fontSize", 24, MetricKind::OTHER },
+    { "aurore/dialog/motion_scale", 1.0f, MetricKind::OTHER },
+    { "aurore/dialog/motion_offset", 0, MetricKind::LENGTH },
 };
 
 static Style style(&styleValues);

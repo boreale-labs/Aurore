@@ -17,7 +17,8 @@
     "dialog": "sheet",
     "toast": "bottom-center",
     "button": "pill",
-    "focus": "fill"
+    "focus": "fill",
+    "page": "shift"
   },
   "checks": [
     {
@@ -152,16 +153,43 @@
         "spring": "fast_spatial"
       },
       "page_in": {
-        "spring": "default_spatial"
+        "duration": "long1",
+        "easing": "emphasized"
       },
       "page_out": {
-        "spring": "fast_spatial"
+        "duration": "long1",
+        "easing": "emphasized"
       },
       "dialog": {
         "spring": "default_spatial"
       },
       "sheet": {
         "spring": "default_spatial"
+      },
+      "dialog_out": {
+        "spring": "fast_effects"
+      },
+      "dialog_fade": {
+        "spring": "default_effects"
+      },
+      "sheet_out": {
+        "spring": "fast_effects"
+      }
+    },
+    "easings": {
+      "emphasized": "fast_out_extra_slow_in"
+    },
+    "transitions": {
+      "page": {
+        "status": "official",
+        "source": "AOSP frameworks/base, core/res/res/anim/activity_{open,close}_{enter,exit}.xml and interpolator/fast_out_extra_slow_in.xml, main, read 2026-12-22",
+        "what": "both pages move by 96dp in 450 ms; the one on top fades in 83 ms, 50 ms after the start (35 ms when it leaves)",
+        "distance": 96
+      },
+      "dialog": {
+        "status": "official",
+        "source": "androidx.compose.material3 ModalBottomSheet.kt and BottomSheet.kt, read 2026-12-22",
+        "what": "the sheet slides from the bottom edge (default spatial spring in, fast effects spring out), the scrim fades with the default effects spring"
       }
     }
   },

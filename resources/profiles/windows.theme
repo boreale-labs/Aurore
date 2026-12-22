@@ -14,6 +14,7 @@ variants = light, dark
 [components]
 sidebar = list
 dialog = center
+page = entrance
 toast = bottom-right
 button = rect
 focus = ring-thin
@@ -47,10 +48,13 @@ collapse = 200 bezier(0.33, 0, 0.67, 1)
 scroll = 250 bezier(0, 0, 0, 1)
 toast = 250 bezier(0, 0, 0, 1)
 dropdown = 200 bezier(0, 0, 0, 1)
-page_in = 200 bezier(0, 0, 0, 1)
-page_out = 100 bezier(1, 0, 1, 1)
-dialog = 200 bezier(0, 0, 0, 1)
+page_in = 300 bezier(0.1, 0.9, 0.2, 1)
+page_out = 150 bezier(0.7, 0, 1, 0.5)
+dialog = 250 bezier(0, 0, 0, 1)
 sheet = 250 bezier(0, 0, 0, 1)
+dialog_out = 167 bezier(0, 0, 0, 1)
+dialog_fade = 83 bezier(0, 0, 1, 1)
+sheet_out = 150 bezier(1, 0, 1, 1)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): WinUI 3's ScrollBar and InteractionTracker
@@ -146,3 +150,5 @@ aurore/listitem/selectRadius = 4
 aurore/dialog/paddingTopBottom = 28
 aurore/dialog/paddingLeftRight = 32
 aurore/dialog/fontSize = 16
+aurore/dialog/motion_scale = 1.05
+aurore/dialog/motion_offset = 0

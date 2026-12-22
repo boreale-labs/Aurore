@@ -15,7 +15,8 @@
     "dialog": "center",
     "toast": "bottom-center",
     "button": "pill",
-    "focus": "ring-thin"
+    "focus": "ring-thin",
+    "page": "slide-over"
   },
   "checks": [
     {
@@ -42,6 +43,18 @@
       "value": 15,
       "status": "documented",
       "source": "same"
+    },
+    {
+      "key": "aurore/dialog/motion_scale",
+      "value": 0.8,
+      "status": "official",
+      "source": "GNOME/libadwaita, main, src/adw-floating-sheet.c (MIN_SCALE 0.8, the opening spring overshoots, the closing one is clamped), read 2026-12-22"
+    },
+    {
+      "key": "aurore/dialog/motion_offset",
+      "value": 0,
+      "status": "official",
+      "source": "GNOME/libadwaita, main, src/adw-floating-sheet.c (MIN_SCALE 0.8, the opening spring overshoots, the closing one is clamped), read 2026-12-22"
     }
   ],
   "known_gaps": [],
@@ -61,7 +74,7 @@
       ]
     },
     "reduced_motion": "gtk-enable-animations / org.freedesktop.appearance (documented)",
-    "note": "AdwSpringAnimation drives gestures; no blur on windows.",
+    "note": "Pages and dialogs move on AdwSpringAnimation; no blur on windows.",
     "roles": {
       "show": {
         "duration": "typical_min",
@@ -96,20 +109,51 @@
         "curve": "ease_out_cubic"
       },
       "page_in": {
-        "duration": "typical_max",
-        "curve": "ease_out_cubic"
+        "spring": "navigation"
       },
       "page_out": {
-        "duration": "typical_max",
-        "curve": "ease_out_cubic"
+        "spring": "navigation"
       },
       "dialog": {
-        "duration": "typical_max",
-        "curve": "ease_out_cubic"
+        "spring": "floating_sheet"
       },
       "sheet": {
-        "duration": "typical_max",
-        "curve": "ease_out_cubic"
+        "spring": "bottom_sheet"
+      },
+      "dialog_out": {
+        "spring": "floating_sheet"
+      },
+      "dialog_fade": {
+        "spring": "floating_sheet"
+      },
+      "sheet_out": {
+        "spring": "bottom_sheet"
+      }
+    },
+    "springs": {
+      "navigation": {
+        "stiffness": 1000,
+        "ratio": 1
+      },
+      "floating_sheet": {
+        "stiffness": 500,
+        "ratio": 0.62
+      },
+      "bottom_sheet": {
+        "stiffness": 400,
+        "ratio": 0.8
+      }
+    },
+    "transitions": {
+      "page": {
+        "status": "official",
+        "source": "GNOME/libadwaita, main, src/adw-navigation-view.c, src/adw-shadow-helper.c and src/stylesheet/_drawing.scss (transition-shadows), read 2026-12-22",
+        "what": "the page slides over the other, which stays still under the shade color; a 56 px shadow follows the edge"
+      },
+      "dialog": {
+        "status": "official",
+        "source": "GNOME/libadwaita, main, src/adw-floating-sheet.c (MIN_SCALE 0.8, the opening spring overshoots, the closing one is clamped), read 2026-12-22",
+        "what": "scale 0.8 to 1 and opacity on the same spring"
       }
     }
   },

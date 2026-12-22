@@ -13,6 +13,7 @@ variants = light, dark
 [components]
 sidebar = list
 dialog = center
+page = slide-fade
 toast = bottom-right
 button = rect
 focus = ring-thin
@@ -32,9 +33,12 @@ scroll = 200 bezier(0.215, 0.61, 0.355, 1)
 toast = 200 bezier(0.215, 0.61, 0.355, 1)
 dropdown = 100 bezier(0.215, 0.61, 0.355, 1)
 page_in = 200 bezier(0.215, 0.61, 0.355, 1)
-page_out = 100 bezier(0.215, 0.61, 0.355, 1)
-dialog = 200 bezier(0.215, 0.61, 0.355, 1)
+page_out = 200 bezier(0.215, 0.61, 0.355, 1)
+dialog = 200 bezier(0.455, 0.03, 0.515, 0.955)
 sheet = 200 bezier(0.215, 0.61, 0.355, 1)
+dialog_out = 200 bezier(0.455, 0.03, 0.515, 0.955)
+dialog_fade = 200 bezier(0.455, 0.03, 0.515, 0.955)
+sheet_out = 200 bezier(0.215, 0.61, 0.355, 1)
 
 [type]
 # Plasma at 100 %: its 10 pt font is 13 px, small text 8 pt, Kirigami headings bigger: size, line
@@ -96,3 +100,5 @@ aurore/notification/spacing = 8
 aurore/dialog/paddingTopBottom = 40
 aurore/dialog/paddingLeftRight = 64
 aurore/dialog/fontSize = 14
+aurore/dialog/motion_scale = 1
+aurore/dialog/motion_offset = 36

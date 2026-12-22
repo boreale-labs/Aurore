@@ -30,6 +30,7 @@
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/inspector.hpp>
 #include <aurore/core/motion.hpp>
+#include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/profiler.hpp>
 #include <aurore/core/scroll_physics.hpp>
@@ -1461,6 +1462,7 @@ void Application::frame(bool present)
     for (size_t i = 0; i < viewsToDraw.size(); i++)
     {
         View* view = viewsToDraw[viewsToDraw.size() - 1 - i];
+        PageTransition::drawUnder(&frameContext, view);
         view->frame(&frameContext);
     }
 
@@ -2554,6 +2556,8 @@ static TransitionAnimation resolveTransition(const Navigation& navigation)
 
 bool Application::popActivity(TransitionAnimation animation, std::function<void(void)> cb, bool free)
 {
+    PageTransition::finish();
+
     if (Application::activitiesStack.size() <= 1) // never pop the first activity
         return false;
 
@@ -2568,13 +2572,15 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
                 Logger::debug("Pop refused by the app: {} stays on the stack", describeActivity(last));
             return false;
         }
-        animation = resolveTransition(navigation);
+        animation = PageTransition::resolve(last, resolveTransition(navigation));
     }
 
     Application::blockInputs();
 
     last->willDisappear(true);
 
+    // Asked before the fade makes it translucent, as an overlay is
+    const bool moves = PageTransition::handles(last, animation);
     last->setInFadeAnimation(true);
 
     bool fade = animation == TransitionAnimation::FADE;
@@ -2618,8 +2624,8 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
     }
 
     // Hide animation (and show previous activity, if any)
-    last->hide([last, cb, free]()
-        {
+    auto hidden = [last, cb, free]()
+    {
         // last is not always the top of the stack, for example, during the animation, another activity is pushed
         for (auto i = activitiesStack.begin(); i != activitiesStack.end(); ++i) {
             if ( *i == last ) {
@@ -2636,8 +2642,12 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
         if (free)
             aurore::sync([last]() { delete last; });
 
-        Application::unblockInputs(); },
-        fade, last->getShowAnimationDuration(animation));
+        Application::unblockInputs(); };
+    if (moves)
+        PageTransition::start(true, last, toShow->isTranslucent() ? nullptr : toShow, [last, hidden]()
+            { last->hide(hidden, false, 0); });
+    else
+        last->hide(hidden, fade, last->getShowAnimationDuration(animation));
 
     return true;
 }
@@ -2649,6 +2659,7 @@ std::vector<Activity*> Application::getActivitiesStack()
 
 void Application::pushActivity(Activity* activity, TransitionAnimation animation)
 {
+    PageTransition::finish();
     Activity* top = Application::activitiesStack.empty() ? nullptr : Application::activitiesStack.back();
     animation     = resolveTransition(Navigation { NavigationKind::PUSH, top, activity, animation });
     Application::pushResolved(activity, animation);
@@ -2680,6 +2691,9 @@ void Application::pushResolved(Activity* activity, TransitionAnimation animation
         covered->onPause();
     }
 
+    // Its content is there now: whether it is a page or an overlay is known
+    animation = PageTransition::resolve(activity, animation);
+
     bool fadeIn = animation == TransitionAnimation::FADE || animation == TransitionAnimation::SLIDE_LEFT || animation == TransitionAnimation::SLIDE_RIGHT; // wait for the old activity animation to be done before showing the new one?
 
     if (Application::globalQuitEnabled)
@@ -2697,14 +2711,19 @@ void Application::pushResolved(Activity* activity, TransitionAnimation animation
     }
     else
     {
+        const bool moves = covered && PageTransition::handles(activity, animation);
         activity->hide([]() {}, false, 0);
 
         aurore::Logger::debug("push activity to the stack");
         Application::activitiesStack.push_back(activity);
+        auto shown = []()
+        { Application::unblockInputs(); };
+        if (moves)
+            PageTransition::start(false, activity, covered->isTranslucent() ? nullptr : covered, [activity, shown]()
+                { activity->show(shown, false, 0); });
         float duration = activity->getShowAnimationDuration(animation);
-        activity->show([]()
-            { Application::unblockInputs(); },
-            duration > 0, duration);
+        if (!moves)
+            activity->show(shown, duration > 0, duration);
     }
 
     Logger::debug("Activity pushed ({} on the stack, {})", Application::activitiesStack.size(), covered ? "covering the previous one" : "the first");
@@ -2722,11 +2741,13 @@ void Application::replaceActivity(Activity* activity, TransitionAnimation animat
         return;
     }
 
+    PageTransition::finish();
     Activity* replaced = Application::activitiesStack.back();
     size_t focusDepth  = Application::focusStack.size();
 
     animation = resolveTransition(Navigation { NavigationKind::REPLACE, replaced, activity, animation });
     Application::pushResolved(activity, animation);
+    animation = PageTransition::resolve(activity, animation);
 
     // Nothing will give the focus back to the replaced activity
     if (Application::focusStack.size() > focusDepth)
@@ -2747,6 +2768,8 @@ void Application::replaceActivity(Activity* activity, TransitionAnimation animat
 
     bool animated  = animation == TransitionAnimation::FADE || animation == TransitionAnimation::SLIDE_LEFT || animation == TransitionAnimation::SLIDE_RIGHT;
     float duration = animated ? activity->getShowAnimationDuration(animation) : 0;
+    if (PageTransition::isRunning())
+        duration = PageTransition::duration();
     if (duration > 0)
         aurore::delay((long)duration + 1, remove);
     else
