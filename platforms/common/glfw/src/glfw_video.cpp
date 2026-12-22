@@ -44,6 +44,18 @@ static void* METAL_CONTEXT = nullptr;
 #include <aurore/platforms/desktop/win32_material.hpp>
 #endif
 
+#if defined(AURORE_KWIN_BLUR) && defined(AURORE_USE_OPENGL)
+// GLFW/glfw3native.h needs the headers of X11 and of Wayland. Weak: a GLFW is
+// built for one, the other or both.
+extern "C"
+{
+    __attribute__((weak)) void* glfwGetX11Display(void);
+    __attribute__((weak)) unsigned long glfwGetX11Window(GLFWwindow* window);
+    __attribute__((weak)) void* glfwGetWaylandDisplay(void);
+    __attribute__((weak)) void* glfwGetWaylandWindow(GLFWwindow* window);
+}
+#endif
+
 namespace aurore
 {
 
@@ -235,6 +247,12 @@ GLFWVideoContext::GLFWVideoContext(const std::string& windowTitle, uint32_t wind
         glfwWindowHintString(GLFW_X11_INSTANCE_NAME, appId.c_str());
 #endif
     }
+#endif
+
+#if defined(AURORE_KWIN_BLUR) && defined(AURORE_USE_OPENGL)
+    // The blur shows where the alpha is below 1 (setWindowMaterial). A window is made
+    // with that alpha or never has it.
+    glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, Application::wantsWindowMaterial(WindowMaterial::BLUR));
 #endif
 
 // create window
@@ -498,6 +516,9 @@ GLFWVideoContext::~GLFWVideoContext()
     {
         Logger::error("Cannot delete nvg Context");
     }
+#ifdef AURORE_KWIN_BLUR
+    this->blur.reset(); // before the window and its connection
+#endif
     glfwDestroyWindow(this->window);
     glfwTerminate();
 }
@@ -579,6 +600,29 @@ bool GLFWVideoContext::setWindowMaterial(WindowMaterial material, bool dark)
 {
 #if defined(_WIN32) && defined(AURORE_USE_OPENGL)
     return this->window && setWin32WindowMaterial(glfwGetWin32Window(this->window), material, dark);
+#elif defined(AURORE_KWIN_BLUR) && defined(AURORE_USE_OPENGL)
+    if (!this->window || (material != WindowMaterial::NONE && material != WindowMaterial::BLUR))
+        return false;
+    const bool wanted = material == WindowMaterial::BLUR;
+    if (wanted && !glfwGetWindowAttrib(this->window, GLFW_TRANSPARENT_FRAMEBUFFER))
+    {
+        Logger::debug("Window material: this window was made without alpha, blur is for the next start");
+        return false;
+    }
+    LinuxWindow handles;
+    if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND && glfwGetWaylandDisplay && glfwGetWaylandWindow)
+    {
+        handles.waylandDisplay = glfwGetWaylandDisplay();
+        handles.waylandSurface = glfwGetWaylandWindow(this->window);
+    }
+    else if (glfwGetPlatform() == GLFW_PLATFORM_X11 && glfwGetX11Display && glfwGetX11Window)
+    {
+        handles.x11Display = glfwGetX11Display();
+        handles.x11Window  = glfwGetX11Window(this->window);
+    }
+    if (!this->blur)
+        this->blur = std::make_unique<KwinBlur>();
+    return this->blur->set(handles, wanted);
 #else
     return false;
 #endif

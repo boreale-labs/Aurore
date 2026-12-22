@@ -204,9 +204,16 @@ bool HeadlessVideoContext::setWindowMaterial(WindowMaterial material, bool dark)
 
 void HeadlessVideoContext::clear(NVGcolor color)
 {
-    // WinUI's SolidBackgroundFillColorBase
-    if (this->windowMaterial != WindowMaterial::NONE && color.a == 0.0f)
-        color = this->materialDark ? nvgRGB(32, 32, 32) : nvgRGB(243, 243, 243);
+    if (this->windowMaterial != WindowMaterial::NONE && color.a < 1.0f)
+    {
+        // Behind the window: WinUI's SolidBackgroundFillColorBase, or for a blur a
+        // plain colour no theme has, under the tint
+        const NVGcolor behind = this->windowMaterial == WindowMaterial::BLUR ? nvgRGB(60, 120, 170)
+            : this->materialDark                                             ? nvgRGB(32, 32, 32)
+                                                                             : nvgRGB(243, 243, 243);
+        const float rest      = 1.0f - color.a;
+        color                 = nvgRGBAf(color.r + behind.r * rest, color.g + behind.g * rest, color.b + behind.b * rest, 1.0f);
+    }
     glClearColor(color.r, color.g, color.b, color.a);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 }

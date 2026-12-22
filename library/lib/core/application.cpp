@@ -1434,9 +1434,14 @@ void Application::frame(bool present)
 
     // Begin frame and clear
     videoContext->beginFrame();
-    // Empty where the system draws its material
-    videoContext->clear(Application::getWindowMaterial() == WindowMaterial::NONE ? Application::getTheme().getColor("aurore/clear")
-                                                                                 : nvgRGBAf(0, 0, 0, 0));
+    // Empty where the system draws its material, tinted (premultiplied) over a bare blur
+    NVGcolor ground = Application::getTheme().getColor("aurore/clear");
+    if (WindowMaterial material = Application::getWindowMaterial(); material != WindowMaterial::NONE)
+    {
+        const float tint = windowMaterialTint(material, Application::getStyle()["aurore/window/tint_opacity"]);
+        ground           = nvgRGBAf(ground.r * tint, ground.g * tint, ground.b * tint, tint);
+    }
+    videoContext->clear(ground);
     float scaleFactor = videoContext->getScaleFactor();
 
     nvgBeginFrame(frameContext.vg, Application::framebufferWidth, Application::framebufferHeight, scaleFactor);
@@ -2560,13 +2565,8 @@ static bool sameWindowColor(NVGcolor a, NVGcolor b)
     return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 }
 
-void Application::applyWindowMaterial()
+std::vector<WindowMaterial> Application::windowMaterialList()
 {
-    // Before the window there is nothing to ask for: createWindow() calls again
-    VideoContext* video = Application::platform ? Application::platform->getVideoContext() : nullptr;
-    if (!video)
-        return;
-
     std::vector<std::string> names;
     const char* forced = environmentVariable("WINDOW_MATERIAL");
     if (forced && *forced)
@@ -2576,10 +2576,26 @@ void Application::applyWindowMaterial()
     std::vector<std::string> unknown;
     std::vector<WindowMaterial> choices = windowMaterialChoices(names, &unknown);
     for (const std::string& name : unknown)
-        Logger::warning("Window material: \"{}\" is not none, mica, mica-alt or acrylic, skipped (profile \"{}\")", name, Application::profileId);
+        Logger::warning("Window material: \"{}\" is not none, mica, mica-alt, acrylic or blur, skipped (profile \"{}\")", name, Application::profileId);
+    return choices;
+}
 
-    const ThemeVariant variant = Application::getThemeVariant();
-    const bool dark            = variant == ThemeVariant::DARK;
+bool Application::wantsWindowMaterial(WindowMaterial material)
+{
+    const std::vector<WindowMaterial> choices = Application::windowMaterialList();
+    return std::ranges::find(choices, material) != choices.end();
+}
+
+void Application::applyWindowMaterial()
+{
+    // Before the window there is nothing to ask for: createWindow() calls again
+    VideoContext* video = Application::platform ? Application::platform->getVideoContext() : nullptr;
+    if (!video)
+        return;
+
+    std::vector<WindowMaterial> choices = Application::windowMaterialList();
+    const ThemeVariant variant          = Application::getThemeVariant();
+    const bool dark                     = variant == ThemeVariant::DARK;
     if (!choices.empty() && (!sameWindowColor(Application::getTheme().getColor("aurore/clear"), Application::libraryClear[dark]) || Application::hasThemeBackground()))
     {
         Logger::debug("Window material: the theme or the app has a background of its own, it stays");

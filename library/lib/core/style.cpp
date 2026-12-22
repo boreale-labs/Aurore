@@ -57,6 +57,9 @@ static StyleValues styleValues = {
     { "aurore/applet_frame/footer_padding_top_bottom", 20.0f, MetricKind::LENGTH },
     { "aurore/applet_frame/footer_padding_sides", 25.0f, MetricKind::LENGTH },
 
+    // The background's own opacity over a bare blur of what is behind the window
+    { "aurore/window/tint_opacity", 0.85f, MetricKind::OTHER },
+
     // TabFrame
     { "aurore/tab_frame/layer_radius", 0.0f, MetricKind::LENGTH }, // the content's layer over a window material
     { "aurore/tab_frame/sidebar_width", 410.0f, MetricKind::LENGTH },

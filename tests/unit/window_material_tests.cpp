@@ -129,6 +129,35 @@ AURORE_TEST(material_is_not_drawn_in_full_screen)
     AURORE_CHECK(aurore::Application::getWindowMaterial() == WindowMaterial::MICA);
 }
 
+AURORE_TEST(material_blur_is_wanted_before_the_window)
+{
+    Harness h;
+    Restore restore;
+    useProfile("windows");
+    AURORE_CHECK(!aurore::Application::wantsWindowMaterial(WindowMaterial::BLUR));
+    AURORE_CHECK(aurore::Application::wantsWindowMaterial(WindowMaterial::MICA));
+    // Wanted whether the system has it or not: the window is made before it is known
+    useProfile("kde");
+    AURORE_CHECK(aurore::Application::wantsWindowMaterial(WindowMaterial::BLUR));
+    AURORE_CHECK(aurore::Application::getWindowMaterial() == WindowMaterial::NONE);
+}
+
+AURORE_TEST(material_blur_keeps_a_tint_of_the_background)
+{
+    for (aurore::ThemeVariant variant : { aurore::ThemeVariant::DARK, aurore::ThemeVariant::LIGHT })
+    {
+        Harness h;
+        Restore restore;
+        h.platform()->setThemeVariant(variant);
+        video(h)->setAvailableMaterials({ WindowMaterial::BLUR });
+        useProfile("kde");
+        h.push(new aurore::Activity(makeTabs()));
+        h.settle();
+        AURORE_CHECK(aurore::Application::getWindowMaterial() == WindowMaterial::BLUR);
+        AURORE_CHECK(h.matchesReference(variant == aurore::ThemeVariant::DARK ? "window_material_blur_dark" : "window_material_blur_light"));
+    }
+}
+
 AURORE_TEST(material_shows_the_layers_over_it)
 {
     for (aurore::ThemeVariant variant : { aurore::ThemeVariant::DARK, aurore::ThemeVariant::LIGHT })

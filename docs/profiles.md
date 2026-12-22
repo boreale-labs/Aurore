@@ -230,22 +230,27 @@ The accent alone is one colour; the platforms that give more are followed:
 
 `[providers] window` lists what the system may draw behind the window, in order of preference; the first one it has is used, and `none` (or no list) is the theme's own opaque background. The core draws no blur itself: it asks for the material, leaves the window's background empty and lets the system's compositor fill it.
 
-| Id | What the system draws | Windows' own name |
+| Id | What the system draws | The system's own name |
 |---|---|---|
 | `mica` | the wallpaper, blurred and tinted | `DWMSBT_MAINWINDOW` |
 | `mica-alt` | the same with a stronger tint | `DWMSBT_TABBEDWINDOW` |
 | `acrylic` | what is behind the window, blurred | `DWMSBT_TRANSIENTWINDOW` |
+| `blur` | what is behind the window, blurred; the core tints it | KWin's Blur effect (Linux) |
 | `none` | nothing: the theme's background | |
 
-The `windows` profile asks for `mica, none`. The other profiles name none yet (macOS' and KWin's materials are to come).
+The `windows` profile asks for `mica, none`, `kde` for `blur, none`. The other profiles name none yet (macOS' materials are to come).
 
-**Where it works.** Windows 11 22H2 (build 22621) and later, in a window drawn with OpenGL (GLFW, SDL2, SDL3), through documented calls only (`DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE`, `DwmExtendFrameIntoClientArea`). Direct3D 12 (`AURORE_GRAPHICS=SDLGPU`) stays opaque: its swapchain has no alpha. An older Windows, a contrast theme and full screen keep the theme's background. When "Transparency effects" are off, or on battery saver, Windows draws a plain colour in the material's place by itself. The title bar takes the material too, and the app's light or dark variant.
+**Where it works, on Windows.** Windows 11 22H2 (build 22621) and later, in a window drawn with OpenGL (GLFW, SDL2, SDL3), through documented calls only (`DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE`, `DwmExtendFrameIntoClientArea`). Direct3D 12 (`AURORE_GRAPHICS=SDLGPU`) stays opaque: its swapchain has no alpha. An older Windows, a contrast theme and full screen keep the theme's background. When "Transparency effects" are off, or on battery saver, Windows draws a plain colour in the material's place by itself. The title bar takes the material too, and the app's light or dark variant.
+
+**Where it works, on Linux.** In a session where KWin's Blur effect runs, in a window drawn with OpenGL (GLFW, SDL3; not SDL2, nor SDL_GPU). On X11 the core sets `_KDE_NET_WM_BLUR_BEHIND_REGION`, once KWin says on the root window that it reads it; on Wayland it uses `ext-background-effect-v1` (recent KWin, and any other compositor that has it), else KWin's older `org_kde_kwin_blur`. Nothing is linked: libX11 and libwayland-client (1.20 and later) are opened at run time. Another desktop, or the effect turned off, keeps the opaque background, and so does full screen. Two limits: the window needs an alpha it can only be given when it is made, so a profile that asks for `blur` chosen while the app runs shows it at the next start; and the effect turned off while the app runs leaves the window translucent, not blurred, until the profile or the variant is applied again.
+
+KWin only blurs: the core lays the theme's `aurore/clear` over it, at the metric `aurore/window/tint_opacity` (0.85). Plasma's own apps are opaque with Breeze's default settings; `AURORE_WINDOW_MATERIAL=none`, or a profile without `window`, gives that.
 
 **What is drawn over it.** The side list lies on the material itself, and a tab's content is a translucent layer, as WinUI's NavigationView does (`LayerFillColorDefault`, an edge in `CardStrokeColorDefault`, 8 px on its top left corner): the theme's `aurore/window/layer` and `aurore/window/layer_border`, and the metric `aurore/tab_frame/layer_radius`. Dialogs, lists that drop down and toasts stay opaque. On Cadran's screens the folded rail lies on the material and is opaque once it opens over the tab, and the background's glow and the fade at the bottom of a list are not drawn (they are the background's own colour).
 
 **A background of one's own wins.** A theme with a `background` or an image, a tonal palette, or an app that colours `aurore/clear` after the window is made keeps an opaque window; a theme that only changes the accent keeps the material. `Application::getWindowMaterial()` says which one is behind the window now: a view that paints the whole window with `aurore/clear` or `aurore/background` should not when there is one. An app that draws with OpenGL itself (a video) must write an alpha of 1. `AURORE_WINDOW_MATERIAL` ([environment.md](environment.md)) chooses the material by hand.
 
-`ctest -R host_window_material` covers the list and Windows' numbers; `tests/unit/window_material_tests.cpp` when it is asked for and given back, and the layers (`tests/references/window_material_*.png`, over the plain colour Windows falls back to: the material itself is the system's and is not in any reference).
+`ctest -R host_window_material` covers the list and Windows' numbers; `tests/unit/window_material_tests.cpp` when it is asked for and given back, and the layers (`tests/references/window_material_*.png`, over the plain colour Windows falls back to, or one that stands for the blurred desktop: the material itself is the system's and is not in any reference).
 
 ## Sounds (`sounds = system, pack, none`)
 
