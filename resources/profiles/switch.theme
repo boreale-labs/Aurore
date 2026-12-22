@@ -144,3 +144,5 @@ aurore/spinner/animation_duration = 1000
 aurore/dialog/paddingTopBottom = 65
 aurore/dialog/paddingLeftRight = 115
 aurore/dialog/fontSize = 24
+aurore/dialog/motion_scale = 1
+aurore/dialog/motion_offset = 0

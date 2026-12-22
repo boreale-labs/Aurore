@@ -14,7 +14,8 @@
     "sidebar": "tabbar",
     "dialog": "sheet",
     "button": "pill",
-    "focus": "ring-thin"
+    "focus": "ring-thin",
+    "page": "parallax"
   },
   "checks": [
     {
@@ -94,6 +95,27 @@
       },
       "sheet": {
         "spring": "smooth"
+      },
+      "dialog_out": {
+        "spring": "smooth"
+      },
+      "dialog_fade": {
+        "spring": "smooth"
+      },
+      "sheet_out": {
+        "spring": "smooth"
+      }
+    },
+    "transitions": {
+      "page": {
+        "status": "documented",
+        "source": "HIG, Navigation bars and UINavigationController: a push slides from the trailing edge, the page below moves back by about a third; Apple publishes neither its curve nor its dimming, which is not drawn (lot M1b measures them)",
+        "what": "the page slides in from the right, the one below moves back by a third"
+      },
+      "dialog": {
+        "status": "documented",
+        "source": "HIG, Sheets: a sheet slides up from the bottom edge; the spring is the HIG's smooth preset",
+        "what": "the sheet slides up from the bottom edge while the backdrop fades"
       }
     }
   },

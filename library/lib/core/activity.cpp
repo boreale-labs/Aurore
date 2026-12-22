@@ -7,6 +7,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/hot_reload.hpp>
 #include <aurore/core/i18n.hpp>
+#include <aurore/core/page_transition.hpp>
 #include <aurore/core/top_screen.hpp>
 
 using namespace aurore::literals;
@@ -242,6 +243,8 @@ View* Activity::getView(const std::string& id)
 
 Activity::~Activity()
 {
+    PageTransition::forget(this);
+
     if (HotReload::isEnabled())
         HotReload::forgetActivity(this);
 

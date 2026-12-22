@@ -14,6 +14,7 @@ variants = light, dark
 [components]
 sidebar = list
 dialog = sheet-top
+page = parallax
 toast = top-right
 button = pill
 focus = ring-thin
@@ -51,6 +52,9 @@ page_in = spring-bounce(0.5, 0)
 page_out = spring-bounce(0.5, 0)
 dialog = spring-bounce(0.5, 0.15)
 sheet = spring-bounce(0.5, 0)
+dialog_out = spring-bounce(0.5, 0)
+dialog_fade = spring-bounce(0.5, 0)
+sheet_out = spring-bounce(0.5, 0)
 
 [metrics]
 

@@ -15,7 +15,8 @@
     "dialog": "sheet-top",
     "toast": "top-right",
     "button": "pill",
-    "focus": "ring-thin"
+    "focus": "ring-thin",
+    "page": "parallax"
   },
   "checks": [
     {
@@ -97,6 +98,27 @@
       },
       "sheet": {
         "spring": "smooth"
+      },
+      "dialog_out": {
+        "spring": "smooth"
+      },
+      "dialog_fade": {
+        "spring": "smooth"
+      },
+      "sheet_out": {
+        "spring": "smooth"
+      }
+    },
+    "transitions": {
+      "page": {
+        "status": "unverified",
+        "source": "the HIG gives no transition for a page; the iOS navigation is used until a recording is measured (lot M1b)",
+        "what": "the page slides in from the right, the one below moves back by a third"
+      },
+      "dialog": {
+        "status": "documented",
+        "source": "HIG, Sheets: a sheet is attached to the top of its window; the spring is the HIG's smooth preset",
+        "what": "the sheet slides down from the top edge while the backdrop fades"
       }
     }
   },

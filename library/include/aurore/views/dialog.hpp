@@ -8,6 +8,7 @@
 
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/views/applet_frame.hpp>
 #include <aurore/views/button.hpp>
 #include <aurore/views/rectangle.hpp>
@@ -44,6 +45,31 @@ class Dialog : public Box
     bool cancelable           = true;
     bool dismissOnButtonClick = true;
     Label* textLabel          = nullptr; // the text of Dialog(text)
+
+    // How a profile with a `[motion]` opens and closes it: a card fades and
+    // comes from `dialog/motion_scale` or `dialog/motion_offset`, a sheet
+    // slides from its edge while the backdrop fades
+    bool startMotion(bool opening, std::function<void(void)> cb);
+    void poseMotion();
+    void endMotion(bool finished);
+    void fadeBackdrop(float share);
+    void applyVariant();
+
+    enum class Shape
+    {
+        CARD,
+        SHEET_BOTTOM,
+        SHEET_TOP,
+    };
+    Shape shape = Shape::CARD;
+    MotionSpec moveSpec, fadeSpec;
+    bool motionOpening = false;
+    bool motionClosing = false;
+    float moveFrom = 0.0f, fadeFrom = 0.0f; // where this movement starts: 0 closed, 1 open
+    float moveShown = 1.0f, fadeShown = 1.0f;
+    float backdropAlpha = 1.0f; // the backdrop's own
+    std::function<void(void)> motionCallback;
+    Animatable motionClock; // the last member: destroyed first, its callback uses the others
 
   protected:
     AURORE_BIND(Button, button1, "aurore/dialog/button1");
@@ -106,6 +132,11 @@ class Dialog : public Box
     {
         return cancelable;
     }
+
+    using Box::hide;
+    using Box::show;
+    void show(std::function<void(void)> cb, bool animate, float animationDuration) override;
+    void hide(std::function<void(void)> cb, bool animate, float animationDuration) override;
 
     virtual void open();
     void close(std::function<void(void)> cb = [] {});

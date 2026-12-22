@@ -24,6 +24,7 @@
 #include "check.h"
 
 #include <aurore/core/motion.hpp>
+#include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/type_scale.hpp>
 #include <aurore/extern/nlohmann/json.hpp>
@@ -166,6 +167,16 @@ static void test_profile(const std::string& id)
             CHECK(curve[2].get<double>() >= 0 && curve[2].get<double>() <= 1);
         }
 
+    // How a page and a dialog move: what was read, where, or that nobody could yet
+    for (const char* moved : { "page", "dialog" })
+    {
+        const json& transition   = motion["transitions"][moved];
+        const std::string status = transition.value("status", "");
+        CHECK(STATUSES.count(status) == 1 || status == "unverified");
+        CHECK(!transition.value("source", "").empty() && !transition.value("what", "").empty());
+    }
+    CHECK(aurore::parsePageVariant(ref["components"].value("page", "")) != aurore::PageVariant::NONE);
+
     // The profile's `[motion]` is the guide's own tokens: every role names a duration
     // token and a curve token (or a spring token) of this table, and the profile writes
     // exactly those values
@@ -186,7 +197,18 @@ static void test_profile(const std::string& id)
 
         aurore::MotionCurve expected;
         float duration = 0;
-        if (want.contains("spring"))
+        if (want.contains("easing"))
+        {
+            // A named easing of the engine, that the guide lists under its own name
+            const std::string easing = want["easing"].get<std::string>();
+            CHECK(motion["easings"].contains(easing));
+            auto named = aurore::parseMotionCurve(easing);
+            if (!CHECK(named.has_value()))
+                continue;
+            expected = *named;
+            duration = motion["durations_ms"][want["duration"].get<std::string>()].get<float>();
+        }
+        else if (want.contains("spring"))
         {
             const json& spring  = motion["springs"][want["spring"].get<std::string>()];
             aurore::Spring made = spring.contains("stiffness")

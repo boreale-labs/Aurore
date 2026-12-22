@@ -83,6 +83,15 @@ static float easeBetween(EasingFunction easing, float position, float start, flo
             return tweeny::easing::backOut(position, start, end);
         case EasingFunction::backInOut:
             return tweeny::easing::backInOut(position, start, end);
+        case EasingFunction::emphasized:
+        {
+            // The path of Android's fast_out_extra_slow_in, cut where its two cubics meet
+            constexpr float MEET_X = 0.166666f, MEET_Y = 0.4f;
+            constexpr CubicBezier START { 0.3f, 0.0f, 0.8f, 0.15f }, END { 0.05f, 0.7f, 0.1f, 1.0f };
+            float y = position < MEET_X ? MEET_Y * START.at(position / MEET_X)
+                                        : MEET_Y + (1.0f - MEET_Y) * END.at((position - MEET_X) / (1.0f - MEET_X));
+            return start + (end - start) * y;
+        }
     }
     return end;
 }

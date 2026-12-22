@@ -13,6 +13,7 @@ variants = light, dark
 [components]
 sidebar = tabbar
 dialog = sheet
+page = shift
 toast = bottom-center
 button = pill
 focus = fill
@@ -43,10 +44,13 @@ collapse = spring(700, 0.9)
 scroll = spring(700, 0.9)
 toast = spring(700, 0.9)
 dropdown = spring(1400, 0.9)
-page_in = spring(700, 0.9)
-page_out = spring(1400, 0.9)
+page_in = 450 emphasized
+page_out = 450 emphasized
 dialog = spring(700, 0.9)
 sheet = spring(700, 0.9)
+dialog_out = spring(3800, 1)
+dialog_fade = spring(1600, 1)
+sheet_out = spring(3800, 1)
 
 [metrics]
 # Larger touch targets, rounded shapes

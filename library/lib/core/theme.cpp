@@ -56,6 +56,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
     { "aurore/text_disabled", nvgRGB(140, 140, 140) },
     { "aurore/text_secondary", nvgRGB(100, 100, 100) }, // 4.5:1 on the background
     { "aurore/backdrop", nvgRGBA(0, 0, 0, 178) },
+    { "aurore/page/shade", nvgRGBA(0, 0, 6, 18) }, // over a page another slides on
     { "aurore/notification/background", nvgRGBA(0, 0, 0, 178) }, // as the backdrop
     { "aurore/notification/text", nvgRGB(255, 255, 255) },
     { "aurore/click_pulse", nvgRGBA(13, 182, 213, 38) }, // same as highlight color1 with different opacity
@@ -126,6 +127,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
     { "aurore/text_disabled", nvgRGB(80, 80, 80) },
     { "aurore/text_secondary", nvgRGB(170, 170, 170) }, // 4.5:1 on the background
     { "aurore/backdrop", nvgRGBA(0, 0, 0, 178) },
+    { "aurore/page/shade", nvgRGBA(0, 0, 6, 64) },
     { "aurore/notification/background", nvgRGBA(0, 0, 0, 178) }, // as the backdrop
     { "aurore/notification/text", nvgRGB(255, 255, 255) },
     { "aurore/click_pulse", nvgRGBA(25, 138, 198, 38) }, // same as highlight color1 with different opacity

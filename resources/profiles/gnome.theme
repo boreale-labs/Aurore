@@ -13,6 +13,7 @@ variants = light, dark
 [components]
 sidebar = list
 dialog = center
+page = slide-over
 toast = bottom-center
 button = pill
 focus = ring-thin
@@ -35,10 +36,13 @@ collapse = 250 bezier(0.215, 0.61, 0.355, 1)
 scroll = 250 bezier(0.215, 0.61, 0.355, 1)
 toast = 250 bezier(0.215, 0.61, 0.355, 1)
 dropdown = 200 bezier(0.215, 0.61, 0.355, 1)
-page_in = 250 bezier(0.215, 0.61, 0.355, 1)
-page_out = 250 bezier(0.215, 0.61, 0.355, 1)
-dialog = 250 bezier(0.215, 0.61, 0.355, 1)
-sheet = 250 bezier(0.215, 0.61, 0.355, 1)
+page_in = spring(1000, 1)
+page_out = spring(1000, 1)
+dialog = spring(500, 0.62)
+sheet = spring(400, 0.8)
+dialog_out = spring(500, 0.62)
+dialog_fade = spring(500, 0.62)
+sheet_out = spring(400, 0.8)
 
 [type]
 # libadwaita style classes at 96 dpi (.body 11 pt = 15 px, .caption 9 pt, .heading bold, .title-3/-2/-1
@@ -123,3 +127,5 @@ aurore/listitem/selectRadius = 9
 aurore/dialog/paddingTopBottom = 28
 aurore/dialog/paddingLeftRight = 32
 aurore/dialog/fontSize = 17
+aurore/dialog/motion_scale = 0.8
+aurore/dialog/motion_offset = 0

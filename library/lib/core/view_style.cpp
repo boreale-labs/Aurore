@@ -487,6 +487,7 @@ static bool parseEasing(const std::string& name, EasingFunction* easing)
         { "backIn", EasingFunction::backIn },
         { "backOut", EasingFunction::backOut },
         { "backInOut", EasingFunction::backInOut },
+        { "emphasized", EasingFunction::emphasized },
     };
     auto it = EASINGS.find(name);
     if (it == EASINGS.end())
