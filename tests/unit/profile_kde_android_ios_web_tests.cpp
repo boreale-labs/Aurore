@@ -47,7 +47,7 @@ const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
         { "kde", { { "sidebar", "global-drawer" }, { "list", "breeze" }, { "dialog", "breeze" }, { "toast", "bottom-right" }, { "button", "breeze" }, { "focus", "frame" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" } }, "sans-serif" },
-        { "android", { { "sidebar", "navigation-bar" }, { "dialog", "sheet" }, { "toast", "bottom-center" }, { "button", "pill" }, { "focus", "fill" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" } }, "roboto" },
+        { "android", { { "sidebar", "navigation-bar" }, { "dialog", "sheet" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" } }, "roboto" },
         { "ios", { { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" }, { "field", "uikit" }, { "progress", "uikit" }, { "segmented", "uikit" } }, "system-ui" },
         { "web", {}, "inter" },
     };
@@ -284,6 +284,198 @@ AURORE_TEST(ios_draws_its_screen) { drawScreen("ios"); }
 AURORE_TEST(ios_draws_its_dialog) { drawDialog("ios"); }
 AURORE_TEST(web_draws_its_screen) { drawScreen("web"); }
 AURORE_TEST(web_draws_its_dialog) { drawDialog("web"); }
+
+namespace
+{
+
+// Android's profile in one variant, with four buttons in a row
+struct MaterialRow
+{
+    Harness h;
+    aurore::Button *first, *plain, *accent, *off;
+    int clicks = 0;
+
+    explicit MaterialRow(bool dark)
+    {
+        this->h.platform()->setThemeVariant(dark ? aurore::ThemeVariant::DARK : aurore::ThemeVariant::LIGHT);
+        aurore::Application::setUserProfile("android");
+        aurore::Application::refreshProfile();
+        auto* box = new aurore::Box(aurore::Axis::ROW);
+        box->setPadding(40);
+        box->setAlignItems(aurore::AlignItems::FLEX_START);
+        auto add = [this, box](const char* text, const aurore::ButtonStyle* style)
+        {
+            auto* button = new aurore::Button();
+            button->setText(text);
+            button->setWidth(160);
+            button->setMarginRight(20);
+            button->registerClickAction([this](aurore::View*)
+                {
+                this->clicks++;
+                return true; });
+            button->setStyle(style);
+            box->addView(button);
+            return button;
+        };
+        this->first  = add("First", &aurore::BUTTONSTYLE_DEFAULT);
+        this->plain  = add("Tonal", &aurore::BUTTONSTYLE_DEFAULT);
+        this->accent = add("Filled", &aurore::BUTTONSTYLE_PRIMARY);
+        this->off    = add("Disabled", &aurore::BUTTONSTYLE_PRIMARY);
+        this->off->setState(aurore::ButtonState::DISABLED);
+        this->h.push(new aurore::Activity(box));
+        this->h.tap(aurore::BUTTON_LEFT); // the focus shows with keys, not after a touch
+        this->h.settle();
+    }
+    ~MaterialRow()
+    {
+        aurore::Application::setUserProfile("");
+        aurore::Application::refreshProfile();
+    }
+
+    bool near(aurore::View* view, float x, float y, int rgb)
+    {
+        const aurore::Rect f = view->getFrame();
+        const auto shot      = this->h.screenshot();
+        const auto pixel     = shot.at((int)(f.getMinX() + x), (int)(f.getMinY() + y));
+        bool same            = true;
+        for (int i = 0; i < 3; i++)
+            same = same && std::abs((int)pixel[i] - (rgb >> (16 - 8 * i) & 0xff)) <= 2;
+        if (!same)
+            std::printf("got %02x%02x%02x, wanted %06x\n", pixel[0], pixel[1], pixel[2], rgb);
+        return same;
+    }
+};
+
+} // namespace
+
+// Material 3's buttons, against the pixels of Compose 1.13.0 (tests/references/guides/android.json)
+AURORE_TEST(android_buttons_have_the_states_of_material)
+{
+    for (const bool dark : { false, true })
+    {
+        MaterialRow row(dark);
+        AURORE_CHECK_EQ(row.first->getHeight(), 40.0f);
+        AURORE_CHECK(row.near(row.plain, 20, 10, dark ? 0x4a4458 : 0xe8def8));
+        AURORE_CHECK(row.near(row.accent, 20, 10, dark ? 0xd0bcff : 0x6750a4));
+        AURORE_CHECK(row.near(row.off, 20, 10, dark ? 0x28272d : 0xe7e0e8));
+        // The ring: 2 of secondary on the edge, 2 more of onSecondary, nothing outside
+        AURORE_CHECK(row.near(row.first, 80, -1, dark ? 0x141218 : 0xfef7ff));
+        AURORE_CHECK(row.near(row.first, 80, 0, dark ? 0xccc2dc : 0x625b71));
+        AURORE_CHECK(row.near(row.first, 80, 1, dark ? 0xccc2dc : 0x625b71));
+        AURORE_CHECK(row.near(row.first, 80, 2, dark ? 0x332d41 : 0xffffff));
+        AURORE_CHECK(row.near(row.first, 80, 3, dark ? 0x332d41 : 0xffffff));
+        AURORE_CHECK(row.near(row.first, 80, 5, dark ? 0x4a4458 : 0xe8def8));
+
+        const aurore::Rect f = row.accent->getFrame();
+        row.h.mouseMove(f.getMidX(), f.getMidY());
+        row.h.settle();
+        AURORE_CHECK(row.near(row.accent, 20, 10, dark ? 0xc3aff4 : 0x725dab));
+    }
+}
+
+// Android's RippleDrawable: from the finger to the whole button, and gone once let go
+AURORE_TEST(android_ripple_starts_under_the_finger)
+{
+    MaterialRow row(false);
+    const aurore::Rect f = row.accent->getFrame();
+    row.h.touchDown(f.getMinX() + 20, f.getMidY());
+    row.h.advance(180);
+    const auto shot = row.h.screenshot();
+    const auto near = shot.at((int)f.getMinX() + 24, (int)f.getMidY() - 8), far = shot.at((int)f.getMaxX() - 24, (int)f.getMidY() - 8);
+    AURORE_CHECK(near[0] > far[0] + 4);
+    AURORE_CHECK(row.near(row.accent, f.getWidth() - 24, 12, 0x6750a4));
+    row.h.advance(600);
+    AURORE_CHECK(row.near(row.accent, 24, 12, 0x725dab)); // everywhere while it is held
+    AURORE_CHECK(row.near(row.accent, f.getWidth() - 24, 12, 0x725dab));
+    row.h.touchUp();
+    row.h.settle();
+    AURORE_CHECK(row.near(row.accent, 24, 12, 0x6750a4));
+    AURORE_CHECK_EQ(row.clicks, 1); // what notes the touch leaves the click to the button
+
+    // With the pad (its first key only shows the focus), from the middle
+    row.h.tap(aurore::BUTTON_LEFT);
+    row.h.settle();
+    row.h.press(aurore::BUTTON_A);
+    row.h.advance(400);
+    AURORE_CHECK(!row.near(aurore::Application::getCurrentFocus(), 80, 8, aurore::Application::getCurrentFocus() == row.accent ? 0x6750a4 : 0xe8def8));
+    row.h.release(aurore::BUTTON_A);
+    row.h.settle();
+    AURORE_CHECK_EQ(row.clicks, 2);
+}
+
+// The shader's numbers: from the touch to the middle halfway, 2.3 times the button at the end, and gone
+AURORE_TEST(android_ripple_follows_the_shader)
+{
+    const aurore::RippleSpot start = aurore::rippleAt(0, 60, 80), held = aurore::rippleAt(aurore::RIPPLE_HELD, 60, 80), end = aurore::rippleAt(1, 60, 80);
+    AURORE_CHECK(start.centred == 0.0f && start.opacity == 0.0f && start.outer == 0.0f);
+    AURORE_CHECK(held.centred == 1.0f && std::fabs(held.opacity - 5.0f / 6.0f) < 0.001f);
+    AURORE_CHECK(std::fabs((held.inner + held.outer) / 2 - 57.5f) < 0.01f); // half of 2.3 half diagonals of 50
+    AURORE_CHECK(end.opacity < 0.001f && std::fabs((end.inner + end.outer) / 2 - 115.0f) < 0.01f);
+    AURORE_CHECK_EQ(aurore::rippleAt(0.13f, 60, 80).opacity, 1.0f);
+}
+
+// DropdownMenu: as wide as its lines, against its anchor, its lines from edge to edge
+AURORE_TEST(android_menu_is_as_wide_as_its_lines)
+{
+    MaterialRow row(false);
+    auto width = [&row](std::initializer_list<const char*> lines, aurore::View* anchor)
+    {
+        auto* menu                   = new aurore::ContextMenu(anchor);
+        aurore::ContextMenuItem* one = nullptr;
+        for (const char* line : lines)
+            one = menu->addItem(line, [] {});
+        menu->open();
+        row.h.settle();
+        const aurore::Rect f = one->getFrame(), panel = one->getParent()->getFrame();
+        AURORE_CHECK_EQ(f.getHeight(), 48.0f);
+        AURORE_CHECK_EQ(f.getWidth(), panel.getWidth());
+        AURORE_CHECK_EQ(panel.getHeight(), 16.0f + 48.0f * lines.size());
+        AURORE_CHECK(std::fabs(panel.getMinY() - anchor->getFrame().getMaxY()) < 1.0f);
+        AURORE_CHECK(std::fabs(panel.getMinX() - anchor->getFrame().getMinX()) < 1.0f);
+        AURORE_CHECK(row.near(one, f.getWidth() - 4, 24, 0xf3edf7));
+        row.h.tap(aurore::BUTTON_B);
+        row.h.settle();
+        return panel.getWidth();
+    };
+    // It grows from its anchor: its top stays there while it opens (from the middle, it would start 11 lower)
+    auto* menu = new aurore::ContextMenu(row.first);
+    auto* line = menu->addItem("Cut", [] {});
+    auto* last = menu->addItem("Copy", [] {});
+    menu->open();
+    row.h.advance(50);
+    const aurore::Rect opening = line->getParent()->getFrame();
+    row.h.settle();
+    const aurore::Rect open = line->getParent()->getFrame();
+    AURORE_CHECK(opening.getMinY() < open.getMinY() - 0.5f && opening.getMinY() > open.getMinY() - 12.0f);
+    AURORE_CHECK_EQ(last->getFrame().getMinY(), line->getFrame().getMaxY());
+    row.h.tap(aurore::BUTTON_B);
+    row.h.settle();
+    AURORE_CHECK_EQ(width({ "Cut", "Copy" }, row.first), 112.0f);
+    const float middle = width({ "Cut", "Add to the list of games" }, row.first);
+    AURORE_CHECK(middle > 112.0f && middle < 280.0f);
+    AURORE_CHECK_EQ(width({ "Cut", "A line that is far too long to be shown whole in a menu" }, row.first), 280.0f);
+}
+
+// Snackbar: 48 high and 624 wide at most, 12 over the bottom edge, gone by itself
+AURORE_TEST(android_snackbar_has_the_sizes_of_material)
+{
+    MaterialRow row(true);
+    aurore::Application::notify("Saved to the library");
+    row.h.advance(600);
+    const auto shot = row.h.screenshot();
+    const float w = aurore::Application::ORIGINAL_WINDOW_WIDTH, h = aurore::Application::ORIGINAL_WINDOW_HEIGHT;
+    auto is = [&shot](float x, float y, int rgb)
+    {
+        const auto pixel = shot.at((int)x, (int)y);
+        for (int i = 0; i < 3; i++)
+            if (std::abs((int)pixel[i] - (rgb >> (16 - 8 * i) & 0xff)) > 2)
+                return false;
+        return true;
+    };
+    AURORE_CHECK(is(w / 2 + 200, h - 12 - 2, 0xe6e0e9) && is(w / 2 + 200, h - 12 - 46, 0xe6e0e9));
+    AURORE_CHECK(!is(w / 2 + 200, h - 10, 0xe6e0e9) && !is(w / 2 + 200, h - 12 - 50, 0xe6e0e9));
+    AURORE_CHECK(is(w / 2 - 310, h - 36, 0xe6e0e9) && !is(w / 2 - 314, h - 36, 0xe6e0e9));
+}
 
 int main(int argc, char** argv)
 {

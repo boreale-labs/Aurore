@@ -21,6 +21,20 @@ namespace
     constexpr float PILL_SIDE         = 12.0f; // at least, from the window's sides
     constexpr float PILL_HIDDEN_SCALE = 0.95f;
 
+    // The "snackbar" variant is Material 3's (Snackbar.kt, SnackbarHost.kt): across the bottom of a
+    // narrow window, 600 and its margins on a wide one
+    constexpr float SNACKBAR_WIDTH        = 624.0f;
+    constexpr float SNACKBAR_MIN_HEIGHT   = 48.0f;
+    constexpr float SNACKBAR_RADIUS       = 4.0f;
+    constexpr float SNACKBAR_START        = 16.0f;
+    constexpr float SNACKBAR_END          = 8.0f;
+    constexpr float SNACKBAR_VERTICAL     = 14.0f;
+    constexpr float SNACKBAR_MARGIN       = 12.0f; // around it
+    constexpr float SNACKBAR_HIDDEN_SCALE = 0.8f;
+    constexpr float SNACKBAR_TEXT         = 14.0f; // bodyMedium, on lines of 20
+    constexpr float SNACKBAR_LINE         = 20.0f;
+
+    bool isSnackbar() { return Application::getVariant("toast") == "snackbar"; }
     bool isPill() { return Application::getVariant("toast") == "bottom-pill"; }
 }
 
@@ -40,7 +54,7 @@ void NotificationManager::notify(const std::string& text, View* leading)
     auto* notification = new Notification(text, leading);
     // The newest on top (default) or, from the bottom edge, at the bottom
     const std::string& stackVariant = Application::getVariant("toast");
-    const bool fromBottom           = stackVariant == "bottom-center" || stackVariant == "bottom-right" || isPill();
+    const bool fromBottom           = stackVariant == "bottom-center" || stackVariant == "bottom-right" || isPill() || isSnackbar();
     if (fromBottom)
         this->addView(notification);
     else
@@ -53,12 +67,12 @@ void NotificationManager::notify(const std::string& text, View* leading)
     this->setWidth(width);
     // and clear of the safe area
     const Insets safe = Application::getSafeArea();
-    // The profile's toast variant: "bottom-center", "bottom-right" and "bottom-pill"
+    // The profile's toast variant: "bottom-center", "bottom-right", "bottom-pill" and "snackbar"
     // stack from the bottom edge up; "top-right", or none, is the core's corner
     const std::string& variant = Application::getVariant("toast");
     const float screenHeight   = (float)Application::ORIGINAL_WINDOW_HEIGHT;
-    this->setAlignItems(isPill() ? AlignItems::CENTER : AlignItems::STRETCH);
-    if (isPill())
+    this->setAlignItems(isPill() || isSnackbar() ? AlignItems::CENTER : AlignItems::STRETCH);
+    if (isPill() || isSnackbar())
     {
         this->setWidth((float)Application::ORIGINAL_WINDOW_WIDTH);
         this->setTranslationX(0.0f);
@@ -92,6 +106,11 @@ void NotificationManager::notify(const std::string& text, View* leading)
     if (isPill())
     {
         this->animatePill(notification, show, timeout);
+        return;
+    }
+    if (isSnackbar())
+    {
+        this->animateSnackbar(notification, timeout);
         return;
     }
     notification->timeoutTimer.reset(slide);
@@ -132,6 +151,38 @@ void NotificationManager::animatePill(Notification* notification, float show, fl
         notification->setTranslationY(still ? 0.0f : (1.0f - in) * (PILL_HEIGHT + PILL_MARGIN + PILL_SIDE));
         notification->setScale(still ? 1.0f : 1.0f + (PILL_HIDDEN_SCALE - 1.0f) * out);
         notification->setAlpha(still ? in * (1.0f - out) : 1.0f - out);
+    };
+    tick();
+    timer.setTickCallback(tick);
+    timer.setEndCallback([this, notification](bool)
+        { this->removeView(notification); });
+    timer.start();
+}
+
+// SnackbarHost's FadeInFadeOutWithScale: it grows as it appears, with the springs of what moves
+// (FastSpatial) and of the colours (FastEffects), and goes the same way
+void NotificationManager::animateSnackbar(Notification* notification, float timeout)
+{
+    static const MotionSpec spatial = parseMotionSpec("spring(1400, 0.9)").value();
+    static const MotionSpec effects = parseMotionSpec("spring(3800, 1)").value();
+    const bool still                = Application::getReduceMotion();
+    const float speed               = Motion::scaled(1.0f); // the user's, 0 without animations
+    const float last                = std::max(1.0f, std::max(spatial.duration, effects.duration) * speed);
+    // A clock in milliseconds: both springs are read from it, in then out
+    const float leave = last + timeout;
+    Animatable& timer = notification->timeoutTimer;
+    timer.reset(0.0f);
+    timer.addStep(leave + last, (int)(leave + last), EasingFunction::linear);
+    auto tick = [notification, still, speed, leave]()
+    {
+        const float at    = notification->timeoutTimer.getValue();
+        const bool out    = at >= leave;
+        const float since = out ? at - leave : at;
+        const float moved = speed > 0.0f ? spatial.progress(since / speed) : 1.0f;
+        const float faded = speed > 0.0f ? std::clamp(effects.progress(since / speed), 0.0f, 1.0f) : 1.0f;
+        const float size  = out ? 1.0f - moved : moved;
+        notification->setScale(still ? 1.0f : SNACKBAR_HIDDEN_SCALE + (1.0f - SNACKBAR_HIDDEN_SCALE) * size);
+        notification->setAlpha(out ? 1.0f - faded : faded);
     };
     tick();
     timer.setTickCallback(tick);
@@ -185,6 +236,31 @@ Notification::Notification(const std::string& text, View* leading)
         return;
     }
     this->setCornerRadius(style.getMetric("aurore/notification/corner_radius"));
+    if (isSnackbar())
+    {
+        this->setCornerRadius(SNACKBAR_RADIUS);
+        this->setElevation(ElevationRole::TOAST);
+        this->setAlignItems(AlignItems::CENTER);
+        this->setShrink(0);
+        this->setWidth(std::min(SNACKBAR_WIDTH, (float)Application::ORIGINAL_WINDOW_WIDTH - 2 * SNACKBAR_MARGIN));
+        this->setMinHeight(SNACKBAR_MIN_HEIGHT);
+        this->setPadding(SNACKBAR_VERTICAL, SNACKBAR_END, SNACKBAR_VERTICAL, SNACKBAR_START);
+        this->setMarginBottom(SNACKBAR_MARGIN);
+        this->label = new Label();
+        this->label->setFontSize(SNACKBAR_TEXT);
+        this->label->setLineHeight(SNACKBAR_LINE / SNACKBAR_TEXT);
+        this->label->setText(text);
+        this->label->setGrow(1.0f);
+        this->label->setWidth(0);
+        this->label->setThemeColor("textColor", "aurore/notification/text");
+        if (leading)
+        {
+            leading->setMarginRight(SNACKBAR_MARGIN);
+            this->addView(leading);
+        }
+        this->addView(this->label);
+        return;
+    }
     this->setElevation(ElevationRole::TOAST);
     this->setMarginBottom(style.getMetric("aurore/notification/spacing"));
     float padding = style.getMetric("aurore/notification/padding");

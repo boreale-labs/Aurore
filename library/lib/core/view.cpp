@@ -31,6 +31,8 @@
 #include <aurore/views/applet_frame.hpp>
 #include <aurore/views/elevated_surface.hpp>
 
+#include "../views/control_paint.hpp"
+
 // Avoid conflicts with macro definitions in windows.h
 #undef RGB
 #undef TRANSPARENT
@@ -747,13 +749,14 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     // core's pulsing ring; "ring-thin" a thin solid ring;
     // "ring-double" a solid ring with a lighter line inside it; "ring-inset" a
     // translucent one inside the view's own edge; "frame" an outline on
-    // that edge, over a tint of the accent; "fill" a filled background only;
+    // that edge, over a tint of the accent; "ring-material" two lines inside it; "fill" a filled background only;
     // "hover" a light fill only, like a pointer hover
     const std::string& focusVariant = Application::getVariant("focus");
+    const bool material             = focusVariant == "ring-material"; // Material 3's inset ring: two lines inside the edge
     const bool dual                 = focusVariant == "ring-double";
     const bool inset                = focusVariant == "ring-inset";
     const bool frame                = focusVariant == "frame";
-    const bool thin                 = focusVariant == "ring-thin" || dual || inset || frame;
+    const bool thin                 = focusVariant == "ring-thin" || dual || inset || frame || material;
     const bool fillOnly             = focusVariant == "fill" || focusVariant == "hover";
     if (fillOnly && !background)
         return nvgRestore(vg);
@@ -763,7 +766,9 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     float padding      = this->highlightPadding;
     float cornerRadius = this->highlightCornerRadius;
     float strokeWidth  = style["aurore/highlight/stroke_width"];
-    if (inset)
+    if (material)
+        strokeWidth = 0; // on the edge itself
+    else if (inset)
     {
         // libadwaita's outline comes in from around the view as it widens, and stops inside
         // its edge, or off it where the view asks for room (highlightPadding)
@@ -893,6 +898,12 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     }
     else
     {
+        if (material)
+        {
+            markFocusRing(vg, x, y, width, height, cornerRadius, a(theme["aurore/highlight/color1"]), a(theme["aurore/highlight/inner"]), alpha);
+            nvgRestore(vg);
+            return;
+        }
         if (thin)
         {
             // A thin solid ring: no shadow, no pulse
@@ -1781,8 +1792,15 @@ void View::onFocusGained()
     Style style = Application::getStyle();
 
     this->highlightAlpha.reset();
-    this->highlightAlpha.addStep(1.0f, Motion::duration(MotionRole::HIGHLIGHT, style["aurore/animations/highlight"]),
-        Motion::curve(MotionRole::HIGHLIGHT, EasingFunction::quadraticOut));
+    if (Application::getVariant("focus") == "ring-material")
+    {
+        // Its ring comes in with the spring of what moves (FastSpatial), and leaves with the role's
+        static const MotionSpec spatial = parseMotionSpec("spring(1400, 0.9)").value();
+        this->highlightAlpha.addStep(1.0f, Motion::scaled(spatial.duration), spatial.curve);
+    }
+    else
+        this->highlightAlpha.addStep(1.0f, Motion::duration(MotionRole::HIGHLIGHT, style["aurore/animations/highlight"]),
+            Motion::curve(MotionRole::HIGHLIGHT, EasingFunction::quadraticOut));
     this->highlightAlpha.start();
 
     this->focusEvent.fire(this);

@@ -140,7 +140,8 @@ aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_
 
 # Dynamic colour: HCT against Material's published values, the palettes of a
 # seed, the gamut, the derived theme text, Windows' accent palette
-aurore_host_test(dynamic_color dynamic_color_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/dynamic_color.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
+aurore_host_test(dynamic_color dynamic_color_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/dynamic_color.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
 
 # The on-screen keyboard's model: pages, limits, the keys a mask removes, UTF-8
 aurore_host_test(osk_model osk_model_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/osk_model.cpp)

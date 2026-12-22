@@ -1,6 +1,6 @@
 # The Android profile: the look of Material 3, as an inspiration, no asset of
 # Google's: a navigation bar at the bottom, bottom sheets for dialogs, pill buttons, a snackbar
-# at the bottom, and the system's dynamic accent. The text font is Roboto, read
+# at the bottom, and the system's dynamic colours. The text font is Roboto, read
 # from the system.
 schema = 1
 name = Android
@@ -14,9 +14,10 @@ variants = light, dark
 sidebar = navigation-bar
 dialog = sheet
 page = shift
-toast = bottom-center
-button = pill
-focus = fill
+toast = snackbar
+button = material
+menu = material
+focus = ring-material
 switch = material
 checkbox = material
 radio = material
@@ -86,9 +87,8 @@ bar_fade = 250 linear
 [elevation]
 # What is lifted, and how (docs/profiles.md, "Elevation")
 # Material 3: the levels of the menu (2), the dialog and the snackbar (3) and the sheet (1), the tones of
-# their containers against the background's (98, 6), the scrim
+# their containers against the background's (98, 6), the scrim. The menu fills with the surface's colour
 menu = 0 1 2 0 0.3 0.3, 0 2 6 2 0.15 0.15
-menu_tone = -4, 6
 menu_scrim = 0, 0
 menu_border = none
 dialog = 0 1 3 0 0.3 0.3, 0 4 8 3 0.15 0.15
@@ -99,17 +99,125 @@ sheet_tone = -2, 4
 sheet_scrim = 0.32, 0.32
 toast = 0 1 3 0 0.3 0.3, 0 4 8 3 0.15 0.15
 
+# Material 3's own scheme (ColorLightTokens, ColorDarkTokens), under the app's colours, a theme file
+# and the system's, which rewrite each of these keys from their palettes (core/dynamic_color.hpp,
+# schemeThemeText: these two sections are its text). Disabled: 38 % of the ink, flat where a view
+# needs an opaque one. The focus is material3-ripple's inset ring, secondary over onSecondary. A
+# chart's bars are chosen.
+[light]
+accent = #6750a4
+background = #fef7ff
+surface = #f3edf7
+text = #1d1b20
+danger = #b3261e
+cadran/surf2 = #e6e0e9
+aurore/sidebar/background = #f3edf7
+aurore/text_secondary = #49454f
+aurore/header/subtitle = #49454f
+aurore/list/listItem_value_color = #49454f
+cadran/text2 = #49454f
+cadran/text3 = #49454f
+aurore/text_disabled = #a9a3aa
+cadran/text_off = #a9a3aa
+aurore/sidebar/separator = #cac4d0
+aurore/applet_frame/separator = #cac4d0
+aurore/header/border = #cac4d0
+cadran/line = #cac4d0
+aurore/button/default_enabled_background = #e8def8
+aurore/button/default_enabled_text = #1d192b
+aurore/button/default_disabled_background = #1d1b201f
+aurore/button/default_disabled_text = #1d1b2061
+aurore/button/primary_enabled_text = #ffffff
+cadran/navy = #ffffff
+aurore/button/primary_disabled_background = #1d1b201a
+aurore/button/primary_disabled_text = #49454f61
+aurore/button/highlight_enabled_text = #6750a4
+aurore/button/highlight_disabled_text = #49454f61
+aurore/button/enabled_border_color = #cac4d0
+aurore/button/disabled_border_color = #cac4d01a
+aurore/backdrop = #00000052
+aurore/highlight/color1 = #625b71
+aurore/highlight/color2 = #625b71
+aurore/highlight/inner = #ffffff
+cadran/hl1 = #625b71
+cadran/hl2 = #625b71
+cadran/coral = #b3261e
+cadran/coral_soft = #f9dedc
+aurore/notification/background = #322f35
+aurore/notification/text = #f5eff7
+cadran/rail_active = #e8def8
+cadran/glow = #00000000
+cadran/bar = #79747e
+cadran/bar_today = #49454f
+aurore/dialog/border = #00000000
+
+[dark]
+accent = #d0bcff
+background = #141218
+surface = #211f26
+text = #e6e0e9
+danger = #f2b8b5
+cadran/surf2 = #36343b
+aurore/sidebar/background = #211f26
+aurore/text_secondary = #cac4d0
+aurore/header/subtitle = #cac4d0
+aurore/list/listItem_value_color = #cac4d0
+cadran/text2 = #cac4d0
+cadran/text3 = #cac4d0
+aurore/text_disabled = #646067
+cadran/text_off = #646067
+aurore/sidebar/separator = #49454f
+aurore/applet_frame/separator = #49454f
+aurore/header/border = #49454f
+cadran/line = #49454f
+aurore/button/default_enabled_background = #4a4458
+aurore/button/default_enabled_text = #e8def8
+aurore/button/default_disabled_background = #e6e0e91f
+aurore/button/default_disabled_text = #e6e0e961
+aurore/button/primary_enabled_text = #381e72
+cadran/navy = #381e72
+aurore/button/primary_disabled_background = #e6e0e91a
+aurore/button/primary_disabled_text = #cac4d061
+aurore/button/highlight_enabled_text = #d0bcff
+aurore/button/highlight_disabled_text = #cac4d061
+aurore/button/enabled_border_color = #49454f
+aurore/button/disabled_border_color = #49454f1a
+aurore/backdrop = #00000052
+aurore/highlight/color1 = #ccc2dc
+aurore/highlight/color2 = #ccc2dc
+aurore/highlight/inner = #332d41
+cadran/hl1 = #ccc2dc
+cadran/hl2 = #ccc2dc
+cadran/coral = #f2b8b5
+cadran/coral_soft = #8c1d18
+aurore/notification/background = #e6e0e9
+aurore/notification/text = #322f35
+cadran/rail_active = #4a4458
+cadran/glow = #00000000
+cadran/bar = #938f99
+cadran/bar_today = #cac4d0
+aurore/dialog/border = #00000000
+
 [metrics]
 
 # Context menu: Material 3's MenuTokens (CornerExtraSmall), items with square corners
 aurore/menu/corner_radius = 4
 aurore/menu/item_radius = 0
 aurore/menu/padding = 8
+aurore/menu/item_height = 48
+aurore/menu/item_padding = 12
+aurore/menu/item_text_size = 14
+aurore/menu/title_text_size = 14
+aurore/menu/icon_size = 24
+aurore/menu/icon_gap = 12
+aurore/menu/separator_margin = 0
+aurore/menu/separator_inset = 0
 
-# Larger touch targets, rounded shapes
-aurore/button/padding_top_bottom = 14
-aurore/button/padding_sides = 28
+# ButtonDefaults: 24 at the sides, 40 high. A label is as high as its font size here
+aurore/button/padding_top_bottom = 13
+aurore/button/padding_sides = 24
 aurore/button/border_thickness = 1
+# Rounded shapes
 aurore/highlight/corner_radius = 12
 aurore/highlight/stroke_width = 2
 aurore/shadow/width = 1
@@ -122,7 +230,7 @@ aurore/listitem/indent = 24
 aurore/dropdown/listItemHeight = 56
 
 # A snackbar and a sheet
-aurore/notification/corner_radius = 8
+aurore/notification/corner_radius = 4
 aurore/notification/margin_top = 16
 aurore/notification/margin_right = 16
 aurore/notification/spacing = 8

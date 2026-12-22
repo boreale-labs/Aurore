@@ -11,6 +11,7 @@
 #include <aurore/views/label.hpp>
 #include <aurore/views/rectangle.hpp>
 #include <aurore/views/scrolling_frame.hpp>
+#include <aurore/views/state_layer.hpp>
 
 namespace aurore
 {
@@ -89,6 +90,7 @@ class SidebarItem : public Box
     bool wide         = false;
     Label* icon       = nullptr;
 
+    StateLayer layer; ///< Material's hover and ripple, on the pill
     ControlTransition mark; ///< 0 to 1: the item becomes the active one, its own mark (Material)
     ControlTransition lit; ///< the same for its colours
 

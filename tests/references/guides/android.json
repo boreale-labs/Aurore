@@ -15,9 +15,10 @@
   "components": {
     "sidebar": "navigation-bar",
     "dialog": "sheet",
-    "toast": "bottom-center",
-    "button": "pill",
-    "focus": "fill",
+    "toast": "snackbar",
+    "button": "material",
+    "menu": "material",
+    "focus": "ring-material",
     "page": "shift",
     "switch": "material",
     "checkbox": "material",
@@ -151,19 +152,75 @@
       "value": 4,
       "status": "official",
       "source": "Compose Material 3 (androidx-main, compose/material3), read 2026-12-22: MenuTokens.ContainerShape, CornerExtraSmall"
-    }
-  ],
-  "known_gaps": [
+    },
     {
       "key": "aurore/button/padding_sides",
-      "guide": 24,
-      "current": 28,
+      "value": 24,
       "status": "official",
-      "source": "Material Components for Android (button/res/values/dimens.xml), read 2026-12-21: m3_btn_padding_left/right 24dp",
-      "why": "drawn at the console scale; reworked with the Material buttons in M7a",
-      "lot": "M7a"
+      "source": "androidx compose/material3 1.5.0, Button.kt, read 2026-12-22: ButtonHorizontalPadding 24.dp"
+    },
+    {
+      "key": "aurore/button/padding_top_bottom",
+      "value": 13,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ButtonSmallTokens.ContainerHeight 40.dp around a label of 14, read and measured on Compose 1.13.0, 2026-12-22"
+    },
+    {
+      "key": "aurore/menu/padding",
+      "value": 8,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: DropdownMenuVerticalPadding"
+    },
+    {
+      "key": "aurore/menu/item_height",
+      "value": 48,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: MenuListItemContainerHeight"
+    },
+    {
+      "key": "aurore/menu/item_padding",
+      "value": 12,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: DropdownMenuItemHorizontalPadding"
+    },
+    {
+      "key": "aurore/menu/item_text_size",
+      "value": 14,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: labelLarge"
+    },
+    {
+      "key": "aurore/menu/icon_size",
+      "value": 24,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: ListItemLeadingIconSize"
+    },
+    {
+      "key": "aurore/menu/icon_gap",
+      "value": 12,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: the start of the text after an icon"
+    },
+    {
+      "key": "aurore/menu/separator_margin",
+      "value": 0,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: HorizontalDivider, nothing around it"
+    },
+    {
+      "key": "aurore/menu/item_radius",
+      "value": 0,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, Menu.kt and ListTokens/MenuTokens, read and measured on Compose 1.13.0, 2026-12-22: a line goes from edge to edge"
+    },
+    {
+      "key": "aurore/notification/corner_radius",
+      "value": 4,
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, SnackbarTokens.ContainerShape, CornerExtraSmall, read 2026-12-22"
     }
   ],
+  "known_gaps": [],
   "motion": {
     "status": "official",
     "source": "Material 3 easing and duration tokens (m3.material.io/styles/motion/easing-and-duration/tokens-specs), read 2026-12-21",
@@ -470,11 +527,6 @@
       "status": "official",
       "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-menu, level 2"
     },
-    "menu_tone": {
-      "value": "-4, 6",
-      "status": "official",
-      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: surface-container, tones 94 and 12, against the background's 98 and 6"
-    },
     "menu_scrim": {
       "value": "0, 0",
       "status": "documented",
@@ -520,5 +572,322 @@
       "status": "official",
       "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-snackbar, level 3"
     }
-  }
+  },
+  "colors": [
+    {
+      "key": "accent",
+      "light": "#6750a4",
+      "dark": "#d0bcff",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: primary"
+    },
+    {
+      "key": "background",
+      "light": "#fef7ff",
+      "dark": "#141218",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: surface"
+    },
+    {
+      "key": "surface",
+      "light": "#f3edf7",
+      "dark": "#211f26",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: surfaceContainer"
+    },
+    {
+      "key": "text",
+      "light": "#1d1b20",
+      "dark": "#e6e0e9",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurface"
+    },
+    {
+      "key": "danger",
+      "light": "#b3261e",
+      "dark": "#f2b8b5",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: error"
+    },
+    {
+      "key": "cadran/surf2",
+      "light": "#e6e0e9",
+      "dark": "#36343b",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: surfaceContainerHighest"
+    },
+    {
+      "key": "aurore/sidebar/background",
+      "light": "#f3edf7",
+      "dark": "#211f26",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: surfaceContainer (NavigationBarTokens.ContainerColor)"
+    },
+    {
+      "key": "aurore/text_secondary",
+      "light": "#49454f",
+      "dark": "#cac4d0",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurfaceVariant"
+    },
+    {
+      "key": "aurore/header/subtitle",
+      "light": "#49454f",
+      "dark": "#cac4d0",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurfaceVariant"
+    },
+    {
+      "key": "aurore/list/listItem_value_color",
+      "light": "#49454f",
+      "dark": "#cac4d0",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurfaceVariant"
+    },
+    {
+      "key": "cadran/text2",
+      "light": "#49454f",
+      "dark": "#cac4d0",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurfaceVariant"
+    },
+    {
+      "key": "cadran/text3",
+      "light": "#49454f",
+      "dark": "#cac4d0",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurfaceVariant"
+    },
+    {
+      "key": "aurore/text_disabled",
+      "light": "#a9a3aa",
+      "dark": "#646067",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurface at 38 %, flat on the surface"
+    },
+    {
+      "key": "cadran/text_off",
+      "light": "#a9a3aa",
+      "dark": "#646067",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurface at 38 %, flat on the surface"
+    },
+    {
+      "key": "aurore/sidebar/separator",
+      "light": "#cac4d0",
+      "dark": "#49454f",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: outlineVariant (DividerTokens.Color)"
+    },
+    {
+      "key": "aurore/applet_frame/separator",
+      "light": "#cac4d0",
+      "dark": "#49454f",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: outlineVariant (DividerTokens.Color)"
+    },
+    {
+      "key": "aurore/header/border",
+      "light": "#cac4d0",
+      "dark": "#49454f",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: outlineVariant (DividerTokens.Color)"
+    },
+    {
+      "key": "cadran/line",
+      "light": "#cac4d0",
+      "dark": "#49454f",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: outlineVariant (DividerTokens.Color)"
+    },
+    {
+      "key": "aurore/button/default_enabled_background",
+      "light": "#e8def8",
+      "dark": "#4a4458",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: secondaryContainer (FilledTonalButtonTokens)"
+    },
+    {
+      "key": "aurore/button/default_enabled_text",
+      "light": "#1d192b",
+      "dark": "#e8def8",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSecondaryContainer (FilledTonalButtonTokens)"
+    },
+    {
+      "key": "aurore/button/default_disabled_background",
+      "light": "#1d1b201f",
+      "dark": "#e6e0e91f",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurface at 12 % (FilledTonalButtonTokens)"
+    },
+    {
+      "key": "aurore/button/default_disabled_text",
+      "light": "#1d1b2061",
+      "dark": "#e6e0e961",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurface at 38 % (FilledTonalButtonTokens)"
+    },
+    {
+      "key": "aurore/button/primary_enabled_text",
+      "light": "#ffffff",
+      "dark": "#381e72",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onPrimary"
+    },
+    {
+      "key": "cadran/navy",
+      "light": "#ffffff",
+      "dark": "#381e72",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onPrimary"
+    },
+    {
+      "key": "aurore/button/primary_disabled_background",
+      "light": "#1d1b201a",
+      "dark": "#e6e0e91a",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurface at 10 % (FilledButtonTokens)"
+    },
+    {
+      "key": "aurore/button/primary_disabled_text",
+      "light": "#49454f61",
+      "dark": "#cac4d061",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurfaceVariant at 38 % (FilledButtonTokens)"
+    },
+    {
+      "key": "aurore/button/highlight_enabled_text",
+      "light": "#6750a4",
+      "dark": "#d0bcff",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: primary (TextButtonTokens)"
+    },
+    {
+      "key": "aurore/button/highlight_disabled_text",
+      "light": "#49454f61",
+      "dark": "#cac4d061",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSurfaceVariant at 38 % (TextButtonTokens)"
+    },
+    {
+      "key": "aurore/button/enabled_border_color",
+      "light": "#cac4d0",
+      "dark": "#49454f",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: outlineVariant (OutlinedButtonTokens)"
+    },
+    {
+      "key": "aurore/button/disabled_border_color",
+      "light": "#cac4d01a",
+      "dark": "#49454f1a",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: outlineVariant at 10 % (OutlinedButtonTokens)"
+    },
+    {
+      "key": "aurore/backdrop",
+      "light": "#00000052",
+      "dark": "#00000052",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: scrim at 32 % (ScrimTokens)"
+    },
+    {
+      "key": "aurore/highlight/color1",
+      "light": "#625b71",
+      "dark": "#ccc2dc",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: secondary (RippleDefaults, the inset focus ring)"
+    },
+    {
+      "key": "aurore/highlight/color2",
+      "light": "#625b71",
+      "dark": "#ccc2dc",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: secondary (RippleDefaults, the inset focus ring)"
+    },
+    {
+      "key": "aurore/highlight/inner",
+      "light": "#ffffff",
+      "dark": "#332d41",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: onSecondary (RippleDefaults, the inset focus ring)"
+    },
+    {
+      "key": "cadran/hl1",
+      "light": "#625b71",
+      "dark": "#ccc2dc",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: secondary (RippleDefaults, the inset focus ring)"
+    },
+    {
+      "key": "cadran/hl2",
+      "light": "#625b71",
+      "dark": "#ccc2dc",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: secondary (RippleDefaults, the inset focus ring)"
+    },
+    {
+      "key": "cadran/coral",
+      "light": "#b3261e",
+      "dark": "#f2b8b5",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: error"
+    },
+    {
+      "key": "cadran/coral_soft",
+      "light": "#f9dedc",
+      "dark": "#8c1d18",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: errorContainer"
+    },
+    {
+      "key": "aurore/notification/background",
+      "light": "#322f35",
+      "dark": "#e6e0e9",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: inverseSurface (SnackbarTokens)"
+    },
+    {
+      "key": "aurore/notification/text",
+      "light": "#f5eff7",
+      "dark": "#322f35",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: inverseOnSurface (SnackbarTokens)"
+    },
+    {
+      "key": "cadran/rail_active",
+      "light": "#e8def8",
+      "dark": "#4a4458",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: secondaryContainer (NavigationRailTokens)"
+    },
+    {
+      "key": "cadran/glow",
+      "light": "#00000000",
+      "dark": "#00000000",
+      "status": "chosen",
+      "source": "No glow behind the page"
+    },
+    {
+      "key": "cadran/bar",
+      "light": "#79747e",
+      "dark": "#938f99",
+      "status": "chosen",
+      "source": "A chart's bars have no counterpart: outline"
+    },
+    {
+      "key": "cadran/bar_today",
+      "light": "#49454f",
+      "dark": "#cac4d0",
+      "status": "chosen",
+      "source": "A chart's bars have no counterpart: onSurfaceVariant"
+    },
+    {
+      "key": "aurore/dialog/border",
+      "light": "#00000000",
+      "dark": "#00000000",
+      "status": "chosen",
+      "source": "A Material dialog has no outline"
+    }
+  ]
 }

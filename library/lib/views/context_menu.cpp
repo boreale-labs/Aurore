@@ -24,6 +24,14 @@ namespace
     constexpr float PANEL_MARGIN = 16; // from the screen's edges
     constexpr float ANCHOR_GAP   = 8;
 
+    // Material 3's DropdownMenu (Menu.kt, MenuTokens): against its anchor, from
+    // its narrowest to its widest, and 80 % of its size when closed
+    constexpr float MENU_MIN_WIDTH = 112;
+    constexpr float MENU_MAX_WIDTH = 280;
+    constexpr float MENU_CLOSED    = 0.8f;
+
+    bool isMaterialMenu() { return Application::getVariant("menu") == "material"; }
+
     // A picture for a path, a Material Icons glyph otherwise
     View* makeIcon(const std::string& icon)
     {
@@ -65,6 +73,13 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
         this->setHideClickAnimation(true);
         this->setTracksPointer(true);
     }
+    if (isMaterialMenu())
+    {
+        this->material = true;
+        this->setHideClickAnimation(true);
+        this->setTracksPointer(true);
+        this->layer.follow(this);
+    }
     if (focus == "ring-double")
     {
         // WinUI's menu items keep the default FocusVisualMargin (0): both lines are inside
@@ -87,6 +102,8 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
     this->label->setText(text);
     this->label->setFontSize(style["aurore/menu/item_text_size"]);
     this->label->setSingleLine(true);
+    if (this->material)
+        this->label->setFontWeight(500);
     this->label->setGrow(1);
     this->label->setShrink(1);
     this->addView(this->label);
@@ -112,6 +129,8 @@ void ContextMenuItem::draw(NVGcontext* vg, float x, float y, float width, float 
             nvgFill(vg);
         }
     }
+    if (this->material)
+        this->layer.draw(vg, this, x, y, width, height, this->getCornerRadius(), ctx->theme["aurore/text"], true);
     Box::draw(vg, x, y, width, height, style, ctx);
 }
 
@@ -120,6 +139,7 @@ void ContextMenuItem::draw(NVGcontext* vg, float x, float y, float width, float 
 ContextMenu::ContextMenu(View* anchor)
     : Box(Axis::COLUMN)
     , anchor(anchor)
+    , material(isMaterialMenu())
 {
     this->dimBackground();
 
@@ -130,11 +150,18 @@ ContextMenu::ContextMenu(View* anchor)
     this->panel = new Box(Axis::COLUMN);
     this->panel->setPositionType(PositionType::ABSOLUTE);
     Style style = Application::getStyle();
-    this->panel->setWidth(style["aurore/menu/width"]);
+    if (this->material)
+    {
+        this->panel->setMinWidth(MENU_MIN_WIDTH);
+        this->panel->setMaxWidth(MENU_MAX_WIDTH);
+    }
+    else
+        this->panel->setWidth(style["aurore/menu/width"]);
     this->panel->setGap(style["aurore/menu/item_gap"]);
-    this->panel->setPadding(style["aurore/menu/padding"]);
+    const float padding = style["aurore/menu/padding"];
+    this->panel->setPadding(padding, this->material ? 0 : padding, padding, this->material ? 0 : padding);
     this->panel->setCornerRadius(style["aurore/menu/corner_radius"]);
-    this->panel->setThemeColor("backgroundColor", "aurore/background");
+    this->panel->setThemeColor("backgroundColor", this->material ? "aurore/highlight/background" : "aurore/background"); // surfaceContainer, or lifted by its tone
     this->panel->setThemeColor("borderColor", "aurore/sidebar/separator");
     this->panel->setBorderThickness(1);
     this->panel->setShadowType(ShadowType::GENERIC);
@@ -230,7 +257,7 @@ void ContextMenu::open()
         this->anchorFrame = this->anchor->getFrame();
     this->anchor = nullptr;
 
-    Application::pushActivity(new Activity(this), TransitionAnimation::FADE);
+    Application::pushActivity(new Activity(this), this->material ? TransitionAnimation::NONE : TransitionAnimation::FADE); // it comes in by itself (grow)
 }
 
 void ContextMenu::close(std::function<void()> then)
@@ -250,7 +277,39 @@ void ContextMenu::close(std::function<void()> then)
 void ContextMenu::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     this->place();
+    if (this->material)
+        this->grow();
     Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+// Material's DropdownMenuContent: it grows from the point of its anchor, with the
+// spring of what moves (FastSpatial), and appears with that of the colours (FastEffects)
+void ContextMenu::grow()
+{
+    static const MotionSpec spatial = parseMotionSpec("spring(1400, 0.9)").value();
+    static const MotionSpec effects = parseMotionSpec("spring(3800, 1)").value();
+    const float to                  = this->closing ? 0.0f : 1.0f;
+    this->grown.to(to, Motion::scaled(spatial.duration), spatial.curve);
+    this->shown.to(to, Motion::scaled(effects.duration), effects.curve);
+    const float scale = MENU_CLOSED + (1.0f - MENU_CLOSED) * this->grown.get();
+
+    // calculateTransformOrigin: the edge it shares with the anchor, else the middle of what they share
+    const auto origin = [](float from, float to, float anchorFrom, float anchorTo)
+    {
+        if (from >= anchorTo)
+            return 0.0f;
+        if (to <= anchorFrom)
+            return 1.0f;
+        return to <= from ? 0.0f : ((std::max(from, anchorFrom) + std::min(to, anchorTo)) / 2 - from) / (to - from);
+    };
+    const float left = this->placed.x, top = this->placed.y;
+    const float width = this->panel->getWidth(), height = this->panel->getHeight();
+    const float px = origin(left, left + width, this->anchorFrame.getMinX(), this->anchorFrame.getMaxX());
+    const float py = origin(top, top + height, this->anchorFrame.getMinY(), this->anchorFrame.getMaxY());
+    this->panel->setScale(scale); // around its middle
+    this->panel->setTranslationX((px - 0.5f) * width * (1.0f - scale));
+    this->panel->setTranslationY((py - 0.5f) * height * (1.0f - scale));
+    this->panel->setAlpha(std::clamp(this->shown.get(), 0.0f, 1.0f));
 }
 
 // Below the anchor, else above, else as low as fits; its left edge on the
@@ -264,19 +323,24 @@ void ContextMenu::place()
     if (screenWidth <= 0 || height <= 0)
         return;
 
-    float top = this->anchorFrame.getMaxY() + ANCHOR_GAP;
+    const float gap = this->material ? 0.0f : ANCHOR_GAP;
+    float top       = this->anchorFrame.getMaxY() + gap;
     if (top + height > screenHeight - PANEL_MARGIN)
     {
-        top = this->anchorFrame.getMinY() - ANCHOR_GAP - height;
+        top = this->anchorFrame.getMinY() - gap - height;
         if (top < PANEL_MARGIN)
             top = std::max(PANEL_MARGIN, screenHeight - PANEL_MARGIN - height);
     }
 
-    float left = std::clamp(this->anchorFrame.getMinX(), PANEL_MARGIN, std::max(PANEL_MARGIN, screenWidth - PANEL_MARGIN - width));
+    float left = this->anchorFrame.getMinX();
+    if (this->material && left + width > screenWidth - PANEL_MARGIN)
+        left = this->anchorFrame.getMaxX() - width; // its right edge on the anchor's
+    left = std::clamp(left, PANEL_MARGIN, std::max(PANEL_MARGIN, screenWidth - PANEL_MARGIN - width));
 
     // Only when it moves: setting the position lays the screen out again
-    if ((int)top != (int)this->panel->getLocalY() || (int)left != (int)this->panel->getLocalX())
+    if ((int)top != (int)this->placed.y || (int)left != (int)this->placed.x)
     {
+        this->placed = Point(left, top);
         this->panel->setPositionTop(top);
         this->panel->setPositionLeft(left);
     }
