@@ -14,7 +14,7 @@ build/tests/aurore-scenes --profile windows --theme light --scale 2 --accent 007
 build/tests/aurore-scenes --film dialog-open --profile macos --frames 30 -o shots
 ```
 
-The scenes are the same on every profile: buttons in their states (rest, focus, mouse over, pressed, disabled), the settings cells (switch off and on, selector, slider, field, detail), a header and a list with a selection, a dialog, a toast. Only the profile (`--profile`), the theme (`--theme`), the scale (`--scale 1|2`, a window of 800x480 logical pixels drawn on 800x480 or 1600x960) and the accent (`--accent rrggbb`, else none) change how they look.
+The scenes are the same on every profile: buttons in their states (rest, focus, mouse over, pressed, disabled), the settings cells (switch off and on, selector, slider, field, detail), a header and a list with a selection, a list that scrolls by one entry, a choice list that opens, a dialog, a toast. Only the profile (`--profile`), the theme (`--theme`), the scale (`--scale 1|2`, a window of 800x480 logical pixels drawn on 800x480 or 1600x960) and the accent (`--accent rrggbb`, else none) change how they look.
 
 A still is `<out>/<profile>/<theme>-<scale>x/<scene>.png` with a `<scene>.json` beside it (`schema` 1): the frame of each view with an id, in logical pixels of the 800x480 window (the scenes run on that design size, `AURORE_DESIGN_SIZE=800x480`, so a frame times `--scale` is a pixel of the picture), which `refcompare` reads for its T0 level. The dialog's box and buttons are there too, under the ids of its layout (`aurore/dialog/container`, `aurore/dialog/button1`, `aurore/dialog/button2`). A film (`--film`, the scenes marked `(film)` in `--list`) is `<scene>.film/NNNN.png` and a `trace.json` (`schema` 1) with the frame, alpha and scale of the tracked views at each step.
 
@@ -82,3 +82,22 @@ It needs numpy and Pillow (`selftest` is skipped without numpy). It runs where t
 A reference graded below A is judged with a looser margin (B ×1.5, C ×2.5); D never fails a build, it is counted. The `report` command gives each reference its grade and says why it is not better: a lossy copy, an unknown scale, a system version not recorded, no region marked.
 
 Curves: a film's progress (0 to 1, from how far each image is from the first, relative to the last) is compared with a reference curve `{"schema": 1, "duration_ms": N, "progress": [0, …, 1]}` (samples evenly spaced): the duration to one frame and the RMS error of the curve ≤ 2 %. Published curves (WinUI, Material, libadwaita, Breeze) come from their sources; a recording checks them, and for Apple it is the source.
+
+### Curves from a recording
+
+`curvefit.py` reads a movement in a screen recording and finds the curve that `[motion]` can write (numpy and ffmpeg):
+
+```sh
+python3 -I tools/refcompare/curvefit.py find menu.mp4 --start 10 --end 40
+python3 -I tools/refcompare/curvefit.py measure menu.mp4 --start 12.1 --end 12.6 --roi 60,60,1300,200 -o open1.json
+python3 -I tools/refcompare/curvefit.py measure menu.mp4 --start 20.4 --end 21.2 --track x --travel 1280 -o push1.json
+python3 -I tools/refcompare/curvefit.py fit open1.json open2.json
+```
+
+1. `find` lists the moments when the picture moves.
+2. `measure` turns one of them into progress samples, from the first and last images of the range: `mix` (the default) for a fade, `x`, `y` or `size` for something that slides or grows. `--roi` keeps one element, `--travel` gives the distance when it starts outside the picture. The times are the recording's own.
+3. `fit` adjusts a Bezier, a damped spring and the closest named easing, and prints each as `[motion]` text with its duration (and its uncertainty), its RMS error and its largest one. Several sightings of the same movement are fitted together: one shape, each with its own start between two images, which is what gives a precision finer than one image.
+
+A fit is kept when its RMS error is at most `curves.max_rms_error` (2 %) and at least `curves.min_moving_samples` images (5) were taken while it moved. Under that, only the length is known. `selftest` finds known curves again from 30 and 60 images a second, with noise; it runs in the tests.
+
+The recording stays out of this repository, like every reference. What goes in is the entry in the guide's `measures`: the source (its address), the element, the number of sightings, the images, the errors. Prefer a direct capture at 60 images a second; a filmed screen, or a recording whose rate differs from the interface's, is not usable.

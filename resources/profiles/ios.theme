@@ -42,10 +42,10 @@ collapse = spring-bounce(0.5, 0)
 scroll = spring-bounce(0.5, 0)
 toast = spring-bounce(0.5, 0.15)
 dropdown = spring-bounce(0.5, 0.15)
-page_in = spring-bounce(0.5, 0)
-page_out = spring-bounce(0.5, 0)
+page_in = spring(333, 1)
+page_out = spring(333, 1)
 dialog = spring-bounce(0.5, 0.15)
-sheet = spring-bounce(0.5, 0)
+sheet = spring(333, 1)
 
 [metrics]
 aurore/button/padding_top_bottom = 14

@@ -18,7 +18,7 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 ## Built-in profiles
 
-`switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
+`switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on a screen at rest, only how it moves ([Motion](#motion-motion)) (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
 `vita`, `3ds` and `ps4` (`resources/profiles/vita.theme`, `3ds.theme`, `ps4.theme`) are the consoles' profiles, inspired by their system interface and nothing more (no logo, no icon, no sound, no console font). Each platform returns its own from `getNativeProfile()`, so an app on the console gets it by default (the app's or the user's choice still wins), and `--profile vita`, `3ds` or `ps4` draws it on the desktop, with `--simulate` for the screen:
 
@@ -98,15 +98,20 @@ scroll = 250 cubic-out             # or the name of an easing
 | `spring-bounce(duration_s, bounce)` | SwiftUI's `spring(duration:bounce:)`: stiffness (2 pi / duration)^2, ratio 1 - bounce | the HIG's smooth, snappy and bouncy presets |
 | an easing name | `linear`, `cubic-out`, `quadratic-in-out`... | any |
 
-A spring is solved in closed form (underdamped, critical and overdamped), and the step lasts until it stays within 0.2 % of its target, so a spring role needs no duration. What a profile does not name keeps the duration of the style's `aurore/animations/*` metric and the easing it always had: the `switch` profile and the neutral one move exactly as before (the reference pictures did not change).
+A spring is solved in closed form (underdamped, critical and overdamped), and the step lasts until it stays within 0.2 % of its target, so a spring role needs no duration. What a profile does not name keeps the duration of the style's `aurore/animations/*` metric and the easing it always had: the neutral profile moves exactly as before.
 
 | Profile | Where its values come from | Status |
 |---|---|---|
 | `windows` | Fluent 2 tokens (`microsoft/fluentui`, durations and curves): show `normal` + `decelerate_mid`, hide `fast` + `accelerate_mid`... | official |
 | `android` | Material 3 `MotionScheme.standard()` springs (`androidx.compose.material3`, `StandardMotionTokens`): effects 1600 and 3800 at ratio 1 for fades and presses, spatial 700 and 1400 at 0.9 for movement | official |
-| `macos`, `ios` | the HIG's spring presets (smooth, snappy), as `spring-bounce(0.5, 0)` and `(0.5, 0.15)` | documented |
+| `macos`, `ios` | the HIG's spring presets (smooth, snappy), as `spring-bounce(0.5, 0)` and `(0.5, 0.15)`, except the roles below | documented |
+| `ios`: `page_in`, `page_out`, `sheet` | the Settings app: one spring, stiffness 333, critically damped | measured |
+| `macos`: `dialog`, `sheet` | the sheets of System Settings: 184 ms, without a rebound | measured |
+| `switch`: `highlight`, `scroll`, `dropdown`, `page_in`, `page_out`, `dialog` | the console's own menu; the other roles were not seen, so they are not written and keep the style's duration | measured |
 | `gnome` | libadwaita's timed animation, 200 to 250 ms, `ease-out-cubic` | documented |
 | `kde` | Kirigami's units (50, 100, 200 ms), `OutCubic` and `InOutQuad` | documented |
+
+A **measured** role comes from a recording read by `tools/refcompare/curvefit.py` ([how](reference-bench.md#curves-from-a-recording)). The `measures` list of the guide's table says for each what was seen, on which recording, how many times, with how many images and what error (at most 2 % RMS). A console's table is `partial`: it names only the roles that were measured, and the test checks that the profile writes no other.
 
 The curves each profile draws are in `tests/host/motion_tests.cpp` (`AURORE_MOTION_DUMP=<file>` writes them as CSV).
 
