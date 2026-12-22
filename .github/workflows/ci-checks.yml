@@ -1,0 +1,82 @@
+# Called by ci.yml: what checks the sources without building them for a platform.
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      # The outputs of ci.yml's `changes` job, as JSON: what this run builds
+      plan:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: ${{ fromJSON(inputs.plan).code == 'true' }}
+    name: format
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      # The version .clang-format is written for, from PyPI: the same on any
+      # runner, whichever clang-format its Ubuntu ships
+      CLANG_FORMAT_VERSION: 18.1.8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: clang-format
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clang-format"
+          "$RUNNER_TEMP/clang-format/bin/pip" install -q "clang-format==$CLANG_FORMAT_VERSION"
+          git ls-files '*.c' '*.cc' '*.cpp' '*.h' '*.hpp' '*.m' '*.mm' ':!:**/extern/**' \
+            | xargs "$RUNNER_TEMP/clang-format/bin/clang-format" --dry-run --Werror
+
+  # Each file says its licence and copyright, in SPDX tags or REUSE.toml, and
+  # each licence named has its text in LICENSES/ (CONTRIBUTING.md)
+  licenses:
+    if: ${{ fromJSON(inputs.plan).mode != '' }}
+    name: licences (REUSE)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      REUSE_VERSION: 6.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: reuse lint
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reuse"
+          "$RUNNER_TEMP/reuse/bin/pip" install -q "reuse==$REUSE_VERSION"
+          "$RUNNER_TEMP/reuse/bin/reuse" lint
+
+  docs:
+    if: ${{ fromJSON(inputs.plan).mode != '' }}
+    name: API reference (Doxygen)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true   # library/boreale-site: build_api.py builds on build_site.py
+      - name: Install Doxygen and Python-Markdown
+        run: |
+          sudo apt update -y
+          sudo apt install -y --no-install-recommends doxygen python3-markdown
+      # Doxygen fails on a warning (WARN_AS_ERROR in docs/Doxyfile); the
+      # pages fail on a name of the home page the headers lost, or on a
+      # comment's markup they cannot show. The website (site.yml) publishes
+      # them.
+      - name: Build the reference
+        run: |
+          doxygen docs/Doxyfile
+          python3 tools/site/build_api.py build_docs/xml build_api
+      - name: The website's own version
+        # tools/site/build_site.py puts Aurore's version from CHANGELOG.md in the menu, not boreale.dev's
+        run: python3 tests/tools/site_versions_test.py

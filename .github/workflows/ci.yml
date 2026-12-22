@@ -1,0 +1,191 @@
+name: Build the Aurore demo
+
+# Which jobs run depends on the event (the `changes` job, CONTRIBUTING.md): a pull
+# request builds one pilot per platform family and only what its files touch;
+# main builds more; the whole matrix runs every night (and on request:
+# workflow_dispatch, or the ci-full label on a pull request). The jobs are in one
+# file per family, ci-<family>.yml, called below. The one required check is
+# `ci-ok`, at the end.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+# A new push to a pull request stops the run of the previous one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' && 'night' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # What this run builds, from the event and the files of the pull request.
+  # The matrices of each job are in .github/ci-matrices.json: `pr` entries run
+  # on a pull request, `pr` and `main` ones on a push to main, all of them at
+  # night, on request (workflow_dispatch, label ci-full) and when the pull
+  # request touches the workflows or a CMake file. A pull request that touches
+  # a platform's folder also builds all of that platform's entries.
+  changes:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      code: ${{ steps.plan.outputs.code }}
+      ps4: ${{ steps.plan.outputs.ps4 }}
+      webos: ${{ steps.plan.outputs.webos }}
+      ctr: ${{ steps.plan.outputs.ctr }}
+      web: ${{ steps.plan.outputs.web }}
+      gcc16: ${{ steps.plan.outputs.gcc16 }}
+      switch2: ${{ steps.plan.outputs.switch2 }}
+      gradle: ${{ steps.plan.outputs.gradle }}
+      fuzz: ${{ steps.plan.outputs.fuzz }}
+      m_ios: ${{ steps.plan.outputs.m_ios }}
+      m_psv: ${{ steps.plan.outputs.m_psv }}
+      m_switch: ${{ steps.plan.outputs.m_switch }}
+      m_android: ${{ steps.plan.outputs.m_android }}
+      m_macos: ${{ steps.plan.outputs.m_macos }}
+      m_windows: ${{ steps.plan.outputs.m_windows }}
+      m_linux: ${{ steps.plan.outputs.m_linux }}
+      m_linux_run: ${{ steps.plan.outputs.m_linux_run }}
+      m_linux_sdl_tests: ${{ steps.plan.outputs.m_linux_sdl_tests }}
+      m_linux_variants: ${{ steps.plan.outputs.m_linux_variants }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci-matrices.json
+          sparse-checkout-cone-mode: false
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          mode=pr
+          case "$EVENT" in
+            push) mode=main ;;
+            schedule|workflow_dispatch) mode=full ;;
+          esac
+          files=""
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+            if jq -e 'index("ci-full")' <<< "$LABELS" > /dev/null; then mode=full; fi
+            # The workflows and what builds everything: the whole matrix
+            if grep -Eq '^\.github/(workflows/ci(-[a-z]+)?\.yml|ci-matrices\.json)$|(^|/)CMakeLists\.txt$|\.cmake$|^CMakePresets\.json$|^tools/versions\.env$' <<< "$files"; then mode=full; fi
+          fi
+          has() { [ "$EVENT" != pull_request ] || grep -Eq "$1" <<< "$files"; }
+          flag() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          # Anything but documentation, notes and the like
+          if [ "$EVENT" != pull_request ] || grep -Eqv '(^docs/|^site/|\.md$|^LICENSES/|^\.github/(ISSUE_TEMPLATE|dependabot|labeler|pull_request_template)|^REUSE\.toml$)' <<< "$files"; then
+            flag code true
+          else
+            flag code false
+          fi
+          flag mode "$mode"
+          # The single-platform jobs: with their folder, and on main and at night
+          single() { # name, pattern
+            if [ "$mode" != pr ] || has "$2"; then flag "$1" true; else flag "$1" false; fi
+          }
+          single ps4 '^platforms/ps4/'
+          single webos '^platforms/webos/'
+          single ctr '^platforms/ctr/'
+          single web '^platforms/web/'
+          single gcc16 '^platforms/switch/'
+          single switch2 '^platforms/switch2/|^platforms/switch/|^library/lib/extern/nanovg/backends/deko3d/|^library/lib/extern/nanovg/shaders/deko3d/'
+          single gradle '^platforms/android/'
+          single fuzz '^tests/fuzz/|^library/lib/cadran/'
+          # The matrices: the pilots, more on main, all at night; a platform's
+          # folder in the diff builds all of that platform's entries
+          pick() { # key, pattern
+            local m=$mode
+            if [ "$mode" = pr ] && [ -n "$2" ] && has "$2"; then m=full; fi
+            jq -c --arg k "$1" --arg m "$m" \
+              '.[$k] | map(select(.pr or ($m == "main" and .main) or $m == "full") | del(.pr, .main))' \
+              .github/ci-matrices.json
+          }
+          for k in ios psv switch android macos windows linux linux_run linux_sdl_tests linux_variants; do
+            case "$k" in
+              ios) pat='^platforms/ios/' ;;
+              psv) pat='^platforms/psv/' ;;
+              switch) pat='^platforms/switch/' ;;
+              android) pat='^platforms/android/' ;;
+              windows) pat='^platforms/windows/|^platforms/common/desktop/src/win' ;;
+              *) pat='' ;;
+            esac
+            echo "m_$k=$(pick "$k" "$pat")" >> "$GITHUB_OUTPUT"
+          done
+          cat "$GITHUB_OUTPUT"
+
+  checks:
+    needs: changes
+    uses: ./.github/workflows/ci-checks.yml
+    with:
+      plan: ${{ toJSON(needs.changes.outputs) }}
+
+  consoles:
+    needs: changes
+    uses: ./.github/workflows/ci-consoles.yml
+    with:
+      plan: ${{ toJSON(needs.changes.outputs) }}
+
+  desktop:
+    needs: changes
+    uses: ./.github/workflows/ci-desktop.yml
+    with:
+      plan: ${{ toJSON(needs.changes.outputs) }}
+
+  mobile:
+    needs: changes
+    uses: ./.github/workflows/ci-mobile.yml
+    with:
+      plan: ${{ toJSON(needs.changes.outputs) }}
+
+  web:
+    needs: changes
+    uses: ./.github/workflows/ci-web.yml
+    with:
+      plan: ${{ toJSON(needs.changes.outputs) }}
+
+  optional:
+    needs: changes
+    # The most its jobs may have: two pull a toolchain image from ghcr.io
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/ci-optional.yml
+    with:
+      plan: ${{ toJSON(needs.changes.outputs) }}
+
+  # The one required check: every job of the families above passed or was
+  # skipped on purpose. A job that failed or was cancelled, or a `changes` that
+  # failed (everything then skipped), fails it. It does not wait for `optional`.
+  ci-ok:
+    name: ci-ok
+    if: ${{ always() }}
+    needs: [ changes, checks, consoles, desktop, mobile, web ]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Check the results
+        env:
+          RESULTS: ${{ needs.checks.result }} ${{ needs.consoles.result }} ${{ needs.desktop.result }} ${{ needs.mobile.result }} ${{ needs.web.result }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$CHANGES" = success ] || { echo "::error::the changes job: $CHANGES"; exit 1; }
+          case "$RESULTS" in
+            *failure*|*cancelled*) echo "::error::a job failed or was cancelled"; exit 1 ;;
+          esac

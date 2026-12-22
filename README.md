@@ -6,7 +6,7 @@
 
 **Nintendo Switch · interface · borealis · C++**
 
-[![CI](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yaml?query=branch%3Amain)
+[![CI](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml?query=branch%3Amain)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](#-under-the-hood)
 [![upstream: xfangfang/borealis](https://img.shields.io/badge/upstream-xfangfang%2Fborealis-555.svg)](https://github.com/xfangfang/borealis)
 [![license: GPLv3 · Apache 2.0](https://img.shields.io/badge/license-GPLv3%20%C2%B7%20Apache%202.0-blue.svg)](#-license-and-credits)

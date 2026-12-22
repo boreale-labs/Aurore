@@ -1,0 +1,228 @@
+# Called by ci.yml: the consoles whose build is required. Those that are not
+# (PS5, Switch 2, the Switch with GCC 16) are in ci-optional.yml.
+name: Consoles
+
+on:
+  workflow_call:
+    inputs:
+      # The outputs of ci.yml's `changes` job, as JSON: what this run builds
+      plan:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ps4:
+    if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).ps4 == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      # The image from its recipe: PacBrew's OpenOrbis with LLVM 23. Building it
+      # takes 5 minutes; GitHub's cache keeps it while platforms/ps4/scripts/ stays the same
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Toolchain image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: platforms/ps4/scripts
+          tags: aurore-ps4
+          load: true
+          cache-from: type=gha,scope=ps4
+          cache-to: type=gha,scope=ps4,mode=max
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-ps4-${{ github.sha }}
+          restore-keys: ccache-ps4-
+      # ccache in the container, its objects in GitHub's cache from one run to the next
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            aurore-ps4 \
+            "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
+                cmake -B build -DAURORE_PLATFORM=PS4 \
+                -DCMAKE_BUILD_TYPE=Release && \
+                make -C build -j$(nproc) && ccache --show-stats"
+          # The container wrote as root
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-ps4
+          path: build/*.pkg
+
+  psv:
+    if: ${{ fromJSON(inputs.plan).code == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(fromJSON(inputs.plan).m_psv) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      # The image from its recipe: VitaSDK (GCC 15.2), PVR_PSP2 and SDL2.
+      # GitHub's cache keeps it while platforms/psv/scripts/ stays the same, as the PS4's
+      - name: Set up Buildx
+        if: ${{ matrix.driver == 'gles2' }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: GLES2 toolchain image
+        if: ${{ matrix.driver == 'gles2' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: platforms/psv/scripts
+          tags: aurore-vita-gles2
+          load: true
+          cache-from: type=gha,scope=psv-gles2
+          cache-to: type=gha,scope=psv-gles2,mode=max
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-psv-${{ matrix.driver }}-${{ github.sha }}
+          restore-keys: ccache-psv-${{ matrix.driver }}-
+      # ccache in the container, as the Switch jobs
+      - name: Build GLES2
+        if: ${{ matrix.driver == 'gles2' }}
+        run: |
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            aurore-vita-gles2 \
+            "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
+             cmake -B build -G Ninja -DAURORE_PLATFORM=PSV -DUSE_SYSTEM_SDL2=ON -DCMAKE_BUILD_TYPE=Release && \
+             cmake --build build && ccache --show-stats"
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
+
+      - name: Build GXM
+        if: ${{ matrix.driver == 'gxm' }}
+        run: |
+          echo "cd /src" > build_gxm.sh
+          echo "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; }" >> build_gxm.sh
+          echo "cmake -B build -DAURORE_PLATFORM=PSV -DCMAKE_BUILD_TYPE=Release -DAURORE_GRAPHICS=GXM" >> build_gxm.sh
+          echo "cmake --build build -- -j$(nproc)" >> build_gxm.sh
+          echo "ccache --show-stats" >> build_gxm.sh
+          docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07 sh -C /src/build_gxm.sh
+          sudo chown -R "$(id -u):$(id -g)" build .ccache
+
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-psv-${{ matrix.driver }}
+          path: build/*.vpk
+
+  switch:
+    if: ${{ fromJSON(inputs.plan).code == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    container:
+      image: devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+    env:
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 300M
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(fromJSON(inputs.plan).m_switch) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      # ccache in the devkitPro image, its objects in GitHub's cache from one
+      # run to the next, as PlayGuard's Switch build
+      - name: ccache
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-switch-${{ matrix.driver }}-${{ github.sha }}
+          restore-keys: ccache-switch-${{ matrix.driver }}-
+      # The toolchain the NRO is built with, in the log: hbmenu warns when a
+      # homebrew was built with a libnx whose ABI is too old
+      - name: Toolchain versions
+        run: dkp-pacman -Q libnx deko3d devkitA64 devkita64-gcc
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=SWITCH ${{ matrix.cmake }}
+          make -C build aurore_demo.nro -j$(nproc)
+          ccache --show-stats
+      - name: Kept shaders built in
+        # The build took the compiled shaders kept in the repository, not uam's
+        # (whose bytes can differ from one run to the next)
+        if: ${{ matrix.driver == 'deko3d' }}
+        run: |
+          for name in fill_vsh fill_aa_fsh fill_fsh; do
+            built=$(find build -path "*/dksh/$name.dksh" | head -n 1)
+            test -n "$built" || { echo "::error::$name.dksh was not built"; exit 1; }
+            cmp "$built" "library/lib/extern/nanovg/shaders/deko3d/prebuilt/$name.dksh"
+          done
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-switch-${{ matrix.ext }}
+          path: build/aurore_demo.nro
+
+  # The New 3DS before its renderer: the library and a smoke test on the console
+  # (docs/platforms.md)
+  ctr:
+    if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).ctr == 'true' }}
+    name: 3ds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    container:
+      image: devkitpro/devkitarm:20260610@sha256:15b79ce75822c289538d8153da5fa7aafe5e6adc32ad8a575a197beca0f0761b
+    env:
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 300M
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      # ccache in the devkitPro image, as the Switch jobs
+      - name: ccache
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-3ds-${{ github.sha }}
+          restore-keys: ccache-3ds-
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=3DS
+          cmake --build build -j$(nproc)
+          ccache --show-stats
+      - name: Upload dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-3ds-smoke
+          path: build/ctr/aurore_3ds_smoke.3dsx
+      - name: Upload the demo
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aurore-3ds-demo
+          path: build/aurore_demo.3dsx
