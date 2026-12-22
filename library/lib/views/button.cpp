@@ -71,13 +71,19 @@ Button::Button()
             { "disabled", ButtonState::DISABLED },
         });
 
-    this->fluentVariant = Application::getVariant("button") == "fluent";
-    if (this->fluentVariant)
+    // The toolkits that draw their button here; the others' names say nothing yet
+    this->kit = parseControlKit(Application::getVariant("button"));
+    if (this->kit != ControlKit::FLUENT && this->kit != ControlKit::ADWAITA)
+        this->kit = ControlKit::NONE;
+    if (this->kit != ControlKit::NONE)
         this->setTracksPointer(true);
+    if (this->kit == ControlKit::ADWAITA)
+        this->label->setFontWeight(700);
 
     this->applyStyle();
 
-    // The profile's button variant: "fluent" draws WinUI's (drawFluent); "pill"
+    // The profile's button variant: "fluent" draws WinUI's (drawFluent),
+    // "adwaita" libadwaita's (drawAdwaita); "pill"
     // rounds the ends fully (half the height, set when laid out); "rect", or
     // none, keeps the style's corner radius.
     if (Application::getVariant("button") == "pill")
@@ -125,21 +131,24 @@ void Button::applyStyle()
             break;
     }
 
-    const bool wasFluent = this->fluent != Fluent::NONE;
-    this->fluent         = Fluent::NONE;
-    if (this->fluentVariant && this->style->enabledBackgroundColor == BUTTONSTYLE_DEFAULT.enabledBackgroundColor)
-        this->fluent = Fluent::PLAIN;
-    else if (this->fluentVariant && this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor)
-        this->fluent = Fluent::ACCENT;
-    if (this->fluent != Fluent::NONE)
+    const bool wasOwn = this->fill != Fill::NONE;
+    this->fill        = Fill::NONE;
+    if (this->kit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_DEFAULT.enabledBackgroundColor)
+        this->fill = Fill::PLAIN;
+    else if (this->kit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor)
+        this->fill = Fill::ACCENT;
+    if (this->fill != Fill::NONE)
     {
-        // An outline lifts it, not a shadow
+        // An outline or nothing lifts it, not a shadow
         this->setShadowType(ShadowType::NONE);
         backgroundColor = "";
+        // libadwaita's ring: 1 px off a filled button, inside the others
+        if (this->kit == ControlKit::ADWAITA)
+            this->setHighlightPadding(this->fill == Fill::ACCENT ? 3.0f : 0.0f);
     }
     // Its pressed look takes the place of the pulse
-    if (wasFluent != (this->fluent != Fluent::NONE))
-        this->setHideClickAnimation(!wasFluent);
+    if (wasOwn != (this->fill != Fill::NONE))
+        this->setHideClickAnimation(!wasOwn);
 
     if (backgroundColor != "")
         this->setThemeColor("backgroundColor", backgroundColor);
@@ -166,8 +175,13 @@ void Button::applyStyle()
 void Button::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     // A background the app gave stays the app's
-    if (this->fluent != Fluent::NONE && this->getBackground() == ViewBackground::NONE)
-        this->drawFluent(vg, x, y, width, height, ctx);
+    if (this->fill != Fill::NONE && this->getBackground() == ViewBackground::NONE)
+    {
+        if (this->kit == ControlKit::ADWAITA)
+            this->drawAdwaita(vg, x, y, width, height, ctx);
+        else
+            this->drawFluent(vg, x, y, width, height, ctx);
+    }
     Box::draw(vg, x, y, width, height, style, ctx);
 }
 
@@ -177,7 +191,7 @@ void Button::draw(NVGcontext* vg, float x, float y, float width, float height, S
 void Button::drawFluent(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
 {
     const bool enabled      = this->state == ButtonState::ENABLED;
-    const bool accent       = this->fluent == Fluent::ACCENT;
+    const bool accent       = this->fill == Fill::ACCENT;
     const ControlColors c   = ControlColors::of(ControlKit::FLUENT, ctx);
     const MotionSpec motion = markStateMotion(ControlKit::FLUENT);
     const float ms          = Motion::scaled(motion.duration);
@@ -222,6 +236,30 @@ void Button::drawFluent(NVGcontext* vg, float x, float y, float width, float hei
     // Pressed, the text goes to its secondary ink
     const float quiet = accent ? (c.dark ? 0.5f : 0.7f) : (c.dark ? 0.773f : 0.693f);
     this->label->setAlpha(markMix(1.0f, quiet, press));
+}
+
+// libadwaita's button and .suggested-action (_buttons.scss): a flat fill whose
+// tint grows under the pointer and pressed, in 200 ms
+void Button::drawAdwaita(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const bool enabled      = this->state == ButtonState::ENABLED;
+    const MotionSpec motion = markStateMotion(ControlKit::ADWAITA);
+    const float ms          = Motion::scaled(motion.duration);
+    this->hover.to(enabled && this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, ms, motion.curve);
+    this->press.to(enabled && this->hasStyleState(StyleState::PRESSED) ? 1.0f : 0.0f, ms, motion.curve);
+    const float hover = this->hover.get(), press = this->press.get();
+    const NVGcolor ink = ctx->theme[this->style->enabledLabelColor];
+
+    NVGcolor fill = ctx->theme[enabled ? this->style->enabledBackgroundColor : this->style->disabledBackgroundColor];
+    if (this->fill == Fill::ACCENT)
+        fill = enabled ? markMixColor(markMixColor(fill, ink, 0.1f * hover * (1 - press)), nvgRGB(0, 0, 6), 0.2f * press)
+                       : markFade(ctx->theme[this->style->enabledBackgroundColor], 0.5f); // the whole button at --disabled-opacity
+    else if (fill.a < 1.0f)
+        fill = markFade(fill, markMix(markMix(1.0f, 1.5f, hover), 3.0f, press)); // 10, 15 and 30 % of the text's colour
+    else
+        fill = markMixColor(fill, ink, markMix(0.05f * hover, 0.2f, press)); // a theme's own surface
+    fill.a = std::min(fill.a, 1.0f);
+    markFillRect(vg, x, y, width, height, this->getCornerRadius(), this->a(fill));
 }
 
 void Button::onLayout()

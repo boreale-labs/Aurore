@@ -277,6 +277,38 @@ std::string dynamicThemeText(uint32_t seed)
     return "schema = 1\nname = Dynamic colour\n" + variant(false) + variant(true);
 }
 
+uint32_t standaloneAccent(uint32_t rgb, bool dark)
+{
+    double c[3];
+    for (int i = 0; i < 3; i++)
+    {
+        const double v = ((rgb >> (16 - 8 * i)) & 0xff) / 255.0;
+        c[i]           = v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+    }
+    // OKLab (Björn Ottosson), there and back
+    const double l = std::cbrt(0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]);
+    const double m = std::cbrt(0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]);
+    const double s = std::cbrt(0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2]);
+    double L       = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    const double a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const double b = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    L              = dark ? std::max(L, 0.85) : std::min(L, 0.5);
+
+    const double l3 = std::pow(L + 0.3963377774 * a + 0.2158037573 * b, 3);
+    const double m3 = std::pow(L - 0.1055613458 * a - 0.0638541728 * b, 3);
+    const double s3 = std::pow(L - 0.0894841775 * a - 1.2914855480 * b, 3);
+    const double out[3] { 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
+        -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
+        -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3 };
+    uint32_t result = 0;
+    for (const double linear : out)
+    {
+        const double v = std::clamp(linear, 0.0, 1.0);
+        result         = result << 8 | (uint32_t)std::lround(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * std::pow(v, 1 / 2.4) - 0.055));
+    }
+    return result;
+}
+
 std::optional<AccentShades> accentShadesFromWindows(const uint8_t* bytes, size_t size)
 {
     if (bytes == nullptr || size != 32)

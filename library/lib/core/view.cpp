@@ -17,6 +17,7 @@
 #include <aurore/core/animation.hpp>
 #include <aurore/core/application.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/core/dynamic_color.hpp>
 #include <aurore/core/hooks.hpp>
 #include <aurore/core/hot_reload.hpp>
 #include <aurore/core/i18n.hpp>
@@ -743,11 +744,13 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
 
     // The profile's focus variant (docs/profiles.md): "" or "ring" is the
     // core's pulsing ring; "ring-thin" a thin solid ring;
-    // "ring-double" a solid ring with a lighter line inside it; "fill" a filled
+    // "ring-double" a solid ring with a lighter line inside it; "ring-inset" a
+    // translucent one inside the view's own edge; "fill" a filled
     // background only; "hover" a light fill only, like a pointer hover
     const std::string& focusVariant = Application::getVariant("focus");
     const bool dual                 = focusVariant == "ring-double";
-    const bool thin                 = focusVariant == "ring-thin" || dual;
+    const bool inset                = focusVariant == "ring-inset";
+    const bool thin                 = focusVariant == "ring-thin" || dual || inset;
     const bool fillOnly             = focusVariant == "fill" || focusVariant == "hover";
     if (fillOnly && !background)
         return nvgRestore(vg);
@@ -757,7 +760,16 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     float padding      = this->highlightPadding;
     float cornerRadius = this->highlightCornerRadius;
     float strokeWidth  = style["aurore/highlight/stroke_width"];
-    if (thin && !dual)
+    if (inset)
+    {
+        // libadwaita's outline comes in from around the view as it widens, and stops inside
+        // its edge, or off it where the view asks for room (highlightPadding)
+        const float width = strokeWidth, from = padding > 0.0f ? 2.0f : 4.0f;
+        padding += from + (-width - from) * alpha;
+        strokeWidth  = width * alpha;
+        cornerRadius = std::max(0.0f, cornerRadius + padding + strokeWidth / 2);
+    }
+    else if (thin && !dual)
         strokeWidth = std::max(1.5f, strokeWidth * 0.4f);
     // Room for the inner line, against the view
     if (dual)
@@ -772,7 +784,7 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     float height = this->getHeight() + padding * 2 + strokeWidth;
     cornerRadius = std::min(cornerRadius, std::min(width, height) / 2); // a pill's radius is "as large as possible"
 
-    if (!background)
+    if (!background && !inset) // that one fades on each view
     {
         Time now            = getCPUTimeUsec() / 1000;
         const Activity* top = this->getParentActivity();
@@ -870,6 +882,15 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
         {
             // A thin solid ring: no shadow, no pulse
             NVGcolor ring = theme["aurore/highlight/color1"];
+            if (inset)
+            {
+                const auto byte = [](float v)
+                { return (uint32_t)std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f); };
+                const uint32_t c = standaloneAccent(byte(ring.r) << 16 | byte(ring.g) << 8 | byte(ring.b),
+                    Application::getThemeVariant() == ThemeVariant::DARK);
+                ring             = nvgRGB(c >> 16 & 0xff, c >> 8 & 0xff, c & 0xff);
+                alpha *= 0.5f;
+            }
             nvgBeginPath(vg);
             nvgStrokeColor(vg, RGBAf(ring.r, ring.g, ring.b, alpha * this->getAlpha()));
             nvgStrokeWidth(vg, strokeWidth);

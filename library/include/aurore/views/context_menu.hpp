@@ -19,8 +19,11 @@ class ContextMenuItem : public Box
 
     Label* getLabel() const { return this->label; }
 
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
+
   private:
     Label* label;
+    bool tinted = false; ///< the "ring-inset" focus: a tint under the pointer or the focus, no ring
 };
 
 // A short list of actions in a popup next to a view: below it, or above

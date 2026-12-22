@@ -44,7 +44,10 @@ class ThemeValues
     void addDefaults(const StringMap<NVGcolor>& colors);
     /// The profile's colours (docs/profiles.md, "Colours"), over the library's:
     /// a palette (`seeds`: accent, background...) and the keys it names itself.
-    void setProfileColors(const StringMap<NVGcolor>& seeds, const StringMap<NVGcolor>& colors);
+    /// `accentInk`: the contrast its text on the accent keeps when the accent
+    /// is another one (the system's, a theme's); under it, black or white.
+    void setProfileColors(const StringMap<NVGcolor>& seeds, const StringMap<NVGcolor>& colors, float accentInk = 4.5f);
+    float getProfileAccentInk() const { return this->profileAccentInk; }
     /// The keys the profile names itself: a theme that only changes the accent
     /// leaves them as they are.
     const StringMap<NVGcolor>& getProfileColors() const { return this->profileColors; }
@@ -68,6 +71,7 @@ class ThemeValues
     StringMap<NVGcolor> defaults; ///< the library's
     StringMap<NVGcolor> profileSeeds;
     StringMap<NVGcolor> profileColors;
+    float profileAccentInk = 4.5f;
     StringMap<NVGcolor> own; ///< the app's
     StringMap<NVGcolor> base; ///< defaults, the profile's, then the app's
     StringMap<NVGcolor> overlay;
@@ -331,7 +335,7 @@ class Theme
     /// go under the app's colours and the theme file. `warnings` gets what was
     /// skipped. Empty maps: none.
     static void setProfileColors(const std::map<std::string, std::string>& both, const std::map<std::string, std::string>& light,
-        const std::map<std::string, std::string>& dark, std::vector<std::string>* warnings = nullptr);
+        const std::map<std::string, std::string>& dark, std::vector<std::string>* warnings = nullptr, float accentInk = 4.5f);
 
     /**
      * Uses a theme file (docs/themes.md), replacing the one used before:

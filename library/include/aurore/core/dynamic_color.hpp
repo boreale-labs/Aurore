@@ -74,6 +74,11 @@ DynamicScheme dynamicScheme(const CorePalette& palette, bool dark);
 /// background, the surface and the text of both variants, from its palettes.
 std::string dynamicThemeText(uint32_t seed);
 
+/// The accent where nothing is filled with it (a text, a focus ring), as
+/// libadwaita makes it: at an OKLab lightness of 0.5 at most on a light page,
+/// 0.85 at least on a dark one (`--standalone-color-oklab`).
+uint32_t standaloneAccent(uint32_t rgb, bool dark);
+
 /// Windows' accent palette (the registry's `AccentPalette` value, under Explorer's Accent key)
 /// (32 bytes: eight RGBA colours): the accent's seven shades the system uses,
 /// light 3, 2, 1, the accent, dark 1, 2, 3.
