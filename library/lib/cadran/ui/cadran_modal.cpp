@@ -64,16 +64,18 @@ const aurore::ButtonStyle DANGER = {
 
 constexpr float PILL = 56;
 
-// Windows' own corners under its profile: WinUI's ControlCornerRadius (the
-// button metric) and OverlayCornerRadius
+// The desktop's own corners under its profile: WinUI's ControlCornerRadius (the
+// button metric) and OverlayCornerRadius, Breeze's Frame_FrameRadius for both
 bool fluent() { return aurore::Application::getVariant("button") == "fluent"; }
-float card_radius() { return fluent() ? 8.0f : aurore::dp(cadran::kit::RADIUS_MODAL); }
+bool breeze() { return aurore::Application::getVariant("button") == "breeze"; }
+float card_radius() { return fluent() ? 8.0f : breeze() ? 5.0f
+                                                        : aurore::dp(cadran::kit::RADIUS_MODAL); }
 
 void pill(aurore::Button* button, const aurore::ButtonStyle* style)
 {
     button->setStyle(style);
     button->setFontSize(21);
-    const float radius = fluent() ? aurore::getStyle()["aurore/button/corner_radius"] : aurore::dp(PILL / 2);
+    const float radius = fluent() || breeze() ? aurore::getStyle()["aurore/button/corner_radius"] : aurore::dp(PILL / 2);
     button->setCornerRadius(radius);
     button->setHighlightCornerRadius(radius);
 }

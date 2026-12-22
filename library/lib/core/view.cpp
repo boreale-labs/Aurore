@@ -726,7 +726,8 @@ void View::setHighlightGlide(bool glide)
 // The width of the inner line of the "ring-double" focus variant
 static constexpr float DUAL_RING_INNER = 1.0f;
 
-// The "fill" and "hover" focus variants mark the focus by the background alone
+// The "fill" and "hover" focus variants mark the focus by the background alone.
+// ("frame" tints it too, but not that of a view with a fill of its own.)
 static bool focusFillsBackground()
 {
     const std::string& variant = Application::getVariant("focus");
@@ -743,27 +744,35 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
 
     // The profile's focus variant (docs/profiles.md): "" or "ring" is the
     // core's pulsing ring; "ring-thin" a thin solid ring;
-    // "ring-double" a solid ring with a lighter line inside it; "fill" a filled
+    // "ring-double" a solid ring with a lighter line inside it; "frame" an outline
+    // on the view's own edge, over a tint of the accent; "fill" a filled
     // background only; "hover" a light fill only, like a pointer hover
     const std::string& focusVariant = Application::getVariant("focus");
     const bool dual                 = focusVariant == "ring-double";
-    const bool thin                 = focusVariant == "ring-thin" || dual;
+    const bool frame                = focusVariant == "frame";
+    const bool thin                 = focusVariant == "ring-thin" || dual || frame;
     const bool fillOnly             = focusVariant == "fill" || focusVariant == "hover";
     if (fillOnly && !background)
         return nvgRestore(vg);
-    if (thin && background)
+    if (thin && !frame && background)
         return nvgRestore(vg);
 
     float padding      = this->highlightPadding;
     float cornerRadius = this->highlightCornerRadius;
     float strokeWidth  = style["aurore/highlight/stroke_width"];
-    if (thin && !dual)
+    if (thin && !dual && !frame)
         strokeWidth = std::max(1.5f, strokeWidth * 0.4f);
     // Room for the inner line, against the view
     if (dual)
     {
         padding += DUAL_RING_INNER;
         cornerRadius += DUAL_RING_INNER + strokeWidth / 2;
+    }
+    // Inside the edge, over a control's own outline
+    if (frame)
+    {
+        padding -= background ? strokeWidth / 2 : strokeWidth;
+        cornerRadius = std::max(0.0f, cornerRadius - (background ? 0.0f : strokeWidth / 2));
     }
 
     float x      = this->getX() - padding - strokeWidth / 2;
@@ -859,6 +868,12 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
             highlightBackgroundColor = theme["aurore/highlight/color1"];
             alpha *= focusVariant == "hover" ? 0.14f : 0.28f;
         }
+        else if (frame)
+        {
+            // Breeze's Blend_Value
+            highlightBackgroundColor = theme["aurore/button/primary_enabled_background"];
+            alpha *= 0.3f * this->getAlpha();
+        }
         nvgFillColor(vg, RGBAf(highlightBackgroundColor.r, highlightBackgroundColor.g, highlightBackgroundColor.b, alpha));
         nvgBeginPath(vg);
         nvgRoundedRect(vg, x, y, width, height, cornerRadius);
@@ -870,6 +885,13 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
         {
             // A thin solid ring: no shadow, no pulse
             NVGcolor ring = theme["aurore/highlight/color1"];
+            if (frame)
+            {
+                // The accent as it is, a little of the ink in it around a tint (Breeze's focusOutlineColor)
+                ring = theme["aurore/button/primary_enabled_background"];
+                if (!this->hideHighlightBackground)
+                    ring = nvgLerpRGBA(ring, theme["aurore/text"], 0.15f);
+            }
             nvgBeginPath(vg);
             nvgStrokeColor(vg, RGBAf(ring.r, ring.g, ring.b, alpha * this->getAlpha()));
             nvgStrokeWidth(vg, strokeWidth);

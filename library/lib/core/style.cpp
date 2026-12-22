@@ -133,6 +133,7 @@ static StyleValues styleValues = {
     { "aurore/menu/item_text_size", 18.0f, MetricKind::LENGTH },
     { "aurore/menu/title_text_size", 15.0f, MetricKind::LENGTH },
     { "aurore/menu/icon_size", 24.0f, MetricKind::LENGTH },
+    { "aurore/menu/icon_gap", 14.0f, MetricKind::LENGTH },
     { "aurore/menu/separator_margin", 6.0f, MetricKind::LENGTH },
     { "aurore/menu/separator_inset", 10.0f, MetricKind::LENGTH },
 
