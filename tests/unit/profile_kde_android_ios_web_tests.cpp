@@ -43,9 +43,9 @@ struct Expected
 const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
-        { "kde", { { "sidebar", "list" }, { "dialog", "center" }, { "toast", "bottom-right" }, { "button", "rect" }, { "focus", "ring-thin" } }, "sans-serif" },
-        { "android", { { "sidebar", "tabbar" }, { "dialog", "sheet" }, { "toast", "bottom-center" }, { "button", "pill" }, { "focus", "fill" } }, "roboto" },
-        { "ios", { { "sidebar", "tabbar" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" } }, "system-ui" },
+        { "kde", { { "sidebar", "list" }, { "dialog", "center" }, { "toast", "bottom-right" }, { "button", "rect" }, { "focus", "ring-thin" }, { "page", "slide-fade" } }, "sans-serif" },
+        { "android", { { "sidebar", "tabbar" }, { "dialog", "sheet" }, { "toast", "bottom-center" }, { "button", "pill" }, { "focus", "fill" }, { "page", "shift" } }, "roboto" },
+        { "ios", { { "sidebar", "tabbar" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" } }, "system-ui" },
         { "web", {}, "inter" },
     };
     return table;

@@ -135,6 +135,11 @@ add_executable(aurore_motion_tests unit/motion_tests.cpp)
 target_link_libraries(aurore_motion_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_motion_tests)
 
+# Pages and dialogs that move as the profile's platform does, and what interrupts them
+add_executable(aurore_page_transition_tests unit/page_transition_tests.cpp)
+target_link_libraries(aurore_page_transition_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_page_transition_tests)
+
 # The classes of width: compact:, medium:, expanded: in XML
 add_executable(aurore_width_tests unit/width_tests.cpp)
 target_link_libraries(aurore_width_tests PRIVATE Aurore::test)

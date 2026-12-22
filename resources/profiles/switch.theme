@@ -15,6 +15,7 @@ variants = light, dark
 [components]  # read by later parts (N5 and after)
 sidebar = list
 focus = ring
+page = fade
 hints = footer
 
 [providers]  # the console's own interface sounds
@@ -30,6 +31,7 @@ dropdown = 95 bezier(0.64, 0.75, 0.71, 0.92)
 page_in = 94 bezier(0.35, 0.19, 0.61, 0.84)
 page_out = 196 bezier(0.28, 0.29, 0.54, 1)
 dialog = 126 bezier(0.49, 0.55, 0.62, 0.84)
+dialog_out = 173 bezier(0, 0, 1, 1)
 
 [metrics]
 
@@ -153,3 +155,5 @@ aurore/spinner/animation_duration = 1000
 aurore/dialog/paddingTopBottom = 65
 aurore/dialog/paddingLeftRight = 115
 aurore/dialog/fontSize = 24
+aurore/dialog/motion_scale = 1
+aurore/dialog/motion_offset = 0
