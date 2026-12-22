@@ -7,6 +7,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/logger.hpp>
+#include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/core/util.hpp>
 #include <aurore/views/tab_frame.hpp>
 
@@ -89,6 +90,35 @@ void TabFrame::onWindowSizeChanged()
     // The sidebar has just taken the form it has in this window
     if (this->sidebar->isBottomBar() || this->sidebar->getNavigationKit() == NavigationKit::MATERIAL_RAIL)
         this->placeBar();
+}
+
+View* TabFrame::hitTest(Point point)
+{
+    if (!this->sidebar->isPaneOpen() || this->getVisibility() != Visibility::VISIBLE || !this->getFrame().pointInside(point))
+        return Box::hitTest(point);
+    if (View* inPane = this->sidebar->hitTest(point))
+        return inPane;
+    if (!this->dismissLayer)
+    {
+        // SplitView's LightDismissLayer
+        this->dismissLayer = new Box();
+        this->dismissLayer->detach();
+        this->dismissLayer->addGestureRecognizer(new TapGestureRecognizer([this](TapGestureStatus status, Sound*)
+            {
+            if (status.state == GestureState::END)
+                this->sidebar->setPaneOpen(false); }));
+        this->addView(this->dismissLayer);
+    }
+    this->dismissLayer->setDetachedPosition(0, 0);
+    this->dismissLayer->setDimensions(this->getWidth(), this->getHeight());
+    return this->dismissLayer;
+}
+
+void TabFrame::onChildFocusGained(View* directChild, View* focusedView)
+{
+    Box::onChildFocusGained(directChild, focusedView);
+    if (directChild != this->sidebar)
+        this->sidebar->setPaneOpen(false);
 }
 
 void TabFrame::useList()
@@ -232,7 +262,13 @@ void TabFrame::draw(NVGcontext* vg, float x, float y, float width, float height,
         nvgStrokeColor(vg, a(ctx->theme["aurore/window/layer_border"]));
         nvgStroke(vg);
     }
+    const bool over = this->sidebar->isOverContent();
+    this->sidebar->holdDrawing(over);
     Box::draw(vg, x, y, width, height, style, ctx);
+    if (!over)
+        return;
+    this->sidebar->holdDrawing(false);
+    this->sidebar->frame(ctx);
 }
 
 void TabFrame::focusTab(int position)

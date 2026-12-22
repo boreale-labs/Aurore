@@ -95,6 +95,21 @@ struct PaneSpec
 /// Of a kit for which isPane() is true
 const PaneSpec& paneSpec(NavigationKit kit);
 
+/// The pane of Windows in a window with no room for it (NavigationView's Compact mode): the icons
+/// alone under a menu button, which opens the whole pane over the content
+struct CompactPaneSpec
+{
+    float below; ///< the width of window from which the pane stays open
+    float length, openLength;
+    float button, buttonWidth, buttonIcon, buttonRadius;
+    float buttonTop, buttonBottom; ///< above and below the button
+    float radius; ///< the open pane's corners toward the content
+    float openDuration, closeDuration;
+};
+
+/// nullptr for a kit whose pane does not fold
+const CompactPaneSpec* compactPaneSpec(NavigationKit kit);
+
 struct PaneIndicator
 {
     float top, height;

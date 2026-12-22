@@ -280,6 +280,13 @@ static void test_navigation(const std::string& where, const json& ref)
             CHECK(std::fabs(up.top - (56 - top - height)) < 0.01f && std::fabs(up.height - height) < 0.01f);
         }
     }
+    CHECK(navigation.contains("compact_pane") == (compactPaneSpec(kit) != nullptr));
+    if (const CompactPaneSpec* s = compactPaneSpec(kit))
+    {
+        compare("compact_pane", { { "below", s->below }, { "length", s->length }, { "open_length", s->openLength }, { "button", s->button }, { "button_width", s->buttonWidth }, { "button_icon", s->buttonIcon }, { "button_radius", s->buttonRadius }, { "button_top", s->buttonTop }, { "button_bottom", s->buttonBottom }, { "radius", s->radius }, { "open_ms", s->openDuration }, { "close_ms", s->closeDuration } });
+        // The icons do not move when it opens
+        CHECK(paneSpec(kit).itemMarginSides * 2 + paneSpec(kit).iconColumn == s->length && s->buttonWidth == paneSpec(kit).iconColumn);
+    }
     if (largeTitle)
     {
         const LargeTitleSpec& s = largeTitleSpec();
