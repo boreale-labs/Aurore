@@ -15,7 +15,7 @@ the pin.
 | [`SDL3`](SDL3) | [libsdl-org/SDL](https://github.com/libsdl-org/SDL), the SDL 3 releases | zlib | none |
 | [`glfw`](glfw) | fork [boreale-labs/glfw](https://github.com/boreale-labs/glfw), branch `aurore`, of [glfw/glfw](https://github.com/glfw/glfw) | zlib | the fork's commits |
 | [`libromfs`](libromfs) | fork [boreale-labs/libromfs](https://github.com/boreale-labs/libromfs), branch `aurore`, of WerWolv's libromfs | MIT | the fork's commits |
-| [`nanovg`](nanovg) | fork [boreale-labs/nanovg](https://github.com/boreale-labs/nanovg), branch `aurore`, of [memononen/nanovg](https://github.com/memononen/nanovg); with fontstash, the stb headers, the renderers and their shaders | zlib; stb: MIT or public domain | the fork's commits |
+| [`nanovg`](nanovg) | fork [boreale-labs/nanovg](https://github.com/boreale-labs/nanovg), branch `aurore`, of [memononen/nanovg](https://github.com/memononen/nanovg); with fontstash, the renderers and their shaders, and stb in its own submodule, `extern/stb`: fork [boreale-labs/stb](https://github.com/boreale-labs/stb), branch `aurore`, of [nothings/stb](https://github.com/nothings/stb) | zlib; stb: MIT or public domain | the fork's commits |
 
 **Copies** are files of this repository. Keep them as upstream has them; a
 change that cannot be avoided is listed in the last column or in the document

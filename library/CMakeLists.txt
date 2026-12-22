@@ -7,6 +7,11 @@ include(GNUInstallDirs)
 set(AURORE_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 # nanovg: the boreale-labs/nanovg fork, a submodule
 set(AURORE_NANOVG_PATH ${AURORE_PATH}/lib/extern/nanovg)
+# stb: the boreale-labs/stb fork, a submodule of nanovg's
+set(AURORE_STB_PATH ${AURORE_NANOVG_PATH}/extern/stb)
+if (NOT EXISTS ${AURORE_STB_PATH}/stb_truetype.h)
+    message(FATAL_ERROR "stb is not in ${AURORE_STB_PATH}: git submodule update --init --recursive")
+endif ()
 # The platforms: the code of each one, its public headers (include/aurore/platforms/<name>)
 # and its packaging live in platforms/<name>/; what several share is in platforms/common/
 get_filename_component(AURORE_PLATFORMS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../platforms" ABSOLUTE)
@@ -645,9 +650,10 @@ foreach (dir ${AURORE_EXTERN_INCLUDE})
             $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/aurore/${dir}>)
 endforeach ()
 # nanovg's headers: where the fork keeps them for the build, one flat folder once
-# installed (install.cmake), so <nanovg.h>, <nanovg_gl.h> and <dk_renderer.hpp> work in both
+# installed (install.cmake), so <nanovg.h>, <nanovg_gl.h> and <dk_renderer.hpp> work in both.
+# stb's (<stb_image.h>, <stb_truetype.h>) are with them
 file(GLOB AURORE_NANOVG_BACKENDS LIST_DIRECTORIES true CONFIGURE_DEPENDS "${AURORE_NANOVG_PATH}/backends/*")
-foreach (dir ${AURORE_NANOVG_PATH}/src ${AURORE_NANOVG_BACKENDS} ${AURORE_NANOVG_PATH}/shaders/sdlgpu)
+foreach (dir ${AURORE_NANOVG_PATH}/src ${AURORE_STB_PATH} ${AURORE_NANOVG_BACKENDS} ${AURORE_NANOVG_PATH}/shaders/sdlgpu)
     if (IS_DIRECTORY ${dir})
         target_include_directories(aurore SYSTEM PUBLIC $<BUILD_INTERFACE:${dir}>)
     endif ()
