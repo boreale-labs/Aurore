@@ -25,6 +25,7 @@ class SDLVideoContext : public VideoContext
     void setSwapInterval(int interval) override;
     void resetState() override;
     void fullScreen(bool fs) override;
+    bool setWindowMaterial(WindowMaterial material, bool dark) override;
 
     SDL_Window* getSDLWindow();
     /// SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: the window keeps its size in

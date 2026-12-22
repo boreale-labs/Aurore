@@ -109,6 +109,46 @@ void TabFrame::addTab(std::string label, TabViewCreator creator)
             false, false, SOUND_BACK); });
 }
 
+void TabFrame::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    // Over a window material the content is a layer with an edge toward the
+    // sidebar, which lies on the material itself
+    if (this->activeTab && Application::getWindowMaterial() != WindowMaterial::NONE)
+    {
+        const Rect tab     = this->activeTab->getFrame();
+        const bool onTop   = this->getAxis() == Axis::COLUMN;
+        const float left   = onTop ? x : tab.getMinX() - this->activeTab->getMarginLeft();
+        const float top    = onTop ? this->sidebar->getFrame().getMaxY() : y;
+        const float right  = x + width;
+        const float bottom = y + height;
+        const float radius = onTop ? 0.0f : style["aurore/tab_frame/layer_radius"];
+
+        nvgBeginPath(vg);
+        nvgRoundedRectVarying(vg, left, top, right - left, bottom - top, radius, 0.0f, 0.0f, 0.0f);
+        nvgFillColor(vg, a(ctx->theme["aurore/window/layer"]));
+        nvgFill(vg);
+
+        // One unit wide, inside the layer: its left and top edges, or its top alone
+        nvgBeginPath(vg);
+        if (onTop)
+            nvgMoveTo(vg, left, top + 0.5f);
+        else
+        {
+            nvgMoveTo(vg, left + 0.5f, bottom);
+            nvgLineTo(vg, left + 0.5f, top + radius);
+            if (radius > 0.5f)
+                nvgArcTo(vg, left + 0.5f, top + 0.5f, left + radius, top + 0.5f, radius - 0.5f);
+            else
+                nvgLineTo(vg, left + 0.5f, top + 0.5f);
+        }
+        nvgLineTo(vg, right, top + 0.5f);
+        nvgStrokeWidth(vg, 1.0f);
+        nvgStrokeColor(vg, a(ctx->theme["aurore/window/layer_border"]));
+        nvgStroke(vg);
+    }
+    Box::draw(vg, x, y, width, height, style, ctx);
+}
+
 void TabFrame::focusTab(int position)
 {
     SidebarItem* item = this->sidebar->getItem(position);

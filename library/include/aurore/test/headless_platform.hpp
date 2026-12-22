@@ -36,6 +36,14 @@ class HeadlessVideoContext : public VideoContext
     double getScaleFactor() override { return 1.0; }
     bool readPixels(std::vector<unsigned char>* rgba, int* width, int* height) override;
 
+    /// A system that has these materials (none by default). What is left empty
+    /// is painted with the plain colour Windows falls back to when it draws
+    /// no transparency, so a capture shows the layers.
+    void setAvailableMaterials(std::vector<WindowMaterial> materials) { availableMaterials = std::move(materials); }
+    bool setWindowMaterial(WindowMaterial material, bool dark) override;
+    WindowMaterial getWindowMaterial() const { return windowMaterial; }
+    bool isWindowMaterialDark() const { return materialDark; }
+
     // A new framebuffer size (the window resized)
     void resize(int width, int height);
 
@@ -45,6 +53,10 @@ class HeadlessVideoContext : public VideoContext
     bool createContext();
     void createFramebuffer();
     void destroyFramebuffer();
+
+    std::vector<WindowMaterial> availableMaterials;
+    WindowMaterial windowMaterial = WindowMaterial::NONE;
+    bool materialDark             = false;
 
     int width, height;
     NVGcontext* nvgContext = nullptr;

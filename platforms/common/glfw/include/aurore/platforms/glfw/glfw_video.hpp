@@ -33,6 +33,7 @@ class GLFWVideoContext : public VideoContext
     bool readPixels(std::vector<unsigned char>* rgba, int* width, int* height) override;
     void fullScreen(bool fs) override;
     int getCurrentMonitorIndex() override;
+    bool setWindowMaterial(WindowMaterial material, bool dark) override;
 
     GLFWwindow* getGLFWWindow();
 

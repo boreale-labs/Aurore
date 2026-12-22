@@ -75,6 +75,7 @@ aurore/applet_frame/footer_padding_top_bottom = 20
 aurore/applet_frame/footer_padding_sides = 25
 
 # TabFrame
+aurore/tab_frame/layer_radius = 0
 aurore/tab_frame/sidebar_width = 410
 aurore/tab_frame/content_padding_top_bottom = 42
 aurore/tab_frame/content_padding_sides = 60

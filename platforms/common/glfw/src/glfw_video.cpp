@@ -39,6 +39,9 @@ static void* METAL_CONTEXT = nullptr;
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#include <aurore/platforms/desktop/win32_material.hpp>
 #endif
 
 namespace aurore
@@ -569,6 +572,15 @@ void GLFWVideoContext::fullScreen(bool fs)
     }
 #ifdef AURORE_USE_OPENGL
     glfwSwapInterval(VideoContext::swapInterval);
+#endif
+}
+
+bool GLFWVideoContext::setWindowMaterial(WindowMaterial material, bool dark)
+{
+#if defined(_WIN32) && defined(AURORE_USE_OPENGL)
+    return this->window && setWin32WindowMaterial(glfwGetWin32Window(this->window), material, dark);
+#else
+    return false;
 #endif
 }
 

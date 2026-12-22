@@ -436,6 +436,12 @@ void Application::createWindow(std::string windowTitle)
     // Cadran's look, from the first screen on
     cadran::start_window();
 
+    // What a theme or the app may colour otherwise from here on
+    Application::libraryClear[0] = Theme::getLightTheme().getValues()->getBaseColors().at("aurore/clear");
+    Application::libraryClear[1] = Theme::getDarkTheme().getValues()->getBaseColors().at("aurore/clear");
+    Application::windowMaterial  = WindowMaterial::NONE; // a new window has none
+    Application::applyWindowMaterial();
+
     Application::getWindowCreationDoneEvent()->fire();
 }
 
@@ -1427,7 +1433,9 @@ void Application::frame(bool present)
 
     // Begin frame and clear
     videoContext->beginFrame();
-    videoContext->clear(Application::getTheme().getColor("aurore/clear"));
+    // Empty where the system draws its material
+    videoContext->clear(Application::getWindowMaterial() == WindowMaterial::NONE ? Application::getTheme().getColor("aurore/clear")
+                                                                                 : nvgRGBAf(0, 0, 0, 0));
     float scaleFactor = videoContext->getScaleFactor();
 
     nvgBeginFrame(frameContext.vg, Application::framebufferWidth, Application::framebufferHeight, scaleFactor);
@@ -2267,6 +2275,7 @@ void Application::refreshProfile()
         Application::currentProfile.components.size(), Application::currentProfile.providers.size());
     Application::applySystemAccent();
     Application::applyProfileBehavior();
+    Application::applyWindowMaterial();
 }
 
 void Application::applyProfileBehavior()
@@ -2542,6 +2551,59 @@ void Application::applySystemAccent()
     }
     Application::systemAccentGeneration = Theme::getGeneration();
     Logger::info("Accent: the system's {} applied ({})", colorText(*appearance.accent), Application::profileId);
+}
+
+static bool sameWindowColor(NVGcolor a, NVGcolor b)
+{
+    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+}
+
+void Application::applyWindowMaterial()
+{
+    // Before the window there is nothing to ask for: createWindow() calls again
+    VideoContext* video = Application::platform ? Application::platform->getVideoContext() : nullptr;
+    if (!video)
+        return;
+
+    std::vector<std::string> names;
+    const char* forced = environmentVariable("WINDOW_MATERIAL");
+    if (forced && *forced)
+        names.push_back(forced);
+    else if (auto it = Application::currentProfile.providers.find("window"); it != Application::currentProfile.providers.end())
+        names = it->second;
+    std::vector<std::string> unknown;
+    std::vector<WindowMaterial> choices = windowMaterialChoices(names, &unknown);
+    for (const std::string& name : unknown)
+        Logger::warning("Window material: \"{}\" is not none, mica, mica-alt or acrylic, skipped (profile \"{}\")", name, Application::profileId);
+
+    const ThemeVariant variant = Application::getThemeVariant();
+    const bool dark            = variant == ThemeVariant::DARK;
+    if (!choices.empty() && (!sameWindowColor(Application::getTheme().getColor("aurore/clear"), Application::libraryClear[dark]) || Application::hasThemeBackground()))
+    {
+        Logger::debug("Window material: the theme or the app has a background of its own, it stays");
+        choices.clear();
+    }
+
+    WindowMaterial chosen = WindowMaterial::NONE;
+    for (WindowMaterial material : choices)
+    {
+        if ((material == Application::windowMaterial && dark == Application::windowMaterialDark) || video->setWindowMaterial(material, dark))
+        {
+            chosen = material;
+            break;
+        }
+        Logger::debug("Window material: the system has no {} for this window", toString(material));
+    }
+    if (chosen == WindowMaterial::NONE && Application::windowMaterial != WindowMaterial::NONE)
+        video->setWindowMaterial(WindowMaterial::NONE, dark);
+
+    if (chosen != Application::windowMaterial)
+        Logger::info("Window material: {} (profile \"{}\")", toString(chosen), Application::profileId);
+    else if (chosen != WindowMaterial::NONE)
+        Logger::verbose("Window material: {} stays, {}", toString(chosen), dark ? "dark" : "light");
+    Application::windowMaterial     = chosen;
+    Application::windowMaterialDark = dark;
+    Application::requestRedraw();
 }
 
 void Application::usePreset(const LayoutPreset& preset)
@@ -3660,6 +3722,8 @@ void Application::onThemeImageLoaded(const ThemeImage* image)
     ThemeVariant variant = Application::getThemeVariant();
     for (const std::string& warning : Theme::checkBackgroundContrast(variant))
         Logger::warning("theme {}: {}: {}", Theme::getCurrentPath(), variant == ThemeVariant::LIGHT ? "light" : "dark", warning);
+    // An image covers the window's material
+    Application::applyWindowMaterial();
 }
 
 bool Application::hasThemeBackground()
@@ -3780,6 +3844,7 @@ void Application::checkThemeChanged()
 
     Application::loadThemeBackground();
     ThemeDecorations::update(variant);
+    Application::applyWindowMaterial();
     for (Activity* activity : Application::activitiesStack)
         if (View* view = activity->getContentView())
             view->onThemeChanged();

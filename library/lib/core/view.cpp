@@ -956,6 +956,9 @@ void View::drawBackground(NVGcontext* vg, FrameContext* ctx, Style style, Rect f
     {
         case ViewBackground::SIDEBAR:
         {
+            // A side list lies on the window's material itself
+            if (Application::getWindowMaterial() != WindowMaterial::NONE)
+                break;
             float backdropHeight  = style["aurore/sidebar/border_height"];
             NVGcolor sidebarColor = theme["aurore/sidebar/background"];
 

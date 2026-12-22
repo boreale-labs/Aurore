@@ -119,6 +119,12 @@
       "value": 0,
       "status": "official",
       "source": "microsoft-ui-xaml, controls/dev/CommonStyles/ContentDialog_themeresources.xaml (DialogShowing, DialogHidden) and Common_themeresources_any.xaml, read 2026-12-22"
+    },
+    {
+      "key": "aurore/tab_frame/layer_radius",
+      "value": 8,
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/NavigationView/NavigationView_themeresources.xaml, read 2026-12-22: NavigationViewContentGridCornerRadius 8,0,0,0"
     }
   ],
   "known_gaps": [

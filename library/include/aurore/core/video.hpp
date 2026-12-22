@@ -4,6 +4,7 @@
 #pragma once
 
 #include <nanovg.h>
+#include <aurore/core/window_material.hpp>
 
 #include <cmath>
 #include <vector>
@@ -66,6 +67,14 @@ class VideoContext
      * the window instead).
      */
     virtual bool beginTopScreen(NVGcolor color) { return false; }
+
+    /**
+     * Asks the system for a material behind the window, with its dark or
+     * light tint, or gives the opaque window back (NONE). True when the
+     * window's pixels now let it show where their alpha is below 1
+     * (premultiplied). False: nothing changed, the window stays opaque.
+     */
+    virtual bool setWindowMaterial(aurore::WindowMaterial material, bool dark) { return false; }
 
     virtual void setSwapInterval(int interval) = 0;
 

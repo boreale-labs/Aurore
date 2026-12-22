@@ -30,6 +30,7 @@
 #include <aurore/core/theme.hpp>
 #include <aurore/core/type_scale.hpp>
 #include <aurore/core/view.hpp>
+#include <aurore/core/window_material.hpp>
 #include <aurore/views/label.hpp>
 
 #ifdef __WINRT__
@@ -224,6 +225,9 @@ class Application
     inline static std::map<std::pair<int, int>, StaticFace> staticFaces; ///< (font, weight) -> bytes, loadFontWeight()
     /// The generation of the theme just after the system's accent was applied
     /// (0: not applied): a theme chosen since is not ours to replace.
+    inline static WindowMaterial windowMaterial = WindowMaterial::NONE;
+    inline static bool windowMaterialDark       = false;
+    inline static NVGcolor libraryClear[2] {}; ///< the library's `aurore/clear`, light then dark
     inline static uint64_t systemAccentGeneration = 0;
     inline static std::optional<GlyphSet> controllerGlyphs; ///< setControllerGlyphs(): the controller in use
     inline static GlyphSet glyphSet = GlyphSet::NINTENDO; ///< the one the hints draw with
@@ -448,6 +452,18 @@ class Application
      * changed (it is read again each time).
      */
     static void applySystemAccent();
+    /**
+     * The material the profile's `[providers] window` asks the system for
+     * behind the window (Mica on Windows 11, docs/profiles.md, "Window
+     * material"): the first of the list the system has. Not over a background
+     * of the theme's or the app's own (`aurore/clear` in another colour than
+     * the library's, a background image). `AURORE_WINDOW_MATERIAL` (none, mica, mica-alt, acrylic)
+     * chooses it by hand. Called by refreshProfile(), when the window is made
+     * and when the theme changed.
+     */
+    static void applyWindowMaterial();
+    /// The material behind the window now; NONE where its background is opaque, in full screen too.
+    static WindowMaterial getWindowMaterial() { return VideoContext::FULLSCREEN ? WindowMaterial::NONE : Application::windowMaterial; }
     /**
      * The controller's button pictures (docs/profiles.md, "Controller glyphs"):
      * the profile's `[behavior] glyphs` is `nintendo` (the default), `playstation`,

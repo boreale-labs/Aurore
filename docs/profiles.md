@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)), `[providers] window` (see [Window material](#window-material-window)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -226,6 +226,27 @@ The accent alone is one colour; the platforms that give more are followed:
 
 `ctest -R host_dynamic_color` checks HCT against the values Material publishes (the primaries, the baseline purple's tones 40, 80 and 90), the gamut, the scheme and the Windows value; `tests/unit/profile_accent_tests.cpp` the two choices (the shades, the tonal surfaces).
 
+## Window material (`window`)
+
+`[providers] window` lists what the system may draw behind the window, in order of preference; the first one it has is used, and `none` (or no list) is the theme's own opaque background. The core draws no blur itself: it asks for the material, leaves the window's background empty and lets the system's compositor fill it.
+
+| Id | What the system draws | Windows' own name |
+|---|---|---|
+| `mica` | the wallpaper, blurred and tinted | `DWMSBT_MAINWINDOW` |
+| `mica-alt` | the same with a stronger tint | `DWMSBT_TABBEDWINDOW` |
+| `acrylic` | what is behind the window, blurred | `DWMSBT_TRANSIENTWINDOW` |
+| `none` | nothing: the theme's background | |
+
+The `windows` profile asks for `mica, none`. The other profiles name none yet (macOS' and KWin's materials are to come).
+
+**Where it works.** Windows 11 22H2 (build 22621) and later, in a window drawn with OpenGL (GLFW, SDL2, SDL3), through documented calls only (`DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE`, `DwmExtendFrameIntoClientArea`). Direct3D 12 (`AURORE_GRAPHICS=SDLGPU`) stays opaque: its swapchain has no alpha. An older Windows, a contrast theme and full screen keep the theme's background. When "Transparency effects" are off, or on battery saver, Windows draws a plain colour in the material's place by itself. The title bar takes the material too, and the app's light or dark variant.
+
+**What is drawn over it.** The side list lies on the material itself, and a tab's content is a translucent layer, as WinUI's NavigationView does (`LayerFillColorDefault`, an edge in `CardStrokeColorDefault`, 8 px on its top left corner): the theme's `aurore/window/layer` and `aurore/window/layer_border`, and the metric `aurore/tab_frame/layer_radius`. Dialogs, lists that drop down and toasts stay opaque. On Cadran's screens the folded rail lies on the material and is opaque once it opens over the tab, and the background's glow and the fade at the bottom of a list are not drawn (they are the background's own colour).
+
+**A background of one's own wins.** A theme with a `background` or an image, a tonal palette, or an app that colours `aurore/clear` after the window is made keeps an opaque window; a theme that only changes the accent keeps the material. `Application::getWindowMaterial()` says which one is behind the window now: a view that paints the whole window with `aurore/clear` or `aurore/background` should not when there is one. An app that draws with OpenGL itself (a video) must write an alpha of 1. `AURORE_WINDOW_MATERIAL` ([environment.md](environment.md)) chooses the material by hand.
+
+`ctest -R host_window_material` covers the list and Windows' numbers; `tests/unit/window_material_tests.cpp` when it is asked for and given back, and the layers (`tests/references/window_material_*.png`, over the plain colour Windows falls back to: the material itself is the system's and is not in any reference).
+
 ## Sounds (`sounds = system, pack, none`)
 
 `[providers] sounds` says where the interface sounds (focus, click, back, error...) come from, as a list: the first choice that is available wins.
@@ -333,6 +354,7 @@ pointer = system             # an I-beam over an edited text
 [providers]                  # what to ask the system, in order of preference
 font  = system-ui
 icons = segoe-fluent, material
+window = mica, none          # what the system draws behind the window
 [type]                       # a role of text: size, line height, weight
 body  = 14, 20, 400
 title = 28, 36, 600

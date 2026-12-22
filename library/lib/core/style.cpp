@@ -58,6 +58,7 @@ static StyleValues styleValues = {
     { "aurore/applet_frame/footer_padding_sides", 25.0f, MetricKind::LENGTH },
 
     // TabFrame
+    { "aurore/tab_frame/layer_radius", 0.0f, MetricKind::LENGTH }, // the content's layer over a window material
     { "aurore/tab_frame/sidebar_width", 410.0f, MetricKind::LENGTH },
     { "aurore/tab_frame/content_padding_top_bottom", 42.0f, MetricKind::LENGTH }, // a tab's content, for the apps' XML (Cadran's margins with it)
     { "aurore/tab_frame/content_padding_sides", 60.0f, MetricKind::LENGTH }, // a tab's content, for the apps' XML
