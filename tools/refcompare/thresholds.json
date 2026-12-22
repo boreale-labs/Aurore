@@ -10,7 +10,8 @@
   },
   "curves": {
     "max_duration_frames": 1,
-    "max_rms_error": 0.02
+    "max_rms_error": 0.02,
+    "min_moving_samples": 5
   },
   "grades": {
     "A": { "what": "the system's own pixels, scale known, lossless", "margin": 1.0 },

@@ -497,7 +497,7 @@ void ScrollingFrame::startScrolling(bool animated, float newScroll)
     if (animated && !Application::getReduceMotion())
     {
         Style style = Application::getStyle();
-        animateScrolling(newScroll, style["aurore/animations/highlight"]);
+        animateScrolling(newScroll, Motion::baseDuration(MotionRole::SCROLL, style["aurore/animations/highlight"]));
     }
     else
     {

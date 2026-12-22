@@ -180,6 +180,26 @@ std::vector<Scene> scenes()
         },
         nullptr });
 
+    // A list that scrolls by one entry, and a choice list that opens
+    std::string longList;
+    for (int n = 1; n <= 14; n++)
+        longList += "<aurore:DetailCell title=\"Entry " + std::to_string(n) + "\" id=\"entry" + std::to_string(n) + "\"/>";
+    list.push_back({ "list-scroll",
+        page("<aurore:ScrollingFrame scrollingBehavior=\"centered\" width=\"auto\" height=\"416\"><aurore:Box width=\"auto\" height=\"auto\" axis=\"column\">" + longList + "</aurore:Box></aurore:ScrollingFrame>"),
+        { "entry6", "entry7" },
+        [](Harness& h)
+        { focus(h, "entry7"); },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_NAV_DOWN); h.step(1); h.release(aurore::BUTTON_NAV_DOWN); } });
+    list.push_back({ "dropdown-open", page(cellsBody()), {},
+        [](Harness& h)
+        {
+            setupCells(h);
+            focus(h, "selector");
+        },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_A); h.step(1); h.release(aurore::BUTTON_A); } });
+
     // A dialog, and its opening and closing
     auto openDialog = [](Harness& h)
     {

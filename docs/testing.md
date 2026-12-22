@@ -198,4 +198,4 @@ redraw debug: a skipped frame differs from the last one presented (412 pixels in
 
 ## The pixel bench
 
-`aurore-scenes` draws fixed reference scenes (buttons in their states, settings cells, a dialog, a toast) on any profile, as stills and as films on a clock driven by hand, and `tools/refcompare` compares them with the references of a system, by level, with thresholds. See [the pixel bench](reference-bench.md).
+`aurore-scenes` draws fixed reference scenes (buttons in their states, settings cells, a dialog, a toast) on any profile, as stills and as films on a clock driven by hand, and `tools/refcompare` compares them with the references of a system, by level, with thresholds. `tools/refcompare/curvefit.py` measures the curve of an animation in a screen recording. See [the pixel bench](reference-bench.md).
