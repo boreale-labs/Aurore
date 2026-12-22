@@ -164,6 +164,11 @@ static void test_controls(const std::string& where, const json& ref)
         compare("segmented", "segmented", { { "height", s.height }, { "inset", s.inset }, { "radius", s.radius }, { "selected_radius", s.selectedRadius }, { "border", s.border }, { "padding", s.padding }, { "gap", s.gap }, { "divider", s.divider }, { "pill_width", s.pillWidth }, { "pill_height", s.pillHeight } });
         CHECK(s.divider <= s.height && s.inset * 2 < s.height);
     }
+    if (const DialogSpec* dialog = dialogSpec(kitOf("dialog")))
+    {
+        const DialogSpec& s = *dialog;
+        compare("dialog", "dialog", { { "min_width", s.minWidth }, { "max_width", s.maxWidth }, { "min_height", s.minHeight }, { "radius", s.radius }, { "border", s.border }, { "padding_top", s.paddingTop }, { "padding_sides", s.paddingSides }, { "padding_bottom", s.paddingBottom }, { "title_gap", s.titleGap }, { "title_size", s.title.size }, { "title_line", s.title.line }, { "title_weight", (float)s.title.weight }, { "text_size", s.text.size }, { "text_line", s.text.line }, { "text_weight", (float)s.text.weight }, { "button_size", s.button.size }, { "button_height", s.buttonHeight }, { "button_min_width", s.buttonMinWidth }, { "button_radius", s.buttonRadius }, { "button_padding", s.buttonPadding }, { "button_gap", s.buttonGap }, { "commands_top", s.commandsTop }, { "commands_sides", s.commandsSides }, { "commands_bottom", s.commandsBottom } });
+    }
 }
 
 // The bars, the pane and the large title a platform draws itself, against the

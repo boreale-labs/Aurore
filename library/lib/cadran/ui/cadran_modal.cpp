@@ -101,6 +101,17 @@ void pill(aurore::Button* button, const aurore::ButtonStyle* style)
     button->setHighlightCornerRadius(radius);
 }
 
+// A button of a platform's own dialog, which has its size and its corners
+// already. Only libadwaita has a look for what removes something: the coral of
+// the others is Cadran's
+void native_look(aurore::Button* button, const aurore::ButtonStyle* style)
+{
+    if (style == &DANGER)
+        button->setStyle(aurore::Application::getVariant("dialog") == "adwaita" ? &ADWAITA_DANGER : &DANGER);
+    else
+        button->setStyle(style == &PRIMARY ? &aurore::BUTTONSTYLE_PRIMARY : &aurore::BUTTONSTYLE_DEFAULT);
+}
+
 aurore::Button* button(aurore::Dialog* dialog, const char* id)
 {
     auto* b = dynamic_cast<aurore::Button*>(dialog->getView(id));
@@ -204,7 +215,8 @@ aurore::Box* cadran::dialog_body(const std::string& text)
     auto* body    = new aurore::Box(aurore::Axis::COLUMN);
     body->setId("cadran_dialog_body");
     body->setAlignItems(aurore::AlignItems::STRETCH);
-    body->setPadding(aurore::dp(34), aurore::dp(40), aurore::dp(26), aurore::dp(40));
+    pad_dialog_body(body, 34, 40, 26);
+    const aurore::DialogSpec* native = aurore::Dialog::nativeSpec();
 
     std::vector<std::string> paragraphs = split(text, "\n\n");
     // The title: the opening question, else a short first line before more.
@@ -229,7 +241,7 @@ aurore::Box* cadran::dialog_body(const std::string& text)
         auto* head = new aurore::Box(aurore::Axis::ROW);
         head->setId("cadran_dialog_head");
         head->setAlignItems(aurore::AlignItems::CENTER);
-        aurore::Label* label = kit::display(title, kit::TEXT_TITLE);
+        aurore::Label* label = dialog_title(title);
         label->setGrow(1.0f);
         label->setWidth(0);
         head->addView(label);
@@ -258,6 +270,7 @@ aurore::Box* cadran::dialog_body(const std::string& text)
             // ("Monday – Friday  2 h → 0 min").
             rows        = cadran_text::group_rows(rows);
             auto* table = new aurore::Box(aurore::Axis::COLUMN);
+            table->setId("cadran_dialog_table");
             table->setAlignItems(aurore::AlignItems::STRETCH);
             table->setThemeColor("backgroundColor", "cadran/surf2");
             table->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
@@ -287,6 +300,16 @@ aurore::Box* cadran::dialog_body(const std::string& text)
                 table->addView(row);
             }
             body->addView(table);
+            continue;
+        }
+        if (native)
+        {
+            // The title's own space under it, an empty line between two paragraphs
+            const size_t before  = body->getChildren().size();
+            aurore::Label* label = aurore::Dialog::makeNativeText(paragraph, before == 0);
+            if (before > (title.empty() ? 0u : 1u))
+                label->setMarginTop((native->text.line - native->text.size) / 2 + native->text.line);
+            body->addView(label);
             continue;
         }
         aurore::Label* label = kit::label(paragraph, kit::TEXT_LEAD, "cadran/text2");
@@ -370,8 +393,22 @@ aurore::Box* cadran::dialog_body(const std::string& text)
     return body;
 }
 
+void cadran::pad_dialog_body(aurore::Box* body, float top, float sides, float bottom)
+{
+    if (const aurore::DialogSpec* native = aurore::Dialog::nativeSpec())
+    {
+        const float outline = native->border;
+        const float side    = aurore::dp(native->paddingSides) + outline;
+        body->setPadding(aurore::dp(native->paddingTop) + outline, side, aurore::dp(native->paddingBottom), side);
+        return;
+    }
+    body->setPadding(aurore::dp(top), aurore::dp(sides), aurore::dp(bottom), aurore::dp(sides));
+}
+
 aurore::Label* cadran::dialog_title(const std::string& text)
 {
+    if (aurore::Dialog::nativeSpec())
+        return aurore::Dialog::makeNativeTitle(text);
     return cadran::kit::display(text, cadran::kit::TEXT_TITLE);
 }
 
@@ -408,10 +445,15 @@ void cadran::style_dialog(aurore::Dialog* dialog, Emphasis emphasis)
     if (!dialog || dialog->getView("cadran_dialog"))
         return;
     aurore::AppletFrame* card = dialog->getAppletFrame();
-    card->setCornerRadius(card_radius());
-    card->setThemeColor("backgroundColor", card_color());
-    card->setThemeColor("borderColor", "cadran/line");
-    card->setBorderThickness(1);
+    // A platform's own dialog keeps its card, its title and where its buttons are
+    const bool native = aurore::Dialog::nativeSpec() != nullptr;
+    if (!native)
+    {
+        card->setCornerRadius(card_radius());
+        card->setThemeColor("backgroundColor", card_color());
+        card->setThemeColor("borderColor", "cadran/line");
+        card->setBorderThickness(1);
+    }
     auto* mark = new aurore::Box();
     mark->setId("cadran_dialog");
     mark->setVisibility(aurore::Visibility::GONE);
@@ -420,7 +462,7 @@ void cadran::style_dialog(aurore::Dialog* dialog, Emphasis emphasis)
     // the text when it has none).
     auto* head       = dynamic_cast<aurore::Box*>(dialog->getView("cadran_dialog_head"));
     auto* body       = dynamic_cast<aurore::Box*>(dialog->getView("cadran_dialog_body"));
-    const bool warns = emphasis == Emphasis::DANGER || emphasis == Emphasis::FAILURE;
+    const bool warns = !native && (emphasis == Emphasis::DANGER || emphasis == Emphasis::FAILURE);
     if (warns && !head && body)
     {
         head = new aurore::Box(aurore::Axis::ROW);
@@ -460,10 +502,15 @@ void cadran::style_dialog(aurore::Dialog* dialog, Emphasis emphasis)
             look = &DANGER;
         else if ((emphasis == Emphasis::NONE || emphasis == Emphasis::FAILURE) && b->getText() == ok)
             look = &PRIMARY;
-        pill(b, look);
+        if (native)
+            native_look(b, look);
+        else
+            pill(b, look);
         // A says what the focused button does ("A Cancel"), not Aurore's "OK".
         b->updateActionHint(aurore::BUTTON_A, b->getText());
     }
+    if (native)
+        return;
     hide(dialog, "aurore/dialog/button2/separator");
     hide(dialog, "aurore/dialog/button3/separator");
     if (b2)

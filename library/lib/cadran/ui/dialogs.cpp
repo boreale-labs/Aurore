@@ -55,6 +55,11 @@ void add_cancel(aurore::Dialog* dialog, std::function<void()> cancel)
 // margin from the screen's top and bottom).
 static float content_height()
 {
+    if (const aurore::DialogSpec* native = aurore::Dialog::nativeSpec())
+    {
+        const int rows = native->stacks ? 3 : 1;
+        return aurore::Application::contentHeight - aurore::dp(native->commandsTop + native->commandsBottom + rows * native->buttonHeight + (rows - 1) * native->buttonGap + 2 * cadran::DIALOG_MARGIN);
+    }
     return aurore::Application::contentHeight - aurore::dp(cadran::DIALOG_BUTTONS + 2 * cadran::DIALOG_MARGIN);
 }
 
@@ -88,21 +93,35 @@ namespace
             aurore::FrameContext* ctx) override
         {
             aurore::ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
-            cadran::kit::draw_more_below(vg, this, x, y, width, height, "cadran/surf");
+            const aurore::DialogSpec* native = aurore::Dialog::nativeSpec();
+            cadran::kit::draw_more_below(vg, this, x, y, width, height, native ? "aurore/dialog/background" : "cadran/surf");
+            if (native && native->layered)
+                cadran::kit::draw_more_below(vg, this, x, y, width, height, "aurore/dialog/layer");
         }
     };
 } // namespace
 
-aurore::Dialog* box_dialog(aurore::Box* body)
+// `text`: nothing but words, which a platform's own dialog (Dialog::nativeSpec)
+// fits its card to.
+static aurore::Dialog* open_body(aurore::Box* body, bool text)
 {
+    const aurore::DialogSpec* native = text ? aurore::Dialog::nativeSpec() : nullptr;
     // As wide as the dialog's card (aurore::Dialog): 720, 94% of a compact screen
-    const float width = aurore::Application::getWidthClass() == aurore::WidthClass::COMPACT
-        ? aurore::Application::contentWidth * 0.94f
-        : 720.0f;
+    const float compact = aurore::Application::contentWidth * 0.94f;
+    const float width   = native                                                ? std::min(native->maxWidth, compact)
+          : aurore::Application::getWidthClass() == aurore::WidthClass::COMPACT ? compact
+                                                                                : 720.0f;
     YGNodeCalculateLayout(body->getYGNode(), width, YGUndefined, YGDirectionLTR);
     const float room = content_height();
+    const auto make  = [native](aurore::Box* content)
+    {
+        aurore::Dialog* dialog = cadran::make_dialog(content);
+        if (native)
+            dialog->setFitsText(true);
+        return dialog;
+    };
     if (YGNodeLayoutGetHeight(body->getYGNode()) <= room)
-        return cadran::make_dialog(body);
+        return make(body);
     // In a scrolling frame, each line keeps the height of its text (Aurore
     // caps a label at its parent's, which a scrolling body does not settle).
     std::function<void(aurore::View*)> unbounded = [&unbounded](aurore::View* view)
@@ -123,9 +142,14 @@ aurore::Dialog* box_dialog(aurore::Box* body)
     auto* box = new aurore::Box(aurore::Axis::COLUMN);
     box->setAlignItems(aurore::AlignItems::STRETCH);
     box->addView(frame);
-    auto* dialog = cadran::make_dialog(box);
+    auto* dialog = make(box);
     scroll_with(dialog, frame, body);
     return dialog;
+}
+
+aurore::Dialog* box_dialog(aurore::Box* body)
+{
+    return open_body(body, body->getView("cadran_dialog_body") && !body->getView("cadran_dialog_table"));
 }
 
 // The text laid out by cadran::dialog_body, `below` under it (the card's
@@ -138,6 +162,7 @@ static aurore::Dialog* body_dialog(const std::string& text, aurore::View* below 
         if (!body->getChildren().empty())
             below->setMarginTop(aurore::dp(18));
         body->addView(below);
+        return open_body(body, false);
     }
     return box_dialog(body);
 }
@@ -267,7 +292,7 @@ aurore::Box* checklist_body(const std::string& title, const std::vector<CheckLin
     namespace kit = cadran::kit;
     auto* body    = new aurore::Box(aurore::Axis::COLUMN);
     body->setAlignItems(aurore::AlignItems::STRETCH);
-    body->setPadding(aurore::dp(30), aurore::dp(40), aurore::dp(20), aurore::dp(40));
+    cadran::pad_dialog_body(body, 30, 40, 20);
     body->addView(cadran::dialog_title(title));
     if (!subtitle.empty())
     {
@@ -330,21 +355,26 @@ void notice(const char* icon, Check tone, const std::string& title, const std::s
                                                                                     : "cadran/surf2";
     auto* body        = new aurore::Box(aurore::Axis::COLUMN);
     body->setAlignItems(aurore::AlignItems::STRETCH);
-    body->setPadding(aurore::dp(30), aurore::dp(40), aurore::dp(22), aurore::dp(40));
-    auto* head = new aurore::Box(aurore::Axis::ROW);
+    cadran::pad_dialog_body(body, 30, 40, 22);
+    const aurore::DialogSpec* native = aurore::Dialog::nativeSpec();
+    auto* head                       = new aurore::Box(aurore::Axis::ROW);
     head->setAlignItems(aurore::AlignItems::CENTER);
-    aurore::Box* badge = cadran::dialog_badge(icon, color, soft);
-    badge->setMarginRight(aurore::dp(16));
-    head->addView(badge);
+    if (!native)
+    {
+        aurore::Box* badge = cadran::dialog_badge(icon, color, soft);
+        badge->setMarginRight(aurore::dp(16));
+        head->addView(badge);
+    }
     aurore::Label* label = cadran::dialog_title(title);
     label->setGrow(1.0f);
     label->setWidth(0);
     head->addView(label);
     body->addView(head);
-    aurore::Label* words = kit::label(text, 18, "cadran/text2");
-    words->setMarginTop(aurore::dp(14));
+    aurore::Label* words = native ? aurore::Dialog::makeNativeText(text) : kit::label(text, 18, "cadran/text2");
+    if (!native)
+        words->setMarginTop(aurore::dp(14));
     body->addView(words);
-    auto* dialog = box_dialog(body);
+    auto* dialog = open_body(body, true);
     dialog->addButton("hints/ok"_i18n, []() {});
     dialog->setCancelable(true);
     cadran::style_dialog(dialog, cadran::Emphasis::NONE);
@@ -412,7 +442,7 @@ namespace
             nvgSave(vg);
             nvgIntersectScissor(vg, x, y, (float)(width * part), height);
             nvgBeginPath(vg);
-            nvgRoundedRect(vg, x, y, width, height, height / 2);
+            nvgRoundedRect(vg, x, y, width, height, std::min(this->hasParent() ? this->getParent()->getCornerRadius() : height, height / 2));
             nvgFillColor(vg, ctx->theme["cadran/hold_fill"]);
             nvgFill(vg);
             nvgRestore(vg);

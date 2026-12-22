@@ -12,7 +12,7 @@ variants = light, dark
 
 [components]
 sidebar = list
-dialog = center
+dialog = breeze
 page = slide-fade
 toast = bottom-right
 button = rect
@@ -88,14 +88,23 @@ bar_hide = never
 
 [elevation]
 # What is lifted, and how (docs/profiles.md, "Elevation")
-# Breeze's shadow at its default size (Large) and strength, the same around menus and dialogs, and the
-# dim of its dialogs; opaque
+# Breeze's shadow at its default size (Large) and strength around menus, Kirigami's around its dialogs,
+# and their dim; opaque
 menu = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
 menu_scrim = 0, 0
-dialog = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
+dialog = 0 1 10 0 0.3 0.3
 dialog_scrim = 0.3, 0.3
 sheet = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
 sheet_scrim = 0.3, 0.3
+
+[light]
+# Kirigami's dialogs: the View background, its outline 20 % of the text over it
+aurore/dialog/background = #ffffff
+aurore/dialog/border = #ced1d4
+
+[dark]
+aurore/dialog/background = #141618
+aurore/dialog/border = #3b3f43
 
 [metrics]
 

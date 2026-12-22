@@ -13,7 +13,7 @@ variants = light, dark
 
 [components]
 sidebar = navigation-view
-dialog = center
+dialog = fluent
 page = entrance
 toast = bottom-right
 button = fluent
@@ -161,6 +161,10 @@ cadran/glow = #00000000
 # A chart's bars (chosen)
 cadran/bar = #8a8a8a
 cadran/bar_today = #5c5c5c
+# ContentDialog: SurfaceStrokeColorDefault, LayerFillColorAlt behind the text, CardStrokeColorDefault under it
+aurore/dialog/border = #75757566
+aurore/dialog/layer = #ffffff
+aurore/dialog/separator = #0000000f
 
 [dark]
 # The same keys, dark: SystemAccentColorLight2 of the default blue...
@@ -201,6 +205,9 @@ cadran/rail_active = #ffffff0f
 cadran/glow = #ffffff00
 cadran/bar = #7a7a7a
 cadran/bar_today = #cccccc
+aurore/dialog/border = #75757566
+aurore/dialog/layer = #ffffff0d
+aurore/dialog/separator = #00000019
 
 [metrics]
 

@@ -43,7 +43,7 @@ struct Expected
 const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
-        { "kde", { { "sidebar", "list" }, { "dialog", "center" }, { "toast", "bottom-right" }, { "button", "rect" }, { "focus", "ring-thin" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" } }, "sans-serif" },
+        { "kde", { { "sidebar", "list" }, { "dialog", "breeze" }, { "toast", "bottom-right" }, { "button", "rect" }, { "focus", "ring-thin" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" } }, "sans-serif" },
         { "android", { { "sidebar", "navigation-bar" }, { "dialog", "sheet" }, { "toast", "bottom-center" }, { "button", "pill" }, { "focus", "fill" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" } }, "roboto" },
         { "ios", { { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" }, { "field", "uikit" }, { "progress", "uikit" }, { "segmented", "uikit" } }, "system-ui" },
         { "web", {}, "inter" },

@@ -12,7 +12,7 @@
   "note": "",
   "components": {
     "sidebar": "list",
-    "dialog": "center",
+    "dialog": "breeze",
     "toast": "bottom-right",
     "button": "rect",
     "focus": "ring-thin",
@@ -100,6 +100,34 @@
       "border": 1,
       "padding": 8,
       "gap": 4
+    },
+    "dialog": {
+      "status": "official",
+      "source": "KDE Kirigami, src/dialogs/Dialog.qml, PromptDialog.qml and DialogHeader.qml, and qqc2-desktop-style, read 2026-12-22 and measured on their own render (Noto Sans 10). Kirigami lets a text go as wide as the window: 540 (30 grid units) is chosen",
+      "min_width": 0,
+      "max_width": 540,
+      "min_height": 0,
+      "radius": 5,
+      "border": 1,
+      "padding_top": 7,
+      "padding_sides": 8,
+      "padding_bottom": 0,
+      "title_gap": 0,
+      "title_size": 18,
+      "title_line": 25,
+      "title_weight": 400,
+      "text_size": 13,
+      "text_line": 18,
+      "text_weight": 400,
+      "button_size": 13,
+      "button_height": 34,
+      "button_min_width": 84,
+      "button_radius": 5,
+      "button_padding": 7,
+      "button_gap": 6,
+      "commands_top": 8,
+      "commands_sides": 8,
+      "commands_bottom": 7
     }
   },
   "checks": [
@@ -443,9 +471,9 @@
       "source": "A menu dims nothing behind it"
     },
     "dialog": {
-      "value": "0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12",
+      "value": "0 1 10 0 0.3 0.3",
       "status": "official",
-      "source": "KDE/breeze, kstyle/breezeshadowhelper.cpp and breeze.kcfg, read 2026-12-22: ShadowLarge, the default, at the default strength; 20 and 10 px of blur, the offsets added up"
+      "source": "KDE Kirigami, src/dialogs/Dialog.qml, read 2026-12-22: size 2 radii of 5, black at 0.3, 1 px down"
     },
     "dialog_scrim": {
       "value": "0.3, 0.3",
@@ -462,5 +490,21 @@
       "status": "official",
       "source": "KDE/qqc2-desktop-style, org.kde.desktop/Dialog.qml, read 2026-12-22: Overlay.modal, Qt.rgba(0, 0, 0, 0.3)"
     }
-  }
+  },
+  "colors": [
+    {
+      "key": "aurore/dialog/background",
+      "light": "#ffffff",
+      "dark": "#141618",
+      "status": "official",
+      "source": "KDE Kirigami, src/dialogs/Dialog.qml, and KDE Breeze's colour schemes, rendered 2026-12-22: the View background"
+    },
+    {
+      "key": "aurore/dialog/border",
+      "light": "#ced1d4",
+      "dark": "#3b3f43",
+      "status": "official",
+      "source": "KDE Kirigami, src/dialogs/Dialog.qml, and KDE Breeze's colour schemes, rendered 2026-12-22: the View background and its text mixed by frameContrast (0.2)"
+    }
+  ]
 }

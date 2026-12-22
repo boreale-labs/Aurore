@@ -8,10 +8,13 @@
 
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/core/controls.hpp>
 #include <aurore/core/motion.hpp>
 #include <aurore/views/applet_frame.hpp>
 #include <aurore/views/button.hpp>
 #include <aurore/views/rectangle.hpp>
+
+#include <optional>
 
 namespace aurore
 {
@@ -53,7 +56,17 @@ class Dialog : public Box
     void poseMotion();
     void endMotion(bool finished);
     void fadeBackdrop(float share);
+    void setUp(Box* content);
     void applyVariant();
+
+    // The profile's own dialog (`fluent`, `adwaita`, `breeze`): its card, its
+    // buttons in its order, and as wide as what is in it
+    std::optional<DialogSpec> spec; // its lengths at the density in use
+    Box* commands = nullptr; // the buttons, in place of the two rows of the layout
+    bool fitsText = false;
+    void dressNative();
+    void orderButtons();
+    void fitNative();
     void applyScrim();
 
     enum class Shape
@@ -86,6 +99,11 @@ class Dialog : public Box
 
   public:
     Dialog(std::string text);
+    /**
+     * A title over a text. On a profile with a dialog of its own, each in the
+     * platform's size and weight; elsewhere the title is a larger line.
+     */
+    Dialog(std::string title, std::string text);
     Dialog(Box* contentView);
     ~Dialog();
 
@@ -94,7 +112,9 @@ class Dialog : public Box
 
     /**
      * Adds a button to this dialog, with a maximum of three
-     * The position depends on the add order
+     * The position depends on the add order. The platform's own dialogs put
+     * "Cancel" (hints/cancel) on their usual side: added first or last, the
+     * order is turned over when it is on the other one.
      *
      * Adding a button after the dialog has been opened is
      * NOT SUPPORTED
@@ -129,6 +149,26 @@ class Dialog : public Box
      * a button that retries. True by default.
      */
     void setDismissOnButtonClick(bool dismiss);
+
+    /**
+     * The measures of the platform's own dialog, on a profile whose `dialog`
+     * is `fluent`, `adwaita` or `breeze`; nullptr on the others.
+     */
+    static const DialogSpec* nativeSpec();
+
+    /**
+     * The title and the text of a dialog of your own, as the platform writes
+     * them (nativeSpec() must not be nullptr). `first` when nothing is above.
+     */
+    static Label* makeNativeTitle(const std::string& text);
+    static Label* makeNativeText(const std::string& text, bool first = false);
+
+    /**
+     * The card as wide as its text, between the platform's limits, rather than
+     * the width of a card with views of its own. True for a dialog made from a
+     * text. Nothing on a profile without a dialog of its own.
+     */
+    void setFitsText(bool fits);
 
     bool isCancelable() const
     {

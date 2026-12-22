@@ -36,9 +36,9 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
-| `windows` | sidebar `navigation-view`, dialog `center`, toast `bottom-right`, button `fluent`, focus `ring-double` | Fluent-like: its neutral grays, 40 px rows, 14 px text, radius 4 and 8, 32 px buttons, a double keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
+| `windows` | sidebar `navigation-view`, dialog `fluent`, toast `bottom-right`, button `fluent`, focus `ring-double` | Fluent-like: its neutral grays, 40 px rows, 14 px text, radius 4 and 8, 32 px buttons, a double keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
 | `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
-| `gnome` | sidebar `list`, dialog `center`, toast `bottom-pill`, button `adwaita`, focus `ring-inset` | libadwaita-like: its grays, 34 px buttons of radius 9 in bold, 15 px text, menus of radius 15, a dark pill at the bottom for a toast | `sans-serif` (fontconfig), `inter`; accent from the portal |
+| `gnome` | sidebar `list`, dialog `adwaita`, toast `bottom-pill`, button `adwaita`, focus `ring-inset` | libadwaita-like: its grays, 34 px buttons of radius 9 in bold, 15 px text, menus of radius 15, a dark pill at the bottom for a toast | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
 Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. `windows` and `gnome` bring their own [colours](#colours-colors-light-dark); the others write none (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/unit/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
 
@@ -50,7 +50,7 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
-| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (5 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
+| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = breeze`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (5 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
 | `android` | the Android platform | `sidebar = navigation-bar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
 | `ios` | iOS and tvOS | `sidebar = tab-bar-bottom`, `header = large-title`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
@@ -429,7 +429,7 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 |---|---|---|
 | `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view` ([Navigation](#navigation)) |
 | `header` | `large-title`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it ([Navigation](#navigation)) |
-| `dialog` | `center` (default), `sheet`, `sheet-top` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet) |
+| `dialog` | `center` (default), `sheet`, `sheet-top`, `fluent`, `adwaita`, `breeze` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet); the last three are the [dialog](#dialogs) of that toolkit |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right`, `bottom-pill` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades. `bottom-pill` is libadwaita's: as wide as its text on one line, 46 high, round ends, 24 from the bottom, whatever the `aurore/notification/*` metrics; it slides up from under the edge, then shrinks to 0.95 and fades |
 | `button` | `rect` (default), `pill`, `fluent`, `adwaita` | `Button`: the style's corner radius, or ends rounded fully, or WinUI's (the default and primary styles: an outline of 1 px darker along one edge instead of a shadow, hover and pressed looks that fade in 83 ms; Cadran's dialogs take its corners, 4 and 8), or libadwaita's (the same two styles: a bold label on a flat fill, 10, 15 then 30 % of the text's colour at rest, hovered and pressed, in 200 ms; the accent lighter, then darker; Cadran's dialogs take its corners, 12 and 18, and its tinted red for a removal). A background or a style of the app's own stays as it is |
 | `page` | none (default: a fade), `cut`, `fade`, `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
@@ -497,6 +497,25 @@ The measures are in `tests/references/guides/<id>.json`, under `navigation`, wit
 Known differences: the page stops above iOS's bar instead of passing under it, and the bar is a flat colour, not Liquid Glass; an iPad's bar at the top, Windows' compact pane and its menu button on a narrow window, and Material's letter spacing are not there; the title does not grow when the page is pulled down. The curves of iOS's mark and title are not published: the profile's springs stand in for them.
 
 A kit that dresses the sidebar or the header itself goes back to Aurore's plain ones with `TabFrame::useList()` and `AppletFrame::useRegularHeader()`: Cadran does, so its screens look the same on every profile.
+
+### Dialogs
+
+`windows`, `gnome` and `kde` lay a `Dialog` out as their toolkit does (`dialog = fluent`, `adwaita`, `breeze`), with its text and its buttons at the platform's sizes:
+
+| | `fluent` (ContentDialog) | `adwaita` (AdwAlertDialog) | `breeze` (Kirigami's Dialog) |
+|---|---|---|---|
+| Card | 320 to 548 wide, 184 high at least, radius 8 | 300 to 372 wide, radius 18 | as wide as its text, up to 540, radius 5 |
+| Title and text | from the left, 20 semibold over 14, on a layer of their own with a line under it | centered, 20 extra bold over 14.7 | from the left, 18 over 13 |
+| Buttons | 32 high, equal shares of the width, 8 apart; one alone takes the second half | 44 high, equal shares, 12 apart; one above another when they do not fit side by side | 34 high, as wide as their text (84 at least), 6 apart, at the end |
+| Cancel | last | first (at the bottom of a stack) | last |
+
+- `Dialog(title, text)` gives the title its own line; `Dialog(text)` is a card with a text alone. Both fit what they hold. A `Dialog(Box*)` keeps the 720 wide card, since only its author knows how it reads narrower: `setFitsText(true)` fits it too.
+- The buttons go in the platform's order whatever the order of `addButton`: the one labelled `hints/cancel` moves to its end of the row. `aurore/dialog/button1` stays the first one added, and has the focus.
+- Cadran's dialogs (`ui::confirm`, `ui::notice`, a `dialog_body`) follow: no badge, the platform's title and margins. A body with a table keeps the wide card. A text taller than the screen scrolls.
+- The colours are `aurore/dialog/background`, `border`, `layer` and `separator` ([themes](themes.md)).
+- Chosen, for want of a source: the 540 of `breeze` (a Kirigami prompt goes as wide as the window), the coral of a dangerous button on `fluent` and `breeze` (neither toolkit has one), an empty line between two paragraphs.
+
+The measures are the `dialog` of each guide's `controls`; `Dialog::nativeSpec()` gives them to an app that lays out its own.
 
 ## Elevation (`[elevation]`)
 

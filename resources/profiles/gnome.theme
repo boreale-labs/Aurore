@@ -12,7 +12,7 @@ variants = light, dark
 
 [components]
 sidebar = list
-dialog = center
+dialog = adwaita
 page = slide-over
 toast = bottom-pill
 button = adwaita
@@ -166,6 +166,8 @@ cadran/glow = #00000000
 # A chart's bars (chosen)
 cadran/bar = #949498
 cadran/bar_today = #5e5e64
+# $window_outline_color
+aurore/dialog/border = #ffffff12
 
 [dark]
 # The same keys, dark
@@ -209,6 +211,7 @@ cadran/rail_active = #ffffff1a
 cadran/glow = #ffffff00
 cadran/bar = #88888c
 cadran/bar_today = #c8c8ca
+aurore/dialog/border = #ffffff12
 
 [metrics]
 

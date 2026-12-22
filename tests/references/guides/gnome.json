@@ -12,7 +12,7 @@
   "note": "",
   "components": {
     "sidebar": "list",
-    "dialog": "center",
+    "dialog": "adwaita",
     "toast": "bottom-pill",
     "button": "adwaita",
     "focus": "ring-inset",
@@ -94,6 +94,34 @@
       "padding": 8,
       "gap": 3,
       "divider": 22
+    },
+    "dialog": {
+      "status": "official",
+      "source": "GNOME/libadwaita, src/adw-alert-dialog.c, adw-alert-dialog.ui and src/stylesheet/widgets/_message-dialog.scss, read 2026-12-22 and measured on GTK's own render (Adwaita Sans 11): 300 to 372 wide, the outline is drawn inside the paddings",
+      "min_width": 300,
+      "max_width": 372,
+      "min_height": 0,
+      "radius": 18,
+      "border": 1,
+      "padding_top": 31,
+      "padding_sides": 23,
+      "padding_bottom": 9,
+      "title_gap": 10,
+      "title_size": 19.95,
+      "title_line": 25,
+      "title_weight": 800,
+      "text_size": 14.667,
+      "text_line": 21,
+      "text_weight": 400,
+      "button_size": 14.667,
+      "button_height": 44,
+      "button_min_width": 100,
+      "button_radius": 12,
+      "button_padding": 20,
+      "button_gap": 12,
+      "commands_top": 12,
+      "commands_sides": 23,
+      "commands_bottom": 23
     }
   },
   "checks": [
@@ -869,6 +897,13 @@
       "dark": "#c8c8ca",
       "status": "chosen",
       "source": "Chosen: libadwaita has no chart"
+    },
+    {
+      "key": "aurore/dialog/border",
+      "light": "#ffffff12",
+      "dark": "#ffffff12",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/_colors.scss, read 2026-12-22: $window_outline_color, white at 7 %"
     }
   ]
 }
