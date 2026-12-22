@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <vector>
 #include <aurore/core/application.hpp>
 #include <aurore/core/bind.hpp>
@@ -14,6 +15,7 @@
 #include <aurore/views/label.hpp>
 #include <aurore/views/rectangle.hpp>
 #include <aurore/views/scrolling_frame.hpp>
+#include <aurore/views/state_layer.hpp>
 
 namespace aurore
 {
@@ -120,6 +122,9 @@ class RecyclerCell : public Box
     };
     virtual RowState getRowState() { return RowState::SHOWN; }
 
+    /// Another height for a row of the platform's: one with a value under its title
+    void setRowHeight(float height);
+
     /// The height set grows with the text (Application::setTextScale), as a
     /// minimum height: a larger text keeps the cell's padding. DetailCell and
     /// RadioCell (and the cells made from them) do it.
@@ -132,6 +137,7 @@ class RecyclerCell : public Box
     RecyclerCell* joinedRow(int step);
     void drawJoinedRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
     void drawFluentRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
+    void drawMaterialRow(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 
     const ListSpec* row = nullptr;
     bool radio          = false;
@@ -139,6 +145,8 @@ class RecyclerCell : public Box
     ControlTransition wash; ///< a joined row's tint
     ControlTransition busy; ///< 0 to 1: the lines beside it go
     ControlTransition hover, press; ///< a row that has its own card
+    ControlTransition corner; ///< the corners of a row that rounds them with its state
+    std::unique_ptr<StateLayer> layer; ///< its hover and its ripple
 
     bool growsWithText = false;
     bool grown         = false;

@@ -133,8 +133,8 @@ constexpr std::string_view dialogXML = R"xml(
 // The profile's dialog variant: "sheet" docks the dialog to the bottom edge,
 // the full width, with rounded top corners; "sheet-top" hangs it from the top
 // edge at its own width, rounded at the bottom, as a macOS sheet drops from the
-// window's title bar; "fluent", "adwaita" and "breeze" are the platform's own
-// (dressNative); "center" (or none) is the centered card.
+// window's title bar; "fluent", "adwaita", "breeze" and "material" are the platform's
+// own (dressNative); "center" (or none) is the centered card.
 void Dialog::applyVariant()
 {
     View* applet              = this->appletFrame;
@@ -196,6 +196,8 @@ Label* Dialog::makeNativeText(const std::string& text, bool first)
     Label* label           = makeLine(text, spec.text, spec.centred);
     if (!first)
         label->setMarginTop((spec.text.line - spec.text.size) / 2 + dp(spec.titleGap));
+    if (spec.quietText)
+        label->setThemeColor("textColor", "aurore/text_secondary");
     return label;
 }
 
@@ -266,7 +268,8 @@ void Dialog::dressNative()
     for (Button* button : { (Button*)this->button1, (Button*)this->button2, (Button*)this->button3 })
     {
         button->getParent()->removeView(button, false);
-        button->setStyle(&BUTTONSTYLE_DEFAULT);
+        // Material's are only text
+        button->setStyle(own.quietText ? &BUTTONSTYLE_TEXT : &BUTTONSTYLE_DEFAULT);
         button->setFontSize(own.button.size);
         button->setAxis(Axis::ROW);
         button->setHeight(View::AUTO);
@@ -336,6 +339,7 @@ void Dialog::fitNative()
         this->container->setLineBottom(1);
     this->commands->setVisibility(Visibility::VISIBLE);
     this->commands->setAxis(fit.stacked ? Axis::COLUMN : Axis::ROW);
+    this->commands->setAlignItems(fit.stacked && !own.stretched ? AlignItems::FLEX_END : AlignItems::STRETCH);
     this->commands->setJustifyContent(own.stretched ? JustifyContent::FLEX_START : JustifyContent::FLEX_END);
     this->orderButtons();
     const float inner = fit.width - 2 * (own.commandsSides + own.border);
@@ -346,7 +350,8 @@ void Dialog::fitNative()
         button->setGrow(shares ? 1.0f : 0.0f);
         button->setShrink(fit.stacked ? 0.0f : 1.0f);
         button->setWidth(shares ? 0.0f : View::AUTO);
-        button->setMinWidth(shares || fit.stacked ? 0.0f : own.buttonMinWidth);
+        button->setMinWidth(own.stretched ? 0.0f : own.buttonMinWidth);
+        button->setMaxWidth(fit.stacked && !own.stretched ? inner : View::AUTO);
         button->setMarginTop(fit.stacked && i > 0 ? own.buttonGap : 0.0f);
         button->setMarginLeft(!fit.stacked && i > 0 ? own.buttonGap : own.halfAlone && count == 1 ? (inner + own.buttonGap) / 2
                                                                                                   : 0.0f);
@@ -505,6 +510,9 @@ bool Dialog::startMotion(bool opening, std::function<void(void)> cb)
     if (!move || Motion::systemReduced())
         return false;
     const MotionSpec* fade = Motion::spec(MotionRole::DIALOG_FADE);
+    // A card that leaves another way than it came fades along that way
+    if (!sheet && !opening && Application::getStyle()["aurore/dialog/motion_offset_out"] != 0.0f)
+        fade = nullptr;
 
     // What still runs ends where it is, and says so
     this->motionClock.stop();
@@ -521,6 +529,7 @@ bool Dialog::startMotion(bool opening, std::function<void(void)> cb)
     }
     this->moveFrom       = this->moveShown;
     this->fadeFrom       = this->fadeShown;
+    this->slideFrom      = this->slide;
     this->motionCallback = std::move(cb);
 
     // A spring closes to the first time it is there: no bounce from outside
@@ -560,7 +569,12 @@ void Dialog::poseMotion()
         const float scale = 1.0f + (style["aurore/dialog/motion_scale"] - 1.0f) * away;
         this->appletFrame->setScaleX(scale);
         this->appletFrame->setScaleY(scale);
-        this->appletFrame->setTranslationY(style["aurore/dialog/motion_offset"] * away);
+        float offset = style["aurore/dialog/motion_offset"] * away;
+        if (const float out = style["aurore/dialog/motion_offset_out"]; this->motionClosing && out != 0.0f)
+            // It leaves another way than it came, from where it is
+            offset = this->slideFrom + (out - this->slideFrom) * (this->moveFrom > 0.0f ? 1.0f - this->moveShown / this->moveFrom : 1.0f);
+        this->slide = offset;
+        this->appletFrame->setTranslationY(offset);
         this->alpha = this->fadeShown;
         return;
     }

@@ -47,7 +47,7 @@ const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
         { "kde", { { "sidebar", "global-drawer" }, { "list", "breeze" }, { "dialog", "breeze" }, { "toast", "bottom-right" }, { "button", "breeze" }, { "focus", "frame" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" }, { "dropdown", "breeze" } }, "sans-serif" },
-        { "android", { { "sidebar", "navigation-bar" }, { "dialog", "sheet" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" } }, "roboto" },
+        { "android", { { "sidebar", "navigation-bar" }, { "list", "material" }, { "dialog", "material" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" } }, "roboto" },
         { "ios", { { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" }, { "field", "uikit" }, { "progress", "uikit" }, { "segmented", "uikit" } }, "system-ui" },
         { "web", {}, "inter" },
     };
@@ -475,6 +475,110 @@ AURORE_TEST(android_snackbar_has_the_sizes_of_material)
     AURORE_CHECK(is(w / 2 + 200, h - 12 - 2, 0xe6e0e9) && is(w / 2 + 200, h - 12 - 46, 0xe6e0e9));
     AURORE_CHECK(!is(w / 2 + 200, h - 10, 0xe6e0e9) && !is(w / 2 + 200, h - 12 - 50, 0xe6e0e9));
     AURORE_CHECK(is(w / 2 - 310, h - 36, 0xe6e0e9) && !is(w / 2 - 314, h - 36, 0xe6e0e9));
+}
+
+// AlertDialog: its sizes, its container's colour and its buttons, against Compose's own render
+AURORE_TEST(android_dialog_is_an_alert_dialog)
+{
+    for (const bool dark : { false, true })
+    {
+        MaterialRow row(dark);
+        auto ask = [&row](const char* text, const char* one, const char* other)
+        {
+            auto* dialog = new aurore::Dialog(text);
+            dialog->addButton(one, [] {});
+            dialog->addButton(other, [] {});
+            dialog->open();
+            row.h.settle();
+            return dialog;
+        };
+        aurore::Dialog* dialog = ask("Delete this profile?", "Cancel", "Delete");
+        aurore::View *card = dialog->getAppletFrame(), *last = dialog->getView("aurore/dialog/button2");
+        const aurore::Rect f = card->getFrame(), cancel = dialog->getView("aurore/dialog/button1")->getFrame(), remove = last->getFrame();
+        AURORE_CHECK_EQ(f.getWidth(), 280.0f);
+        AURORE_CHECK_EQ(f.getHeight(), 140.0f);
+        AURORE_CHECK_EQ(card->getCornerRadius(), 28.0f);
+        AURORE_CHECK_EQ(remove.getHeight(), 40.0f);
+        AURORE_CHECK(std::fabs(f.getMaxX() - remove.getMaxX() - 24.0f) < 0.6f && std::fabs(remove.getMinX() - cancel.getMaxX() - 8.0f) < 0.6f);
+        AURORE_CHECK(std::fabs(f.getMaxY() - remove.getMaxY() - 28.0f) < 0.6f);
+        AURORE_CHECK(row.near(card, 20, 120, dark ? 0x2b2930 : 0xece6f0));
+        // A text button: nothing at rest, 8 % of the accent under the pointer
+        AURORE_CHECK(row.near(last, 20, 6, dark ? 0x2b2930 : 0xece6f0));
+        row.h.mouseMove(remove.getMidX(), remove.getMidY());
+        row.h.settle();
+        AURORE_CHECK(row.near(last, 20, 6, dark ? 0x383541 : 0xe1daea));
+        dialog->close();
+        row.h.settle();
+
+        // Too wide for one line: one above another at the end, the first at the bottom
+        dialog                  = ask("Leave?", "Keep everything that is on the card, and what goes with it", "Delete everything that is on the card");
+        const aurore::Rect keep = dialog->getView("aurore/dialog/button1")->getFrame(), all = dialog->getView("aurore/dialog/button2")->getFrame();
+        AURORE_CHECK_EQ(dialog->getAppletFrame()->getWidth(), 560.0f);
+        AURORE_CHECK(std::fabs(keep.getMinY() - all.getMaxY() - 8.0f) < 0.6f);
+        AURORE_CHECK(std::fabs(keep.getMaxX() - all.getMaxX()) < 0.6f && keep.getMinX() < all.getMinX() - 20.0f);
+        dialog->close();
+        row.h.settle();
+    }
+}
+
+// ListItem: the value under the title, the tint of the pointer and the ripple over the whole row
+AURORE_TEST(android_rows_are_list_items)
+{
+    for (const bool dark : { false, true })
+    {
+        MaterialRow row(dark);
+        auto* page   = new aurore::Box(aurore::Axis::COLUMN);
+        auto* title  = new aurore::Header();
+        auto* value  = new aurore::DetailCell();
+        auto* alone  = new aurore::DetailCell();
+        auto* choice = new aurore::RadioCell();
+        page->setPadding(40);
+        title->setTitle("Sound");
+        value->setText("Storage");
+        value->setDetailText("12 GB");
+        value->registerClickAction([](aurore::View*)
+            { return true; });
+        alone->setText("Output");
+        choice->title->setText("Mono");
+        choice->setSelected(true);
+        for (aurore::View* view : std::initializer_list<aurore::View*> { title, value, alone, choice })
+            page->addView(view);
+        row.h.push(new aurore::Activity(page));
+        row.h.settle();
+        AURORE_CHECK_EQ(title->getHeight(), 44.0f);
+        AURORE_CHECK_EQ(value->getHeight(), 72.0f);
+        AURORE_CHECK_EQ(alone->getHeight(), 56.0f);
+        AURORE_CHECK_EQ(value->title->getY() - value->getY(), 18.0f); // 14 down, 4 in its line of 24
+        AURORE_CHECK_EQ(value->detail->getY() - value->getY(), 41.0f); // 38 down, 3 in its line of 20
+        AURORE_CHECK_EQ(value->detail->getX(), value->title->getX());
+        AURORE_CHECK_EQ(choice->checkbox->getX() - choice->getX(), 18.0f);
+        AURORE_CHECK_EQ(choice->title->getX() - choice->getX(), 52.0f);
+        AURORE_CHECK_EQ(value->getAccessibilityValue(), std::string("12 GB"));
+        value->setDetailText("");
+        row.h.settle();
+        AURORE_CHECK_EQ(value->getHeight(), 56.0f);
+        value->detail->setText("13 GB"); // on the label itself, as an app may
+        row.h.settle();
+        AURORE_CHECK_EQ(value->getHeight(), 72.0f);
+
+        const aurore::Rect f = value->getFrame();
+        const int ground = dark ? 0x141218 : 0xfef7ff, hovered = dark ? 0x242228 : 0xece5ee;
+        row.h.mouseMove(f.getMidX(), f.getMidY());
+        row.h.settle();
+        AURORE_CHECK(row.near(value, 400, 36, hovered));
+        AURORE_CHECK(row.near(value, 400, 1, hovered) && row.near(value, 1, 36, hovered)); // from edge to edge
+        AURORE_CHECK(row.near(value, 2, 2, ground)); // but for its corners, of 12 then
+        row.h.mouseMove(10, 700);
+        row.h.settle();
+        AURORE_CHECK(row.near(value, 400, 36, ground));
+        row.h.touchDown(f.getMinX() + 100, f.getMidY());
+        row.h.advance(180);
+        const auto shot = row.h.screenshot();
+        const auto at = shot.at((int)f.getMinX() + 130, (int)f.getMidY()), far = shot.at((int)f.getMaxX() - 40, (int)f.getMidY());
+        AURORE_CHECK(std::abs((int)at[0] - (int)far[0]) > 6);
+        row.h.touchUp();
+        row.h.settle();
+    }
 }
 
 int main(int argc, char** argv)

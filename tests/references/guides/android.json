@@ -14,7 +14,8 @@
   "note": "",
   "components": {
     "sidebar": "navigation-bar",
-    "dialog": "sheet",
+    "list": "material",
+    "dialog": "material",
     "toast": "snackbar",
     "button": "material",
     "menu": "material",
@@ -108,6 +109,66 @@
       "radius": 20,
       "border": 1,
       "padding": 12
+    },
+    "dialog": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), AlertDialog.kt and DialogTokens.kt, read 2026-12-22 and measured on Compose's own render (1.13.0): the buttons are text buttons of 40 in a touch target of 48, 24 from the text and from the bottom edge",
+      "min_width": 280,
+      "max_width": 560,
+      "min_height": 0,
+      "radius": 28,
+      "border": 0,
+      "padding_top": 24,
+      "padding_sides": 24,
+      "padding_bottom": 0,
+      "title_gap": 16,
+      "title_size": 24,
+      "title_line": 32,
+      "title_weight": 400,
+      "text_size": 14,
+      "text_line": 20,
+      "text_weight": 400,
+      "button_size": 14,
+      "button_height": 40,
+      "button_min_width": 58,
+      "button_radius": 20,
+      "button_padding": 12,
+      "button_gap": 8,
+      "commands_top": 28,
+      "commands_sides": 24,
+      "commands_bottom": 28
+    },
+    "list": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), ListItem.kt and ListTokens.kt, and measured on Compose's own render (1.13.0); the title of a group: AOSP SettingsLib, Spa's Category.kt; read 2026-12-22. The hover and the ripple are the state layer's",
+      "row_height": 56,
+      "radio_height": 56,
+      "padding": 16,
+      "radius": 4,
+      "border": 0,
+      "gap": 0,
+      "separator_inset": 0,
+      "mark_gap": 12,
+      "arrow": 24,
+      "arrow_gap": 12,
+      "header_top": 20,
+      "header_bottom": 8,
+      "header_inset": 16,
+      "header_size": 12,
+      "header_line": 16,
+      "header_weight": 500,
+      "hover": 0,
+      "pressed": 0,
+      "focus": 0,
+      "fade_ms": 0,
+      "value_height": 72,
+      "title_size": 16,
+      "title_line": 24,
+      "value_size": 14,
+      "value_line": 20,
+      "radius_hover": 12,
+      "radius_active": 16,
+      "radio_inset": 2
     }
   },
   "navigation": {
@@ -240,7 +301,9 @@
       "extra_long1": 700,
       "extra_long2": 800,
       "extra_long3": 900,
-      "extra_long4": 1000
+      "extra_long4": 1000,
+      "popup_enter": 220,
+      "popup_exit": 150
     },
     "curves": {
       "standard": [
@@ -337,16 +400,19 @@
         "easing": "emphasized"
       },
       "dialog": {
-        "spring": "default_spatial"
+        "duration": "popup_enter",
+        "curve": "standard"
       },
       "sheet": {
         "spring": "default_spatial"
       },
       "dialog_out": {
-        "spring": "fast_effects"
+        "duration": "popup_exit",
+        "curve": "standard_accelerate"
       },
       "dialog_fade": {
-        "spring": "default_effects"
+        "duration": "popup_enter",
+        "curve": "standard"
       },
       "sheet_out": {
         "spring": "fast_effects"
@@ -376,8 +442,8 @@
       },
       "dialog": {
         "status": "official",
-        "source": "androidx.compose.material3 ModalBottomSheet.kt and BottomSheet.kt, read 2026-12-22",
-        "what": "the sheet slides from the bottom edge (default spatial spring in, fast effects spring out), the scrim fades with the default effects spring"
+        "source": "AOSP frameworks/base, core/res/res/anim/popup_{enter,exit}_material.xml and values/dimens.xml, main, read 2026-12-22 (Animation.Material.Dialog)",
+        "what": "the dialog rises by 20dp and fades in, in 220 ms; it goes up by 10dp more and fades out, in 150 ms"
       },
       "controls": {
         "status": "official",

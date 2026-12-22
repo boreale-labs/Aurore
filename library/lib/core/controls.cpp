@@ -94,7 +94,7 @@ namespace
         { .height = 36, .inset = 0, .radius = 5, .selectedRadius = 5, .border = 1, .padding = 8, .gap = 4, .divider = 0, .pillWidth = 0, .pillHeight = 0, .slides = true },
     };
 
-    // Three desktops only: these are found by name (dialogSpec)
+    // Not every kit has one: these are found by name (dialogSpec)
     constexpr DialogSpec FLUENT_DIALOG = {
         .minWidth       = 320,
         .maxWidth       = 548,
@@ -182,6 +182,38 @@ namespace
         .stacks         = false,
         .cancelLast     = true,
         .layered        = false,
+    };
+
+    // A text button keeps 48 for the finger: 4 more above and under its 40, and
+    // nothing between two that are one above another
+    constexpr DialogSpec MATERIAL_DIALOG = {
+        .minWidth       = 280,
+        .maxWidth       = 560,
+        .minHeight      = 0,
+        .radius         = 28,
+        .border         = 0,
+        .paddingTop     = 24,
+        .paddingSides   = 24,
+        .paddingBottom  = 0,
+        .titleGap       = 16,
+        .title          = { 24, 32, 400 },
+        .text           = { 14, 20, 400 },
+        .button         = { 14, 20, 500 },
+        .buttonHeight   = 40,
+        .buttonMinWidth = 58,
+        .buttonPadding  = 12,
+        .buttonRadius   = 20,
+        .buttonGap      = 8,
+        .commandsTop    = 28,
+        .commandsSides  = 24,
+        .commandsBottom = 28,
+        .centred        = false,
+        .stretched      = false,
+        .halfAlone      = false,
+        .stacks         = true,
+        .cancelLast     = false,
+        .layered        = false,
+        .quietText      = true,
     };
 
     // SettingsCard, 4 apart
@@ -315,6 +347,11 @@ namespace
         .close       = 100,
     };
 
+    // ListItem, with its value under its title; the title of a group is SettingsLib's
+    constexpr ListSpec MATERIAL_LIST = {
+        .rowHeight = 56, .radioHeight = 56, .padding = 16, .radius = 4, .border = 0, .joined = false, .gap = 0, .separatorInset = 0, .markGap = 12, .arrow = 24, .arrowGap = 12, .headerTop = 20, .headerBottom = 8, .headerInset = 16, .header = { 12, 16, 500 }, .hover = 0, .pressed = 0, .focus = 0, .fade = 0, .valueHeight = 72, .title = { 16, 24, 400 }, .value = { 14, 20, 400 }, .radiusHover = 12, .radiusActive = 16, .radioInset = 2, .accentHeader = true, .quietArrow = true
+    };
+
     constexpr std::string_view KITS[] = { "fluent", "appkit", "uikit", "material", "adwaita", "breeze" };
 
     static_assert(std::size(SWITCHES) == std::size(KITS) && std::size(CHECK_BOXES) == std::size(KITS)
@@ -365,6 +402,8 @@ const DialogSpec* dialogSpec(ControlKit kit)
             return &ADWAITA_DIALOG;
         case ControlKit::BREEZE:
             return &BREEZE_DIALOG;
+        case ControlKit::MATERIAL:
+            return &MATERIAL_DIALOG;
         default:
             return nullptr;
     }
@@ -380,6 +419,8 @@ const ListSpec* listSpec(ControlKit kit, bool recycled)
             return &ADWAITA_LIST;
         case ControlKit::BREEZE:
             return &BREEZE_LIST;
+        case ControlKit::MATERIAL:
+            return &MATERIAL_LIST;
         default:
             return nullptr;
     }
@@ -481,8 +522,9 @@ DialogFit fitDialog(const DialogSpec& spec, float content, float title, std::spa
     {
         float most = spec.maxWidth;
         // Too wide for the narrowest card: the buttons go one above another,
-        // unless the title makes room for them (AdwAlertDialog, measure_child)
-        if (spec.stacks && count > 1 && wide > spec.minWidth)
+        // unless the title makes room for them (AdwAlertDialog, measure_child).
+        // Buttons that share no width only do past the widest card (AlertDialogFlowRow)
+        if (spec.stacks && spec.stretched && count > 1 && wide > spec.minWidth)
             most = std::min(most, std::min(wide, std::max(title, std::max(widest + sides, spec.minWidth))));
         const float natural = std::max({ content + text, title, buttons.empty() ? 0.0f : wide });
         width               = std::ceil(std::clamp(natural, spec.minWidth, std::max(spec.minWidth, most)));

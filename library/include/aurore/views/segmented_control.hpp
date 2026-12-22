@@ -10,6 +10,7 @@
 #include <aurore/core/event.hpp>
 #include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
+#include <aurore/views/state_layer.hpp>
 
 namespace aurore
 {
@@ -39,6 +40,7 @@ class Segment : public Box
     Label* label;
     ControlTransition on; ///< 0 to 1 as it is selected
     ControlTransition hover, press;
+    StateLayer layer; ///< Material's: its hover and its ripple
 
     float naturalWidth(); ///< its text's and what goes around it
     void ink(NVGcolor color);

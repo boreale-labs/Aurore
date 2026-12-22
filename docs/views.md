@@ -54,7 +54,7 @@ Dialogs, dropdowns, the text input dialog and context menus are made in code, no
 
 | Tag | Class (header) | What it is |
 | --- | --- | --- |
-| `aurore:Button` | `Button` (`views/button.hpp`) | A button: `text`, `style` (`default`, `primary`, `highlight`, `bordered`, `borderless`), `state` (`enabled`, `disabled`), and the label's text attributes |
+| `aurore:Button` | `Button` (`views/button.hpp`) | A button: `text`, `style` (`default`, `primary`, `highlight`, `bordered`, `borderless`, `text`), `state` (`enabled`, `disabled`), and the label's text attributes |
 | `aurore:IconButton` | `IconButton` (`views/icon_button.hpp`) | A button with an icon before its text, or round with an icon alone: `icon`, `glyph` (a Material Icons glyph), `iconSize` ([components.md](components.md)) |
 | `aurore:CheckBox` | `CheckBox` (`views/cells/cell_radio.hpp`) | The mark of a `RadioCell`: a check mark, or the platform's radio button ([profiles](profiles.md#controls)) |
 

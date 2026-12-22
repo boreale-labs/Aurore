@@ -47,6 +47,7 @@ void BooleanCell::setControl(BooleanControl control)
         this->removeView(this->mark);
         this->mark = nullptr;
         this->detail->setVisibility(Visibility::VISIBLE);
+        this->fitDetail();
         this->title->setMarginLeft(0);
     }
     if (control == BooleanControl::TEXT)
@@ -59,6 +60,7 @@ void BooleanCell::setControl(BooleanControl control)
     this->mark->setOwner(this);
     this->mark->setOn(this->state, false);
     this->detail->setVisibility(Visibility::GONE);
+    this->fitDetail();
     if (kind == ControlMark::Kind::CHECKBOX && checkBoxSpec(this->mark->getKit()).leading)
     {
         const float own = this->getRowSpec() ? this->getRowSpec()->markGap : 0.0f;
@@ -133,6 +135,7 @@ void BooleanCell::setOn(bool on, bool animated)
 void BooleanCell::updateUI()
 {
     detail->setText(state ? "hints/on"_i18n : "hints/off"_i18n);
+    this->fitDetail();
     detail->setThemeColor("textColor", state ? "aurore/list/listItem_value_color" : "aurore/text_secondary");
 }
 

@@ -150,11 +150,12 @@ struct DialogSpec
     bool stacks; ///< buttons that do not fit side by side go one above another, the first at the bottom
     bool cancelLast; ///< Cancel is after what it cancels, else before
     bool layered; ///< the title and the text on a layer of their own, a line above the buttons
+    bool quietText = false; ///< the text in the secondary ink
 };
 
 /// A row of settings and the card it is on: Windows' SettingsCard, GNOME's boxed
-/// list, KDE's FormCard. The heights are a row's own: a line between two, and an
-/// outline around a joined card, come in addition.
+/// list, KDE's FormCard, or no card at all, Android's ListItem. The heights are a row's
+/// own: a line between two, and an outline around a joined card, come in addition.
 struct ListSpec
 {
     float rowHeight;
@@ -171,6 +172,14 @@ struct ListSpec
     TextSpec header;
     float hover, pressed, focus; ///< the text's colour over the row, as a share; 0: a colour of its own, or a ring
     float fade; ///< ms these take to change
+    float valueHeight  = 0; ///< a row whose value is written under its title, 0: always at its end
+    TextSpec title     = { 0, 0, 0 }; ///< that title
+    TextSpec value     = { 0, 0, 0 }; ///< that value
+    float radiusHover  = 0; ///< the corners under the pointer, 0 for a row that keeps its own
+    float radiusActive = 0; ///< the same pressed, or with the focus
+    float radioInset   = 0; ///< free on both sides of a radio button that starts a row
+    bool accentHeader  = false; ///< the title of a group in the accent
+    bool quietArrow    = false; ///< the mark of a row that opens something in the secondary ink
 };
 
 /// A drop-down list: the control that shows the choice, and the list it opens
@@ -208,7 +217,7 @@ const SpinnerSpec& spinnerSpec(ControlKit kit);
 const SegmentedSpec& segmentedSpec(ControlKit kit);
 
 /// The dialog of a kit; nullptr for one whose dialog is not drawn its own way
-/// (macOS, iOS and Android have the `sheet` variants).
+/// (macOS and iOS have the `sheet` variants).
 const DialogSpec* dialogSpec(ControlKit kit);
 
 /// The rows of a kit; nullptr for one whose rows are not drawn its own way.

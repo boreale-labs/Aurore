@@ -50,19 +50,38 @@ void StateLayer::follow(View* owner)
 
 void StateLayer::draw(NVGcontext* vg, View* owner, float x, float y, float width, float height, float radius, NVGcolor ink, bool enabled)
 {
+    this->draw(vg, owner, x, y, width, height, std::array { radius, radius, radius, radius }, ink, enabled);
+}
+
+void StateLayer::draw(NVGcontext* vg, View* owner, float x, float y, float width, float height, const std::array<float, 4>& radii, NVGcolor ink, bool enabled)
+{
+    const float most = std::min(width, height) / 2;
+    const auto shape = [&]()
+    {
+        nvgBeginPath(vg);
+        nvgRoundedRectVarying(vg, x, y, width, height, std::min(radii[0], most), std::min(radii[1], most), std::min(radii[2], most), std::min(radii[3], most));
+    };
+    const auto tint = [&](float opacity)
+    {
+        if (opacity <= 0.0f)
+            return;
+        shape();
+        nvgFillColor(vg, markFade(ink, opacity));
+        nvgFill(vg);
+    };
     if (!enabled)
         this->waves.clear();
     const bool pressed = enabled && owner->hasStyleState(StyleState::PRESSED);
     const float alpha  = owner->getAlpha();
     this->hover.to(enabled && owner->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, Motion::scaled(HOVER_MS), MotionCurve(EasingFunction::linear));
-    markFillRect(vg, x, y, width, height, radius, markFade(ink, HOVER_OPACITY * this->hover.get() * alpha));
+    tint(HOVER_OPACITY * this->hover.get() * alpha);
 
     if (Application::getReduceMotion())
     {
         this->waves.clear();
         this->held = pressed;
         if (pressed)
-            markFillRect(vg, x, y, width, height, radius, markFade(ink, PRESS_OPACITY * alpha));
+            tint(PRESS_OPACITY * alpha);
         return;
     }
 
@@ -97,8 +116,7 @@ void StateLayer::draw(NVGcontext* vg, View* owner, float x, float y, float width
         if (at.opacity <= 0.0f || at.outer <= 0.0f)
             continue;
         const float cx = markMix(from.x, middle.x, at.centred), cy = markMix(from.y, middle.y, at.centred);
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, x, y, width, height, std::min(radius, std::min(width, height) / 2));
+        shape();
         const NVGcolor colour = markFade(ink, PRESS_OPACITY * at.opacity * alpha);
         nvgFillPaint(vg, nvgRadialGradient(vg, cx, cy, at.inner, at.outer, colour, markFade(colour, 0)));
         nvgFill(vg);

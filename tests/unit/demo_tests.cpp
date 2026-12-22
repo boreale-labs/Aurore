@@ -2871,6 +2871,7 @@ void drawNativeConfirm(const std::string& profile)
 AURORE_TEST(confirm_is_a_content_dialog_on_windows) { drawNativeConfirm("windows"); }
 AURORE_TEST(confirm_is_an_alert_dialog_on_gnome) { drawNativeConfirm("gnome"); }
 AURORE_TEST(confirm_is_a_kirigami_dialog_on_kde) { drawNativeConfirm("kde"); }
+AURORE_TEST(confirm_is_a_material_dialog_on_android) { drawNativeConfirm("android"); }
 
 AURORE_TEST(hold_to_confirm_says_it_once)
 {

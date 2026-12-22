@@ -161,6 +161,7 @@ static StyleValues styleValues = {
     { "aurore/dialog/fontSize", 24, MetricKind::OTHER },
     { "aurore/dialog/motion_scale", 1.0f, MetricKind::OTHER },
     { "aurore/dialog/motion_offset", 0, MetricKind::LENGTH },
+    { "aurore/dialog/motion_offset_out", 0, MetricKind::LENGTH }, // 0: the way it came
 };
 
 static Style style(&styleValues);
