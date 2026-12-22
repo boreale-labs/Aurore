@@ -62,7 +62,7 @@ An `AppletFrame` (and so a `TabFrame`, a Cadran screen) keeps clear of the safe 
 - the header (content-box) grows by the top inset: its backdrop reaches the top of the window, its title and tools sit below the notch;
 - the footer (content-box) grows by the bottom inset, its hints above the home indicator;
 - with the header or the footer hidden (`headerHidden`, `setHeaderVisibility`), the frame keeps clear of that edge for the content;
-- the content takes nothing more: a frame inside it (a `TabFrame` in an `AppletFrame`) does nothing again.
+- the content takes nothing more: a frame inside it (a `TabFrame` in an `AppletFrame`) does nothing again. One exception: a bar of the content's own at the bottom (a `TabFrame`'s on Android and iOS) goes to the window's edge when the footer is hidden, and grows over the safe area itself (`Box::getBarEdges()`).
 
 `setSafeArea()` on a frame (or `safeArea` on its XML) replaces this: the frame then keeps clear of the edges it is given, its header and footer of nothing more.
 

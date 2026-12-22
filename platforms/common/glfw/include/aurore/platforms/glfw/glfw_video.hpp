@@ -4,6 +4,7 @@
 #pragma once
 
 #include <aurore/core/video.hpp>
+#include <aurore/platforms/desktop/kwin_blur.hpp>
 
 #ifdef __PSV__
 #define GLFW_INCLUDE_ES2
@@ -40,6 +41,9 @@ class GLFWVideoContext : public VideoContext
   private:
     GLFWwindow* window     = nullptr;
     NVGcontext* nvgContext = nullptr;
+#ifdef AURORE_KWIN_BLUR
+    std::unique_ptr<KwinBlur> blur; // with the first material asked for
+#endif
 
 #ifdef __SWITCH__
     int oldWidth = 0, oldHeight = 0;

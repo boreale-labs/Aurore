@@ -396,7 +396,17 @@ SDLVideoContext::SDLVideoContext(std::string windowTitle, uint32_t windowWidth, 
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 5);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 6);
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 5);
-#ifdef _WIN32
+#if defined(AURORE_KWIN_BLUR) && defined(__SDL3__)
+    // The same for KWin's blur: a window is made with that alpha or never has it
+    const bool transparent = Application::wantsWindowMaterial(WindowMaterial::BLUR);
+    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, transparent ? 8 : 0);
+    if (transparent)
+    {
+        windowFlags |= SDL_WINDOW_TRANSPARENT;
+        // SDL asks KWin on X11 to stop compositing while the window is there, as for a game
+        SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "0");
+    }
+#elif defined(_WIN32)
     // The window material shows where the alpha is below 1 (setWindowMaterial)
     SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
 #else
@@ -615,6 +625,24 @@ bool SDLVideoContext::setWindowMaterial(WindowMaterial material, bool dark)
     void* handle = SDL_GetWindowWMInfo(this->window, &info) ? info.info.win.window : nullptr;
 #endif
     return setWin32WindowMaterial(handle, material, dark);
+#elif defined(AURORE_KWIN_BLUR) && defined(__SDL3__) && defined(AURORE_USE_OPENGL)
+    if (!this->window || (material != WindowMaterial::NONE && material != WindowMaterial::BLUR))
+        return false;
+    const bool wanted = material == WindowMaterial::BLUR;
+    if (wanted && !(SDL_GetWindowFlags(this->window) & SDL_WINDOW_TRANSPARENT))
+    {
+        Logger::debug("Window material: this window was made without alpha, blur is for the next start");
+        return false;
+    }
+    const SDL_PropertiesID properties = SDL_GetWindowProperties(this->window);
+    LinuxWindow handles;
+    handles.x11Display     = SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
+    handles.x11Window      = (unsigned long)SDL_GetNumberProperty(properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+    handles.waylandDisplay = SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
+    handles.waylandSurface = SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
+    if (!this->blur)
+        this->blur = std::make_unique<KwinBlur>();
+    return this->blur->set(handles, wanted);
 #else
     return false;
 #endif
@@ -666,6 +694,9 @@ SDLVideoContext::~SDLVideoContext()
     {
         Logger::error("Cannot delete nvg Context");
     }
+#if defined(AURORE_KWIN_BLUR) && defined(__SDL3__)
+    this->blur.reset(); // before the window and its connection
+#endif
     SDL_DestroyWindow(this->window);
     SDL_Quit();
 }

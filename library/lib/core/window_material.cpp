@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 JigSawFr
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
 #include <aurore/core/window_material.hpp>
 
 namespace aurore
@@ -16,6 +17,8 @@ std::string_view toString(WindowMaterial material)
             return "mica-alt";
         case WindowMaterial::ACRYLIC:
             return "acrylic";
+        case WindowMaterial::BLUR:
+            return "blur";
         case WindowMaterial::NONE:
             break;
     }
@@ -24,7 +27,7 @@ std::string_view toString(WindowMaterial material)
 
 std::optional<WindowMaterial> windowMaterialFromName(std::string_view name)
 {
-    for (WindowMaterial material : { WindowMaterial::NONE, WindowMaterial::MICA, WindowMaterial::MICA_ALT, WindowMaterial::ACRYLIC })
+    for (WindowMaterial material : { WindowMaterial::NONE, WindowMaterial::MICA, WindowMaterial::MICA_ALT, WindowMaterial::ACRYLIC, WindowMaterial::BLUR })
         if (name == toString(material))
             return material;
     return std::nullopt;
@@ -46,6 +49,11 @@ std::vector<WindowMaterial> windowMaterialChoices(std::span<const std::string> n
     return choices;
 }
 
+float windowMaterialTint(WindowMaterial material, float tintOpacity)
+{
+    return material == WindowMaterial::BLUR ? std::clamp(tintOpacity, 0.0f, 1.0f) : 0.0f;
+}
+
 int dwmBackdropType(WindowMaterial material)
 {
     switch (material)
@@ -56,6 +64,7 @@ int dwmBackdropType(WindowMaterial material)
             return 3; // DWMSBT_TRANSIENTWINDOW
         case WindowMaterial::MICA_ALT:
             return 4; // DWMSBT_TABBEDWINDOW
+        case WindowMaterial::BLUR: // not Windows'
         case WindowMaterial::NONE:
             break;
     }

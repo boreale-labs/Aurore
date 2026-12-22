@@ -36,7 +36,7 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
-| `windows` | sidebar `list`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
+| `windows` | sidebar `navigation-view`, dialog `center`, toast `bottom-right`, button `rect`, focus `ring-thin` | Fluent-like: 40 px rows, 14 px text, radius 4 and 8, a thin keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
 | `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
 | `gnome` | sidebar `list`, dialog `center`, toast `bottom-center`, button `pill`, focus `ring-thin` | libadwaita-like: large radii, pill buttons, 15 px text, toasts at the bottom | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
@@ -51,11 +51,11 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
 | `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = center`, `toast = bottom-right`, `button = rect`, `focus = ring-thin`; denser metrics (5 px radius, 300 wide sidebar, 48 high rows) | fontconfig's `sans-serif` | the portal's |
-| `android` | the Android platform | `sidebar = tabbar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
-| `ios` | iOS and tvOS | `sidebar = tabbar`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
+| `android` | the Android platform | `sidebar = navigation-bar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
+| `ios` | iOS and tvOS | `sidebar = tab-bar-bottom`, `header = large-title`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
-Not done yet: the `header = large-title` of iOS, and Material's navigation bar at the bottom for Android (`tabbar` is on top): they need component variants the core does not have. Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/unit/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
+Android's and iOS's providers were written from the platforms' documentation and are covered by the host tests of their parsers, not run on a device. `tests/unit/profile_kde_android_ios_web_tests.cpp` covers the forms, the metrics and a drawn screen and dialog per profile (`tests/references/profile_<id>_*.png`); `ctest -R host_system_appearance` the accent parsers.
 
 ## The type scale
 
@@ -230,22 +230,27 @@ The accent alone is one colour; the platforms that give more are followed:
 
 `[providers] window` lists what the system may draw behind the window, in order of preference; the first one it has is used, and `none` (or no list) is the theme's own opaque background. The core draws no blur itself: it asks for the material, leaves the window's background empty and lets the system's compositor fill it.
 
-| Id | What the system draws | Windows' own name |
+| Id | What the system draws | The system's own name |
 |---|---|---|
 | `mica` | the wallpaper, blurred and tinted | `DWMSBT_MAINWINDOW` |
 | `mica-alt` | the same with a stronger tint | `DWMSBT_TABBEDWINDOW` |
 | `acrylic` | what is behind the window, blurred | `DWMSBT_TRANSIENTWINDOW` |
+| `blur` | what is behind the window, blurred; the core tints it | KWin's Blur effect (Linux) |
 | `none` | nothing: the theme's background | |
 
-The `windows` profile asks for `mica, none`. The other profiles name none yet (macOS' and KWin's materials are to come).
+The `windows` profile asks for `mica, none`, `kde` for `blur, none`. The other profiles name none yet (macOS' materials are to come).
 
-**Where it works.** Windows 11 22H2 (build 22621) and later, in a window drawn with OpenGL (GLFW, SDL2, SDL3), through documented calls only (`DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE`, `DwmExtendFrameIntoClientArea`). Direct3D 12 (`AURORE_GRAPHICS=SDLGPU`) stays opaque: its swapchain has no alpha. An older Windows, a contrast theme and full screen keep the theme's background. When "Transparency effects" are off, or on battery saver, Windows draws a plain colour in the material's place by itself. The title bar takes the material too, and the app's light or dark variant.
+**Where it works, on Windows.** Windows 11 22H2 (build 22621) and later, in a window drawn with OpenGL (GLFW, SDL2, SDL3), through documented calls only (`DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE`, `DwmExtendFrameIntoClientArea`). Direct3D 12 (`AURORE_GRAPHICS=SDLGPU`) stays opaque: its swapchain has no alpha. An older Windows, a contrast theme and full screen keep the theme's background. When "Transparency effects" are off, or on battery saver, Windows draws a plain colour in the material's place by itself. The title bar takes the material too, and the app's light or dark variant.
+
+**Where it works, on Linux.** In a session where KWin's Blur effect runs, in a window drawn with OpenGL (GLFW, SDL3; not SDL2, nor SDL_GPU). On X11 the core sets `_KDE_NET_WM_BLUR_BEHIND_REGION`, once KWin says on the root window that it reads it; on Wayland it uses `ext-background-effect-v1` (recent KWin, and any other compositor that has it), else KWin's older `org_kde_kwin_blur`. Nothing is linked: libX11 and libwayland-client (1.20 and later) are opened at run time. Another desktop, or the effect turned off, keeps the opaque background, and so does full screen. Two limits: the window needs an alpha it can only be given when it is made, so a profile that asks for `blur` chosen while the app runs shows it at the next start; and the effect turned off while the app runs leaves the window translucent, not blurred, until the profile or the variant is applied again.
+
+KWin only blurs: the core lays the theme's `aurore/clear` over it, at the metric `aurore/window/tint_opacity` (0.85). Plasma's own apps are opaque with Breeze's default settings; `AURORE_WINDOW_MATERIAL=none`, or a profile without `window`, gives that.
 
 **What is drawn over it.** The side list lies on the material itself, and a tab's content is a translucent layer, as WinUI's NavigationView does (`LayerFillColorDefault`, an edge in `CardStrokeColorDefault`, 8 px on its top left corner): the theme's `aurore/window/layer` and `aurore/window/layer_border`, and the metric `aurore/tab_frame/layer_radius`. Dialogs, lists that drop down and toasts stay opaque. On Cadran's screens the folded rail lies on the material and is opaque once it opens over the tab, and the background's glow and the fade at the bottom of a list are not drawn (they are the background's own colour).
 
 **A background of one's own wins.** A theme with a `background` or an image, a tonal palette, or an app that colours `aurore/clear` after the window is made keeps an opaque window; a theme that only changes the accent keeps the material. `Application::getWindowMaterial()` says which one is behind the window now: a view that paints the whole window with `aurore/clear` or `aurore/background` should not when there is one. An app that draws with OpenGL itself (a video) must write an alpha of 1. `AURORE_WINDOW_MATERIAL` ([environment.md](environment.md)) chooses the material by hand.
 
-`ctest -R host_window_material` covers the list and Windows' numbers; `tests/unit/window_material_tests.cpp` when it is asked for and given back, and the layers (`tests/references/window_material_*.png`, over the plain colour Windows falls back to: the material itself is the system's and is not in any reference).
+`ctest -R host_window_material` covers the list and Windows' numbers; `tests/unit/window_material_tests.cpp` when it is asked for and given back, and the layers (`tests/references/window_material_*.png`, over the plain colour Windows falls back to, or one that stands for the blurred desktop: the material itself is the system's and is not in any reference).
 
 ## Sounds (`sounds = system, pack, none`)
 
@@ -404,7 +409,8 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 
 | Slot | Variants | What changes |
 |---|---|---|
-| `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators) |
+| `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view` ([Navigation](#navigation)) |
+| `header` | `large-title`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it ([Navigation](#navigation)) |
 | `dialog` | `center` (default), `sheet`, `sheet-top` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet) |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades |
 | `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
@@ -433,6 +439,33 @@ The six native profiles draw the switch, the check box, the radio button and the
 - The list of a `Dropdown` and the rows Cadran dresses keep their own look.
 
 The measures are in `core/controls.cpp`; the `controls` of each guide's table say where each was read (`official` for Windows, Android, GNOME and KDE, `measured` on the HIG's figures for Apple's) and `ctest -R host_profile_reference` compares them. Not measured yet: the knob of the macOS 26 switch, the slider and the check mark's size on iOS, and how long Apple's controls take to move.
+
+### Navigation
+
+Android, iOS and Windows each have a navigation of their own, drawn as their toolkit does, to its measures (`core/navigation.hpp`):
+
+| `[components]` | On | What it is |
+|---|---|---|
+| `sidebar = navigation-bar` | `android` | Material 3's navigation bar, under the content: 80 high, equal items 8 apart, a 24 icon over its label, a 56x32 pill behind the active icon that opens from its centre, and shows the focus when the profile fills it (`focus = fill`). It grows over the bottom safe area |
+| `sidebar = tab-bar-bottom` | `ios` | iOS 26's tab bar: a capsule 62 high that floats 21 from the window's sides and bottom, a mark that slides from one tab to the next. On a window of 720 or more, 46 high, centred, the labels beside the icons |
+| `sidebar = navigation-view` | `windows` | WinUI's `NavigationView`, open: rows of 36 with a 16 icon, 40 apart, on the window's background, the content on its layer with a rounded corner; the 3x16 mark at the left stretches from one row to the other, then lets go of the first |
+| `header = large-title` | `ios` | The bar (54, its title small and centred) and the title in large under it (34 bold, 52 more). Over a list that starts at the top of the content, the large title leaves with it and the bar's own then shows; over anything else it stays |
+
+The bars and the pane show an icon with each label: `tabs->addTab("Library", "star", creator)`, or in XML
+
+```xml
+<aurore:TabFrame>
+    <aurore:Tab label="@i18n/app/tabs/home" icon="home">...</aurore:Tab>
+</aurore:TabFrame>
+```
+
+The icon is a name of the profile's icon set ([Icons](#icons)) or a Material code point; the other forms (`list`, `rail`, `tabbar`) do not draw it. Without one the label is alone. With a pad or a keyboard, left and right go along a bar, up or A into the content.
+
+The measures are in `tests/references/guides/<id>.json`, under `navigation`, with where each was read: Compose's tokens for Material, WinUI's default styles and `NavigationView.cpp`, and for iOS, whose measures Apple does not publish, the figures of the Human Interface Guidelines. `ctest -R host_profile_reference` compares both, `tests/unit/navigation_tests.cpp` checks the places, the focus, the safe area and the scroll, with a picture of each (`tests/references/navigation_*.png`).
+
+Known differences: the page stops above iOS's bar instead of passing under it, and the bar is a flat colour, not Liquid Glass; an iPad's bar at the top, Windows' compact pane and its menu button on a narrow window, and Material's letter spacing are not there; the title does not grow when the page is pulled down. The curves of iOS's mark and title are not published: the profile's springs stand in for them.
+
+A kit that dresses the sidebar or the header itself goes back to Aurore's plain ones with `TabFrame::useList()` and `AppletFrame::useRegularHeader()`: Cadran does, so its screens look the same on every profile.
 
 ## Elevation (`[elevation]`)
 

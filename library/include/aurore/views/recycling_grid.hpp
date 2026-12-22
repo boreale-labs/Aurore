@@ -248,8 +248,8 @@ class RecyclingGrid : public ScrollingFrame, public RecyclingView
     Box* getFrameBox() override { return this; }
 
   protected:
-    float getScrollOffset() override { return this->getContentOffsetY(); }
-    void setScrollOffset(float offset, bool animated) override { this->setContentOffsetY(offset, animated); }
+    float getScrollOffset() override { return this->getContentOffsetY() - this->getTopInset(); }
+    void setScrollOffset(float offset, bool animated) override { this->setContentOffsetY(offset > 0 ? offset + this->getTopInset() : 0, animated); }
 
   private:
     float oldWidth = -1;

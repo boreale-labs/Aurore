@@ -92,6 +92,9 @@ AURORE_TEST(sidebar_tabbar_is_a_row_on_top)
     h.tap(aurore::BUTTON_RIGHT);
     AURORE_CHECK(h.focus() != first);
     AURORE_CHECK(h.matchesReference("variants_sidebar_tabbar"));
+    // A goes under the tabs, into the content
+    h.tap(aurore::BUTTON_A);
+    AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
     resetProfile();
 }
 

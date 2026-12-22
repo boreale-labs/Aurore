@@ -14,7 +14,7 @@ versions that can be read from the sources.
 
 | Component | Version | Path | Licence | Copyright |
 |---|---|---|---|---|
-| nanovg | fork (boreale-labs/nanovg `aurore`, dca0c9c) | `library/lib/extern/nanovg` | zlib | 2013 Mikko Mononen |
+| nanovg | fork (boreale-labs/nanovg `aurore`, 0bc7fe0) | `library/lib/extern/nanovg` | zlib | 2013 Mikko Mononen |
 | fontstash | fork | `library/lib/extern/nanovg/src/fontstash.h` | zlib | 2009-2013 Mikko Mononen |
 | nanovg's deko3d renderer | fork | `library/lib/extern/nanovg/backends/deko3d` | zlib | 2020 Adubbz, Mikko Mononen |
 | deko3d sample framework | - | `library/lib/extern/nanovg/backends/deko3d/framework` | as switchbrew's deko3d examples (fincs) | fincs |

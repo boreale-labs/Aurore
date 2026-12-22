@@ -11,7 +11,7 @@
   "unit": "1 logical px (dp, pt) at 100 % scale",
   "note": "",
   "components": {
-    "sidebar": "tabbar",
+    "sidebar": "tab-bar-bottom",
     "dialog": "sheet",
     "button": "pill",
     "focus": "ring-thin",
@@ -19,7 +19,8 @@
     "switch": "uikit",
     "checkbox": "uikit",
     "radio": "uikit",
-    "slider": "uikit"
+    "slider": "uikit",
+    "header": "large-title"
   },
   "controls": {
     "switch": {
@@ -55,25 +56,80 @@
       "thumb_height": 24
     }
   },
+  "navigation": {
+    "bar": {
+      "status": "measured",
+      "source": "Apple HIG figure \"search-fields-search-as-tab-standard\" (536 px for 402 pt, the iOS 26 look), measured 2026-12-22: five tabs take the bar's width, the mark is 7 wider than their pitch. The glass edge of the figure adds about 1 around the bar and the mark, left out",
+      "height": 62,
+      "margin": 21,
+      "padding": 4,
+      "gap": -7,
+      "indicator_width": 0,
+      "indicator_height": 54,
+      "indicator_top": 4,
+      "icon": 28,
+      "icon_top": 12,
+      "label_top": 41,
+      "label_size": 10,
+      "label_line": 12,
+      "label_weight": 500,
+      "label_weight_active": 600
+    },
+    "bar_wide": {
+      "status": "measured",
+      "source": "Apple HIG figure \"tab-bar-landscape\" (1.0995 px for 1 pt), measured 2026-12-22: the labels beside the icons, the bar centred and as wide as its items",
+      "height": 46,
+      "margin": 21,
+      "padding": 4,
+      "gap": 0,
+      "indicator_width": 0,
+      "indicator_height": 38,
+      "indicator_top": 4,
+      "icon": 20,
+      "icon_top": 13,
+      "label_top": 15,
+      "label_size": 13,
+      "label_line": 16,
+      "label_weight": 400,
+      "label_weight_active": 500,
+      "icon_left": 6,
+      "label_left": 37,
+      "label_right": 16
+    },
+    "large_title": {
+      "status": "measured",
+      "source": "Apple HIG figure \"colors-liquid-glass-usage-correct\" and the type scale (Large Title 34/41, Headline 17/22 semibold), measured 2026-12-22",
+      "bar_height": 54,
+      "button_row": 44,
+      "large_height": 52,
+      "title_top": 3,
+      "title_line": 41,
+      "title_size": 34,
+      "title_weight": 700,
+      "inset": 16,
+      "small_size": 17,
+      "small_weight": 600
+    },
+    "motion": {
+      "status": "documented",
+      "source": "Apple publishes no curve for the mark of the tab bar nor for the title in the bar: SwiftUI's snappy spring (toggle) and smooth spring (show) stand in for them"
+    }
+  },
   "checks": [
     {
       "key": "aurore/label/default_font_size",
       "value": 17,
       "status": "documented",
       "source": "HIG, Typography: iOS body is 17 pt (documented)"
-    }
-  ],
-  "known_gaps": [
+    },
     {
       "key": "aurore/dropdown/listItemHeight",
-      "guide": 44,
-      "current": 52,
-      "status": "documented",
-      "source": "HIG, Layout: a touch target is at least 44 x 44 pt (documented)",
-      "why": "same",
-      "lot": "M7b"
+      "value": 52,
+      "status": "measured",
+      "source": "Apple HIG figure \"disclosure-indicator-in-list\" (2x), measured 2026-12-22: rows of 104 px (the 44 pt of Layout is the least a touch target takes)"
     }
   ],
+  "known_gaps": [],
   "motion": {
     "status": "documented",
     "source": "HIG, Motion (documented)",

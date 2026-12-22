@@ -66,6 +66,17 @@ class ScrollingFrame : public Box
     void setContentView(View* view);
 
     /**
+     * Room left above the content, in the same scroll: what an AppletFrame
+     * draws there (iOS's large title) leaves with the page. 0 by default.
+     */
+    void setTopInset(float inset);
+    float getTopInset() const { return this->topInset; }
+
+    /// How far the content is drawn from its place at rest: the offset, or
+    /// below 0 while an edge is pulled
+    float getDrawnOffsetY();
+
+    /**
      * Sets the scrolling behavior of this scrolling frame.
      * Default is NATURAL.
      */
@@ -117,6 +128,7 @@ class ScrollingFrame : public Box
     float middleY = 0; ///< y + height/2
     float bottomY = 0; ///< y + height
 
+    float topInset            = 0.0f;
     Animatable contentOffsetY = 0.0f;
 
     void prebakeScrolling();
