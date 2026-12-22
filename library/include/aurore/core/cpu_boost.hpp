@@ -20,17 +20,28 @@ class CpuBoostCounter
   public:
     explicit CpuBoostCounter(std::function<void(bool)> sink = {});
 
-    void acquire();
+    /// False when the counter is closed: nothing is held, and the matching release does nothing.
+    bool acquire();
     /// A release with nobody holding does nothing.
     void release();
-    /// Everybody lets go at once (the app's exit).
+    /// Everybody lets go at once.
     void releaseAll();
+    /**
+     * The app's exit: everybody lets go, and whoever asks from now on is refused until open(). The
+     * sink is not called again once this returns, so what it reaches can be destroyed.
+     */
+    void close();
+    /// Holders are taken again after close() (a new counter is open).
+    void open();
     int holders() const;
 
   private:
     mutable std::mutex mutex;
     std::function<void(bool)> sink;
-    int count = 0;
+    int count   = 0;
+    bool closed = false;
+
+    void releaseAllLocked(); // the mutex held
 };
 
 /// Holds Application's CPU boost (Application::acquireCpuBoost) for a scope: every way out lets go.

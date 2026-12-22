@@ -11,11 +11,14 @@ CpuBoostCounter::CpuBoostCounter(std::function<void(bool)> sink)
 {
 }
 
-void CpuBoostCounter::acquire()
+bool CpuBoostCounter::acquire()
 {
     std::lock_guard<std::mutex> lock(this->mutex);
+    if (this->closed)
+        return false;
     if (this->count++ == 0 && this->sink)
         this->sink(true);
+    return true;
 }
 
 void CpuBoostCounter::release()
@@ -30,6 +33,24 @@ void CpuBoostCounter::release()
 void CpuBoostCounter::releaseAll()
 {
     std::lock_guard<std::mutex> lock(this->mutex);
+    this->releaseAllLocked();
+}
+
+void CpuBoostCounter::close()
+{
+    std::lock_guard<std::mutex> lock(this->mutex);
+    this->closed = true;
+    this->releaseAllLocked();
+}
+
+void CpuBoostCounter::open()
+{
+    std::lock_guard<std::mutex> lock(this->mutex);
+    this->closed = false;
+}
+
+void CpuBoostCounter::releaseAllLocked()
+{
     if (this->count == 0)
         return;
     this->count = 0;

@@ -230,7 +230,8 @@ class Platform
     /**
      * Raise the CPU for loading work (an install, a compression) or put it back. What
      * Application::acquireCpuBoost() uses, counted: the platform sees only the first holder
-     * and the last release. The default does nothing.
+     * and the last release, and is not called any more once the app has begun to exit. A
+     * platform that can fail logs it. The default does nothing.
      */
     virtual void setCpuBoost(bool on) { }
 
