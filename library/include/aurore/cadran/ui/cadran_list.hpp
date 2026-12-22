@@ -47,6 +47,8 @@ class Card : public aurore::Box
 
   private:
     std::string fill = "cadran/surf", border = "cadran/line";
+    float radius; ///< a platform's list has its own
+    bool lifted; ///< by the profile's `card` elevation
 };
 
 /// The boards' switch, drawn from a BooleanCell's state each frame (so it

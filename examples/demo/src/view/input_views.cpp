@@ -64,7 +64,7 @@ ControllerView::ControllerView()
 {
     this->setFocusable(true);
     this->setHideHighlightBackground(true);
-    this->setHighlightCornerRadius(kit::RADIUS_CARD);
+    this->setHighlightCornerRadius(kit::corner(kit::RADIUS_CARD));
     this->setHeight(340);
     this->setJustifyContent(aurore::JustifyContent::FLEX_END);
     this->setAlignItems(aurore::AlignItems::CENTER);
@@ -120,7 +120,7 @@ void ControllerView::draw(NVGcontext* vg, float x, float y, float width, float h
 
     // The card
     nvgBeginPath(vg);
-    nvgRoundedRect(vg, x, y, width, height, kit::RADIUS_CARD);
+    nvgRoundedRect(vg, x, y, width, height, kit::corner(kit::RADIUS_CARD));
     nvgFillColor(vg, ctx->theme["cadran/surf"]);
     nvgFill(vg);
     nvgStrokeWidth(vg, this->testing ? 2.0f : 1.0f);
@@ -219,7 +219,7 @@ void TouchPad::draw(NVGcontext* vg, float x, float y, float width, float height,
     aurore::FrameContext* ctx)
 {
     nvgBeginPath(vg);
-    nvgRoundedRect(vg, x, y, width, height, kit::RADIUS_CARD);
+    nvgRoundedRect(vg, x, y, width, height, kit::corner(kit::RADIUS_CARD));
     nvgFillColor(vg, ctx->theme["cadran/surf"]);
     nvgFill(vg);
     nvgStrokeWidth(vg, 1);

@@ -37,6 +37,11 @@ typedef struct ButtonStyle
     std::string disabledBackgroundColor;
     std::string disabledLabelColor;
     std::string disabledBorderColor;
+
+    /// Under a platform's button (the `button` slot), drawn as its primary one with this
+    /// style's colours: what removes something. A translucent background keeps
+    /// libadwaita's .destructive-action.
+    bool filled = false;
 } ButtonStyle;
 
 // primary action button (different background color than default, to catch the eye)
@@ -206,6 +211,8 @@ class Button : public Box
     std::string getDefaultAccessibilityLabel() override { return this->getText(); }
     // The label inside the button, for views that build on it
     Label* getLabelView() { return this->label; }
+    // The platform whose button this one is drawn as (the profile's `button` slot)
+    ControlKit getControlKit() const { return this->kit; }
 
   private:
     const ButtonStyle* style = &BUTTONSTYLE_DEFAULT;

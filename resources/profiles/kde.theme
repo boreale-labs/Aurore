@@ -106,6 +106,8 @@ sheet_scrim = 0.3, 0.3
 # Breeze fills a menu with 30 % of the View colour in the Window's; Kirigami's passive notification
 menu_tone = 1.8, -1.9
 toast = 0 2 5.5 0.35 0.36 0.36
+# Kirigami's card: a line under it, then its blur
+card = 0 1 0 0 0.017 0.2, 0 1 10 0 0.055 0.055
 
 # Breeze's colours (BreezeLight.colors, BreezeDark.colors), under the app's own and a theme file.
 # The ink on the accent is not Breeze's white (2.5:1): it is derived, to read there. Each value has its

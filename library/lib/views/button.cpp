@@ -168,7 +168,7 @@ void Button::applyStyle()
     this->fill        = Fill::NONE;
     if (this->kit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_DEFAULT.enabledBackgroundColor)
         this->fill = Fill::PLAIN;
-    else if (this->kit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor)
+    else if (this->kit != ControlKit::NONE && (this->style->filled || this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor))
         this->fill = Fill::ACCENT;
     else if (this->kit == ControlKit::MATERIAL && this->style->enabledBackgroundColor.empty())
         this->fill = this->style->enabledBorderColor.empty() ? Fill::TEXT : Fill::OUTLINE;
@@ -194,7 +194,7 @@ void Button::applyStyle()
         backgroundColor = "";
         // libadwaita's ring: 1 px off a filled button, inside the others
         if (this->kit == ControlKit::ADWAITA)
-            this->setHighlightPadding(this->fill == Fill::ACCENT ? 3.0f : 0.0f);
+            this->setHighlightPadding(this->fill == Fill::ACCENT && !this->style->filled ? 3.0f : 0.0f);
         // Breeze only tints its default button: the text keeps its ink
         if (this->kit == ControlKit::BREEZE && this->fill == Fill::ACCENT && this->state == ButtonState::ENABLED)
             textColor = BUTTONSTYLE_DEFAULT.enabledLabelColor;
@@ -261,17 +261,7 @@ void Button::drawFluent(NVGcontext* vg, float x, float y, float width, float hei
     if (!accent)
         markFluentButton(vg, x, y, width, height, radius, c.dark, fill, hover, press, enabled, this->getAlpha());
     else
-    {
-        // Its fill goes under its translucent outline, darker along the bottom
-        markFillRect(vg, x, y, width, height, radius, this->a(markFade(fill, markMix(markMix(1.0f, 0.9f, hover), 0.8f, press))));
-        const NVGcolor edge  = markFade(nvgRGBA(0, 0, 0, c.dark ? 0x23 : 0x66), enabled ? 1.0f - press : 0.0f);
-        const NVGcolor sides = markFade(nvgRGBA(255, 255, 255, 0x14), enabled ? 1.0f - press : 0.0f);
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, x + 0.5f, y + 0.5f, width - 1, height - 1, std::max(0.0f, std::min(radius, std::min(width, height) / 2) - 0.5f));
-        nvgStrokePaint(vg, nvgLinearGradient(vg, 0, y + height - 1, 0, y + height - 3, this->a(edge), this->a(sides)));
-        nvgStrokeWidth(vg, 1);
-        nvgStroke(vg);
-    }
+        markFluentAccent(vg, x, y, width, height, radius, c.dark, fill, hover, press, enabled, this->getAlpha());
 
     // Pressed, the text goes to its secondary ink
     const float quiet = accent ? (c.dark ? 0.5f : 0.7f) : (c.dark ? 0.773f : 0.693f);
@@ -291,7 +281,9 @@ void Button::drawAdwaita(NVGcontext* vg, float x, float y, float width, float he
     const NVGcolor ink = ctx->theme[this->style->enabledLabelColor];
 
     NVGcolor fill = ctx->theme[enabled ? this->style->enabledBackgroundColor : this->style->disabledBackgroundColor];
-    if (this->fill == Fill::ACCENT)
+    if (this->fill == Fill::ACCENT && enabled && fill.a < 1.0f)
+        fill = markFade(fill, markMix(markMix(1.0f, 4.0f / 3, hover), 7.0f / 3, press)); // .destructive-action: 15, 20 and 35 %
+    else if (this->fill == Fill::ACCENT && !this->style->filled)
         fill = enabled ? markMixColor(markMixColor(fill, ink, 0.1f * hover * (1 - press)), nvgRGB(0, 0, 6), 0.2f * press)
                        : markFade(ctx->theme[this->style->enabledBackgroundColor], 0.5f); // the whole button at --disabled-opacity
     else if (fill.a < 1.0f)
@@ -323,10 +315,11 @@ void Button::drawBreeze(NVGcontext* vg, float x, float y, float width, float hei
     const NVGcolor ink    = ctx->theme[enabled ? BUTTONSTYLE_DEFAULT.enabledLabelColor : BUTTONSTYLE_DEFAULT.disabledLabelColor];
     NVGcolor fill         = button;
     NVGcolor outline      = markMixColor(button, ink, 0.2f);
+    const NVGcolor tint   = this->style->filled ? ctx->theme[this->style->enabledBackgroundColor] : c.fill;
     if (accent && enabled)
     {
-        fill    = markMixColor(button, c.fill, 0.2f);
-        outline = markMixColor(c.fill, outline, 0.5f);
+        fill    = markMixColor(button, tint, 0.2f);
+        outline = markMixColor(tint, outline, 0.5f);
     }
     else if (accent)
     {
@@ -335,7 +328,7 @@ void Button::drawBreeze(NVGcontext* vg, float x, float y, float width, float hei
         outline            = markMixColor(off, outline, 0.5f);
     }
 
-    markBreezeButton(vg, x, y, width, height, radius, button, fill, outline, c.fill, hover, press, enabled, this->getAlpha());
+    markBreezeButton(vg, x, y, width, height, radius, button, fill, outline, tint, hover, press, enabled, this->getAlpha());
 }
 
 // Material 3's Button, FilledTonalButton, OutlinedButton and TextButton

@@ -58,6 +58,13 @@ void CadranDigits::setFontSize(float value)
     this->measure();
 }
 
+void CadranDigits::setTextFont(int weight)
+{
+    this->font    = aurore::Application::getFontForWeight(aurore::Application::getDefaultFont(), weight);
+    this->spacing = 0.0f;
+    this->measure();
+}
+
 void CadranDigits::setTextColor(NVGcolor value)
 {
     if (!this->transitionStyle("textColor", aurore::StyleValue::of(value)))
@@ -136,7 +143,7 @@ float CadranDigits::advance(NVGcontext* vg, float size) const
         {
             const float s = figure ? size : size * UNIT_SHARE;
             nvgFontSize(vg, s);
-            nvgTextLetterSpacing(vg, -0.02f * s);
+            nvgTextLetterSpacing(vg, this->spacing * s);
             total += nvgTextBounds(vg, 0, 0, piece.data(), piece.data() + piece.size(), bounds); });
     nvgTextLetterSpacing(vg, 0);
     return total;
@@ -168,7 +175,7 @@ void CadranDigits::write(NVGcontext* vg, std::string_view what, float size, floa
     if (single)
     {
         nvgFontSize(vg, size);
-        nvgTextLetterSpacing(vg, -0.02f * size);
+        nvgTextLetterSpacing(vg, this->spacing * size);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
         nvgText(vg, x, y + height / 2.0f, what.data(), what.data() + what.size());
     }
@@ -185,7 +192,7 @@ void CadranDigits::write(NVGcontext* vg, std::string_view what, float size, floa
             {
                 const float s = figure ? size : size * UNIT_SHARE;
                 nvgFontSize(vg, s);
-                nvgTextLetterSpacing(vg, -0.02f * s);
+                nvgTextLetterSpacing(vg, this->spacing * s);
                 at = nvgText(vg, at, baseline, piece.data(), piece.data() + piece.size()); });
     }
     nvgTextLetterSpacing(vg, 0);

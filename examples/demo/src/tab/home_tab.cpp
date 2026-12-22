@@ -98,8 +98,16 @@ aurore::View* hero(aurore::View* tab)
     actions->setMarginTop(aurore::dp(compact ? 16 : 24));
     actions->addView(show::button("demo/home/explore"_i18n, [tab]
         { demo::openTab(tab, demo::TAB_LIBRARY); }, true));
-    actions->addView(show::button("demo/home/components"_i18n, [tab]
-        { demo::openTab(tab, demo::TAB_COMPONENTS); }));
+    aurore::Button* components = show::button("demo/home/components"_i18n, [tab]
+        { demo::openTab(tab, demo::TAB_COMPONENTS); });
+    // GNOME's button is a tint of the page's ink, unreadable on the night: its
+    // .osd one, for what is over a picture
+    if (aurore::Application::getVariant("button") == "adwaita")
+    {
+        components->setBackgroundColor(nvgRGBAf(0, 0, 0, 0.65f));
+        components->setTextColor(nvgRGBAf(1, 1, 1, 0.9f));
+    }
+    actions->addView(components);
     night->addView(actions);
     return night;
 }
@@ -195,7 +203,7 @@ aurore::Box* link(aurore::View* tab, int position, const char* icon, const std::
     auto* square = new aurore::Box(aurore::Axis::ROW);
     square->setWidth(44);
     square->setHeight(44);
-    square->setCornerRadius(kit::RADIUS_ICON);
+    square->setCornerRadius(kit::corner(kit::RADIUS_ICON));
     square->setJustifyContent(aurore::JustifyContent::CENTER);
     square->setAlignItems(aurore::AlignItems::CENTER);
     square->setThemeColor("backgroundColor", "cadran/teal_soft");

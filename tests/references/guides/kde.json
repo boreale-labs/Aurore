@@ -29,6 +29,43 @@
     "dropdown": "breeze"
   },
   "controls": {
+    "chip": {
+      "status": "measured",
+      "source": "Kirigami 6.30.0, Chip.qml and DefaultChipBackground.qml, on their own render (Breeze 6.7.5, Noto Sans 10), 2026-12-22: 28 high, 8 at the sides, 4 before an icon of 16 and after it",
+      "height": 28,
+      "radius": 5,
+      "border": 1,
+      "padding": 8,
+      "icon_padding": 4,
+      "icon": 16,
+      "icon_gap": 4,
+      "text_size": 13,
+      "text_line": 18,
+      "text_weight": 400
+    },
+    "badge": {
+      "status": "measured",
+      "source": "Kirigami 6.30.0, Badge.qml, on its own render (Breeze 6.7.5, Noto Sans 10), 2026-12-22: 23 high, 8 at the sides, 4 for a count which is then round, its text 8 pt and bold. Over an icon Kirigami has none: the same one, 18 high, is chosen",
+      "height": 23,
+      "border": 1,
+      "padding": 8,
+      "icon_padding": 8,
+      "icon_gap": 4,
+      "text_size": 10.6667,
+      "text_line": 15,
+      "text_weight": 700,
+      "count": 23,
+      "count_padding": 4,
+      "count_text_size": 10.6667,
+      "count_text_weight": 700,
+      "docked": 18,
+      "docked_padding": 3
+    },
+    "card": {
+      "status": "measured",
+      "source": "Kirigami 6.30.0, DefaultCardBackground.qml, on its own render, 2026-12-22: Kirigami.Units.cornerRadius",
+      "radius": 5
+    },
     "switch": {
       "status": "official",
       "source": "KDE qqc2-desktop-style SwitchIndicator.qml (master), read 2026-12-22",
@@ -708,6 +745,11 @@
     }
   },
   "elevation": {
+    "card": {
+      "value": "0 1 0 0 0.017 0.2, 0 1 10 0 0.055 0.055",
+      "status": "measured",
+      "source": "Kirigami 6.30.0, DefaultCardBackground.qml, fitted on its own render, 2026-12-22: a line 1 under it, then its shadow"
+    },
     "menu": {
       "value": "0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12",
       "status": "official",

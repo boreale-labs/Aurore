@@ -17,6 +17,8 @@
 #include <aurore/cadran/view/cadran_digits.hpp>
 #include <aurore/cadran/view/cadran_icon.hpp>
 
+#include "native_look.hpp"
+
 using namespace aurore::literals;
 
 namespace
@@ -74,6 +76,7 @@ const aurore::ButtonStyle ADWAITA_DANGER = {
     .disabledBackgroundColor = "aurore/button/default_disabled_background",
     .disabledLabelColor      = "aurore/button/default_disabled_text",
     .disabledBorderColor     = "",
+    .filled                  = true,
 };
 
 // Material 3's text button in the error's colour
@@ -90,36 +93,45 @@ const aurore::ButtonStyle MATERIAL_DANGER = {
     .disabledBorderColor     = "",
 };
 
+// What removes something, drawn by a desktop as its primary button, in red
+const aurore::ButtonStyle DESKTOP_DANGER = {
+    .shadowType              = aurore::ShadowType::NONE,
+    .hideHighlightBackground = true,
+    .highlightPadding        = "aurore/button/primary_highlight_padding",
+    .borderThickness         = "",
+    .enabledBackgroundColor  = "cadran/coral_fill",
+    .enabledLabelColor       = "cadran/navy",
+    .enabledBorderColor      = "",
+    .disabledBackgroundColor = "aurore/button/primary_disabled_background",
+    .disabledLabelColor      = "aurore/button/primary_disabled_text",
+    .disabledBorderColor     = "",
+    .filled                  = true,
+};
+
 constexpr float PILL = 56;
 
-// A desktop's own corners under its profile: WinUI's ControlCornerRadius (the
-// button metric) and OverlayCornerRadius; libadwaita's $alert_radius and the
-// radius of an alert's buttons; Breeze's Frame_FrameRadius for both
-bool fluent() { return aurore::Application::getVariant("button") == "fluent"; }
-bool adwaita() { return aurore::Application::getVariant("button") == "adwaita"; }
-bool breeze() { return aurore::Application::getVariant("button") == "breeze"; }
-float card_radius()
-{
-    if (fluent())
-        return 8.0f;
-    if (adwaita())
-        return 18.0f;
-    return breeze() ? 5.0f : aurore::dp(cadran::kit::RADIUS_MODAL);
-}
+bool adwaita() { return cadran::native::kit() == aurore::ControlKit::ADWAITA; }
+bool desktop() { return cadran::native::kit() != aurore::ControlKit::NONE; }
+float card_radius() { return cadran::kit::corner(cadran::kit::RADIUS_MODAL); }
 // An alert has the window's colour there, not a card's
 const char* card_color() { return adwaita() ? "aurore/background" : "cadran/surf"; }
 
+// The desktop's own button for one of the pills' looks
+const aurore::ButtonStyle* desktop_look(const aurore::ButtonStyle* style)
+{
+    if (style == &DANGER)
+        return adwaita() ? &ADWAITA_DANGER : &DESKTOP_DANGER;
+    return style == &PRIMARY ? &aurore::BUTTONSTYLE_PRIMARY : &aurore::BUTTONSTYLE_DEFAULT;
+}
+
 void pill(aurore::Button* button, const aurore::ButtonStyle* style)
 {
-    if (adwaita())
-        style = style == &PLAIN ? &aurore::BUTTONSTYLE_DEFAULT : style == &PRIMARY ? &aurore::BUTTONSTYLE_PRIMARY
-                                                                                   : &ADWAITA_DANGER;
-    button->setStyle(style);
+    button->setStyle(desktop() ? desktop_look(style) : style);
+    if (desktop())
+        return; // its size, its corners and its states are the toolkit's
     button->setFontSize(21);
-    const float radius = fluent() || breeze() ? aurore::getStyle()["aurore/button/corner_radius"] : adwaita() ? 12.0f
-                                                                                                              : aurore::dp(PILL / 2);
-    button->setCornerRadius(radius);
-    button->setHighlightCornerRadius(radius);
+    button->setCornerRadius(aurore::dp(PILL / 2));
+    button->setHighlightCornerRadius(aurore::dp(PILL / 2));
 }
 
 // A button of a platform's own dialog, which has its size and its corners
@@ -129,10 +141,8 @@ void native_look(aurore::Button* button, const aurore::ButtonStyle* style)
 {
     if (aurore::Application::getVariant("dialog") == "material")
         button->setStyle(style == &DANGER ? &MATERIAL_DANGER : &aurore::BUTTONSTYLE_TEXT);
-    else if (style == &DANGER)
-        button->setStyle(aurore::Application::getVariant("dialog") == "adwaita" ? &ADWAITA_DANGER : &DANGER);
     else
-        button->setStyle(style == &PRIMARY ? &aurore::BUTTONSTYLE_PRIMARY : &aurore::BUTTONSTYLE_DEFAULT);
+        button->setStyle(desktop() || style != &DANGER ? desktop_look(style) : &DANGER);
 }
 
 aurore::Button* button(aurore::Dialog* dialog, const char* id)
@@ -296,7 +306,7 @@ aurore::Box* cadran::dialog_body(const std::string& text)
             table->setId("cadran_dialog_table");
             table->setAlignItems(aurore::AlignItems::STRETCH);
             table->setThemeColor("backgroundColor", "cadran/surf2");
-            table->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
+            table->setCornerRadius(kit::corner(kit::RADIUS_ROW));
             table->setPadding(aurore::dp(12), aurore::dp(20), aurore::dp(12), aurore::dp(20));
             table->setMarginTop(body->getChildren().empty() ? 0 : aurore::dp(18));
             for (size_t i = 0; i < rows.size(); i++)
@@ -353,7 +363,7 @@ aurore::Box* cadran::dialog_body(const std::string& text)
         card->setThemeColor("backgroundColor", "cadran/amber_surf");
         card->setThemeColor("borderColor", "cadran/amber_line");
         card->setBorderThickness(1);
-        card->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
+        card->setCornerRadius(kit::corner(kit::RADIUS_ROW));
         card->setPadding(aurore::dp(12), aurore::dp(18), aurore::dp(12), aurore::dp(16));
         card->setMarginTop(at > 0 ? aurore::dp(14) : 0);
         CadranIcon* icon = kit::icon(note.icon, 20, "cadran/amber");
@@ -586,7 +596,10 @@ void cadran::style_button(aurore::Button* button, Emphasis emphasis)
 {
     pill(button, emphasis == Emphasis::PRIMARY ? &PRIMARY : emphasis == Emphasis::DANGER ? &DANGER
                                                                                          : &PLAIN);
-    button->setHeight(aurore::dp(PILL));
+    button->setHeight(desktop() ? aurore::View::AUTO : aurore::dp(PILL));
+    // An icon beside its text, or alone, at the size the toolkit has for it
+    if (auto* with_icon = desktop() ? dynamic_cast<aurore::IconButton*>(button) : nullptr)
+        with_icon->setIconSize(aurore::chipSpec(cadran::native::kit())->icon);
 }
 
 aurore::Box* cadran::wait_body(const std::string& text)

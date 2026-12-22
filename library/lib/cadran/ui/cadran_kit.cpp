@@ -23,6 +23,8 @@
 #include <aurore/cadran/view/cadran_digits.hpp>
 #include <aurore/cadran/view/qr_view.hpp>
 
+#include "native_look.hpp"
+
 namespace cadran::kit
 {
 
@@ -173,13 +175,13 @@ aurore::Box* card(bool focusable, bool grow)
     box->setThemeColor("backgroundColor", "cadran/surf");
     box->setThemeColor("borderColor", "cadran/line");
     box->setBorderThickness(1);
-    box->setCornerRadius(aurore::dp(RADIUS_CARD));
+    box->setCornerRadius(corner(RADIUS_CARD));
     box->setPadding(aurore::dp(20), aurore::dp(24), aurore::dp(20), aurore::dp(24));
     if (focusable)
     {
         box->setFocusable(true);
         box->setHideHighlightBackground(true);
-        box->setHighlightCornerRadius(aurore::dp(RADIUS_CARD));
+        box->setHighlightCornerRadius(corner(RADIUS_CARD));
         box->setAccessibilityRole(aurore::AccessibilityRole::CELL);
     }
     if (grow)
@@ -187,14 +189,15 @@ aurore::Box* card(bool focusable, bool grow)
         box->setGrow(1.0f);
         box->setWidth(0);
     }
+    native::lift_card(box);
     return box;
 }
 
 aurore::Box* top_card(bool grow)
 {
     aurore::Box* box = card(false, grow);
-    box->setCornerRadius(aurore::dp(RADIUS_TOP));
-    box->setHighlightCornerRadius(aurore::dp(RADIUS_TOP));
+    box->setCornerRadius(corner(RADIUS_TOP));
+    box->setHighlightCornerRadius(corner(RADIUS_TOP));
     box->setPadding(aurore::dp(22), aurore::dp(26), aurore::dp(22), aurore::dp(26));
     return box;
 }
@@ -255,7 +258,7 @@ void Mark::set(const char* color_key, Shape shape)
 
 void Mark::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style, aurore::FrameContext* ctx)
 {
-    const NVGcolor color = ctx->theme[this->key];
+    const NVGcolor color = this->ink ? *this->ink : ctx->theme[this->key];
     const float cx = x + width / 2, cy = y + height / 2;
     nvgBeginPath(vg);
     switch (this->shape)
@@ -310,7 +313,7 @@ void Mark::draw(NVGcontext* vg, float x, float y, float width, float height, aur
 
 aurore::Box* pill(const std::string& text, const char* dot_key)
 {
-    auto* box = new aurore::Box(aurore::Axis::ROW);
+    auto* box = new native::Badge();
     box->setAlignItems(aurore::AlignItems::CENTER);
     box->setHeight(aurore::dp(30));
     box->setPaddingLeft(aurore::dp(14));
@@ -327,6 +330,7 @@ aurore::Box* pill(const std::string& text, const char* dot_key)
     aurore::Label* l = label(text, TEXT_META, "cadran/text2");
     l->setSingleLine(true);
     box->addView(l);
+    box->fit(l, mark);
     return box;
 }
 
@@ -351,13 +355,28 @@ aurore::Box* key(const char* letter, float size)
 Chip::Chip()
     : aurore::Box(aurore::Axis::ROW)
 {
+    if (native::kit() == aurore::ControlKit::NONE)
+        return;
+    this->face = std::make_unique<native::ChipFace>();
+    this->setTracksPointer(true);
+    this->setHideClickAnimation(true); // its pressed look takes its place
+}
+
+Chip::~Chip() = default;
+
+void Chip::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx)
+{
+    // A background the app gave stays the app's
+    if (this->face && this->getBackground() == aurore::ViewBackground::NONE)
+        this->face->draw(vg, this, x, y, width, height, ctx);
+    aurore::Box::draw(vg, x, y, width, height, style, ctx);
 }
 
 void Chip::frame(aurore::FrameContext* ctx)
 {
     // The press's flash (Aurore's click animation, 0 → 1 → 0) as a dip of
     // the whole chip, background and words, about its middle.
-    const float press = effects::motion() ? this->getClickAlpha() : 0.0f;
+    const float press = !this->face && effects::motion() ? this->getClickAlpha() : 0.0f;
     if (press <= 0.0f)
     {
         aurore::Box::frame(ctx);
@@ -393,6 +412,20 @@ aurore::Box* chip(const std::string& text, float height)
     digits->setFontSize(17);
     digits->setFollowsTextSize(true);
     box->addView(digits);
+    if (const aurore::ChipSpec* spec = aurore::chipSpec(native::kit()))
+    {
+        box->setHeight(spec->height);
+        box->setPaddingLeft(spec->padding);
+        box->setPaddingRight(spec->padding);
+        box->setCornerRadius(spec->radius);
+        box->setHighlightCornerRadius(spec->radius);
+        box->setThemeColor("backgroundColor", "");
+        box->setBackground(aurore::ViewBackground::NONE);
+        box->setThemeColor("borderColor", "");
+        box->setBorderThickness(0);
+        digits->setTextFont(spec->text.weight);
+        digits->setFontSize(spec->text.size);
+    }
     return box;
 }
 

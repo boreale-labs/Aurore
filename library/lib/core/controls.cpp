@@ -215,6 +215,92 @@ namespace
         .travel         = 0,
     };
 
+    // WinUI has no chip: its Button and its ToggleButton (ButtonPadding 11 and the outline),
+    // the icon 8 before the words as in its gallery
+    constexpr ChipSpec FLUENT_CHIP = {
+        .height      = 32,
+        .radius      = 4,
+        .border      = 1,
+        .padding     = 12,
+        .iconPadding = 12,
+        .icon        = 16,
+        .iconGap     = 8,
+        .text        = { 14, 20, 400 },
+    };
+
+    // libadwaita has none either: button.text-button, .image-text-button with an icon
+    constexpr ChipSpec ADWAITA_CHIP = {
+        .height      = 34,
+        .radius      = 9,
+        .border      = 0,
+        .padding     = 17,
+        .iconPadding = 9,
+        .icon        = 16,
+        .iconGap     = 6,
+        .text        = { 15, 20, 700 },
+    };
+
+    // Kirigami's Chip
+    constexpr ChipSpec BREEZE_CHIP = {
+        .height      = 28,
+        .radius      = 5,
+        .border      = 1,
+        .padding     = 8,
+        .iconPadding = 4,
+        .icon        = 16,
+        .iconGap     = 4,
+        .text        = { 13, 18, 400 },
+    };
+
+    // Fluent 2's Badge (medium), and WinUI's InfoBadge for a count
+    constexpr BadgeSpec FLUENT_BADGE = {
+        .height        = 20,
+        .border        = 1,
+        .padding       = 6,
+        .iconPadding   = 4,
+        .iconGap       = 4,
+        .text          = { 12, 16, 600 },
+        .count         = 16,
+        .countPadding  = 4,
+        .countText     = { 11, 15, 400 },
+        .docked        = 16,
+        .dockedPadding = 4,
+        .dockedText    = { 11, 15, 400 },
+    };
+
+    // libadwaita's counts: `view-switcher-sidebar .indicator` in a side bar, `indicatorbin.badge` on
+    // an icon. It has no word in a badge: the same shape around .caption-heading
+    constexpr BadgeSpec ADWAITA_BADGE = {
+        .height        = 24,
+        .border        = 0,
+        .padding       = 10,
+        .iconPadding   = 8,
+        .iconGap       = 6,
+        .text          = { 12, 16, 700 },
+        .count         = 20,
+        .countPadding  = 6,
+        .countText     = { 12.5f, 17, 700 },
+        .docked        = 13,
+        .dockedPadding = 4,
+        .dockedText    = { 9, 12, 700 },
+    };
+
+    // Kirigami's Badge. On an icon it would cover it whole: smaller there, in the same proportions
+    constexpr BadgeSpec BREEZE_BADGE = {
+        .height        = 23,
+        .border        = 1,
+        .padding       = 8,
+        .iconPadding   = 8,
+        .iconGap       = 4,
+        .text          = { 10.6667f, 15, 700 },
+        .count         = 23,
+        .countPadding  = 4,
+        .countText     = { 10.6667f, 15, 700 },
+        .docked        = 18,
+        .dockedPadding = 3,
+        .dockedText    = { 9, 12, 700 },
+    };
+
     // PassiveNotificationsManager.qml, a grid unit being 18
     constexpr ToastSpec BREEZE_TOAST = {
         .maxWidth       = 450,
@@ -529,6 +615,51 @@ const DialogSpec* dialogSpec(ControlKit kit)
             return &MATERIAL_DIALOG;
         default:
             return nullptr;
+    }
+}
+
+const ChipSpec* chipSpec(ControlKit kit)
+{
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+            return &FLUENT_CHIP;
+        case ControlKit::ADWAITA:
+            return &ADWAITA_CHIP;
+        case ControlKit::BREEZE:
+            return &BREEZE_CHIP;
+        default:
+            return nullptr;
+    }
+}
+
+const BadgeSpec* badgeSpec(ControlKit kit)
+{
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+            return &FLUENT_BADGE;
+        case ControlKit::ADWAITA:
+            return &ADWAITA_BADGE;
+        case ControlKit::BREEZE:
+            return &BREEZE_BADGE;
+        default:
+            return nullptr;
+    }
+}
+
+float cardRadius(ControlKit kit)
+{
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+            return 8; // OverlayCornerRadius
+        case ControlKit::ADWAITA:
+            return 12; // $card_radius
+        case ControlKit::BREEZE:
+            return 5; // Kirigami.Units.cornerRadius
+        default:
+            return 0;
     }
 }
 

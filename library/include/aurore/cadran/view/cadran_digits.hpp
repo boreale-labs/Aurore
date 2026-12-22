@@ -21,6 +21,9 @@ class CadranDigits : public aurore::View
     void setText(const std::string& text);
     const std::string& getText() const { return this->text; }
     void setFontSize(float size);
+    /// In the text's font at this weight, spaced as it is, rather than in the display
+    /// face: what a platform's own chip says.
+    void setTextFont(int weight);
     void setTextColor(NVGcolor color);
     /// "textColor" (setThemeColor, XML textColor="@theme/…")
     bool getStyleProperty(const std::string& name, aurore::StyleValue* value) override;
@@ -72,6 +75,7 @@ class CadranDigits : public aurore::View
     bool drawn              = false; ///< shown at least once: a change may roll
     NVGcolor color;
     int font;
+    float spacing = -0.02f; ///< between the letters, in ems
 
     void measure(); ///< the view's size from the text
     float advance(NVGcontext* vg, float size) const; ///< its width at `size`

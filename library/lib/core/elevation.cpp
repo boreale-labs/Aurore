@@ -14,7 +14,7 @@ namespace
 {
     ElevationTable elevationInUse;
 
-    constexpr const char* ELEVATION_ROLE_NAMES[ELEVATION_ROLE_COUNT] = { "", "menu", "dialog", "sheet", "toast" };
+    constexpr const char* ELEVATION_ROLE_NAMES[ELEVATION_ROLE_COUNT] = { "", "menu", "dialog", "sheet", "toast", "card" };
 
     // Numbers separated by blanks and commas, all of them finite
     bool readNumbers(std::string_view text, std::vector<float>& out)

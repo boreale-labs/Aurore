@@ -116,7 +116,7 @@ void CadranIcon::draw(NVGcontext* vg, float x, float y, float width, float heigh
         nvgRestore(vg);
         return;
     }
-    glyph(vg, this->icon, this->color, width, height);
+    glyph(vg, this->icon, this->a(this->color), width, height);
     nvgRestore(vg);
 }
 

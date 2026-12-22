@@ -24,6 +24,8 @@
 
 #include <aurore.hpp>
 #include <aurore/cadran.hpp>
+#include <aurore/cadran/view/tab_badge.hpp>
+#include <aurore/cadran/view/tool_chip.hpp>
 #include <aurore/core/icon_provider.hpp>
 #include <aurore/core/icon_theme.hpp>
 #include <aurore/test/harness.hpp>
@@ -333,6 +335,76 @@ void setupIcons(Harness& h)
     aurore::icon_provider::setActive("material", aurore::FONT_MATERIAL_ICONS);
 }
 
+// What Cadran draws itself, as the desktops do under their profile: its buttons, its
+// chips, its badges, its counts and its cards
+void setupCadranControls(Harness& h)
+{
+    namespace kit  = cadran::kit;
+    const auto row = [&h](const char* id)
+    {
+        auto* box = dynamic_cast<aurore::Box*>(h.find(id));
+        box->setAxis(aurore::Axis::ROW);
+        box->setAlignItems(aurore::AlignItems::CENTER);
+        box->setGap(12);
+        return box;
+    };
+    aurore::Box* buttons = row("buttons");
+    for (const auto& [text, emphasis] : { std::pair { "Primary", cadran::Emphasis::PRIMARY }, { "Plain", cadran::Emphasis::NONE }, { "Delete", cadran::Emphasis::DANGER }, { "Off", cadran::Emphasis::NONE } })
+    {
+        auto* button = new aurore::IconButton();
+        button->setText(text);
+        button->setId(std::string("button_") + text);
+        cadran::style_button(button, emphasis);
+        if (std::string(text) == "Off")
+            button->setState(aurore::ButtonState::DISABLED);
+        buttons->addView(button);
+    }
+    for (const char* text : { "Download", "" })
+    {
+        auto* button = new aurore::IconButton();
+        button->setIconSize(16);
+        button->setText(text);
+        cadran::style_button(button);
+        button->setIconView(kit::icon(*text ? "download" : "settings", 16, "cadran/text"));
+        buttons->addView(button);
+    }
+
+    aurore::Box* chips = row("chips");
+    for (const char* text : { "15 min", "1 h", "2 h 30" })
+        chips->addView(kit::chip(text));
+    chips->getChildren()[0]->setId("chip");
+    for (const bool on : { false, true })
+    {
+        auto* chip = new ToolChip("list", "Sort");
+        chip->setId(on ? "tool_on" : "tool");
+        chip->set_value(on ? "Size" : "Name");
+        chip->set_active(on);
+        chip->setMargins(0, 0, 0, 0);
+        chips->addView(chip);
+    }
+
+    aurore::Box* pills = row("pills");
+    for (const auto& [text, key] : { std::pair { "12 days in a row", "cadran/teal" }, { "3 updates", "cadran/amber" }, { "Broken", "cadran/coral" }, { "Information", "cadran/text3" } })
+        pills->addView(kit::pill(text, key));
+    for (const int count : { 3, 12 })
+    {
+        auto* badge = new TabBadge();
+        badge->set_count(count);
+        pills->addView(badge);
+    }
+
+    aurore::Box* cards = row("cards");
+    for (int i = 0; i < 2; i++)
+    {
+        aurore::Box* card = kit::card(i == 1, false);
+        card->setWidth(200);
+        card->setHeight(80);
+        card->addView(kit::label(i ? "A card to choose" : "A card", kit::TEXT_META));
+        cards->addView(card);
+    }
+    h.advance(600); // the counts pop in
+}
+
 std::vector<Scene> scenes()
 {
     std::vector<Scene> list;
@@ -443,6 +515,30 @@ std::vector<Scene> scenes()
             if (auto* c = dynamic_cast<aurore::SegmentedControl*>(h.find("segments")))
                 c->setSelected(2);
         } });
+
+    // Cadran's own pieces: at rest, chips under the mouse and held
+    const std::string cadranBody               = page("<aurore:Box id=\"buttons\"/><aurore:Box id=\"chips\"/><aurore:Box id=\"pills\"/><aurore:Box id=\"cards\"/>");
+    const std::vector<std::string> cadranViews = { "button_Primary", "button_Plain", "button_Delete", "chip", "tool", "tool_on" };
+    list.push_back({ "cadran-controls", cadranBody, cadranViews, setupCadranControls, nullptr });
+    for (const char* id : { "chip", "tool_on", "button_Delete" })
+        for (const bool held : { false, true })
+            list.push_back({ std::string("cadran-") + (held ? "pressed-" : "hover-") + id, cadranBody, { id }, [id, held](Harness& h)
+                {
+                    h.touchUp(); // the last scene's
+                    setupCadranControls(h);
+                    aurore::View* view = h.find(id);
+                    if (view->getGestureRecognizers().empty()) // a chip's is the app's
+                        view->addGestureRecognizer(new aurore::TapGestureRecognizer(view));
+                    view->registerClickAction([](aurore::View*)
+                        { return true; });
+                    const aurore::Rect at = view->getFrame();
+                    if (held)
+                        h.touchDown(at.getMidX(), at.getMidY());
+                    else
+                        h.mouseMove(at.getMidX(), at.getMidY());
+                    h.advance(300);
+                },
+                nullptr, held });
 
     // A text being edited, and the same selected
     for (bool selected : { false, true })

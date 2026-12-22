@@ -17,6 +17,10 @@
 #include <aurore/cadran/view/cadran_icon.hpp>
 #include <aurore/views/recycler.hpp>
 
+#include <aurore/views/elevated_surface.hpp>
+
+#include "native_look.hpp"
+
 namespace kit = cadran::kit;
 
 namespace
@@ -164,7 +168,7 @@ class TileGlow : public aurore::View
         inner.a = std::min(alpha, 1.0f);
         outer.a = 0;
         nvgBeginPath(vg);
-        nvgRoundedRect(vg, x, y, width, height, aurore::dp(kit::RADIUS_CARD));
+        nvgRoundedRect(vg, x, y, width, height, kit::corner(kit::RADIUS_CARD));
         nvgFillPaint(vg, nvgRadialGradient(vg, cx, cy, 0.0f, radius, inner, outer));
         nvgFill(vg);
     }
@@ -263,7 +267,7 @@ aurore::Box* row_icon(const char* name)
     auto* square = new aurore::Box(aurore::Axis::ROW);
     square->setWidth(aurore::dp(ICON_SQUARE));
     square->setHeight(aurore::dp(ICON_SQUARE));
-    square->setCornerRadius(aurore::dp(10));
+    square->setCornerRadius(cadran::native::kit() == aurore::ControlKit::NONE ? aurore::dp(10) : kit::corner(kit::RADIUS_ICON));
     square->setShrink(0);
     square->setThemeColor("backgroundColor", "cadran/surf2");
     square->setAlignItems(aurore::AlignItems::CENTER);
@@ -306,6 +310,8 @@ std::string cadran::upper(const std::string& text)
 
 cadran::Card::Card()
     : aurore::Box(aurore::Axis::COLUMN)
+    , radius(native::kit() == aurore::ControlKit::NONE ? aurore::dp(kit::RADIUS_CARD) : kit::corner(kit::RADIUS_ROW))
+    , lifted(native::kit() != aurore::ControlKit::NONE)
 {
     this->setAlignItems(aurore::AlignItems::STRETCH);
 }
@@ -336,12 +342,20 @@ void cadran::Card::draw(NVGcontext* vg, float x, float y, float width, float hei
         aurore::Box::draw(vg, x, y, width, height, style, ctx);
         return;
     }
+    const float inside                   = this->radius - (this->lifted ? 0.5f : 0.0f); // the outline's middle
+    const aurore::ElevationSpec* shadows = this->lifted ? aurore::Elevation::spec(aurore::ElevationRole::CARD) : nullptr;
+    if (shadows)
+    {
+        const aurore::SurfaceShape shape { aurore::Rect(x, y, width, height), { this->radius, this->radius, this->radius, this->radius } };
+        aurore::drawElevationShadows(vg, *shadows, aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK, shape, ctx->theme["aurore/shadow"], this->getAlpha());
+    }
     nvgBeginPath(vg);
-    nvgRoundedRect(vg, x + 0.5f, y + 0.5f, width - 1, height - 1, aurore::dp(kit::RADIUS_CARD));
+    nvgRoundedRect(vg, x + 0.5f, y + 0.5f, width - 1, height - 1, inside);
     const NVGcolor border = ctx->theme[this->border];
     nvgFillColor(vg, this->a(ctx->theme[this->fill]));
     nvgFill(vg);
-    nvgStrokeColor(vg, this->a(border));
+    const bool outlined = !shadows || shadows->border;
+    nvgStrokeColor(vg, this->a(outlined ? border : ctx->theme[this->fill]));
     nvgStrokeWidth(vg, 1);
     nvgStroke(vg);
     // A line between the visible rows, from the title (after the icon) to the end.
@@ -459,8 +473,13 @@ void cadran::List::tag(const char* id, const std::string& text, bool warn, const
         auto* words = static_cast<aurore::Label*>(pill->getChildren()[0]);
         words->setText(text);
         words->setThemeColor("textColor", warn ? "cadran/amber" : "cadran/pill_ok_ink");
-        pill->setThemeColor("backgroundColor", warn ? "cadran/amber_surf" : "cadran/pill_ok");
-        pill->setThemeColor("borderColor", warn ? "cadran/amber_line" : "cadran/none");
+        if (native::kit() != aurore::ControlKit::NONE)
+            static_cast<native::Badge*>(pill)->set_tone(warn ? native::Tone::WARN : native::Tone::OK);
+        else
+        {
+            pill->setThemeColor("backgroundColor", warn ? "cadran/amber_surf" : "cadran/pill_ok");
+            pill->setThemeColor("borderColor", warn ? "cadran/amber_line" : "cadran/none");
+        }
         pill->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
         cell->setThemeColor("borderColor", warn && (!text.empty() || !note.empty()) ? "cadran/amber_line" : "cadran/line");
         // The note: the view right after the pill (tiles()).
@@ -523,11 +542,12 @@ aurore::Box* cadran::List::tiles(const std::vector<std::pair<const char*, const 
         else
             cell->setPadding(aurore::dp(17), aurore::dp(20), aurore::dp(15), aurore::dp(20));
         cell->setMarginRight(0);
-        cell->setCornerRadius(aurore::dp(kit::RADIUS_CARD));
-        cell->setHighlightCornerRadius(aurore::dp(kit::RADIUS_CARD));
+        cell->setCornerRadius(kit::corner(kit::RADIUS_CARD));
+        cell->setHighlightCornerRadius(kit::corner(kit::RADIUS_CARD));
         cell->setThemeColor("backgroundColor", "cadran/surf");
         cell->setThemeColor("borderColor", "cadran/line");
         cell->setBorderThickness(1);
+        native::lift_card(cell);
         cell->setLineBottom(0);
         // The icon on its own line above a status tile's title; before an
         // action tile's, on the same line.
@@ -588,7 +608,7 @@ aurore::Box* cadran::List::tiles(const std::vector<std::pair<const char*, const 
             this->marks.push_back({ cell, mark });
             // Its pill under the value (tag()), hidden until set: as wide as
             // its words, which wrap rather than end in "…".
-            auto* pill = new aurore::Box(aurore::Axis::ROW);
+            auto* pill = new native::Badge();
             pill->setAlignSelf(aurore::AlignSelf::FLEX_START);
             pill->setAlignItems(aurore::AlignItems::CENTER);
             pill->setMarginTop(aurore::dp(10));
@@ -599,6 +619,7 @@ aurore::Box* cadran::List::tiles(const std::vector<std::pair<const char*, const 
             aurore::Label* words = kit::label("", kit::TEXT_META, "cadran/text2");
             words->setSingleLine(false);
             pill->addView(words);
+            pill->fit(words, nullptr, true);
             cell->addView(pill, detail_at + 1);
             aurore::Label* note = kit::label("", kit::TEXT_META, "cadran/text3");
             note->setSingleLine(false);
@@ -722,7 +743,7 @@ void cadran::List::row(aurore::DetailCell* cell, const char* icon, bool alone)
     cell->setPaddingRight(aurore::dp(ROW_PAD_END));
     cell->setLineBottom(0);
     cell->setLineTop(0);
-    cell->setHighlightCornerRadius(aurore::dp(kit::RADIUS_ROW));
+    cell->setHighlightCornerRadius(kit::corner(kit::RADIUS_ROW));
     cell->title->setFontSize(18);
     cell->detail->setFontSize(kit::TEXT_NOTE);
     cell->chevron->setFontSize(22);
@@ -739,10 +760,11 @@ void cadran::List::row(aurore::DetailCell* cell, const char* icon, bool alone)
     }
     if (alone)
     {
-        cell->setCornerRadius(aurore::dp(kit::RADIUS_ROW));
+        cell->setCornerRadius(kit::corner(kit::RADIUS_ROW));
         cell->setThemeColor("backgroundColor", "cadran/surf");
         cell->setThemeColor("borderColor", "cadran/line");
         cell->setBorderThickness(1);
+        native::lift_card(cell);
         cell->setMarginBottom(aurore::dp(8));
     }
 }
