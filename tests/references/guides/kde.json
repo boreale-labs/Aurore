@@ -13,7 +13,7 @@
   "components": {
     "sidebar": "global-drawer",
     "dialog": "breeze",
-    "toast": "bottom-right",
+    "toast": "breeze",
     "button": "breeze",
     "focus": "frame",
     "page": "slide-fade",
@@ -192,6 +192,32 @@
       "tail": 0,
       "open_ms": 100,
       "close_ms": 100
+    },
+    "toast": {
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/private/PassiveNotificationsManager.qml, read 2026-12-22 (grid unit 18, largeSpacing 8, mediumSpacing 6, smallSpacing 4) and measured on its own render (Kirigami 6.30.0, Breeze 6.7.5, Noto Sans 10)",
+      "max_width": 450,
+      "max_share": 0.6666667,
+      "min_height": 0,
+      "radius": 5,
+      "border": 0,
+      "margin": 8,
+      "gap": 4,
+      "count": 3,
+      "padding_top": 8,
+      "padding_bottom": 8,
+      "padding_left": 8,
+      "padding_right": 8,
+      "text_size": 13,
+      "text_line": 18,
+      "text_weight": 400,
+      "icon_gap": 6,
+      "button_height": 34,
+      "button_min_width": 84,
+      "button_padding": 7,
+      "button_radius": 5,
+      "button_gap": 6,
+      "travel": 54
     }
   },
   "navigation": {
@@ -372,10 +398,10 @@
       "source": "a menu is as wide as its longest item there; fixed here"
     },
     {
-      "key": "aurore/notification/corner_radius",
-      "value": 5,
+      "key": "aurore/animations/notification_timeout",
+      "value": 7000,
       "status": "official",
-      "source": "KDE Kirigami, src/controls/private/PassiveNotificationsManager.qml, master, read 2026-12-22: cornerRadius, 5"
+      "source": "KDE Kirigami, src/controls/private/PassiveNotificationsManager.qml, master, read 2026-12-22: the interval without a length"
     }
   ],
   "known_gaps": [],
@@ -436,7 +462,7 @@
       },
       "toast": {
         "duration": "long",
-        "curve": "out_cubic"
+        "easing": "cubic-out"
       },
       "dropdown": {
         "duration": "short",
@@ -502,6 +528,11 @@
         "status": "official",
         "source": "KDE qqc2-desktop-style SwitchIndicator.qml (SmoothedAnimation, 100 ms, written as an in-out curve) and Breeze's animation time (master), read 2026-12-22",
         "what": "the knob of a switch crosses (toggle), a check box fills (check), a radio button's dot grows (radio)"
+      },
+      "toast": {
+        "status": "official",
+        "source": "KDE Kirigami, src/controls/private/PassiveNotificationsManager.qml, master, read 2026-12-22, and the places read at each frame of Kirigami 6.30.0",
+        "what": "in: down from 54 over its place, out-cubic, as it appears; out: to 54 under the edge, to nothing at its bottom, fading, in-cubic; those over it come down, in-out-cubic; 200 ms each"
       }
     }
   },
@@ -682,9 +713,9 @@
       "source": "Breeze (plasma/breeze master), breezehelper.cpp, frameBackgroundColor, read 2026-12-22: 30 % of the View colour in the Window's, #f4f5f5 and #1c1f22, measured on Breeze 5.27 under Qt, against #eff0f1 and #202326"
     },
     "toast": {
-      "value": "0 2 9 0 0.4 0.4",
-      "status": "official",
-      "source": "KDE Kirigami, src/controls/private/PassiveNotificationsManager.qml, master, read 2026-12-22: size gridUnit / 2, yOffset 2, 40 % of black"
+      "value": "0 2 5.5 0.35 0.36 0.36",
+      "status": "measured",
+      "source": "KDE Kirigami, PassiveNotificationsManager.qml: size gridUnit / 2, yOffset 2, 40 % of black at 90 %; ShadowedRectangle's own falloff, fitted on its render (Kirigami 6.30.0, 2026-12-22)"
     }
   },
   "colors": [
@@ -865,10 +896,10 @@
     },
     {
       "key": "aurore/notification/background",
-      "light": "#2a2e32",
-      "dark": "#202326",
+      "light": "#2a2e32e6",
+      "dark": "#202326e6",
       "status": "official",
-      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Complementary BackgroundNormal, that of Kirigami's PassiveNotificationsManager.qml"
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Complementary BackgroundNormal, that of Kirigami's PassiveNotificationsManager.qml, at 90 %"
     },
     {
       "key": "aurore/notification/text",

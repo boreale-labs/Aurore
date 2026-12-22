@@ -46,7 +46,7 @@ struct Expected
 const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
-        { "kde", { { "sidebar", "global-drawer" }, { "list", "breeze" }, { "dialog", "breeze" }, { "toast", "bottom-right" }, { "button", "breeze" }, { "focus", "frame" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" }, { "dropdown", "breeze" } }, "sans-serif" },
+        { "kde", { { "sidebar", "global-drawer" }, { "list", "breeze" }, { "dialog", "breeze" }, { "toast", "breeze" }, { "button", "breeze" }, { "focus", "frame" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" }, { "dropdown", "breeze" } }, "sans-serif" },
         { "android", { { "sidebar", "navigation-bar" }, { "list", "material" }, { "dialog", "material" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" }, { "dropdown", "material" } }, "roboto" },
         { "ios", { { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" }, { "field", "uikit" }, { "progress", "uikit" }, { "segmented", "uikit" } }, "system-ui" },
         { "web", {}, "inter" },
@@ -463,6 +463,144 @@ AURORE_TEST(android_menu_is_as_wide_as_its_lines)
     AURORE_CHECK_EQ(cut->getHeight(), 48.0f);
     AURORE_CHECK_EQ(wrap->getHeight(), 60.0f);
     AURORE_CHECK_EQ(wrap->getParent()->getHeight(), 16.0f + 48.0f + 60.0f);
+}
+
+// Kirigami's passive notification: its sizes and its place, against its own render. The oldest
+// is at the bottom, three at most, and each falls to a press
+AURORE_TEST(kde_notifications_stack_as_kirigamis)
+{
+    const float w = aurore::Application::ORIGINAL_WINDOW_WIDTH, h = aurore::Application::ORIGINAL_WINDOW_HEIGHT;
+    for (const bool dark : { false, true })
+    {
+        Harness ui;
+        ui.platform()->setThemeVariant(dark ? aurore::ThemeVariant::DARK : aurore::ThemeVariant::LIGHT);
+        ForcedProfile forced("kde");
+        ui.push(new aurore::Activity(new aurore::Box()));
+        ui.settle();
+        auto shown = []
+        { return aurore::Application::getNotificationManager()->getChildren(); };
+        int undone = 0;
+        aurore::Application::notify("Settings saved");
+        aurore::Application::notify("Moved to the trash", { "Undo", [&undone]
+                                                              { undone++; } });
+        ui.advance(400);
+        AURORE_CHECK_EQ(shown().size(), (size_t)2);
+        if (shown().size() != 2)
+            return;
+        auto* action             = dynamic_cast<aurore::Notification*>(shown()[0]);
+        const aurore::Rect above = shown()[0]->getFrame(), below = shown()[1]->getFrame();
+        AURORE_CHECK_EQ(below.getHeight(), 34.0f);
+        AURORE_CHECK_EQ(below.getMaxY(), h - 8);
+        AURORE_CHECK(std::fabs(below.getMidX() - w / 2) <= 0.5f);
+        AURORE_CHECK_EQ(above.getHeight(), 50.0f);
+        AURORE_CHECK_EQ(above.getMaxY(), below.getMinY() - 4);
+        const aurore::Rect button = action->getAction()->getFrame();
+        AURORE_CHECK(button.getWidth() == 84.0f && button.getHeight() == 34.0f && above.getMaxX() - button.getMaxX() == 8.0f);
+        AURORE_CHECK(ui.matchesReference(dark ? "kde_notifications_dark" : "kde_notifications", aurore::Rect(w / 2 - 240, h - 130, 480, 130)));
+        // The fill of its render, at 90 % over the window: 3d4145 and 202326
+        const auto shot      = ui.screenshot();
+        const auto fill      = shot.at((int)below.getMinX() + 20, (int)below.getMinY() + 3);
+        const int want[2][3] = { { 0x3d, 0x41, 0x45 }, { 0x20, 0x23, 0x26 } };
+        for (int i = 0; i < 3; i++)
+            AURORE_CHECK(std::abs((int)fill[i] - want[dark][i]) <= 1);
+
+        // A long text goes on under itself, at 450
+        aurore::Application::notify("The backup could not be sent to the server, it is kept on the card and will be sent again as soon as the network is back");
+        ui.advance(400);
+        AURORE_CHECK(shown()[0]->getWidth() == 450.0f && shown()[0]->getHeight() == 52.0f);
+        // The fourth sends the oldest away
+        aurore::View* oldest = shown().back();
+        aurore::Application::notify("A fourth one");
+        ui.advance(400);
+        AURORE_CHECK_EQ(shown().size(), (size_t)3);
+        AURORE_CHECK(shown().back() != oldest);
+
+        // The button does what it says, once; a press elsewhere on one only closes it
+        for (const bool onButton : { true, false })
+        {
+            const size_t before      = shown().size();
+            auto* target             = dynamic_cast<aurore::Notification*>(shown().back());
+            const aurore::Rect where = onButton ? target->getAction()->getFrame() : target->getFrame();
+            ui.touchDown(where.getMinX() + 12, where.getMidY());
+            ui.step(2);
+            ui.touchUp();
+            ui.advance(400);
+            AURORE_CHECK_EQ(shown().size(), before - 1);
+            AURORE_CHECK_EQ(undone, 1);
+        }
+        ui.advance(7500);
+        AURORE_CHECK(shown().empty());
+    }
+}
+
+// Its three movements, frame by frame, against the curves of the QML: 54 down in out-cubic, away
+// in in-cubic, and what was over it down in in-out-cubic
+AURORE_TEST(kde_notifications_move_as_kirigamis)
+{
+    Harness ui;
+    ForcedProfile forced("kde");
+    ui.push(new aurore::Activity(new aurore::Box()));
+    ui.settle();
+    const float h = aurore::Application::ORIGINAL_WINDOW_HEIGHT;
+    aurore::Application::notify("Settings saved");
+    ui.advance(1000);
+    aurore::Application::notify("Another");
+    const auto& shown = aurore::Application::getNotificationManager()->getChildren();
+    auto *top = dynamic_cast<aurore::Notification*>(shown[0]), *low = dynamic_cast<aurore::Notification*>(shown[1]);
+    int moving = 0;
+    for (int i = 0; i < 16; i++)
+    {
+        ui.step(1);
+        const float t = std::min(top->timeoutTimer.getValue(), 1.0f), left = 1.0f - t;
+        AURORE_CHECK(std::fabs(top->getY() - (h - 8 - 34 - 4 - 34 - 54 * left * left * left)) < 0.6f);
+        AURORE_CHECK(std::fabs(top->getAlpha() - (1 - left * left * left)) < 0.02f);
+        moving += t > 0 && t < 1;
+    }
+    AURORE_CHECK(moving >= 8);
+    ui.advance(7000 - 1000 - 16 * 17 - 100); // up to the first one's end
+    moving     = 0;
+    float last = top->getY();
+    for (int i = 0; i < 40 && shown.size() == 2; i++)
+    {
+        const float t = low->timeoutTimer.getValue() - 1.0f;
+        if (t > 0)
+        {
+            moving++;
+            const float drop = t < 0.5f ? 4 * t * t * t : 1 - 4 * (1 - t) * (1 - t) * (1 - t);
+            AURORE_CHECK(std::fabs(top->getY() - (h - 8 - 34 - 38 + 38 * drop)) < 0.6f);
+            AURORE_CHECK(std::fabs(low->getScaleY() - (1 - t * t * t)) < 0.02f);
+        }
+        ui.step(1);
+        AURORE_CHECK(top->getY() >= last - 0.01f); // no jump back when the other is gone
+        last = top->getY();
+    }
+    AURORE_CHECK(moving >= 8);
+    AURORE_CHECK_EQ(shown.size(), (size_t)1);
+    AURORE_CHECK_EQ(top->getY(), h - 8 - 34);
+}
+
+// The mouse over it stops its time, which starts again whole
+AURORE_TEST(a_platforms_notification_stays_under_the_mouse)
+{
+    for (const char* profile : { "kde", "windows" })
+    {
+        Harness ui;
+        ForcedProfile forced(profile);
+        ui.push(new aurore::Activity(new aurore::Box()));
+        ui.settle();
+        const auto& shown = aurore::Application::getNotificationManager()->getChildren();
+        aurore::Application::notify("Settings saved");
+        ui.advance(500);
+        const aurore::Rect frame = shown.front()->getFrame();
+        ui.mouseMove(frame.getMinX() + 20, frame.getMidY());
+        ui.advance(12000);
+        AURORE_CHECK_EQ(shown.size(), (size_t)1);
+        ui.mouseMove(100, 100);
+        ui.advance(3500);
+        AURORE_CHECK_EQ(shown.size(), (size_t)1);
+        ui.advance(4500);
+        AURORE_CHECK(shown.empty());
+    }
 }
 
 // Snackbar: 48 high and 624 wide at most, 12 over the bottom edge, gone by itself

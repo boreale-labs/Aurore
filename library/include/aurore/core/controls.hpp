@@ -210,6 +210,27 @@ struct DropdownSpec
     float open, close; ///< ms
 };
 
+/// A notification in the app: Windows' InfoBar, as its Community Toolkit shows one for a
+/// while, or KDE's passive notification. Its height is what is in it.
+struct ToastSpec
+{
+    float maxWidth, maxShare; ///< the widest, its outline included, and as a share of the window
+    float minHeight; ///< inside the outline
+    float radius, border;
+    float margin; ///< from the window's edges
+    float gap; ///< between two, when several show
+    int count; ///< how many show at once: the next waits (1), or the oldest leaves
+    float paddingTop, paddingBottom, paddingLeft, paddingRight; ///< around the text, or a text and a button that are not side by side
+    TextSpec text;
+    float icon, iconGap; ///< the mark before the text and after it, `paddingLeft` before; 0: only what the app gives
+    float buttonHeight, buttonMinWidth, buttonPadding, buttonRadius;
+    float buttonGap; ///< between the text and its button
+    float buttonTop; ///< beside the text, from the top; 0: in the middle
+    float buttonUnder; ///< from the text to a button that does not fit beside it; 0: it always does
+    float close, closeMargin, closeCross; ///< the button that closes it, around it, and the side of its cross; 0: none
+    float travel; ///< how far it comes from, and how far under the last one it goes; 0: it does not move
+};
+
 /// The specs of a kit; ControlKit::NONE has none and must not be asked for.
 const SwitchSpec& switchSpec(ControlKit kit);
 const MarkSpec& checkBoxSpec(ControlKit kit);
@@ -231,6 +252,22 @@ const ListSpec* listSpec(ControlKit kit, bool recycled = false);
 
 /// The drop-down list of a kit; nullptr for one whose list is not drawn its own way.
 const DropdownSpec* dropdownSpec(ControlKit kit);
+
+/// The notification of a kit; nullptr for one whose notification is not drawn its own way
+/// (GNOME and Android have the `bottom-pill` and `snackbar` variants).
+const ToastSpec* toastSpec(ControlKit kit);
+
+/// How a notification fits what is in it
+struct ToastFit
+{
+    float width; ///< its own, the outline included
+    float text; ///< the text's, on one line when it is as wide as it asked
+    bool under; ///< its button under the text
+};
+
+/// For a text `text` wide on one line, a button `button` wide with its paddings (0 for none) and
+/// `leading` before the text, what follows it included, in a window `window` wide
+ToastFit fitToast(const ToastSpec& spec, float text, float button, float leading, float window);
 
 /// What a drop-down list is placed from, in the window's coordinates
 struct DropdownRoom

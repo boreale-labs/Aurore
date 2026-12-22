@@ -10,6 +10,9 @@
 #include <aurore/core/motion.hpp>
 #include <aurore/core/notification_manager.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
+#include <aurore/views/button.hpp>
+
+#include "../views/control_paint.hpp"
 
 namespace aurore
 {
@@ -50,6 +53,36 @@ namespace
 
     bool isSnackbar() { return Application::getVariant("toast") == "snackbar"; }
     bool isPill() { return Application::getVariant("toast") == "bottom-pill"; }
+    // WinUI's InfoBar and Kirigami's passive notification: their measures are in core/controls
+    ControlKit toastKit() { return parseControlKit(Application::getVariant("toast")); }
+    const ToastSpec* nativeToast() { return toastSpec(toastKit()); }
+
+    float cubic(float t) { return t * t * t; }
+    float cubicInOut(float t) { return t < 0.5f ? 4.0f * cubic(t) : 1.0f - 4.0f * cubic(1.0f - t); }
+
+    // InfoBar's mark of a piece of news: its two glyphs drawn from Microsoft's own capture of it
+    // (a disc of 15 in the 16 of its place)
+    class InfoMark : public View
+    {
+      public:
+        explicit InfoMark(float size) { this->setDimensions(size, size); }
+
+        void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override
+        {
+            const ControlColors c = ControlColors::of(ControlKit::FLUENT, ctx);
+            const float cx = x + width / 2 - 0.5f, cy = y + height / 2;
+            nvgBeginPath(vg);
+            nvgCircle(vg, cx, cy, 7.5f);
+            nvgFillColor(vg, this->a(c.fill));
+            nvgFill(vg);
+            const NVGcolor ink = this->a(c.dark ? nvgRGBA(0, 0, 0, 0xe4) : nvgRGB(255, 255, 255));
+            nvgBeginPath(vg);
+            nvgCircle(vg, cx, cy - 2.7f, 0.8f);
+            nvgFillColor(vg, ink);
+            nvgFill(vg);
+            markFillRect(vg, cx - 0.6f, cy - 0.4f, 1.2f, 3.6f, 0.6f, ink);
+        }
+    };
 }
 
 NotificationManager::NotificationManager()
@@ -62,8 +95,9 @@ NotificationManager::NotificationManager()
 
 void NotificationManager::notify(const std::string& text, View* leading, const std::optional<ToastAction>& action)
 {
-    // SnackbarHostState: one at a time, the next when it is gone
-    if (isSnackbar() && !this->getChildren().empty())
+    // SnackbarHostState, StackedNotificationsBehavior: one at a time, the next when it is gone
+    const ToastSpec* spec = nativeToast();
+    if ((isSnackbar() || (spec && spec->count == 1)) && !this->getChildren().empty())
     {
         this->waiting.push_back({ text, leading, action });
         Logger::debug("Notification \"{}\" waits, {} in line", text, this->waiting.size());
@@ -82,12 +116,20 @@ void NotificationManager::remove(Notification* notification)
     this->put(next.text, next.leading, next.action);
 }
 
-View* NotificationManager::actionAt(Point point)
+View* NotificationManager::viewAt(Point point)
 {
     for (View* child : this->getChildren())
-        if (auto* notification = dynamic_cast<Notification*>(child); notification && notification->getAction() && notification->getAlpha() > 0.0f
-            && notification->getAction()->getFrame().pointInside(point))
-            return notification->getAction();
+    {
+        auto* notification = dynamic_cast<Notification*>(child);
+        if (!notification || notification->getAlpha() <= 0.0f)
+            continue;
+        for (NotificationAction* button : { notification->getAction(), notification->getClose() })
+            if (button && button->getFrame().pointInside(point))
+                return button;
+        // A platform's own covers what is under it; the others let a press through
+        if (nativeToast() && notification->getFrame().pointInside(point))
+            return notification;
+    }
     return nullptr;
 }
 
@@ -109,6 +151,20 @@ void NotificationManager::put(const std::string& text, View* leading, const std:
     aurore::Logger::debug("Showing notification \"{}\"", text);
 
     auto* notification = new Notification(text, leading, action);
+
+    if (const ToastSpec* spec = nativeToast())
+    {
+        // The newest over the others
+        this->addView(notification, 0);
+        this->place(*spec);
+        Logger::verbose("Toast variant \"{}\"", Application::getVariant("toast"));
+        // As long as the platform's with a button as without, where it says how long
+        const float longer = spec->count == 1 && action ? ACTION_TIME : 1.0f;
+        this->animate(notification, *spec, Application::getStyle().getMetric("aurore/animations/notification_show"),
+            Application::getStyle().getMetric("aurore/animations/notification_timeout") * longer);
+        return;
+    }
+
     // The newest on top (default) or, from the bottom edge, at the bottom
     const std::string& stackVariant = Application::getVariant("toast");
     const bool fromBottom           = stackVariant == "bottom-center" || stackVariant == "bottom-right" || isPill() || isSnackbar();
@@ -254,6 +310,105 @@ void NotificationManager::animateSnackbar(Notification* notification, float time
     { this->leaveOn(notification, leave, leave + last, last, EasingFunction::linear); };
 }
 
+// Along the bottom edge: at the end (Windows), or in the middle and one over the other (KDE)
+void NotificationManager::place(const ToastSpec& spec)
+{
+    const Insets safe = Application::getSafeArea();
+    const bool alone  = spec.count == 1;
+    this->setAlignItems(alone ? AlignItems::FLEX_END : AlignItems::CENTER);
+    this->setJustifyContent(JustifyContent::FLEX_END);
+    this->setWidth((float)Application::ORIGINAL_WINDOW_WIDTH - (alone ? spec.margin + safe.right : 0.0f));
+    this->setHeight((float)Application::ORIGINAL_WINDOW_HEIGHT - spec.margin - safe.bottom);
+    this->setTranslationX(0.0f);
+    this->setTranslationY(0.0f);
+}
+
+// A clock: 0 to 1 it comes, 1 it stays, 1 to 2 it goes. The mouse over it stops its time, which
+// starts again whole when the mouse leaves (both toolkits). One that does not travel is there at
+// once, and gone at once: InfoBar has no animation of its own.
+void NotificationManager::animate(Notification* notification, const ToastSpec& spec, float show, float timeout)
+{
+    const int time    = spec.travel > 0.0f ? (int)Motion::duration(MotionRole::TOAST, show) : 0;
+    Animatable& timer = notification->timeoutTimer;
+
+    const auto start = [this, notification, time, timeout](float from)
+    {
+        Animatable& timer = notification->timeoutTimer;
+        timer.setEndCallback([](bool) {});
+        timer.reset(from);
+        if (from < 1.0f)
+            timer.addStep(1.0f, time, EasingFunction::linear);
+        timer.addStep(1.0f, (int)timeout, EasingFunction::linear);
+        if (time > 0)
+            timer.addStep(2.0f, time, EasingFunction::linear);
+        timer.setEndCallback([this, notification](bool)
+            { this->remove(notification); });
+        timer.start();
+    };
+    notification->hold = [notification, start](bool over)
+    {
+        if (!over)
+        {
+            start(1.0f);
+            return;
+        }
+        notification->timeoutTimer.setEndCallback([](bool) {});
+        notification->timeoutTimer.reset(1.0f);
+    };
+    notification->leave = [this, notification, time]()
+    { this->leaveOn(notification, std::max(notification->timeoutTimer.getValue(), 1.0f), 2.0f, (float)std::max(time, 1), EasingFunction::linear); };
+
+    timer.setTickCallback([this, &spec]
+        { this->moveStack(spec); });
+    start(time > 0 ? 0.0f : 1.0f);
+    this->moveStack(spec);
+
+    // Too many: the oldest goes, or the one before it when the mouse is over that one
+    std::vector<Notification*> staying;
+    for (View* child : this->getChildren())
+        if (auto* other = dynamic_cast<Notification*>(child); other && other->leave && other->timeoutTimer.getValue() <= 1.0f)
+            staying.push_back(other);
+    if ((int)staying.size() > spec.count)
+    {
+        Notification* oldest = staying.back();
+        if (oldest->isHovered())
+            oldest = staying[staying.size() - 2];
+        Logger::debug("Notification: over {} on screen, the oldest leaves", spec.count);
+        std::exchange(oldest->leave, nullptr)();
+    }
+}
+
+// PassiveNotificationsManager's `add`, `displaced` and `remove`: each comes down from over its
+// place as it appears; one that goes falls under the edge, shrinks to its bottom and fades, while
+// those over it come down
+void NotificationManager::moveStack(const ToastSpec& spec)
+{
+    if (spec.travel <= 0.0f)
+        return;
+    const bool still         = Application::getReduceMotion();
+    const MotionCurve coming = Motion::curve(MotionRole::TOAST, EasingFunction::cubicOut);
+    std::vector<View*>& all  = this->getChildren();
+    float under = 0.0f, down = 0.0f;
+    for (auto child = all.rbegin(); child != all.rend(); ++child)
+    {
+        auto* notification = dynamic_cast<Notification*>(*child);
+        if (!notification)
+            continue;
+        const float clock  = notification->timeoutTimer.getValue();
+        const float in     = coming.at(std::min(clock, 1.0f));
+        const float left   = std::clamp(clock - 1.0f, 0.0f, 1.0f);
+        const float gone   = cubic(left);
+        const float height = notification->getHeight();
+        notification->setAlpha(in * (1.0f - gone));
+        // Scaled around its middle: its bottom stays where it is
+        const float fall = left > 0.0f ? gone * (height / 2.0f + under + height + spec.travel) : down;
+        notification->setTranslationY(still ? 0.0f : fall - (1.0f - in) * spec.travel);
+        notification->setScale(still ? 1.0f : 1.0f - gone);
+        down += cubicInOut(left) * (height + spec.gap);
+        under += height + spec.gap;
+    }
+}
+
 NotificationManager::~NotificationManager()
 {
     for (const Notice& notice : this->waiting)
@@ -273,28 +428,45 @@ NotificationManager::~NotificationManager()
 
 NotificationAction::NotificationAction(const std::string& text, std::function<void()> press)
     : Box(Axis::ROW)
-    , material(isSnackbar())
+    , kit(isSnackbar() ? ControlKit::MATERIAL : nativeToast() ? toastKit()
+                                                              : ControlKit::NONE)
 {
-    const float side = this->material ? SNACKBAR_BUTTON_SIDE : ACTION_SIDE;
+    const bool material   = this->kit == ControlKit::MATERIAL;
+    const ToastSpec* spec = toastSpec(this->kit);
+    const float side      = spec ? spec->buttonPadding : material ? SNACKBAR_BUTTON_SIDE
+                                                                  : ACTION_SIDE;
     this->setFocusable(false);
     this->setTracksPointer(true);
     this->setShrink(0);
     this->setAlignItems(AlignItems::CENTER);
     this->setJustifyContent(JustifyContent::CENTER);
-    this->setHeight(this->material ? SNACKBAR_BUTTON : ACTION_HEIGHT);
-    this->setCornerRadius(this->material ? SNACKBAR_BUTTON / 2 : ACTION_RADIUS);
+    this->setHeight(spec ? spec->buttonHeight : material ? SNACKBAR_BUTTON
+                                                         : ACTION_HEIGHT);
+    this->setCornerRadius(spec ? spec->buttonRadius : material ? SNACKBAR_BUTTON / 2
+                                                               : ACTION_RADIUS);
     this->setPadding(0, side, 0, side);
-    if (this->material)
+    if (material)
         this->setMinWidth(SNACKBAR_BUTTON_WIDTH);
+    else if (spec)
+        this->setMinWidth(spec->buttonMinWidth);
 
-    this->label = new Label();
-    this->label->setSingleLine(true);
-    if (this->material)
-        this->label->setFontSize(SNACKBAR_TEXT);
-    this->label->setFontWeight(this->material ? 500 : 600);
-    this->label->setText(text);
-    this->label->setThemeColor("textColor", this->material ? "aurore/notification/action" : "aurore/notification/text");
-    this->addView(this->label);
+    if (text.empty() && spec)
+        this->setDimensions(spec->close, spec->close);
+    else
+    {
+        this->label = new Label();
+        this->label->setSingleLine(true);
+        if (material)
+            this->label->setFontSize(SNACKBAR_TEXT);
+        else if (spec)
+            this->label->setFontSize(spec->text.size);
+        this->label->setFontWeight(spec ? spec->text.weight : material ? 500
+                                                                       : 600);
+        this->label->setText(text);
+        this->label->setThemeColor("textColor", spec ? BUTTONSTYLE_DEFAULT.enabledLabelColor : material ? "aurore/notification/action"
+                                                                                                        : "aurore/notification/text");
+        this->addView(this->label);
+    }
 
     this->layer.follow(this);
     this->addGestureRecognizer(new TapGestureRecognizer([this, press](TapGestureStatus status, Sound* sound)
@@ -309,8 +481,25 @@ NotificationAction::NotificationAction(const std::string& text, std::function<vo
 void NotificationAction::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     const float radius = this->getCornerRadius();
-    if (this->material)
+    if (this->kit == ControlKit::MATERIAL)
         this->layer.draw(vg, this, x, y, width, height, radius, this->label->getTextColor(), true);
+    else if (this->kit != ControlKit::NONE)
+    {
+        // The toolkit's own button at rest, under the pointer and pressed, as views/button.cpp has it
+        const ControlColors c   = ControlColors::of(this->kit, ctx);
+        const MotionSpec motion = markStateMotion(this->kit);
+        const float ms          = Motion::scaled(motion.duration);
+        const bool held         = this->hasStyleState(StyleState::PRESSED);
+        this->hover.to(held || this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, ms, motion.curve);
+        this->press.to(held ? 1.0f : 0.0f, ms, motion.curve);
+        const NVGcolor face = ctx->theme[BUTTONSTYLE_DEFAULT.enabledBackgroundColor];
+        if (!this->label)
+            this->drawCross(vg, Rect(x, y, width, height), ctx);
+        else if (this->kit == ControlKit::FLUENT)
+            markFluentButton(vg, x, y, width, height, radius, c.dark, face, this->hover.get(), this->press.get(), true, this->getAlpha());
+        else // QStyle keeps 1 around the frame, for the line of shadow under it
+            markBreezeButton(vg, x + 1, y + 1, width - 2, height - 2, radius, face, face, markMixColor(face, this->label->getTextColor(), 0.2f), c.fill, this->hover.get(), this->press.get(), true, this->getAlpha());
+    }
     else if (const bool pressed = this->hasStyleState(StyleState::PRESSED); pressed || this->hasStyleState(StyleState::HOVER))
     {
         NVGcolor wash = this->label->getTextColor();
@@ -323,24 +512,201 @@ void NotificationAction::draw(NVGcontext* vg, float x, float y, float width, flo
     Box::draw(vg, x, y, width, height, style, ctx);
 }
 
+// InfoBar's close button: nothing at rest, SubtleFillColorSecondary under the pointer and Tertiary pressed
+void NotificationAction::drawCross(NVGcontext* vg, const Rect& box, FrameContext* ctx)
+{
+    const ControlColors c = ControlColors::of(this->kit, ctx);
+    const float hover = this->hover.get(), press = this->press.get();
+    NVGcolor wash = c.dark ? nvgRGBAf(1, 1, 1, markMix(0x0f, 0x0a, press) / 255.0f) : nvgRGBAf(0, 0, 0, markMix(0x09, 0x06, press) / 255.0f);
+    markFillRect(vg, box.getMinX(), box.getMinY(), box.getWidth(), box.getHeight(), this->getCornerRadius(), this->a(markFade(wash, hover)));
+
+    const float half = toastSpec(this->kit)->closeCross / 2;
+    const float cx = box.getMidX(), cy = box.getMidY();
+    nvgBeginPath(vg);
+    for (const float side : { 1.0f, -1.0f })
+    {
+        nvgMoveTo(vg, cx - half * side, cy - half);
+        nvgLineTo(vg, cx + half * side, cy + half);
+    }
+    nvgStrokeColor(vg, this->a(markMixColor(ctx->theme["aurore/notification/text"], ctx->theme["aurore/text_secondary"], press)));
+    nvgStrokeWidth(vg, 1);
+    nvgStroke(vg);
+}
+
+float NotificationAction::getFullWidth() const
+{
+    const ToastSpec* spec = toastSpec(this->kit);
+    const float text      = this->label ? markTextWidth(this->label) : 0.0f;
+    return spec ? std::max(text + 2 * spec->buttonPadding, spec->buttonMinWidth) : text;
+}
+
+// It goes, once
+void Notification::dismiss()
+{
+    if (this->leave)
+        std::exchange(this->leave, nullptr)();
+}
+
 // Pressed, it does what it says once and the notification goes
+NotificationAction* Notification::makeAction(const ToastAction& action)
+{
+    return new NotificationAction(action.label, [this, act = action.act]()
+        {
+        if (!this->leave)
+            return;
+        this->dismiss();
+        if (act)
+            act(); });
+}
+
 void Notification::addAction(const std::optional<ToastAction>& action)
 {
     if (!action)
         return;
-    this->action = new NotificationAction(action->label, [this, act = action->act]()
-        {
-        if (!this->leave)
-            return;
-        const auto leave = std::exchange(this->leave, nullptr);
-        leave();
-        if (act)
-            act(); });
+    this->action = this->makeAction(*action);
     this->addView(this->action);
+}
+
+bool Notification::isHovered()
+{
+    for (View* view : { (View*)this, (View*)this->action, (View*)this->close })
+        if (view && view->hasStyleState(StyleState::HOVER))
+            return true;
+    return false;
+}
+
+void Notification::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    if (this->hold && this->leave && this->timeoutTimer.getValue() == 1.0f && this->isHovered() != this->held)
+    {
+        this->held = !this->held;
+        this->hold(this->held);
+    }
+    if (this->spec && this->spec->border > 0)
+    {
+        // InfoBar's outline is translucent over the page, its fill stops inside it. Over a screen
+        // and not in its layout, it has the page's colour under it
+        const float in = this->spec->border, radius = this->spec->radius;
+        const NVGcolor page = ctx->theme["aurore/background"];
+        markFillRect(vg, x, y, width, height, radius, this->a(markFade(page, page.a > 0.0f ? 1.0f / page.a : 1.0f)));
+        markFillRect(vg, x + in, y + in, width - 2 * in, height - 2 * in, radius - in, this->a(ctx->theme["aurore/notification/background"]));
+        markStrokeRect(vg, x, y, width, height, radius, in, this->a(ctx->theme["aurore/list/border"]));
+    }
+    Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+// A platform's own (ToastSpec): the mark, the text, its button beside it or under it, the cross
+void Notification::fill(const ToastSpec& spec, const std::string& text, View* leading, const std::optional<ToastAction>& action)
+{
+    this->spec         = &spec;
+    const float window = (float)Application::ORIGINAL_WINDOW_WIDTH;
+    this->setTracksPointer(true);
+    this->setAlignItems(AlignItems::FLEX_START);
+    this->setShrink(0);
+    this->setMarginTop(spec.gap);
+    this->setCornerRadius(spec.radius);
+    this->setPadding(spec.border);
+    if (spec.minHeight > 0)
+        this->setMinHeight(spec.minHeight + 2 * spec.border);
+    if (spec.border <= 0)
+    {
+        this->setThemeColor("backgroundColor", "aurore/notification/background");
+        this->setElevation(ElevationRole::TOAST);
+    }
+    // KDE's goes when it is pressed; Windows' takes the press, and has its cross
+    if (spec.close <= 0)
+        this->addGestureRecognizer(new TapGestureRecognizer(this, [this]
+            { this->dismiss(); }));
+    else
+        this->addGestureRecognizer(new TapGestureRecognizer(this, [] {}));
+
+    this->label = new Label();
+    this->label->setFontSize(spec.text.size);
+    this->label->setFontWeight(spec.text.weight);
+    this->label->setLineHeight(spec.text.line / spec.text.size);
+    this->label->setText(text);
+    this->label->setThemeColor("textColor", "aurore/notification/text");
+    if (action)
+        this->action = this->makeAction(*action);
+
+    float before = 0.0f;
+    if (spec.icon > 0)
+    {
+        // An icon of the app's takes the place of the platform's mark, at its size
+        auto* icon = leading ? leading : new InfoMark(spec.icon);
+        if (auto* glyph = dynamic_cast<Label*>(leading))
+            glyph->setFontSize(spec.icon);
+        else if (leading)
+            leading->setDimensions(spec.icon, spec.icon);
+        auto* place = new Box(Axis::ROW);
+        place->setAlignItems(AlignItems::CENTER);
+        place->setJustifyContent(JustifyContent::CENTER);
+        place->setDimensions(spec.icon, spec.icon);
+        place->setShrink(0);
+        icon->setMargins(0, 0, 0, 0);
+        place->addView(icon);
+        const float above = (spec.minHeight - spec.icon) / 2;
+        place->setMargins(above, spec.iconGap, above, spec.paddingLeft);
+        this->addView(place);
+        before = spec.icon + spec.iconGap;
+    }
+    else if (leading)
+    {
+        leading->setMarginRight(spec.iconGap);
+        leading->setMarginLeft(spec.paddingLeft);
+        this->addView(leading);
+        before = std::max(leading->getWidth(), 0.0f) + spec.iconGap;
+    }
+
+    const ToastFit fit = fitToast(spec, markTextWidth(this->label), this->action ? this->action->getFullWidth() : 0.0f, before, window);
+    if (fit.text < markTextWidth(this->label))
+        this->label->setWidth(fit.text);
+    else
+        this->label->setSingleLine(true);
+    this->setWidth(fit.width);
+
+    // A label is as high as its letters: what is left of a line goes around them
+    const float line  = (spec.text.line - spec.text.size) / 2;
+    const bool beside = this->action && !fit.under;
+    const float left  = before > 0 ? 0.0f : spec.paddingLeft;
+    auto* panel       = new Box(fit.under ? Axis::COLUMN : Axis::ROW);
+    panel->setShrink(1);
+    panel->setGrow(1);
+    panel->setMargins(0, spec.paddingRight, 0, left);
+    panel->setAlignItems(beside && spec.buttonTop <= 0 ? AlignItems::CENTER : AlignItems::FLEX_START);
+    // Beside a button that has its own place, the text only keeps its top
+    const float under = beside && spec.buttonTop > 0 ? 0.0f : spec.paddingBottom;
+    this->label->setMargins(spec.paddingTop + line, 0, line + (fit.under ? 0.0f : under), 0);
+    panel->addView(this->label);
+    if (this->action)
+    {
+        this->action->setWidth(this->action->getFullWidth());
+        if (fit.under)
+            this->action->setMargins(spec.buttonUnder, 0, spec.paddingBottom, 0);
+        else
+            this->action->setMargins(spec.buttonTop > 0 ? spec.buttonTop : spec.paddingTop, 0, spec.buttonTop > 0 ? 0.0f : spec.paddingBottom, spec.buttonGap);
+        panel->addView(this->action);
+    }
+    this->addView(panel);
+
+    if (spec.close > 0)
+    {
+        this->close = new NotificationAction("", [this]
+            { this->dismiss(); });
+        this->close->setMargins(spec.closeMargin, spec.closeMargin, spec.closeMargin, spec.closeMargin);
+        this->addView(this->close);
+    }
+    if (spec.icon <= 0 && leading)
+        this->setAlignItems(AlignItems::CENTER);
 }
 
 Notification::Notification(const std::string& text, View* leading, const std::optional<ToastAction>& action)
 {
+    if (const ToastSpec* own = nativeToast())
+    {
+        this->fill(*own, text, leading, action);
+        return;
+    }
     auto style = Application::getStyle();
     this->setThemeColor("backgroundColor", "aurore/notification/background");
     if (isPill())
