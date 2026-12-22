@@ -1,7 +1,8 @@
 # The KDE profile: the look of Plasma's apps (Breeze), as an inspiration, no
 # asset of KDE's: denser than the neutral profile, a 5 px corner radius, a
-# thin focus ring, and the notifications at the bottom right. The accent and the
-# font are the desktop's (the portal's accent-color, fontconfig's sans-serif).
+# focus drawn on the edge of what has it, Breeze's own colours, and the
+# notifications at the bottom right. The accent and the font are the desktop's
+# (the portal's accent-color, fontconfig's sans-serif).
 schema = 1
 name = KDE
 inherit = builtin:aurore
@@ -15,8 +16,8 @@ sidebar = list
 dialog = center
 page = slide-fade
 toast = bottom-right
-button = rect
-focus = ring-thin
+button = breeze
+focus = frame
 switch = breeze
 checkbox = breeze
 radio = breeze
@@ -96,6 +97,83 @@ dialog = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
 dialog_scrim = 0.3, 0.3
 sheet = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
 sheet_scrim = 0.3, 0.3
+# Breeze fills a menu with 30 % of the View colour in the Window's; Kirigami's passive notification
+menu_tone = 1.8, -1.9
+toast = 0 2 9 0 0.4 0.4
+
+# Breeze's colours (BreezeLight.colors, BreezeDark.colors), under the app's own and a theme file.
+# The ink on the accent is not Breeze's white (2.5:1): it is derived, to read there. Each value has its
+# source in tests/references/guides/kde.json; "chosen" marks what has no counterpart there.
+[light]
+# The Highlight, the Window and View backgrounds, the normal text, the neutral and negative text
+accent = #3daee9
+background = #eff0f1
+surface = #ffffff
+text = #232629
+warning = #f67400
+danger = #da4453
+cadran/surf2 = #f7f7f7
+# Kirigami's quiet text (ForegroundInactive is under 4.5:1 on the light window), then the disabled one
+aurore/text_secondary = #56595b
+aurore/header/subtitle = #56595b
+aurore/list/listItem_value_color = #56595b
+cadran/text2 = #56595b
+cadran/text3 = #56595b
+aurore/text_disabled = #a0a1a3
+cadran/text_off = #a0a1a3
+# Separators and the outlines of menus: the text at 20 % in the window's colour
+aurore/sidebar/separator = #c6c8c9
+aurore/applet_frame/separator = #c6c8c9
+aurore/header/border = #c6c8c9
+cadran/line = #c6c8c9
+# Buttons: the outline is drawn from these (the "breeze" variant), the disabled default one too
+aurore/button/default_enabled_background = #fcfcfc
+aurore/button/default_disabled_background = #f0f0f0
+aurore/button/default_disabled_text = #a8a9aa
+aurore/button/primary_disabled_background = #e3e5e7
+aurore/button/primary_disabled_text = #a8a9aa
+aurore/button/enabled_border_color = #d1d1d2
+aurore/button/disabled_border_color = #e2e2e2
+# Kirigami's passive notification: the Complementary set
+aurore/notification/background = #2a2e32
+aurore/notification/text = #fcfcfc
+# No glow behind the page; a chart's bars (chosen)
+cadran/glow = #00000000
+cadran/bar = #898b8d
+cadran/bar_today = #56595b
+
+[dark]
+# The same keys, dark
+accent = #3daee9
+background = #202326
+surface = #141618
+text = #fcfcfc
+warning = #f67400
+danger = #da4453
+cadran/surf2 = #1d1f22
+aurore/text_secondary = #c5c6c7
+aurore/header/subtitle = #c5c6c7
+aurore/list/listItem_value_color = #c5c6c7
+cadran/text2 = #c5c6c7
+cadran/text3 = #c5c6c7
+aurore/text_disabled = #686a6c
+cadran/text_off = #686a6c
+aurore/sidebar/separator = #4c4e51
+aurore/applet_frame/separator = #4c4e51
+aurore/header/border = #4c4e51
+cadran/line = #4c4e51
+aurore/button/default_enabled_background = #292c30
+aurore/button/default_disabled_background = #272a2e
+aurore/button/default_disabled_text = #6d6f72
+aurore/button/primary_disabled_background = #1f2124
+aurore/button/primary_disabled_text = #6d6f72
+aurore/button/enabled_border_color = #535659
+aurore/button/disabled_border_color = #35383c
+aurore/notification/background = #202326
+aurore/notification/text = #fcfcfc
+cadran/glow = #00000000
+cadran/bar = #8e9091
+cadran/bar_today = #c5c6c7
 
 [metrics]
 
@@ -103,14 +181,28 @@ sheet_scrim = 0.3, 0.3
 aurore/menu/corner_radius = 5
 aurore/menu/item_radius = 5
 aurore/menu/padding = 4
+# Items of 29: a line of 20, 1, and 4 around; the icon of 16 in a column of 20, after 4 and 8. The
+# separator is 4 from the items' sides, in a row of 5. The width is chosen, as on Windows
+aurore/menu/width = 240
+aurore/menu/item_height = 29
+aurore/menu/item_padding = 14
+aurore/menu/item_gap = 0
+aurore/menu/item_text_size = 13
+aurore/menu/title_text_size = 13
+aurore/menu/icon_size = 16
+aurore/menu/icon_gap = 4
+aurore/menu/separator_margin = 2
+aurore/menu/separator_inset = 4
 
 # Dense controls with a 5 px radius (Breeze's frame radius)
 aurore/button/corner_radius = 5
-aurore/button/padding_top_bottom = 6
-aurore/button/padding_sides = 18
+# Button_MarginWidth 6 and the outline of 1, around a line of 20: 34 high, 82 wide at least. A label is
+# as high as its font size here, so the 7 left of the line go to the padding
+aurore/button/padding_top_bottom = 10.5
+aurore/button/padding_sides = 7
 aurore/button/border_thickness = 1
 aurore/highlight/corner_radius = 5
-aurore/highlight/stroke_width = 2
+aurore/highlight/stroke_width = 1
 aurore/highlight/shadow_width = 0
 aurore/shadow/width = 1
 aurore/shadow/opacity = 40
@@ -131,7 +223,7 @@ aurore/listitem/indent = 24
 aurore/dropdown/listItemHeight = 44
 
 # Toasts and dialogs
-aurore/notification/corner_radius = 4
+aurore/notification/corner_radius = 5
 aurore/notification/margin_right = 12
 aurore/notification/spacing = 8
 aurore/dialog/paddingTopBottom = 40

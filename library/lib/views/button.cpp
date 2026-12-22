@@ -13,6 +13,9 @@
 namespace aurore
 {
 
+// Breeze's Button_MinWidth (80) and the frame margins around it, less the room for its shadow
+constexpr float BREEZE_MIN_WIDTH = 82;
+
 constexpr std::string_view buttonXML = R"xml(
     <aurore:Box
         width="auto"
@@ -73,17 +76,19 @@ Button::Button()
 
     // The toolkits that draw their button here; the others' names say nothing yet
     this->kit = parseControlKit(Application::getVariant("button"));
-    if (this->kit != ControlKit::FLUENT && this->kit != ControlKit::ADWAITA)
+    if (this->kit != ControlKit::FLUENT && this->kit != ControlKit::ADWAITA && this->kit != ControlKit::BREEZE)
         this->kit = ControlKit::NONE;
     if (this->kit != ControlKit::NONE)
         this->setTracksPointer(true);
     if (this->kit == ControlKit::ADWAITA)
         this->label->setFontWeight(700);
+    if (this->kit == ControlKit::BREEZE)
+        this->setMinWidth(BREEZE_MIN_WIDTH);
 
     this->applyStyle();
 
     // The profile's button variant: "fluent" draws WinUI's (drawFluent),
-    // "adwaita" libadwaita's (drawAdwaita); "pill"
+    // "adwaita" libadwaita's (drawAdwaita), "breeze" KDE's (drawBreeze); "pill"
     // rounds the ends fully (half the height, set when laid out); "rect", or
     // none, keeps the style's corner radius.
     if (Application::getVariant("button") == "pill")
@@ -145,6 +150,9 @@ void Button::applyStyle()
         // libadwaita's ring: 1 px off a filled button, inside the others
         if (this->kit == ControlKit::ADWAITA)
             this->setHighlightPadding(this->fill == Fill::ACCENT ? 3.0f : 0.0f);
+        // Breeze only tints its default button: the text keeps its ink
+        if (this->kit == ControlKit::BREEZE && this->fill == Fill::ACCENT && this->state == ButtonState::ENABLED)
+            textColor = BUTTONSTYLE_DEFAULT.enabledLabelColor;
     }
     // Its pressed look takes the place of the pulse
     if (wasOwn != (this->fill != Fill::NONE))
@@ -179,6 +187,8 @@ void Button::draw(NVGcontext* vg, float x, float y, float width, float height, S
     {
         if (this->kit == ControlKit::ADWAITA)
             this->drawAdwaita(vg, x, y, width, height, ctx);
+        else if (this->kit == ControlKit::BREEZE)
+            this->drawBreeze(vg, x, y, width, height, ctx);
         else
             this->drawFluent(vg, x, y, width, height, ctx);
     }
@@ -260,6 +270,45 @@ void Button::drawAdwaita(NVGcontext* vg, float x, float y, float width, float he
         fill = markMixColor(fill, ink, markMix(0.05f * hover, 0.2f, press)); // a theme's own surface
     fill.a = std::min(fill.a, 1.0f);
     markFillRect(vg, x, y, width, height, this->getCornerRadius(), this->a(fill));
+}
+
+// Breeze's button (breezehelper.cpp, renderButtonFrame): an outline that takes the
+// highlight under the pointer or pressed, a line of shadow under it at rest, and
+// the highlight mixed in the fill of the default one and of what is pressed. The
+// view is the frame; the shadow is outside. The focus is the profile's "frame".
+void Button::drawBreeze(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const bool enabled      = this->state == ButtonState::ENABLED;
+    const bool accent       = this->fill == Fill::ACCENT;
+    const ControlColors c   = ControlColors::of(ControlKit::BREEZE, ctx);
+    const MotionSpec motion = markStateMotion(ControlKit::BREEZE);
+    const float ms          = Motion::scaled(motion.duration);
+    const bool held         = enabled && this->hasStyleState(StyleState::PRESSED);
+    this->hover.to(held || (enabled && this->hasStyleState(StyleState::HOVER)) ? 1.0f : 0.0f, ms, motion.curve);
+    this->press.to(held ? 1.0f : 0.0f, ms, motion.curve);
+    const float hover = this->hover.get(), press = this->press.get();
+    const float radius = this->getCornerRadius();
+
+    const NVGcolor button = ctx->theme[enabled ? BUTTONSTYLE_DEFAULT.enabledBackgroundColor : BUTTONSTYLE_DEFAULT.disabledBackgroundColor];
+    const NVGcolor ink    = ctx->theme[enabled ? BUTTONSTYLE_DEFAULT.enabledLabelColor : BUTTONSTYLE_DEFAULT.disabledLabelColor];
+    NVGcolor fill         = button;
+    NVGcolor outline      = markMixColor(button, ink, 0.2f);
+    if (accent && enabled)
+    {
+        fill    = markMixColor(button, c.fill, 0.2f);
+        outline = markMixColor(c.fill, outline, 0.5f);
+    }
+    else if (accent)
+    {
+        const NVGcolor off = ctx->theme[this->style->disabledBackgroundColor];
+        fill               = markMixColor(button, off, 0.2f);
+        outline            = markMixColor(off, outline, 0.5f);
+    }
+
+    if (enabled)
+        markStrokeRect(vg, x, y + 1, width, height, radius, 1, this->a(nvgRGBAf(0, 0, 0, 0.125f * (1.0f - press))));
+    markFillRect(vg, x, y, width, height, radius, this->a(markMixColor(fill, markMixColor(button, c.fill, 0.3f), press)));
+    markStrokeRect(vg, x, y, width, height, radius, 1, this->a(markMixColor(outline, c.fill, hover)));
 }
 
 void Button::onLayout()
