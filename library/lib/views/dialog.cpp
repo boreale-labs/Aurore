@@ -246,6 +246,7 @@ void Dialog::dressNative()
     {
         card->setThemeColor("borderColor", "aurore/dialog/border");
         card->setBorderThickness(own.border);
+        card->setBorderInside(true);
     }
     if (own.layered)
     {

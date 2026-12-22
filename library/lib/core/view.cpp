@@ -586,11 +586,16 @@ void View::drawBorder(NVGcontext* vg, FrameContext* ctx, Style style, Rect frame
     nvgStrokeColor(vg, a(this->borderColor));
     nvgStrokeWidth(vg, this->borderThickness);
 
+    const float inset = this->borderInside ? this->borderThickness / 2 : 0.0f;
+    frame             = Rect(frame.getMinX() + inset, frame.getMinY() + inset, std::max(0.0f, frame.getWidth() - inset * 2), std::max(0.0f, frame.getHeight() - inset * 2));
+    const auto within = [inset](float radius)
+    { return std::max(0.0f, radius - inset); };
+
     bool hasRadii = (this->cornerRadii[0] != 0 || this->cornerRadii[1] != 0 || this->cornerRadii[2] != 0 || this->cornerRadii[3] != 0);
     if (hasRadii)
-        nvgRoundedRectVarying(vg, frame.getMinX(), frame.getMinY(), frame.getWidth(), frame.getHeight(), this->cornerRadii[0], this->cornerRadii[1], this->cornerRadii[2], this->cornerRadii[3]);
+        nvgRoundedRectVarying(vg, frame.getMinX(), frame.getMinY(), frame.getWidth(), frame.getHeight(), within(this->cornerRadii[0]), within(this->cornerRadii[1]), within(this->cornerRadii[2]), within(this->cornerRadii[3]));
     else
-        nvgRoundedRect(vg, frame.getMinX(), frame.getMinY(), frame.getWidth(), frame.getHeight(), this->cornerRadius);
+        nvgRoundedRect(vg, frame.getMinX(), frame.getMinY(), frame.getWidth(), frame.getHeight(), within(this->cornerRadius));
 
     nvgStroke(vg);
 }

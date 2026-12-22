@@ -400,7 +400,7 @@ void AppletFrame::useHeaderBar(ControlKit kit)
     title->setSingleLine(true);
     title->setShrink(1);
     title->setHeight(room); // its line in the middle, whatever the font
-    title->setTranslationY(bar->titleDrop);
+    title->setTranslationY(bar->titleDrop); // updateHeaderBar(): not over a pane
     icon->setDimensions(24, 24);
     hintBox->setMarginTop(0);
     hintBox->setMarginLeft(View::AUTO);
@@ -498,6 +498,9 @@ void AppletFrame::updateHeaderBar(bool shown)
         titlePlace = place;
     }
 
+    // Kirigami's drawer has its title in the middle of the bar, its page 1 lower
+    title->setTranslationY(pane ? 0.0f : bar->titleDrop);
+
     const std::string name = pane ? pageName(pane) : "";
     showIf(pageTitle, !name.empty());
     if (name.empty())
@@ -518,9 +521,11 @@ void AppletFrame::drawHeaderBar(NVGcontext* vg, FrameContext* ctx)
     const float bottom = all.getMinY() + header->getSafeAreaPadding().top + bar->height;
     const float split  = pane ? pane->getFrame().getMaxX() : all.getMinX();
     const float edge   = pane ? paneSpec(pane->getNavigationKit()).edge : 0.0f;
-    const NVGcolor ink = a(ctx->theme["aurore/sidebar/edge"]);
+    // Behind another window, Plasma's bar takes the window's colours
+    const bool faded   = barKit == ControlKit::BREEZE && !Application::isWindowFocused();
+    const NVGcolor ink = a(ctx->theme[faded ? "aurore/dropdown/border" : "aurore/sidebar/edge"]);
 
-    markFillRect(vg, all.getMinX(), all.getMinY(), all.getWidth(), bottom - all.getMinY(), 0, a(ctx->theme["aurore/applet_frame/header_background"]));
+    markFillRect(vg, all.getMinX(), all.getMinY(), all.getWidth(), bottom - all.getMinY(), 0, a(ctx->theme[faded ? "aurore/background" : "aurore/applet_frame/header_background"]));
     if (pane && bar->dividerInset <= 0.0f)
     {
         // libadwaita's pane has a bar of its own: its colour and its edge go up

@@ -74,7 +74,8 @@ namespace icon_theme
     /**
      * The SVG files of a logical icon, best first: for each theme of `themes`
      * (chain()), the folders of its index.theme by their distance to `size`,
-     * as the freedesktop icon theme specification says.
+     * as the freedesktop icon theme specification says; for Breeze as KDE does:
+     * a larger drawing before a smaller one, those of denser screens last.
      */
     std::vector<std::string> find(const std::vector<std::string>& dirs, const std::vector<std::string>& themes,
         std::string_view id, std::string_view logical, float size, Entry* entryOut = nullptr);

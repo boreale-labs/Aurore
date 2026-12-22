@@ -15,6 +15,9 @@ namespace aurore
 
 namespace
 {
+    // Breeze's groove: its ink at 20 %, then 70 % of that, over the window
+    constexpr float BREEZE_GROOVE = 0.14f;
+
     // Without a kit: the slider's line
     constexpr ProgressBarSpec PROGRESS_PLAIN = { .height = 7, .radius = 3.5f, .track = 7, .trackRadius = 3.5f, .gap = 0, .stop = 0, .cycle = 1500 };
 }
@@ -99,7 +102,7 @@ void ProgressBar::draw(NVGcontext* vg, float x, float y, float width, float heig
             track = markFade(c.text, 0.15f);
             break;
         case ControlKit::BREEZE:
-            track = markFade(c.text, 0.2f);
+            track = markMixColor(c.background, c.text, BREEZE_GROOVE);
             break;
         default: // Apple's, fainter when nobody knows the length
             track = this->indeterminate ? markTint(c, 0.036f, 0.05f) : markTint(c, 0.1f, 0.125f);
@@ -131,21 +134,32 @@ void ProgressBar::draw(NVGcontext* vg, float x, float y, float width, float heig
         if (!this->indeterminate && from <= width - spec.stop)
             markFillRect(vg, x + width - spec.stop, y + (height - spec.stop) / 2, spec.stop, spec.stop, spec.stop / 2, this->a(fill));
     }
-    else if (!(this->indeterminate && this->kit == ControlKit::FLUENT)) // WinUI's has no track then
+    else if (this->kit != ControlKit::BREEZE && !(this->indeterminate && this->kit == ControlKit::FLUENT)) // WinUI's has no track then, Breeze's has an outline
         markFillRect(vg, x, trackY, width, spec.track, spec.trackRadius, this->a(track));
 
     if (this->kit == ControlKit::BREEZE)
     {
-        const NVGcolor soft = markMixColor(c.background, fill, 0.7f);
-        const float to      = runs[0].to * width;
-        if (to <= 0)
-            return;
-        bar(0, to, soft);
+        // renderProgressBarGroove (breezehelper.cpp): a face up to the middle of the outline, and
+        // that outline, 20 % of the ink, over it: the track, then what is done
+        const auto groove = [&](float length, NVGcolor face, NVGcolor ink)
+        {
+            markFillRect(vg, x + 0.5f, barY + 0.5f, length - 1, spec.height - 1, spec.radius, this->a(face));
+            markStrokeRect(vg, x, barY, length, spec.height, spec.radius, 1, this->a(markFade(ink, 0.2f)));
+        };
         if (!this->indeterminate)
         {
-            markStrokeRect(vg, x, barY, to, spec.height, spec.radius, 1, this->a(fill));
+            groove(width, track, c.text);
+            const float to = std::floor(this->value * width);
+            if (to <= 0)
+                return;
+            // Never narrower than its two round ends: cut there
+            nvgSave(vg);
+            nvgIntersectScissor(vg, x, barY, to, spec.height);
+            groove(std::max(to, spec.height), markMixColor(c.background, fill, 0.7f), fill);
+            nvgRestore(vg);
             return;
         }
+        bar(0, width, markMixColor(c.background, fill, 0.3f));
         // Stripes of the accent, one in two
         for (float at = (this->phase - 1) * PROGRESS_STRIPE * 2; at < width; at += PROGRESS_STRIPE * 2)
         {

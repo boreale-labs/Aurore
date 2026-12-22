@@ -342,6 +342,7 @@ class View
 
     NVGcolor borderColor             = TRANSPARENT;
     float borderThickness            = 0.0f;
+    bool borderInside                = false;
     float cornerRadius               = 0.0f;
     std::array<float, 4> cornerRadii = { 0.0f, 0.0f, 0.0f, 0.0f }; // TL, TR, BR, BL
     ShadowType shadowType            = ShadowType::NONE;
@@ -958,6 +959,13 @@ class View
     {
         return this->borderThickness;
     }
+
+    /**
+     * Draws the border inside the view's edge, as desktop toolkits do, in place of
+     * astride it (the default): a line of 1 is then one sharp line of pixels.
+     */
+    void setBorderInside(bool inside) { this->borderInside = inside; }
+    bool isBorderInside() const { return this->borderInside; }
 
     /**
      * Sets the view shape corner radius (uniform).
