@@ -358,6 +358,9 @@ class View
     int ptrLockCounter = 0;
 
   protected:
+    /// How much of the focus ring is there, 0 to 1 (a spring may go over): for a view that draws its own
+    float getHighlightAlpha() { return this->highlightAlpha.getValue(); }
+
     Animatable collapseState = 1.0f;
 
     bool focused = false;

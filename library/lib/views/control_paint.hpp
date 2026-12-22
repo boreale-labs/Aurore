@@ -63,6 +63,15 @@ inline void markStrokeRect(NVGcontext* vg, float x, float y, float w, float h, f
     nvgStroke(vg);
 }
 
+// material3-ripple's inset focus ring: a line of 2 on the edge over one of 3 further in, that
+// both widen and move in from the edge as it comes
+inline void markFocusRing(NVGcontext* vg, float x, float y, float w, float h, float r, NVGcolor outer, NVGcolor inner, float progress)
+{
+    const float in = 1.0f * progress;
+    markStrokeRect(vg, x + in, y + in, w - in * 2, h - in * 2, std::max(0.0f, std::min(r, std::min(w, h) / 2) - in), 3.0f * progress, inner);
+    markStrokeRect(vg, x, y, w, h, r, 2.0f * progress, outer);
+}
+
 // A soft shadow under a shape that covers it
 inline void markShadow(NVGcontext* vg, float x, float y, float w, float h, float r, float offset, float blur, float alpha)
 {

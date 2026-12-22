@@ -76,6 +76,7 @@ SidebarItem::SidebarItem()
             return true; },
         false, false, SOUND_CLICK_SIDEBAR);
 
+    this->layer.follow(this);
     this->addGestureRecognizer(new TapGestureRecognizer([this](TapGestureStatus status, Sound* soundToPlay)
         {
         if (this->active)
@@ -128,6 +129,9 @@ namespace
         return focus == "fill" || focus == "hover";
     }
 
+    // Material 3's inset ring, around the pill and not the whole item
+    bool focusRings() { return Application::getVariant("focus") == "ring-material"; }
+
     // The colours of an item's texts, set when they change: each set asks for a frame
     void navigationTextColor(Label* label, NVGcolor color)
     {
@@ -157,7 +161,7 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
     this->setHideHighlightBackground(this->kit != NavigationKit::NONE); // it has its own marks
     // Material's focus is a state layer on the pill (dress()), not a fill of the item
     // and Breeze's is a lighter fill of the one chosen
-    this->setHideHighlight((this->kit == NavigationKit::MATERIAL && focusFills()) || this->kit == NavigationKit::BREEZE);
+    this->setHideHighlight((this->kit == NavigationKit::MATERIAL && (focusFills() || focusRings())) || this->kit == NavigationKit::BREEZE);
     this->accent->setWidth(style["aurore/sidebar/item_accent_rect_width"]);
     this->accent->setMargins(margin, side, margin, side);
     this->accent->setVisibility(this->active ? Visibility::VISIBLE : Visibility::INVISIBLE);
@@ -323,13 +327,18 @@ void SidebarItem::dress(NVGcontext* vg, float x, float y, float width, float hei
             NVGcolor fill      = c.container;
             fill.a *= lit;
             navigationRect(vg, centre - pill * open / 2, top, pill * open, spec.indicatorHeight, spec.indicatorHeight / 2, a(fill));
-            ink              = nvgLerpRGBA(c.mutedInk, c.onContainer, lit);
-            label            = nvgLerpRGBA(c.mutedInk, this->icon ? c.secondary : c.onContainer, lit);
-            NVGcolor wash    = ink;
-            const bool focus = focusFills() && this->isFocused() && Application::getInputType() != InputType::TOUCH;
-            wash.a           = press || focus ? 0.1f : hover ? 0.08f
-                                                             : 0.0f;
-            navigationRect(vg, centre - pill / 2, top, pill, spec.indicatorHeight, spec.indicatorHeight / 2, a(wash));
+            ink   = nvgLerpRGBA(c.mutedInk, c.onContainer, lit);
+            label = nvgLerpRGBA(c.mutedInk, this->icon ? c.secondary : c.onContainer, lit);
+            this->layer.draw(vg, this, centre - pill / 2, top, pill, spec.indicatorHeight, spec.indicatorHeight / 2, ink, true);
+            if (Application::getInputType() != InputType::TOUCH && focusRings())
+                markFocusRing(vg, centre - pill / 2, top, pill, spec.indicatorHeight, spec.indicatorHeight / 2,
+                    a(ctx->theme["aurore/highlight/color1"]), a(ctx->theme["aurore/highlight/inner"]), this->getHighlightAlpha());
+            else if (Application::getInputType() != InputType::TOUCH && focusFills() && this->isFocused())
+            {
+                NVGcolor wash = ink;
+                wash.a        = 0.1f;
+                navigationRect(vg, centre - pill / 2, top, pill, spec.indicatorHeight, spec.indicatorHeight / 2, a(wash));
+            }
             weight = spec.labelWeight;
             break;
         }

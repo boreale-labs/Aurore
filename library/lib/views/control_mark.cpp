@@ -33,17 +33,10 @@ namespace
         MaterialInks& inks = kept[dark];
         if (inks.made && inks.seed == seed)
             return inks;
-        CorePalette palette(seed);
-        TonalPalette secondary(palette.accent1.hue, 16);
-        inks = { seed, dark, true,
-            palette.accent1.tone(dark ? 20 : 100),
-            palette.neutral2.tone(dark ? 60 : 50),
-            palette.neutral2.tone(dark ? 80 : 30),
-            secondary.tone(dark ? 30 : 90),
-            secondary.tone(dark ? 90 : 30),
-            palette.neutral1.tone(dark ? 22 : 90),
-            palette.neutral1.tone(dark ? 12 : 94),
-            secondary.tone(dark ? 80 : 40) };
+        // The published scheme for Material's own purple, the palettes for any other
+        const DynamicScheme scheme = seed == baselineScheme(dark).primary ? baselineScheme(dark) : dynamicScheme(CorePalette(seed), dark);
+        inks                       = { seed, dark, true, scheme.onPrimary, scheme.outline, scheme.onSurfaceVariant, scheme.secondaryContainer,
+                                  scheme.onSecondaryContainer, scheme.surfaceHighest, scheme.surface, scheme.secondary };
         return inks;
     }
 }
@@ -410,7 +403,7 @@ void drawSliderTrack(NVGcontext* vg, ControlKit kit, const ControlColors& c, flo
         {
             nvgBeginPath(vg);
             nvgCircle(vg, stop, y + spec.height / 2, spec.stop / 2);
-            nvgFillColor(vg, markFade(c.onContainer, alpha));
+            nvgFillColor(vg, markFade(c.fill, alpha)); // the active track's (SliderDefaults.Track)
             nvgFill(vg);
         }
         return;

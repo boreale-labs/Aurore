@@ -4,12 +4,14 @@
 // Host tests for core/dynamic_color.hpp: HCT against the values Material's
 // colour utilities publish, the palettes of a seed (the baseline purple),
 // the gamut, the theme text, and Windows' accent palette.
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <string>
 #include "check.h"
 
 #include <aurore/core/dynamic_color.hpp>
+#include <aurore/core/profile.hpp>
 #include <aurore/core/system_appearance.hpp>
 
 using namespace aurore;
@@ -102,6 +104,35 @@ static void test_scheme()
     CHECK(text.find("text = " + colorText(light.onSurface)) != std::string::npos);
 }
 
+// The Android profile is written from Material's own scheme, and the system's colours rewrite every key of it
+static void test_android_profile()
+{
+    ProfileRegistry registry;
+    for (std::string_view text : builtinProfileTexts())
+        registry.addText(text);
+    const Profile android     = registry.resolve("android");
+    const std::string dynamic = dynamicThemeText(0x00696D);
+    const size_t night        = dynamic.find("[dark]");
+    for (const bool dark : { false, true })
+    {
+        const auto& colors     = dark ? android.dark : android.light;
+        const std::string text = schemeThemeText(baselineScheme(dark), dark);
+        const std::string own  = dark ? dynamic.substr(night) : dynamic.substr(0, night);
+        CHECK(colors.size() > 40);
+        CHECK((size_t)std::count(text.begin(), text.end(), '\n') == colors.size() + 1);
+        for (const auto& [key, value] : colors)
+        {
+            CHECK(text.find("\n" + key + " = " + value + "\n") != std::string::npos);
+            CHECK(own.find("\n" + key + " = ") != std::string::npos);
+        }
+        // Its palettes come near the published values, but for the most colourful tones
+        const DynamicScheme made = dynamicScheme(CorePalette(0x6750A4), dark);
+        CHECK(closeRgb(made.surface, baselineScheme(dark).surface, 6));
+        CHECK(closeRgb(made.secondaryContainer, baselineScheme(dark).secondaryContainer, 4));
+        CHECK(closeRgb(made.outlineVariant, baselineScheme(dark).outlineVariant, 4));
+    }
+}
+
 static void test_windows_shades()
 {
     // Light 3 .. dark 3, then the eighth colour the system keeps; RGBA
@@ -137,6 +168,7 @@ int main()
     test_gamut_and_tone();
     test_core_palette();
     test_scheme();
+    test_android_profile();
     test_windows_shades();
     return CHECK_DONE("dynamic_color");
 }

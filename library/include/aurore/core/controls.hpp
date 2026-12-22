@@ -234,4 +234,21 @@ struct SpinnerArc
 /// turns an icon: the arc is that icon's, and only its start moves.
 SpinnerArc spinnerArc(ControlKit kit, float phase);
 
+/// Android's ripple (RippleDrawable, RippleAnimationSession and RippleShader):
+/// its progress comes to RIPPLE_HELD while pressed, then goes on to 1
+inline constexpr float RIPPLE_HELD     = 0.5f;
+inline constexpr float RIPPLE_ENTER_MS = 450;
+inline constexpr float RIPPLE_EXIT_MS  = 375;
+
+/// The ripple at a moment: full up to `inner` from its centre, gone at `outer`
+struct RippleSpot
+{
+    float centred; ///< where the centre is, from the touch (0) to the middle (1)
+    float inner, outer;
+    float opacity; ///< of the colour's own
+};
+
+/// The ripple of a control of this size at `progress`, from 0 to 1
+RippleSpot rippleAt(float progress, float width, float height);
+
 } // namespace aurore
