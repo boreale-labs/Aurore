@@ -115,16 +115,27 @@ AURORE_TEST(a_profile_gives_the_roles_their_motion)
     AURORE_CHECK(Motion::duration(MotionRole::COLLAPSE, 123.0f) == 123.0f);
 }
 
-AURORE_TEST(profiles_without_motion_and_switch_keep_their_movements)
+AURORE_TEST(profiles_without_motion_keep_their_movements)
 {
     Harness h;
     AURORE_CHECK(Application::registerProfile(PLAIN));
-    for (const char* id : { "m_plain", "switch", "aurore" })
+    for (const char* id : { "m_plain", "aurore" })
     {
         useProfile(h, id);
         for (int r = 0; r < aurore::MOTION_ROLE_COUNT; r++)
             AURORE_CHECK(Motion::spec((MotionRole)r) == nullptr);
     }
+}
+
+AURORE_TEST(the_switch_profile_moves_as_measured_and_leaves_the_rest)
+{
+    Harness h;
+    useProfile(h, "switch");
+    AURORE_CHECK(Motion::duration(MotionRole::SCROLL, 0.0f) == 133.0f);
+    AURORE_CHECK(Motion::curve(MotionRole::SCROLL, aurore::EasingFunction::linear).easing == aurore::EasingFunction::cubicOut);
+    AURORE_CHECK(Motion::duration(MotionRole::HIGHLIGHT, 0.0f) == 51.0f);
+    for (MotionRole role : { MotionRole::SHOW, MotionRole::HIDE, MotionRole::PRESS, MotionRole::COLLAPSE, MotionRole::TOAST, MotionRole::SHEET })
+        AURORE_CHECK(Motion::spec(role) == nullptr);
 }
 
 AURORE_TEST(a_profile_change_replaces_the_roles)

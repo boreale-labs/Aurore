@@ -18,7 +18,7 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 ## Built-in profiles
 
-`switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on screen (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
+`switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on a screen at rest, only how it moves ([Motion](#motion-motion)) (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
 `vita`, `3ds` and `ps4` (`resources/profiles/vita.theme`, `3ds.theme`, `ps4.theme`) are the consoles' profiles, inspired by their system interface and nothing more (no logo, no icon, no sound, no console font). Each platform returns its own from `getNativeProfile()`, so an app on the console gets it by default (the app's or the user's choice still wins), and `--profile vita`, `3ds` or `ps4` draws it on the desktop, with `--simulate` for the screen:
 
@@ -99,32 +99,38 @@ scroll = 250 cubic-out             # or the name of an easing
 | `emphasized` | Android's `fast_out_extra_slow_in`: two Bezier segments joined at (0.1667, 0.4) | the pages of Material 3 |
 | an easing name | `linear`, `cubic-out`, `quadratic-in-out`... | any |
 
-A spring is solved in closed form (underdamped, critical and overdamped), and the step lasts until it stays within 0.2 % of its target, so a spring role needs no duration. What a profile does not name keeps the duration of the style's `aurore/animations/*` metric and the easing it always had: the `switch` profile and the neutral one move exactly as before (the reference pictures did not change).
+A spring is solved in closed form (underdamped, critical and overdamped), and the step lasts until it stays within 0.2 % of its target, so a spring role needs no duration. What a profile does not name keeps the duration of the style's `aurore/animations/*` metric and the easing it always had: the neutral profile moves exactly as before.
 
 | Profile | Where its values come from | Status |
 |---|---|---|
 | `windows` | Fluent 2 tokens (`microsoft/fluentui`, durations and curves): show `normal` + `decelerate_mid`, hide `fast` + `accelerate_mid`... | official |
 | `android` | Material 3 `MotionScheme.standard()` springs (`androidx.compose.material3`, `StandardMotionTokens`): effects 1600 and 3800 at ratio 1 for fades and presses, spatial 700 and 1400 at 0.9 for movement | official |
-| `macos`, `ios` | the HIG's spring presets (smooth, snappy), as `spring-bounce(0.5, 0)` and `(0.5, 0.15)` | documented |
+| `macos`, `ios` | the HIG's spring presets (smooth, snappy), as `spring-bounce(0.5, 0)` and `(0.5, 0.15)`, except the roles below | documented |
+| `ios`: `page_in`, `page_out`, `sheet`, `sheet_out` | the Settings app: one spring, stiffness 333, critically damped | measured |
+| `macos`: `dialog`, `sheet`, `dialog_out`, `sheet_out`, `dialog_fade` | the sheets of System Settings: 184 ms, without a rebound | measured |
+| `switch`: `highlight`, `scroll`, `dropdown`, `page_in`, `page_out`, `dialog`, `dialog_out` | the console's own menu; the other roles were not seen, so they are not written and keep the style's duration | measured |
 | `gnome` | libadwaita's timed animation, 200 to 250 ms, `ease-out-cubic`; its springs for pages, dialogs and sheets | documented, official for the transitions |
 | `kde` | Kirigami's units (50, 100, 200 ms), `OutCubic` and `InOutQuad` | documented, official for the transitions |
+
+A **measured** role comes from a recording read by `tools/refcompare/curvefit.py` ([how](reference-bench.md#curves-from-a-recording)). The `measures` list of the guide's table says for each what was seen, on which recording, how many times, with how many images and what error (at most 2 % RMS). A console's table is `partial`: it names only the roles that were measured, and the test checks that the profile writes no other.
 
 The curves each profile draws are in `tests/host/motion_tests.cpp` (`AURORE_MOTION_DUMP=<file>` writes them as CSV).
 
 ### Page and dialog transitions
 
-A profile that names a `page` [variant](#component-variants) moves its pages as its platform does when an activity is pushed, popped or replaced; the page below is drawn too, and moves with it. Each one is taken from the source of the platform's own toolkit:
+A profile that names a `page` [variant](#component-variants) moves its pages as its platform does when an activity is pushed, popped or replaced; the page below is drawn too, and moves with it. Each one is taken from the source of the platform's own toolkit, or measured on a recording:
 
 | Profile | A page arrives (it leaves the same way back) | A dialog | Source |
 |---|---|---|---|
 | `windows` | the old page fades in 150 ms, then the new one rises 140 in 300 ms | from 1.05 to 1 in 250 ms, back in 167; opacity in 83 ms | WinUI: `EntranceNavigationTransitionInfo`, `ContentDialog_themeresources.xaml` |
-| `macos` | slides in from the right, the page below moves back by a third | a sheet comes down from the top | the page: **not verified**, the HIG does not describe one; the sheet: the HIG |
-| `ios` | slides in from the right, the page below moves back by a third | a sheet comes up from the bottom | the HIG; the curve and the dimming of the page below are not published: a smooth spring, no dimming |
+| `macos` | at once, no transition | a sheet drops by 28 while it fades in 184 ms, the window dims in 218 | recordings of System Settings (its closing was not seen: the same way back) |
+| `ios` | slides in from the right, the page below moves back by a third, spring 333 at 1 | a sheet comes up from the bottom on the same spring | a recording of Settings; the page below may dim, which was not measured and is not drawn |
 | `android` | slides 96 in 450 ms, `emphasized`, and fades in 83 ms; the page below moves by as much | a sheet on the spatial spring, its scrim on the effects spring | AOSP `activity_open_*.xml` and `activity_close_*.xml`; Compose `BottomSheet.kt` |
 | `gnome` | slides over the page below, which stays, shaded, with a shadow along the edge | grows from 0.8, spring 500 at 0.62 | libadwaita: `AdwNavigationView`, `AdwFloatingSheet`, `AdwBottomSheet` |
+| `switch` | cross-fades, 94 ms (196 on the way back) | fades in 126 ms, out in 173 | a recording of the console's menu |
 | `kde` | both pages slide by half the width and cross-fade in 200 ms | rises 36 and fades in 200 ms | `StackView.qml` of qqc2-desktop-style, Kirigami's `Dialog.qml` |
 
-The other profiles, the consoles included, name no `page` and keep the fade they had: no reference is published for them. A transition asked for by the app still counts: `TransitionAnimation::NONE` and a reduced motion show the page at once, and an overlay (a translucent activity, a dialog) does not move the page under it. A navigation that starts during another one ends it first. The shade over the page below is the theme's `aurore/page/shade`. The dialog's size and offset at the start are the metrics `aurore/dialog/motion_scale` and `aurore/dialog/motion_offset`. The curves are in `aurore/core/page_transition.hpp` (`pageTransitionAt`, without a window) and `tests/host/page_transition_tests.cpp` checks them; the guides keep the sources (`motion.transitions`).
+The other profiles (the neutral one, `web`, `vita`, `3ds`, `ps4`) name no `page` and keep the fade they had: nothing was published or measured for them. A transition asked for by the app still counts: `TransitionAnimation::NONE` and a reduced motion show the page at once, and an overlay (a translucent activity, a dialog) does not move the page under it. A navigation that starts during another one ends it first. The shade over the page below is the theme's `aurore/page/shade`. The dialog's size and offset at the start are the metrics `aurore/dialog/motion_scale` and `aurore/dialog/motion_offset` (for a sheet, how far it slides while it fades; 0 is its whole height, without a fade). The curves are in `aurore/core/page_transition.hpp` (`pageTransitionAt`, without a window) and `tests/host/page_transition_tests.cpp` checks them; the guides keep the sources (`motion.transitions`).
 
 **The system's setting.** The platform says how fast the system wants animations (`SystemAppearance::motionScale`: 1 usual, 0.5 twice as fast, 0 none), read when the profile is chosen and again by `Application::applySystemMotion()`: every duration is multiplied by it, and 0 is a reduced motion (`Application::getReduceMotion()` is true, so transitions, glides and slides are skipped). It applies whatever the profile, the `switch` one included.
 
@@ -260,7 +266,7 @@ Nothing of the Segoe fonts is in the repository: only the code points of about f
 | `dialog` | `center` (default), `sheet`, `sheet-top` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet) |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades |
 | `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
-| `page` | none (default: a fade), `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
+| `page` | none (default: a fade), `cut`, `fade`, `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
 | `focus` | `ring` (default), `ring-thin`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, the accent tinted behind the view (no ring), or a lighter tint |
 
 The sidebar, dialog, toast and button are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).

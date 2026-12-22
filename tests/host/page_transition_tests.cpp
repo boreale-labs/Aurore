@@ -26,6 +26,8 @@ static MotionSpec spec(const char* text)
 
 static void test_names()
 {
+    CHECK(parsePageVariant("cut") == PageVariant::CUT);
+    CHECK(parsePageVariant("fade") == PageVariant::FADE);
     CHECK(parsePageVariant("entrance") == PageVariant::ENTRANCE);
     CHECK(parsePageVariant("slide-over") == PageVariant::SLIDE_OVER);
     CHECK(parsePageVariant("parallax") == PageVariant::PARALLAX);
@@ -40,7 +42,7 @@ static void test_names()
 static void test_ends()
 {
     const MotionSpec in = spec("300 cubic-out"), out = spec("150 cubic-in");
-    for (PageVariant v : { PageVariant::ENTRANCE, PageVariant::SLIDE_OVER, PageVariant::PARALLAX, PageVariant::SHIFT, PageVariant::SLIDE_FADE })
+    for (PageVariant v : { PageVariant::FADE, PageVariant::ENTRANCE, PageVariant::SLIDE_OVER, PageVariant::PARALLAX, PageVariant::SHIFT, PageVariant::SLIDE_FADE })
     {
         const float push = pageTransitionDuration(v, false, in, out), pop = pageTransitionDuration(v, true, in, out);
         CHECK(push > 0 && pop > 0);
@@ -59,6 +61,7 @@ static void test_ends()
         }
     }
     CHECK(pageTransitionDuration(PageVariant::NONE, false, in, out) == 0);
+    CHECK(pageTransitionDuration(PageVariant::CUT, false, in, out) == 0);
 }
 
 // WinUI, EntranceNavigationTransitionInfo::CreateStoryboards

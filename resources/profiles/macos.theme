@@ -14,7 +14,7 @@ variants = light, dark
 [components]
 sidebar = list
 dialog = sheet-top
-page = parallax
+page = cut
 toast = top-right
 button = pill
 focus = ring-thin
@@ -50,11 +50,11 @@ toast = spring-bounce(0.5, 0.15)
 dropdown = spring-bounce(0.5, 0.15)
 page_in = spring-bounce(0.5, 0)
 page_out = spring-bounce(0.5, 0)
-dialog = spring-bounce(0.5, 0.15)
-sheet = spring-bounce(0.5, 0)
-dialog_out = spring-bounce(0.5, 0)
-dialog_fade = spring-bounce(0.5, 0)
-sheet_out = spring-bounce(0.5, 0)
+dialog = 184 bezier(0.11, 0.11, 0.74, 0.97)
+sheet = 184 bezier(0.11, 0.11, 0.74, 0.97)
+dialog_out = 184 bezier(0.11, 0.11, 0.74, 0.97)
+dialog_fade = 218 bezier(0, 0, 1, 1)
+sheet_out = 184 bezier(0.11, 0.11, 0.74, 0.97)
 
 [metrics]
 
@@ -128,3 +128,4 @@ aurore/listitem/selectRadius = 6
 aurore/dialog/paddingTopBottom = 28
 aurore/dialog/paddingLeftRight = 32
 aurore/dialog/fontSize = 15
+aurore/dialog/motion_offset = 28

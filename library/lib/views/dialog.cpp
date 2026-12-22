@@ -328,8 +328,12 @@ void Dialog::poseMotion()
         this->alpha = this->fadeShown;
         return;
     }
-    // A sheet never leaves its edge, even when its spring overshoots
-    const float hidden = std::max(away, 0.0f) * this->appletFrame->getHeight();
+    // A sheet slides by its whole height, or by `motion_offset` while it fades.
+    // It never leaves its edge, even when its spring overshoots
+    const float offset = Application::getStyle()["aurore/dialog/motion_offset"];
+    const float hidden = std::max(away, 0.0f) * (offset > 0.0f ? offset : this->appletFrame->getHeight());
+    if (offset > 0.0f)
+        this->appletFrame->setAlpha(std::clamp(this->moveShown, 0.0f, 1.0f));
     this->appletFrame->setTranslationY(this->shape == Shape::SHEET_TOP ? -hidden : hidden);
     this->fadeBackdrop(this->fadeShown);
 }
@@ -363,7 +367,10 @@ void Dialog::endMotion(bool finished)
     this->appletFrame->setScaleY(1.0f);
     this->appletFrame->setTranslationY(0.0f);
     if (this->shape != Shape::CARD)
+    {
+        this->appletFrame->setAlpha(1.0f);
         this->fadeBackdrop(1.0f);
+    }
     if (cb)
         cb();
 }

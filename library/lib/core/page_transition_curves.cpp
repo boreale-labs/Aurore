@@ -38,6 +38,10 @@ namespace
 
 PageVariant parsePageVariant(std::string_view name)
 {
+    if (name == "cut")
+        return PageVariant::CUT;
+    if (name == "fade")
+        return PageVariant::FADE;
     if (name == "entrance")
         return PageVariant::ENTRANCE;
     if (name == "slide-over")
@@ -57,6 +61,7 @@ float pageTransitionDuration(PageVariant variant, bool pop, const MotionSpec& in
     switch (variant)
     {
         case PageVariant::NONE:
+        case PageVariant::CUT:
             return 0.0f;
         case PageVariant::ENTRANCE:
             return out.duration + in.duration; // one after the other
@@ -76,6 +81,10 @@ PageTransitionFrame pageTransitionAt(PageVariant variant, bool pop, float ms, fl
     switch (variant)
     {
         case PageVariant::NONE:
+        case PageVariant::CUT:
+            break;
+        case PageVariant::FADE:
+            f.top.alpha = 1.0f - away; // over the page below, that stays
             break;
         case PageVariant::ENTRANCE:
         {

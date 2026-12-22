@@ -2564,7 +2564,7 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
                 Logger::debug("Pop refused by the app: {} stays on the stack", describeActivity(last));
             return false;
         }
-        animation = resolveTransition(navigation);
+        animation = PageTransition::resolve(last, resolveTransition(navigation));
     }
 
     Application::blockInputs();
@@ -2683,6 +2683,9 @@ void Application::pushResolved(Activity* activity, TransitionAnimation animation
         covered->onPause();
     }
 
+    // Its content is there now: whether it is a page or an overlay is known
+    animation = PageTransition::resolve(activity, animation);
+
     bool fadeIn = animation == TransitionAnimation::FADE || animation == TransitionAnimation::SLIDE_LEFT || animation == TransitionAnimation::SLIDE_RIGHT; // wait for the old activity animation to be done before showing the new one?
 
     if (Application::globalQuitEnabled)
@@ -2736,6 +2739,7 @@ void Application::replaceActivity(Activity* activity, TransitionAnimation animat
 
     animation = resolveTransition(Navigation { NavigationKind::REPLACE, replaced, activity, animation });
     Application::pushResolved(activity, animation);
+    animation = PageTransition::resolve(activity, animation);
 
     // Nothing will give the focus back to the replaced activity
     if (Application::focusStack.size() > focusDepth)

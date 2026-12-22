@@ -24,6 +24,8 @@ enum class TransitionAnimation;
 enum class PageVariant
 {
     NONE, ///< the core's own fade
+    CUT, ///< macOS: at once, no transition
+    FADE, ///< Switch: a cross-fade, at the speed of the profile's page roles
     ENTRANCE, ///< Windows: the page goes, then the next one rises into place
     SLIDE_OVER, ///< GNOME: the page slides over the other, which stays still, shaded
     PARALLAX, ///< iOS, macOS: the page slides over the other, which moves back by a third
@@ -31,7 +33,7 @@ enum class PageVariant
     SLIDE_FADE, ///< KDE: both move by half the width and cross-fade
 };
 
-/// The variant called `name` ("entrance", "slide-over", "parallax", "shift",
+/// The variant called `name` ("cut", "fade", "entrance", "slide-over", "parallax", "shift",
 /// "slide-fade"), NONE for anything else
 PageVariant parsePageVariant(std::string_view name);
 
@@ -71,6 +73,10 @@ class PageTransition
   public:
     /// The profile animates this page itself, in place of `animation`
     static bool handles(Activity* page, TransitionAnimation animation);
+
+    /// The animation to play instead of the fade asked for: none when the
+    /// profile's pages change at once (`cut`)
+    static TransitionAnimation resolve(Activity* page, TransitionAnimation animation);
 
     /// Plays it. `below` may be nullptr (nothing to move under the page).
     /// `end` runs once, after the pages are back at their place.

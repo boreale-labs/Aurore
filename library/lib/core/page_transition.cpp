@@ -67,8 +67,18 @@ namespace
 
 bool PageTransition::handles(Activity* page, TransitionAnimation animation)
 {
-    return animation == TransitionAnimation::FADE && page && page->getContentView() && !page->isTranslucent() && !Motion::systemReduced()
-        && parsePageVariant(Application::getVariant("page")) != PageVariant::NONE;
+    if (animation != TransitionAnimation::FADE || !page || !page->getContentView() || page->isTranslucent() || Motion::systemReduced())
+        return false;
+    const PageVariant variant = parsePageVariant(Application::getVariant("page"));
+    return variant != PageVariant::NONE && variant != PageVariant::CUT;
+}
+
+TransitionAnimation PageTransition::resolve(Activity* page, TransitionAnimation animation)
+{
+    if (animation == TransitionAnimation::FADE && page && page->getContentView() && !page->isTranslucent()
+        && parsePageVariant(Application::getVariant("page")) == PageVariant::CUT)
+        return TransitionAnimation::NONE;
+    return animation;
 }
 
 void PageTransition::start(bool pop, Activity* top, Activity* below, std::function<void()> end)

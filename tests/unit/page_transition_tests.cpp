@@ -60,7 +60,7 @@ void checkAtRest(Harness& h, aurore::Activity* top)
         { return true; });
 }
 
-const char* PROFILES[] = { "windows", "macos", "ios", "android", "gnome", "kde" };
+const char* PROFILES[] = { "windows", "ios", "android", "gnome", "kde", "switch" };
 
 aurore::Dialog* openDialog()
 {
@@ -210,7 +210,7 @@ AURORE_TEST(an_overlay_does_not_move_the_page)
 
 AURORE_TEST(a_sheet_slides_from_its_edge)
 {
-    for (const char* profile : { "ios", "macos" })
+    for (const char* profile : { "ios", "android" })
     {
         Harness h;
         useProfile(h, profile);
@@ -224,10 +224,7 @@ AURORE_TEST(a_sheet_slides_from_its_edge)
         AURORE_CHECK(sheet->getAlpha() == 1.0f);
         h.settle();
         const float rest = sheet->getY(), full = dialog->getBackgroundColor().a;
-        if (std::string(profile) == "macos")
-            AURORE_CHECK(rest == 0.0f && moving < 0.0f);
-        else
-            AURORE_CHECK(moving > rest);
+        AURORE_CHECK(moving > rest);
         AURORE_CHECK(backdrop > 0.0f && backdrop < full);
         dialog->close();
         h.advance(50);
@@ -235,6 +232,44 @@ AURORE_TEST(a_sheet_slides_from_its_edge)
         h.settle();
         checkAtRest(h, first);
     }
+}
+
+AURORE_TEST(a_macos_sheet_drops_a_little_while_it_fades)
+{
+    Harness h;
+    useProfile(h, "macos");
+    aurore::Activity* first = page("first");
+    h.push(first);
+    aurore::Dialog* dialog = openDialog();
+    aurore::View* sheet    = dialog->getAppletFrame();
+    h.advance(50);
+    AURORE_CHECK(sheet->getY() < 0.0f && sheet->getY() > -28.0f);
+    AURORE_CHECK(sheet->getAlpha() > 0.0f && sheet->getAlpha() < 1.0f);
+    h.settle();
+    AURORE_CHECK(sheet->getY() == 0.0f && sheet->getAlpha() == 1.0f);
+    dialog->close();
+    h.settle();
+    checkAtRest(h, first);
+}
+
+AURORE_TEST(macos_pages_change_at_once)
+{
+    Harness h;
+    useProfile(h, "macos");
+    aurore::Activity *first = page("first"), *second = page("second"), *third = page("third");
+    h.push(first);
+    Application::pushActivity(second);
+    AURORE_CHECK(!PageTransition::isRunning());
+    h.step(2);
+    AURORE_CHECK(second->getContentView()->getAlpha() == 1.0f);
+    Application::replaceActivity(third);
+    h.step(2);
+    AURORE_CHECK(third->getContentView()->getAlpha() == 1.0f);
+    Application::popActivity();
+    h.step(2);
+    AURORE_CHECK_EQ(depth(), (size_t)1);
+    h.settle();
+    checkAtRest(h, first);
 }
 
 AURORE_TEST(a_card_comes_from_the_scale_or_the_offset_of_its_platform)
