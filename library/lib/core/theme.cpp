@@ -67,6 +67,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
     // Highlight
     { "aurore/highlight/background", nvgRGB(252, 255, 248) },
     { "aurore/highlight/color1", nvgRGB(13, 182, 213) },
+    { "aurore/highlight/inner", nvgRGBA(255, 255, 255, 179) }, // the inner line of the "ring-double" focus
     { "aurore/highlight/color2", nvgRGB(80, 239, 217) },
 
     // AppletFrame
@@ -140,6 +141,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
     // Highlight
     { "aurore/highlight/background", nvgRGB(31, 34, 39) },
     { "aurore/highlight/color1", nvgRGB(25, 138, 198) },
+    { "aurore/highlight/inner", nvgRGBA(0, 0, 0, 179) },
     { "aurore/highlight/color2", nvgRGB(137, 241, 242) },
 
     // AppletFrame
@@ -302,8 +304,7 @@ static ThemeValues makeValues(std::initializer_list<std::pair<std::string, NVGco
     ColorMap shades;
     const ColorMap& base = values.getBaseColors();
     addAccentShades(shades, base.at("aurore/accent"), base.at("aurore/background"), base.at("aurore/text"));
-    for (auto& [name, color] : shades)
-        values.addColor(name, color);
+    values.addDefaults(shades);
     return values;
 }
 
@@ -508,13 +509,49 @@ static ColorMap derivePalette(const ColorMap& seeds, const ColorMap& base)
 ThemeValues::ThemeValues(std::initializer_list<std::pair<std::string, NVGcolor>> list)
 {
     for (const std::pair<std::string, NVGcolor>& color : list)
-        this->base.insert(color);
+        this->defaults.insert(color);
+    this->base   = this->defaults;
     this->values = this->base;
+}
+
+// The library's, the profile's palette and keys, then the app's
+void ThemeValues::rebuildBase()
+{
+    this->base = this->defaults;
+    if (!this->profileSeeds.empty())
+        for (auto& [name, color] : derivePalette(this->profileSeeds, this->defaults))
+            this->base[name] = color;
+    // A key the library does not have (Cadran's, before its look is there) waits
+    for (auto& [name, color] : this->profileColors)
+        if (this->defaults.contains(name))
+            this->base[name] = color;
+    for (auto& [name, color] : this->own)
+        this->base[name] = color;
+    this->setOverlay(StringMap<NVGcolor>(this->overlay));
+}
+
+void ThemeValues::addDefaults(const StringMap<NVGcolor>& colors)
+{
+    for (auto& [name, color] : colors)
+        this->defaults[name] = color;
+    this->rebuildBase();
+    reapplyTheme();
+}
+
+void ThemeValues::setProfileColors(const StringMap<NVGcolor>& seeds, const StringMap<NVGcolor>& colors)
+{
+    if (seeds.empty() && colors.empty() && this->profileSeeds.empty() && this->profileColors.empty())
+        return;
+    this->profileSeeds  = seeds;
+    this->profileColors = colors;
+    this->rebuildBase();
+    reapplyTheme();
 }
 
 void ThemeValues::addColor(const std::string& key, NVGcolor color)
 {
-    auto it = this->base.find(key);
+    this->own[key] = color;
+    auto it        = this->base.find(key);
     if (it != this->base.end() && sameRgba(it->second, color))
         return;
     this->base[key] = color;
@@ -568,6 +605,30 @@ bool Theme::hasColor(std::string_view name)
 void Theme::addColor(const std::string& name, NVGcolor color)
 {
     this->values->addColor(name, color);
+}
+
+void Theme::addDefaults(const StringMap<NVGcolor>& colors)
+{
+    this->values->addDefaults(colors);
+}
+
+void Theme::setProfileColors(const std::map<std::string, std::string>& both, const std::map<std::string, std::string>& light,
+    const std::map<std::string, std::string>& dark, std::vector<std::string>* warnings)
+{
+    for (ThemeVariant variant : { ThemeVariant::LIGHT, ThemeVariant::DARK })
+    {
+        ColorMap seeds, colors;
+        for (const auto* part : { &both, variant == ThemeVariant::LIGHT ? &light : &dark })
+            for (const auto& [key, value] : *part)
+            {
+                NVGcolor color;
+                if (parseColor(value, &color))
+                    (isSeed(key) ? seeds : colors)[key] = color;
+                else if (warnings && (part != &both || variant == ThemeVariant::LIGHT))
+                    warnings->push_back(key + ": \"" + value + "\" is not a colour, skipped");
+            }
+        get(variant).getValues()->setProfileColors(seeds, colors);
+    }
 }
 
 NVGcolor Theme::operator[](std::string_view name)
@@ -1784,6 +1845,26 @@ static ThemeBackground resolveBackground(const BackgroundSpec* spec, int v)
     return background;
 }
 
+// A theme that changes no surface (an accent alone) keeps what the profile
+// colours itself: a focus ring that is not in the accent, a disabled button. The
+// ink the profile puts on the accent stays only while it reads there.
+static void keepProfileColors(ColorMap& derived, const ColorMap& profile)
+{
+    static const std::pair<std::string_view, std::string_view> INKS[] = {
+        { "aurore/button/primary_enabled_text", "aurore/button/primary_enabled_background" },
+        { "cadran/navy", "cadran/teal_fill" },
+    };
+    for (auto& [key, color] : profile)
+    {
+        bool reads = true;
+        for (auto& [ink, fill] : INKS)
+            if (auto it = derived.find(fill); key == ink && it != derived.end())
+                reads = Theme::contrast(color, it->second) >= 4.5f;
+        if (reads)
+            derived.erase(key);
+    }
+}
+
 // `decodeImages`: a background image's colour, for the contrast checks, is
 // worked out here when not known yet (inspect); else (a theme used) the
 // checks wait for it to be loaded (Application, checkBackgroundContrast)
@@ -1803,6 +1884,8 @@ static ResolvedTheme resolveTheme(const ParsedTheme& theme, bool decodeImages = 
             for (auto& [key, color] : theme.seeds[slot])
                 seeds[key] = color;
         ColorMap overlay = derivePalette(seeds, base);
+        if (!seeds.contains("background") && !seeds.contains("surface") && !seeds.contains("text"))
+            keepProfileColors(overlay, Theme::get(variant).getValues()->getProfileColors());
         for (int slot : { 0, v + 1 })
             for (auto& [key, color] : theme.colors[slot])
             {

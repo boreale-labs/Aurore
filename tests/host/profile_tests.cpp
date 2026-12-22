@@ -68,6 +68,27 @@ static void test_newer_schema_is_absent()
     CHECK(parseProfile("[profile]\nid = old\n").ok);
 }
 
+static void test_colors()
+{
+    ProfileParse p = parseProfile("[profile]\nid = a\n[colors]\nwarning = #ffcc00 # both\n"
+                                  "[light]\naccent = #0067c0\n[dark]\naccent=#4cc2ff\naurore/highlight/inner = #000000b3\n");
+    CHECK(p.ok);
+    CHECK(p.warnings.empty());
+    // A value that begins with a # is a colour, one after it a comment
+    CHECK(p.profile.colors["warning"] == "#ffcc00");
+    CHECK(p.profile.light["accent"] == "#0067c0");
+    CHECK(p.profile.dark["accent"] == "#4cc2ff");
+    CHECK(p.profile.dark["aurore/highlight/inner"] == "#000000b3");
+
+    ProfileRegistry registry;
+    registry.addText("[profile]\nid = a\n[light]\naccent = #0067c0\ntext = #1a1a1a\n");
+    registry.addText("[profile]\nid = b\ninherit = a\n[light]\naccent = #112233\n");
+    Profile resolved = registry.resolve("b");
+    CHECK(resolved.light["accent"] == "#112233");
+    CHECK(resolved.light["text"] == "#1a1a1a");
+    CHECK(resolved.dark.empty());
+}
+
 static void test_unknown_keys_kept()
 {
     ProfileParse p = parseProfile("flavour = x\n[profile]\nid = a\nmood = calm\n");
@@ -161,6 +182,7 @@ int main()
     test_parse();
     test_absent_or_invalid();
     test_newer_schema_is_absent();
+    test_colors();
     test_unknown_keys_kept();
     test_registry_and_inheritance();
     test_cycle_and_unknown_parent();

@@ -8,6 +8,8 @@
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/button.hpp>
 
+#include "control_paint.hpp"
+
 namespace aurore
 {
 
@@ -69,11 +71,15 @@ Button::Button()
             { "disabled", ButtonState::DISABLED },
         });
 
+    this->fluentVariant = Application::getVariant("button") == "fluent";
+    if (this->fluentVariant)
+        this->setTracksPointer(true);
+
     this->applyStyle();
 
-    // The profile's button variant: "pill" rounds the ends fully (half the
-    // height, set when laid out); "rect", or none, keeps the style's corner
-    // radius.
+    // The profile's button variant: "fluent" draws WinUI's (drawFluent); "pill"
+    // rounds the ends fully (half the height, set when laid out); "rect", or
+    // none, keeps the style's corner radius.
     if (Application::getVariant("button") == "pill")
     {
         this->pill = true;
@@ -119,6 +125,22 @@ void Button::applyStyle()
             break;
     }
 
+    const bool wasFluent = this->fluent != Fluent::NONE;
+    this->fluent         = Fluent::NONE;
+    if (this->fluentVariant && this->style->enabledBackgroundColor == BUTTONSTYLE_DEFAULT.enabledBackgroundColor)
+        this->fluent = Fluent::PLAIN;
+    else if (this->fluentVariant && this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor)
+        this->fluent = Fluent::ACCENT;
+    if (this->fluent != Fluent::NONE)
+    {
+        // An outline lifts it, not a shadow
+        this->setShadowType(ShadowType::NONE);
+        backgroundColor = "";
+    }
+    // Its pressed look takes the place of the pulse
+    if (wasFluent != (this->fluent != Fluent::NONE))
+        this->setHideClickAnimation(!wasFluent);
+
     if (backgroundColor != "")
         this->setThemeColor("backgroundColor", backgroundColor);
     else
@@ -139,6 +161,67 @@ void Button::applyStyle()
         this->setThemeColor("borderColor", borderColor);
     else
         this->setThemeColor("borderColor", "");
+}
+
+void Button::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    // A background the app gave stays the app's
+    if (this->fluent != Fluent::NONE && this->getBackground() == ViewBackground::NONE)
+        this->drawFluent(vg, x, y, width, height, ctx);
+    Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+// WinUI's Button and AccentButtonStyle (Button_themeresources.xaml): the states
+// fade in 83 ms, and the outline is darker (dark theme: lighter) along the edge
+// the light catches, over 3 px
+void Button::drawFluent(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const bool enabled      = this->state == ButtonState::ENABLED;
+    const bool accent       = this->fluent == Fluent::ACCENT;
+    const ControlColors c   = ControlColors::of(ControlKit::FLUENT, ctx);
+    const MotionSpec motion = markStateMotion(ControlKit::FLUENT);
+    const float ms          = Motion::scaled(motion.duration);
+    this->hover.to(enabled && this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, ms, motion.curve);
+    this->press.to(enabled && this->hasStyleState(StyleState::PRESSED) ? 1.0f : 0.0f, ms, motion.curve);
+    const float hover = this->hover.get(), press = this->press.get();
+    const float radius = this->getCornerRadius();
+
+    NVGcolor fill = ctx->theme[enabled ? this->style->enabledBackgroundColor : this->style->disabledBackgroundColor];
+    if (accent || fill.a >= 1.0f)
+        fill = markFade(fill, markMix(markMix(1.0f, 0.9f, hover), 0.8f, press)); // so does a theme's own surface
+    else if (enabled)
+        fill = markMixColor(markMixColor(fill, c.dark ? nvgRGBA(255, 255, 255, 0x15) : nvgRGBA(0xf9, 0xf9, 0xf9, 0x80), hover),
+            c.dark ? nvgRGBA(255, 255, 255, 0x08) : nvgRGBA(0xf9, 0xf9, 0xf9, 0x4d), press);
+
+    // The plain one's fill stops inside its translucent outline, the accent's goes under it
+    const float inset = accent ? 0.0f : 1.0f;
+    markFillRect(vg, x + inset, y + inset, width - inset * 2, height - inset * 2, std::max(0.0f, radius - inset), this->a(fill));
+
+    NVGcolor edge, sides;
+    if (accent)
+    {
+        edge  = nvgRGBA(0, 0, 0, c.dark ? 0x23 : 0x66);
+        sides = nvgRGBA(255, 255, 255, 0x14);
+        edge  = markFade(edge, enabled ? 1.0f - press : 0.0f);
+        sides = markFade(sides, enabled ? 1.0f - press : 0.0f);
+    }
+    else
+    {
+        sides = c.dark ? nvgRGBA(255, 255, 255, 0x12) : nvgRGBA(0, 0, 0, 0x0f);
+        edge  = markMixColor(c.dark ? nvgRGBA(255, 255, 255, 0x18) : nvgRGBA(0, 0, 0, 0x29), sides, enabled ? press : 1.0f);
+    }
+    // Along the top for the plain one on dark, the bottom for the others
+    const bool top   = c.dark && !accent;
+    const float from = top ? y + 1 : y + height - 1, to = top ? y + 3 : y + height - 3;
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, x + 0.5f, y + 0.5f, width - 1, height - 1, std::max(0.0f, std::min(radius, std::min(width, height) / 2) - 0.5f));
+    nvgStrokePaint(vg, nvgLinearGradient(vg, 0, from, 0, to, this->a(edge), this->a(sides)));
+    nvgStrokeWidth(vg, 1);
+    nvgStroke(vg);
+
+    // Pressed, the text goes to its secondary ink
+    const float quiet = accent ? (c.dark ? 0.5f : 0.7f) : (c.dark ? 0.773f : 0.693f);
+    this->label->setAlpha(markMix(1.0f, quiet, press));
 }
 
 void Button::onLayout()

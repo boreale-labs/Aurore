@@ -145,6 +145,57 @@ AURORE_TEST(system_accent_tonal_palette_derives_the_surfaces)
     AURORE_CHECK(background.r < 0.1f && background.b >= background.g);
 }
 
+// The profile's own colours (`[colors]`, `[light]`, `[dark]`): over the library's,
+// under the app's and a theme file, gone with the profile
+AURORE_TEST(profile_colors_go_between_the_library_and_the_app)
+{
+    Harness h;
+    aurore::Theme::reset();
+    useProfile(h, "", std::nullopt);
+    aurore::Theme& light          = aurore::Theme::getLightTheme();
+    const NVGcolor libraryClear   = light.getColor("aurore/clear");
+    const NVGcolor libraryRing    = light.getColor("aurore/highlight/color1");
+    const NVGcolor libraryDivider = light.getColor("aurore/sidebar/separator");
+    const NVGcolor darkClear      = aurore::Theme::getDarkTheme().getColor("aurore/clear");
+    AURORE_CHECK(aurore::Application::registerProfile("[profile]\nid = painted\n[providers]\naccent = system\n[light]\n"
+                                                      "accent = #0067c0\nbackground = #f3f3f3\naurore/highlight/color1 = #1a1a1a\n"
+                                                      "aurore/button/primary_enabled_text = #ffffff\nno/such/key = #000000\nsurface = nonsense\n"));
+
+    useProfile(h, "painted", std::nullopt);
+    AURORE_CHECK(same(light.getColor("aurore/clear"), nvgRGB(0xf3, 0xf3, 0xf3)));
+    AURORE_CHECK(same(light.getColor("aurore/highlight/color1"), nvgRGB(0x1a, 0x1a, 0x1a)));
+    AURORE_CHECK(!light.hasColor("no/such/key"));
+    AURORE_CHECK(same(aurore::Theme::getDarkTheme().getColor("aurore/clear"), darkClear));
+
+    // The system's accent moves the fills, not what the profile names itself
+    const NVGcolor fill = light.getColor("aurore/button/primary_enabled_background");
+    useProfile(h, "painted", 0x8E24AA);
+    AURORE_CHECK(!same(light.getColor("aurore/button/primary_enabled_background"), fill));
+    AURORE_CHECK(same(light.getColor("aurore/highlight/color1"), nvgRGB(0x1a, 0x1a, 0x1a)));
+    AURORE_CHECK(same(light.getColor("aurore/button/primary_enabled_text"), nvgRGB(255, 255, 255)));
+    // White does not read on yellow: the ink derived from the accent
+    useProfile(h, "painted", 0xFFE100);
+    AURORE_CHECK(aurore::Theme::contrast(light.getColor("aurore/button/primary_enabled_text"),
+                     light.getColor("aurore/button/primary_enabled_background"))
+        >= 4.5f);
+
+    // A theme with a page of its own derives everything
+    AURORE_CHECK(aurore::Theme::load("[light]\nbackground = #102030\ntext = #ffffff\naccent = #ff8800\n"));
+    AURORE_CHECK(same(light.getColor("aurore/clear"), nvgRGB(0x10, 0x20, 0x30)));
+    AURORE_CHECK(!same(light.getColor("aurore/highlight/color1"), nvgRGB(0x1a, 0x1a, 0x1a)));
+    aurore::Theme::reset();
+
+    // The app's own colour is over the profile's, and stays without it
+    light.addColor("aurore/sidebar/separator", nvgRGB(1, 2, 3));
+    useProfile(h, "painted", std::nullopt);
+    AURORE_CHECK(same(light.getColor("aurore/sidebar/separator"), nvgRGB(1, 2, 3)));
+    useProfile(h, "", std::nullopt);
+    AURORE_CHECK(same(light.getColor("aurore/sidebar/separator"), nvgRGB(1, 2, 3)));
+    light.addColor("aurore/sidebar/separator", libraryDivider);
+    AURORE_CHECK(same(light.getColor("aurore/clear"), libraryClear));
+    AURORE_CHECK(same(light.getColor("aurore/highlight/color1"), libraryRing));
+}
+
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);

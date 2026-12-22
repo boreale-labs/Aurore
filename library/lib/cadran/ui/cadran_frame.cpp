@@ -71,15 +71,18 @@ void cadran::install_theme()
     { return nvgRGBA(x.r, x.g, x.b, x.a); };
     for (const auto& [t, p] : variants)
     {
+        // Under a profile's own colours, and an app's
+        aurore::StringMap<NVGcolor> colors;
         for (const pal::Key& key : pal::KEYS)
-            t->addColor(key.name, c(p->*key.color));
-        t->addColor("cadran/none", nvgRGBA(0, 0, 0, 0));
+            colors[key.name] = c(p->*key.color);
+        colors["cadran/none"] = nvgRGBA(0, 0, 0, 0);
 #ifndef __SWITCH__
         // The still focus of an app's screenshot tests (STILL_FOCUS): the glow in
         // the stroke's own colour, so a screenshot does not depend on when.
         if (ui::env_flag("STILL_FOCUS"))
-            t->addColor("aurore/highlight/color2", c(p->hl1));
+            colors["aurore/highlight/color2"] = c(p->hl1);
 #endif
+        t->addDefaults(colors);
     }
     for (const pal::Contrast& pair : pal::CONTRAST)
         aurore::Theme::addContrastCheck(pair.ink, pair.surface, pair.minimum);

@@ -21,9 +21,6 @@ namespace aurore
 
 namespace
 {
-    constexpr float ITEM_HEIGHT  = 52;
-    constexpr float ICON_SIZE    = 24;
-    constexpr float MENU_WIDTH   = 340;
     constexpr float PANEL_MARGIN = 16; // from the screen's edges
     constexpr float ANCHOR_GAP   = 8;
 
@@ -41,7 +38,7 @@ namespace
             return image;
         }
 
-        return makeIconLabel(icon, ICON_SIZE);
+        return makeIconLabel(icon, Application::getStyle()["aurore/menu/icon_size"]);
     }
 }
 
@@ -50,26 +47,36 @@ namespace
 ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
     : Box(Axis::ROW)
 {
+    Style style         = Application::getStyle();
+    const float padding = style["aurore/menu/item_padding"];
     this->setFocusable(true);
-    this->setHeight(ITEM_HEIGHT);
+    this->setHeight(style["aurore/menu/item_height"]);
     this->setAlignItems(AlignItems::CENTER);
-    this->setPaddingLeft(14);
-    this->setPaddingRight(14);
-    const float corner = Application::getStyle()["aurore/menu/item_radius"];
+    this->setPaddingLeft(padding);
+    this->setPaddingRight(padding);
+    const float corner = style["aurore/menu/item_radius"];
     this->setCornerRadius(corner);
-    this->setHighlightCornerRadius(corner);
+    if (Application::getVariant("focus") == "ring-double")
+    {
+        // WinUI's menu items keep the default FocusVisualMargin (0): both lines are inside
+        this->setHighlightPadding(-3);
+        this->setHighlightCornerRadius(std::max(0.0f, corner - 3));
+    }
+    else
+        this->setHighlightCornerRadius(corner);
 
     if (icon)
     {
-        icon->setDimensions(ICON_SIZE, ICON_SIZE);
-        icon->setMarginRight(14);
+        const float size = style["aurore/menu/icon_size"];
+        icon->setDimensions(size, size);
+        icon->setMarginRight(padding);
         icon->setShrink(0);
         this->addView(icon);
     }
 
     this->label = new Label();
     this->label->setText(text);
-    this->label->setFontSize(18);
+    this->label->setFontSize(style["aurore/menu/item_text_size"]);
     this->label->setSingleLine(true);
     this->label->setGrow(1);
     this->label->setShrink(1);
@@ -92,8 +99,9 @@ ContextMenu::ContextMenu(View* anchor)
 
     this->panel = new Box(Axis::COLUMN);
     this->panel->setPositionType(PositionType::ABSOLUTE);
-    this->panel->setWidth(MENU_WIDTH);
     Style style = Application::getStyle();
+    this->panel->setWidth(style["aurore/menu/width"]);
+    this->panel->setGap(style["aurore/menu/item_gap"]);
     this->panel->setPadding(style["aurore/menu/padding"]);
     this->panel->setCornerRadius(style["aurore/menu/corner_radius"]);
     this->panel->setThemeColor("backgroundColor", "aurore/background");
@@ -133,11 +141,12 @@ void ContextMenu::setTitle(const std::string& text)
     if (!this->title)
     {
         this->title = new Label();
-        this->title->setFontSize(15);
+        Style style = Application::getStyle();
+        this->title->setFontSize(style["aurore/menu/title_text_size"]);
         this->title->setSingleLine(true);
         this->title->setThemeColor("textColor", "aurore/header/subtitle");
-        this->title->setMarginLeft(14);
-        this->title->setMarginRight(14);
+        this->title->setMarginLeft(style["aurore/menu/item_padding"]);
+        this->title->setMarginRight(style["aurore/menu/item_padding"]);
         this->title->setMarginTop(6);
         this->title->setMarginBottom(6);
         this->panel->addView(this->title, 0);
@@ -163,13 +172,16 @@ ContextMenuItem* ContextMenu::addItem(const std::string& label, std::function<vo
 
 void ContextMenu::addSeparator()
 {
-    auto* line = new Rectangle();
+    Style style        = Application::getStyle();
+    const float margin = style["aurore/menu/separator_margin"];
+    const float inset  = style["aurore/menu/separator_inset"];
+    auto* line         = new Rectangle();
     line->setThemeColor("color", "aurore/sidebar/separator");
     line->setHeight(1);
-    line->setMarginTop(6);
-    line->setMarginBottom(6);
-    line->setMarginLeft(10);
-    line->setMarginRight(10);
+    line->setMarginTop(margin);
+    line->setMarginBottom(margin);
+    line->setMarginLeft(inset);
+    line->setMarginRight(inset);
     this->panel->addView(line);
 }
 
