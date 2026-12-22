@@ -12,6 +12,7 @@
   "note": "",
   "components": {
     "sidebar": "global-drawer",
+    "header": "breeze",
     "dialog": "breeze",
     "toast": "breeze",
     "button": "breeze",
@@ -246,6 +247,24 @@
       "min_width": 0,
       "max_width": 0,
       "duration_ms": 0
+    },
+    "header_bar": {
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/private/globaltoolbar/ToolBarPageHeader.qml and PageRowGlobalToolBarStyleGroup.qml (40 + 6), Heading.qml (1.35 times 10 pt), read 2026-12-22 and measured on their own render (Kirigami with qqc2-desktop-style and Breeze, Ubuntu 27.04): 46 high with a line of 1 in it, the title at 18, a tool button of 34 lit on 32, a line 8 from the top and the bottom between the drawer's part and the page's. The app gives a drawer its header: one of the same kind as the page's here",
+      "height": 46,
+      "title_size": 18,
+      "title_weight": 400,
+      "centred": false,
+      "title_inset": 18,
+      "margin": 6,
+      "gap": 4,
+      "button": 34,
+      "button_fill": 32,
+      "button_radius": 5,
+      "button_icon": 22,
+      "line": 1,
+      "divider_inset": 8,
+      "undershoot": 0
     },
     "motion": {
       "status": "official",
@@ -977,6 +996,13 @@
       "dark": "#474c51",
       "status": "measured",
       "source": "qqc2-desktop-style, ComboBox.qml: the outline of its list, measured on its own render, 2026-12-22"
+    },
+    {
+      "key": "aurore/applet_frame/header_background",
+      "light": "#dee0e2",
+      "dark": "#292c30",
+      "status": "official",
+      "source": "BreezeLight.colors and BreezeDark.colors, Colors:Header, BackgroundNormal; measured on Kirigami's own render, 2026-12-22"
     }
   ]
 }

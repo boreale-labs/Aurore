@@ -407,6 +407,7 @@ Without a theme file, each variant has the core's defaults, then Cadran's palett
 | `aurore/highlight/inner` | The line inside the ring of the `ring-double` and `ring-material` focus ([profiles](profiles.md#component-variants)) |
 | `aurore/shadow` | A view's shadow (`shadowType`, or a profile's [`[elevation]`](profiles.md#elevation-elevation)) |
 | `aurore/applet_frame/separator` | The header's and footer's lines |
+| `aurore/applet_frame/header_background` | KDE's [header bar](profiles.md#navigation) (`header = breeze`); clear elsewhere |
 | `aurore/sidebar/background`, `aurore/sidebar/active_item`, `aurore/sidebar/separator`, `aurore/sidebar/edge` | The sidebar; `edge`, the line at the side of GNOME's and KDE's |
 | `aurore/list/background`, `aurore/list/border`, `aurore/list/separator` | The rows of a [platform's own list](profiles.md#lists) (`fluent`, `adwaita`, `breeze`): their card, its outline, the line between two |
 | `aurore/dropdown/border` | The outline of KDE's [drop-down list](profiles.md#drop-down-lists) (`breeze`) |

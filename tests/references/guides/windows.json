@@ -283,6 +283,22 @@
       "min_width": 0,
       "max_width": 0
     },
+    "compact_pane": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package (PaneToggleButtonStyle, NavigationView's ButtonHolderGrid, SplitView's transitions between ClosedCompactLeft and OpenCompactOverlayLeft) and NavigationView.idl of microsoft-ui-xaml (branch winui2/main: ExpandedModeThresholdWidth, CompactPaneLength, OpenPaneLength), read 2026-12-22. button_bottom is Aurore's, to keep the pitch of the items: not read on Windows",
+      "below": 1008,
+      "length": 48,
+      "open_length": 320,
+      "button": 36,
+      "button_width": 40,
+      "button_icon": 16,
+      "button_radius": 4,
+      "button_top": 6,
+      "button_bottom": 2,
+      "radius": 8,
+      "open_ms": 350,
+      "close_ms": 120
+    },
     "motion": {
       "status": "official",
       "source": "microsoft-ui-xaml, NavigationView.cpp (branch winui2/main), PlayIndicatorAnimations, read 2026-12-22: 600 ms, a third to stretch with bezier(0.9, 0.1, 1, 0.2), the rest to shrink with bezier(0.1, 0.9, 0.2, 1)",

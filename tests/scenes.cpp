@@ -278,6 +278,16 @@ std::string titledBody()
         + rows + "<aurore:Box id=\"cadran_mark\" visibility=\"gone\"/></aurore:Box></aurore:ScrollingFrame></aurore:AppletFrame>";
 }
 
+// The same header over the app's navigation
+std::string titledTabsBody()
+{
+    // In a box: Cadran dresses the frames that are the root of a screen
+    return "<aurore:Box width=\"100%\" height=\"100%\">"
+           "<aurore:AppletFrame id=\"frame\" grow=\"1\" height=\"100%\" footerHidden=\"true\" backgroundColor=\"@theme/aurore/background\">"
+           "<aurore:Box title=\"Aurore\" width=\"auto\" height=\"auto\" axis=\"row\">"
+        + tabsBody() + "</aurore:Box></aurore:AppletFrame></aurore:Box>";
+}
+
 // The icons the core knows by name, as a button or a menu draws them: one block
 // per size. The profile's icon theme is read from the system when it is there
 // (Linux), so this scene, unlike the others, follows the machine.
@@ -489,6 +499,20 @@ std::vector<Scene> scenes()
             h.settle();
         },
         nullptr });
+    // The same with Windows' folded pane open; the other platforms have no such button
+    list.push_back({ "tabs-open", tabsBody(), tabIds, [](Harness& h)
+        {
+            setupTabs(h, 1);
+            if (aurore::View* button = h.find("aurore/sidebar/pane_button"))
+            {
+                const aurore::Rect at = button->getFrame();
+                h.touchDown(at.getMidX(), at.getMidY());
+                h.step(2);
+                h.touchUp();
+                h.settle();
+            }
+        },
+        nullptr });
     list.push_back({ "tab-select", tabsBody(), tabIds, [](Harness& h)
         { setupTabs(h, 0); },
         [](Harness& h)
@@ -503,6 +527,22 @@ std::vector<Scene> scenes()
         {
             scrollTo(h, 180);
             h.advance(1200);
+        },
+        nullptr });
+
+    // Over the app's navigation, and over a page there is a way back from
+    const std::vector<std::string> barIds = { "aurore/applet_frame/header", "aurore/applet_frame/title_label", "aurore/applet_frame/page_title", "aurore/applet_frame/back", "aurore/tab_frame/sidebar" };
+    list.push_back({ "header-tabs", titledTabsBody(), barIds, [](Harness& h)
+        { setupTabs(h, 1); }, nullptr });
+    list.push_back({ "header-back", titledBody(), barIds, [](Harness& h)
+        {
+            auto* frame = dynamic_cast<aurore::AppletFrame*>(h.find("frame"));
+            if (!frame)
+                return;
+            auto* page                        = new aurore::Box(aurore::Axis::COLUMN);
+            page->getAppletFrameItem()->title = "Details";
+            frame->pushContentView(page);
+            h.settle();
         },
         nullptr });
 

@@ -9,6 +9,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
+#include <aurore/views/elevated_surface.hpp>
 #include <aurore/views/sidebar.hpp>
 #include <aurore/views/theme_icon.hpp>
 
@@ -86,6 +87,8 @@ SidebarItem::SidebarItem()
             Application::onControllerButtonPressed(isBottomKit(this->kit) ? BUTTON_NAV_UP : this->variant == "tabbar" ? BUTTON_NAV_DOWN
                                                                                                      : BUTTON_NAV_RIGHT,
                 false);
+            if (this->onChosen)
+                this->onChosen();
             return true; },
         false, false, SOUND_CLICK_SIDEBAR);
 
@@ -93,7 +96,11 @@ SidebarItem::SidebarItem()
     this->addGestureRecognizer(new TapGestureRecognizer([this](TapGestureStatus status, Sound* soundToPlay)
         {
         if (this->active)
+        {
+            if (status.state == GestureState::END && this->onChosen)
+                this->onChosen();
             return;
+        }
 
         // A platform's own form shows the press itself (dress())
         if (this->kit == NavigationKit::NONE)
@@ -111,6 +118,8 @@ SidebarItem::SidebarItem()
             case GestureState::END:
                 *soundToPlay = SOUND_CLICK_SIDEBAR;
                 Application::giveFocus(this);
+                if (this->onChosen)
+                    this->onChosen();
                 break;
             default:
                 break;
@@ -186,6 +195,7 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
     this->label->setFontSize(style["aurore/sidebar/item_font_size"]);
     this->label->setHorizontalAlign(HorizontalAlign::LEFT);
     this->label->setSingleLine(false);
+    this->label->setVisibility(Visibility::VISIBLE);
     if (this->icon)
         this->icon->setVisibility(this->kit == NavigationKit::NONE ? Visibility::GONE : Visibility::VISIBLE);
 
@@ -232,6 +242,7 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
             this->icon->setDimensions(spec.iconColumn, spec.itemHeight);
             this->icon->setMargins(0, 0, 0, 0);
         }
+        this->label->setVisibility(this->folded ? Visibility::GONE : Visibility::VISIBLE);
         return;
     }
 
@@ -275,6 +286,18 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
         this->icon->setAlignSelf(AlignSelf::CENTER);
         this->icon->setMargins(iconTop, 0, 0, 0);
     }
+}
+
+void SidebarItem::setFolded(bool folded)
+{
+    if (folded == this->folded)
+        return;
+    this->folded = folded;
+    // Nothing to scroll in a label that does not show
+    this->label->setAutoAnimate(!folded);
+    this->label->setAnimated(!folded && this->isFocused());
+    if (isPane(this->kit))
+        this->label->setVisibility(folded ? Visibility::GONE : Visibility::VISIBLE);
 }
 
 void SidebarItem::setIcon(const std::string& icon)
@@ -466,6 +489,49 @@ void SidebarItem::setLabel(std::string label)
     this->label->setText(label);
 }
 
+// The menu button of a compact pane (PaneToggleButtonStyle)
+class Sidebar::PaneButton : public Box
+{
+  public:
+    PaneButton(const CompactPaneSpec& spec, float side, std::function<void()> clicked)
+        : Box(Axis::ROW)
+        , spec(spec)
+        , icon(makeIconLabel("menu", spec.buttonIcon))
+    {
+        this->setId("aurore/sidebar/pane_button");
+        this->setAccessibilityRole(AccessibilityRole::BUTTON);
+        this->setAccessibilityLabel("hints/open"_i18n);
+        this->setFocusable(true);
+        this->setHideHighlightBackground(true);
+        this->setHighlightCornerRadius(spec.buttonRadius);
+        this->setDimensions(spec.buttonWidth, spec.button);
+        this->setMargins(spec.buttonTop, 0, spec.buttonBottom, side);
+        this->setAlignSelf(AlignSelf::FLEX_START);
+        this->setTracksPointer(true);
+        icon->setDimensions(spec.buttonWidth, spec.button);
+        icon->setHorizontalAlign(HorizontalAlign::CENTER);
+        this->addView(icon);
+        this->registerClickAction([clicked](View*)
+            {
+            clicked();
+            return true; });
+        this->addGestureRecognizer(new TapGestureRecognizer(this, clicked));
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override
+    {
+        const bool dark = ControlColors::of(ControlKit::FLUENT, ctx).dark, press = this->hasStyleState(StyleState::PRESSED);
+        if (press || this->hasStyleState(StyleState::HOVER))
+            navigationRect(vg, x, y, width, height, spec.buttonRadius, a(press ? navigationInk(dark, 0.024f, 0.039f) : navigationInk(dark, 0.035f, 0.059f)));
+        navigationTextColor(icon, press ? navigationInk(dark, 0.62f, 0.773f) : navigationInk(dark, 0.894f, 1.0f));
+        Box::draw(vg, x, y, width, height, style, ctx);
+    }
+
+  private:
+    const CompactPaneSpec& spec;
+    Label* icon;
+};
+
 Sidebar::Sidebar()
 {
     this->setScrollingBehavior(ScrollingBehavior::CENTERED);
@@ -477,6 +543,122 @@ Sidebar::Sidebar()
 
     this->variant = Application::getVariant("sidebar");
     this->applyForm();
+
+    // Back closes an open pane first; else it is whoever's above
+    this->registerAction(
+        "hints/back"_i18n, BUTTON_B, [this](View*)
+        {
+            if (!this->paneOpen)
+                return false;
+            this->setPaneOpen(false);
+            return true; },
+        true, false, SOUND_BACK);
+}
+
+void Sidebar::updateCompact()
+{
+    const CompactPaneSpec* spec = compactPaneSpec(this->kit);
+    const float window          = Application::contentWidth > 0 ? Application::contentWidth : (float)Application::ORIGINAL_WINDOW_WIDTH;
+    bool items = false, icons = true;
+    for (View* child : this->contentBox->getChildren())
+        if (auto* item = dynamic_cast<SidebarItem*>(child))
+        {
+            items = true;
+            icons &= item->hasIcon(); // one without would show nothing
+        }
+    const bool compact = spec && window < spec->below && items && icons;
+    if (compact == this->isCompact())
+        return;
+
+    this->paneOpen = this->overContent = false;
+    this->paneWidth.stop();
+    if (compact)
+    {
+        this->paneWidth.reset(spec->length);
+        this->paneButton = new PaneButton(*spec, paneSpec(this->kit).itemMarginSides, [this]()
+            { this->setPaneOpen(!this->paneOpen); });
+        this->contentBox->setPaddingTop(0);
+        this->contentBox->addView(this->paneButton, 0);
+        this->contentBox->setDefaultFocusedIndex(1); // the button is there on the way up
+        this->layOutCompact();
+        return;
+    }
+    if (this->paneButton->isFocused())
+        if (SidebarItem* item = this->activeItem())
+            Application::giveFocus(item);
+    this->contentBox->removeView(this->paneButton);
+    this->paneButton = nullptr;
+    this->contentBox->setDefaultFocusedIndex(0);
+    if (isPane(this->kit))
+        this->contentBox->setPaddingTop(paneSpec(this->kit).paddingTop);
+    this->setMarginRight(0);
+    this->setShrink(1);
+    this->setWidth(Application::getStyle()["aurore/tab_frame/sidebar_width"]);
+    for (View* child : this->contentBox->getChildren())
+        if (auto* item = dynamic_cast<SidebarItem*>(child))
+            item->setFolded(false);
+}
+
+void Sidebar::layOutCompact()
+{
+    const CompactPaneSpec& spec = *compactPaneSpec(this->kit);
+    // Open, it takes no more room beside the content than folded
+    this->setShrink(0);
+    this->setWidth(this->overContent ? spec.openLength : spec.length);
+    this->setMarginRight(this->overContent ? spec.length - spec.openLength : 0);
+    for (View* child : this->contentBox->getChildren())
+        if (auto* item = dynamic_cast<SidebarItem*>(child))
+            item->setFolded(!this->overContent);
+}
+
+void Sidebar::setPaneOpen(bool open)
+{
+    if (!this->isCompact() || open == this->paneOpen)
+        return;
+    const CompactPaneSpec& spec = *compactPaneSpec(this->kit);
+    this->paneOpen              = open;
+    if (!this->overContent)
+    {
+        this->overContent = true;
+        this->layOutCompact();
+    }
+    // SplitView's transitions, cut short from where the pane is
+    static const MotionCurve curve = parseMotionCurve("bezier(0.1, 0.9, 0.2, 1)").value();
+    const float to                 = open ? spec.openLength : spec.length;
+    const float duration           = Application::getReduceMotion() ? 0.0f : Motion::scaled(open ? spec.openDuration : spec.closeDuration);
+    const auto closed              = [this]()
+    {
+        this->overContent = false;
+        this->layOutCompact();
+    };
+    this->paneWidth.stop();
+    this->paneWidth.reset(this->paneWidth.getValue());
+    if (duration <= 0.0f)
+    {
+        this->paneWidth.reset(to);
+        if (!open)
+            closed();
+        this->invalidate();
+        return;
+    }
+    this->paneWidth.addStep(to, (int32_t)std::lround(duration), curve);
+    this->paneWidth.setEndCallback([this, closed](bool finished)
+        {
+        if (finished && !this->paneOpen && this->isCompact())
+            closed(); });
+    this->paneWidth.start();
+}
+
+float Sidebar::getShownWidth()
+{
+    return this->overContent ? this->paneWidth.getValue() : this->getWidth();
+}
+
+View* Sidebar::hitTest(Point point)
+{
+    if (this->overContent && point.x >= this->getX() + this->getShownWidth())
+        return nullptr;
+    return ScrollingFrame::hitTest(point);
 }
 
 void Sidebar::applyForm()
@@ -531,6 +713,9 @@ void Sidebar::applyForm()
         first = false;
     }
     this->marked = this->markedBefore = nullptr;
+    if (this->isCompact())
+        this->contentBox->setPaddingTop(0);
+    this->updateCompact();
 }
 
 // After another one
@@ -562,6 +747,7 @@ void Sidebar::onWindowSizeChanged()
     ScrollingFrame::onWindowSizeChanged();
     if (this->form != sidebarFormOf(this->variant) || (this->isBottomBar() && this->wide != (Application::getWidthClass() != WidthClass::COMPACT)))
         this->applyForm();
+    this->updateCompact();
 }
 
 void Sidebar::applySafeArea(SafeAreaEdges reach)
@@ -684,8 +870,33 @@ void Sidebar::drawPaneIndicator(NVGcontext* vg, float x, float y, float width, f
     nvgRestore(vg);
 }
 
+// Over the content, as far as it has come: the acrylic and the shadow of a menu
+void Sidebar::drawOpenPane(NVGcontext* vg, float x, float y, float height, FrameContext* ctx)
+{
+    const bool dark    = ControlColors::of(ControlKit::FLUENT, ctx).dark;
+    const float radius = compactPaneSpec(this->kit)->radius;
+    const SurfaceShape shape { Rect(x, y, this->getShownWidth(), height), { 0, radius, radius, 0 } };
+    static const ElevationSpec PLAIN {};
+    const ElevationSpec* menu = Elevation::spec(ElevationRole::MENU);
+    if (menu)
+        drawElevationShadows(vg, *menu, dark, shape, ctx->theme["aurore/shadow"], this->getAlpha());
+    drawElevatedBackground(vg, menu ? *menu : PLAIN, dark, shape, ctx->theme["aurore/background"], this->getAlpha(), Application::getWindowMaterial() == WindowMaterial::NONE);
+}
+
 void Sidebar::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
+    if (this->held)
+        return;
+    if (this->overContent)
+    {
+        this->drawOpenPane(vg, x, y, height, ctx);
+        nvgSave(vg);
+        nvgIntersectScissor(vg, x, y, this->getShownWidth(), height);
+        ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
+        this->drawPaneIndicator(vg, x, y, this->getShownWidth(), height, ctx);
+        nvgRestore(vg);
+        return;
+    }
     if (this->isBottomBar())
         this->drawBar(vg, x, y, width, ctx);
     else if (this->kit == NavigationKit::MATERIAL_RAIL)
@@ -714,12 +925,19 @@ void Sidebar::addItem(std::string label, const std::string& icon, GenericEvent::
         this->spaceItem(item);
     item->getActiveEvent()->subscribe(focusCallback);
 
+    item->setOnChosen([this]()
+        { this->setPaneOpen(false); });
+    item->setFolded(this->isCompact() && !this->overContent);
+
     this->contentBox->addView(item);
+    this->updateCompact();
 }
 
 SidebarItem* Sidebar::getItem(int position)
 {
     auto& children = this->contentBox->getChildren();
+    if (position >= 0 && this->isCompact())
+        position++; // the menu button is before them
     if (position < 0 || (size_t)position >= children.size())
         return nullptr;
     // nullptr for a separator
@@ -738,6 +956,13 @@ void Sidebar::addSeparator()
 void Sidebar::clearItems()
 {
     this->marked = this->markedBefore = nullptr;
+    if (this->isCompact())
+    {
+        this->contentBox->removeView(this->paneButton);
+        this->paneButton = nullptr;
+        this->paneOpen = this->overContent = false;
+        this->paneWidth.stop();
+    }
     this->contentBox->clearViews();
     group.clear();
 }

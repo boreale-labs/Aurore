@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <functional>
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
 #include <aurore/core/navigation.hpp>
@@ -63,6 +64,11 @@ class SidebarItem : public Box
 
     /// Laid out again for the sidebar's form, `wide` being what bottomBarSpec() takes
     void setForm(const std::string& variant, bool wide = false);
+    /// The icon alone, in a pane that is folded
+    void setFolded(bool folded);
+    bool hasIcon() const { return this->icon != nullptr; }
+    /// Called when the item is clicked, tapped or validated, the active one too
+    void setOnChosen(std::function<void()> chosen) { this->onChosen = std::move(chosen); }
 
     void setActive(bool active);
     bool isActive() const { return this->active; }
@@ -89,6 +95,8 @@ class SidebarItem : public Box
     NavigationKit kit = NavigationKit::NONE;
     bool wide         = false;
     Label* icon       = nullptr;
+    bool folded       = false;
+    std::function<void()> onChosen;
 
     StateLayer layer; ///< Material's hover and ripple, on the pill
     ControlTransition mark; ///< 0 to 1: the item becomes the active one, its own mark (Material)
@@ -120,6 +128,8 @@ class Sidebar : public ScrollingFrame
     void addItem(std::string label, const std::string& icon, GenericEvent::Callback focusCallback);
 
     SidebarItem* getItem(int position);
+    /// The item whose content is shown, or nullptr
+    SidebarItem* getActiveItem() { return this->activeItem(); }
 
     /**
      * Adds a separator to this sidebar.
@@ -139,6 +149,17 @@ class Sidebar : public ScrollingFrame
     /// The height of a bar under the content, the safe area under it included
     float getBarHeight() const;
 
+    /// Windows' pane with its icons alone (CompactPaneSpec): the window is narrow, and every item has an icon
+    bool isCompact() const { return this->paneButton != nullptr; }
+    /// The whole of a compact pane, over the content
+    void setPaneOpen(bool open);
+    bool isPaneOpen() const { return this->paneOpen; }
+    /// It is open, or on its way: `width` of it shows, over the content
+    bool isOverContent() const { return this->overContent; }
+    float getShownWidth();
+    /// Draws nothing until it is let go: the tab frame draws an open pane after the content
+    void holdDrawing(bool hold) { this->held = hold; }
+
     /// Back to the plain list whatever the profile says: for a kit that
     /// dresses the sidebar itself (Cadran). See TabFrame::useList().
     void useList();
@@ -146,13 +167,24 @@ class Sidebar : public ScrollingFrame
     void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
     void onWindowSizeChanged() override;
     void applySafeArea(SafeAreaEdges reach) override;
+    View* hitTest(Point point) override;
 
     static View* create();
 
   private:
+    class PaneButton;
+
     SidebarItemGroup group;
 
     Box* contentBox;
+
+    PaneButton* paneButton = nullptr; ///< while it is compact, the first in contentBox
+    bool paneOpen = false, overContent = false, held = false;
+    Animatable paneWidth = 0.0f; ///< of a compact pane
+    void updateCompact();
+    /// The widths and the items as the pane is, folded or not
+    void layOutCompact();
+    void drawOpenPane(NVGcontext* vg, float x, float y, float height, FrameContext* ctx);
 
     std::string variant; ///< the profile's
     std::string form; ///< what it is in this window (navigationFormIn())
