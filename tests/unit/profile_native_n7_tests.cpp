@@ -92,7 +92,7 @@ AURORE_TEST(desktop_profiles_are_built_in_and_well_formed)
             AURORE_CHECK(values->hasMetric(name));
         // Every slot and variant is one this version draws
         const std::set<std::string> sidebars { "list", "rail", "tabbar", "navigation-view", "navigation-sidebar" }, dialogs { "center", "sheet", "sheet-top", "fluent", "adwaita", "breeze" },
-            toasts { "top-right", "bottom-center", "bottom-right", "bottom-pill" }, buttons { "rect", "pill", "fluent", "adwaita" },
+            toasts { "top-right", "bottom-center", "bottom-right", "bottom-pill", "fluent", "breeze" }, buttons { "rect", "pill", "fluent", "adwaita" },
             focuses { "ring", "ring-thin", "ring-double", "ring-inset", "fill", "hover" };
         AURORE_CHECK(sidebars.count(profile->components.at("sidebar")));
         AURORE_CHECK(dialogs.count(profile->components.at("dialog")));
@@ -113,7 +113,7 @@ AURORE_TEST(desktop_profiles_each_pick_their_own_look)
     Harness harness;
     auto get = [](const char* id, const char* slot)
     { return aurore::Application::getProfiles().find(id)->components.at(slot); };
-    AURORE_CHECK_EQ(get("windows", "toast"), std::string("bottom-right"));
+    AURORE_CHECK_EQ(get("windows", "toast"), std::string("fluent"));
     AURORE_CHECK_EQ(get("windows", "button"), std::string("fluent"));
     AURORE_CHECK_EQ(get("macos", "dialog"), std::string("sheet-top"));
     AURORE_CHECK_EQ(get("macos", "button"), std::string("pill"));
@@ -358,6 +358,68 @@ AURORE_TEST(gnome_toast_slides_up_as_a_pill)
     aurore::Application::notify("A second one, longer than the first");
     h.advance(600);
     AURORE_CHECK(h.matchesReference("profile_gnome_toasts"));
+}
+
+// WinUI's InfoBar, one at a time at the bottom right: its sizes, its button beside the text or
+// under it, and its cross
+AURORE_TEST(windows_shows_an_info_bar)
+{
+    const float w = aurore::Application::ORIGINAL_WINDOW_WIDTH, h = aurore::Application::ORIGINAL_WINDOW_HEIGHT;
+    for (const bool dark : { false, true })
+    {
+        Harness ui;
+        ui.platform()->setThemeVariant(dark ? aurore::ThemeVariant::DARK : aurore::ThemeVariant::LIGHT);
+        ForcedProfile forced("windows");
+        ui.push(new aurore::Activity(new aurore::Box()));
+        ui.settle();
+        const std::string theme = dark ? "_dark" : "";
+        const auto& shown       = aurore::Application::getNotificationManager()->getChildren();
+        int undone              = 0;
+        const auto press        = [&ui](const aurore::Rect& where)
+        {
+            ui.touchDown(where.getMidX(), where.getMidY());
+            ui.step(2);
+            ui.touchUp();
+            ui.step(4);
+        };
+        const aurore::Rect corner(w - 540, h - 170, 540, 170);
+        aurore::Application::notify("Settings saved");
+        aurore::Application::notify("Moved to the trash", { "Undo", [&undone]
+                                                              { undone++; } });
+        aurore::Application::notify("The backup could not be sent to the server, it is kept on the card", { "Try again", [&undone]
+                                                                                                              { undone++; } });
+        ui.step(2);
+        // There at once, 24 from the edges; the others wait
+        AURORE_CHECK_EQ(shown.size(), (size_t)1);
+        auto* bar          = dynamic_cast<aurore::Notification*>(shown.front());
+        aurore::Rect frame = bar->getFrame();
+        AURORE_CHECK_EQ(frame.getHeight(), 53.0f);
+        AURORE_CHECK(frame.getMaxX() == w - 24 && frame.getMaxY() == h - 24);
+        AURORE_CHECK(ui.matchesReference("windows_info_bar" + theme, corner));
+        const aurore::Rect close = bar->getClose()->getFrame();
+        AURORE_CHECK(close.getWidth() == 38.0f && frame.getMaxX() - close.getMaxX() == 6.0f && close.getMinY() - frame.getMinY() == 6.0f);
+        // A press on the bar is not for what is under it, and leaves it there
+        press(aurore::Rect(frame.getMinX() + 40, frame.getMinY() + 10, 20, 20));
+        AURORE_CHECK(!shown.empty() && shown.front() == bar);
+        press(close);
+
+        AURORE_CHECK_EQ(shown.size(), (size_t)1);
+        bar   = dynamic_cast<aurore::Notification*>(shown.front());
+        frame = bar->getFrame();
+        AURORE_CHECK_EQ(frame.getHeight(), 50.0f);
+        AURORE_CHECK_EQ(bar->getAction()->getFrame().getMinY() - frame.getMinY(), 9.0f);
+        AURORE_CHECK(ui.matchesReference("windows_info_bar_action" + theme, corner));
+        press(bar->getAction()->getFrame());
+        AURORE_CHECK_EQ(undone, 1);
+
+        // 1, 14, two lines of 19, 12, 32, 18, 1
+        AURORE_CHECK_EQ(shown.size(), (size_t)1);
+        bar = dynamic_cast<aurore::Notification*>(shown.front());
+        AURORE_CHECK_EQ(bar->getHeight(), 116.0f);
+        AURORE_CHECK(ui.matchesReference("windows_info_bar_under" + theme, corner));
+        ui.advance(11000);
+        AURORE_CHECK(shown.empty());
+    }
 }
 
 int main(int argc, char** argv)

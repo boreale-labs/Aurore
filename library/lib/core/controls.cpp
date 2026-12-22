@@ -184,6 +184,67 @@ namespace
         .layered        = false,
     };
 
+    // InfoBar.xaml and its resources, at the bottom right as in the sample of the toolkit's
+    // StackedNotificationsBehavior, which shows one at a time
+    constexpr ToastSpec FLUENT_TOAST = {
+        .maxWidth       = 480,
+        .maxShare       = 1,
+        .minHeight      = 48,
+        .radius         = 4,
+        .border         = 1,
+        .margin         = 24,
+        .gap            = 0,
+        .count          = 1,
+        .paddingTop     = 14,
+        .paddingBottom  = 18,
+        .paddingLeft    = 16,
+        .paddingRight   = 16,
+        .text           = { 14, 19, 400 },
+        .icon           = 16,
+        .iconGap        = 14,
+        .buttonHeight   = 32,
+        .buttonMinWidth = 0,
+        .buttonPadding  = 12,
+        .buttonRadius   = 4,
+        .buttonGap      = 16,
+        .buttonTop      = 8,
+        .buttonUnder    = 12,
+        .close          = 38,
+        .closeMargin    = 5,
+        .closeCross     = 11,
+        .travel         = 0,
+    };
+
+    // PassiveNotificationsManager.qml, a grid unit being 18
+    constexpr ToastSpec BREEZE_TOAST = {
+        .maxWidth       = 450,
+        .maxShare       = 1 / 1.5f,
+        .minHeight      = 0,
+        .radius         = 5,
+        .border         = 0,
+        .margin         = 8,
+        .gap            = 4,
+        .count          = 3,
+        .paddingTop     = 8,
+        .paddingBottom  = 8,
+        .paddingLeft    = 8,
+        .paddingRight   = 8,
+        .text           = { 13, 18, 400 },
+        .icon           = 0,
+        .iconGap        = 6,
+        .buttonHeight   = 34,
+        .buttonMinWidth = 84,
+        .buttonPadding  = 7,
+        .buttonRadius   = 5,
+        .buttonGap      = 6,
+        .buttonTop      = 0,
+        .buttonUnder    = 0,
+        .close          = 0,
+        .closeMargin    = 0,
+        .closeCross     = 0,
+        .travel         = 54,
+    };
+
     // A text button keeps 48 for the finger: 4 more above and under its 40, and
     // nothing between two that are one above another
     constexpr DialogSpec MATERIAL_DIALOG = {
@@ -469,6 +530,32 @@ const DialogSpec* dialogSpec(ControlKit kit)
         default:
             return nullptr;
     }
+}
+
+const ToastSpec* toastSpec(ControlKit kit)
+{
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+            return &FLUENT_TOAST;
+        case ControlKit::BREEZE:
+            return &BREEZE_TOAST;
+        default:
+            return nullptr;
+    }
+}
+
+ToastFit fitToast(const ToastSpec& spec, float text, float button, float leading, float window)
+{
+    const float close  = spec.close > 0 ? spec.close + 2 * spec.closeMargin : 0;
+    const float around = 2 * spec.border + spec.paddingLeft + leading + spec.paddingRight + close;
+    const float room   = std::max(std::min({ spec.maxWidth, window * spec.maxShare, window - 2 * spec.margin }) - around, 0.0f);
+    const float beside = button > 0 ? button + spec.buttonGap : 0;
+    ToastFit fit {};
+    fit.under = button > 0 && spec.buttonUnder > 0 && text + beside > room;
+    fit.text  = std::min(text, std::max(fit.under ? room : room - beside, 0.0f));
+    fit.width = around + (fit.under ? std::max(fit.text, std::min(button, room)) : fit.text + beside);
+    return fit;
 }
 
 const ListSpec* listSpec(ControlKit kit, bool recycled)

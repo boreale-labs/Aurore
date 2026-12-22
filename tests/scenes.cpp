@@ -619,6 +619,20 @@ std::vector<Scene> scenes()
         },
         nullptr, true });
 
+    // With its button, and with a text of several lines
+    list.push_back({ "toast-action", covers, {}, [](Harness& h)
+        {
+            aurore::Application::notify("Moved to the trash", { "Undo", [] {} });
+            h.advance(600);
+        },
+        nullptr, true });
+    list.push_back({ "toast-long", covers, {}, [](Harness& h)
+        {
+            aurore::Application::notify("The backup could not be sent to the server, it is kept on the card and will be sent again as soon as the network is back");
+            h.advance(600);
+        },
+        nullptr, true });
+
     // A dialog, and its opening and closing
     auto openDialog = [](Harness& h)
     {
