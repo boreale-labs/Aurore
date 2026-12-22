@@ -120,6 +120,8 @@ class Sidebar : public ScrollingFrame
     void addItem(std::string label, const std::string& icon, GenericEvent::Callback focusCallback);
 
     SidebarItem* getItem(int position);
+    /// The item whose content is shown, or nullptr
+    SidebarItem* getActiveItem() { return this->activeItem(); }
 
     /**
      * Adds a separator to this sidebar.

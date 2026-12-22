@@ -5,10 +5,12 @@
 
 #include <string_view>
 
+#include <aurore/core/controls.hpp>
+
 /**
  * The measures of each platform's own navigation: the bar at the bottom of
  * Android and iOS, the pane of Windows, GNOME and KDE, the large title of iOS,
- * in logical pixels (docs/profiles.md, "Navigation"). No window needed: the drawing is in
+ * the header bar of GNOME and KDE, in logical pixels (docs/profiles.md, "Navigation"). No window needed: the drawing is in
  * views/sidebar.cpp and views/applet_frame.cpp, and `ctest -R
  * host_profile_reference` compares these with the platforms' reference tables
  * (tests/references/guides).
@@ -123,5 +125,35 @@ const LargeTitleSpec& largeTitleSpec();
 /// The page scrolled by `offset`: whether the large title is gone under the
 /// bar, which then says the title
 bool largeTitleHidden(const LargeTitleSpec& spec, float offset);
+
+/// The `header = adwaita` and `header = breeze` variants: AdwHeaderBar in an
+/// AdwToolbarView, and the tool bar over Kirigami's pages
+struct HeaderBarSpec
+{
+    float height; ///< the line under it included
+    float titleSize;
+    int titleWeight;
+    bool centred; ///< the title, in the whole of the bar while there is room
+    float titleInset; ///< the title from the sides, or from what is beside it when `centred`
+    float margin; ///< from the sides to the first button
+    float gap; ///< between a button and what follows
+    float button, buttonFill, buttonRadius, buttonIcon; ///< the way back: its room, what the pointer lights in it
+    float line; ///< under the bar
+    float dividerInset; ///< above and below the line between the pane's part and the page's, 0: the pane's own goes up
+    float undershoot; ///< the shade over a page that has scrolled under the bar, 0 for none
+    float titleDrop; ///< what brings a title to the native baseline: nanovg takes the middle of a line of 1 em, above the font's own
+};
+
+/// nullptr for a kit that has no such bar
+const HeaderBarSpec* headerBarSpec(ControlKit kit);
+
+struct HeaderTitlePlace
+{
+    float left, width;
+};
+
+/// Where a title `width` wide goes in the part of the bar from `left` to
+/// `right`, with `start` and `end` taken at its sides (0: nothing there)
+HeaderTitlePlace placeHeaderTitle(const HeaderBarSpec& spec, float left, float right, float start, float end, float width);
 
 } // namespace aurore

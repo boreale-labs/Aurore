@@ -20,6 +20,8 @@
 namespace aurore
 {
 
+class Sidebar;
+
 enum class HeaderStyle
 {
     REGULAR,
@@ -62,11 +64,17 @@ class AppletFrame : public Box
      * The profile's `header = large-title` (iOS, docs/profiles.md): a bar
      * whose title is small and centred, and a large title under it, which
      * leaves with the page when the content is a list that scrolls from the
-     * top. A kit that dresses the header itself (Cadran) goes back to the
-     * regular one here; the choice is not undone.
+     * top. `header = adwaita` (GNOME) and `header = breeze` (KDE): the bar of
+     * their toolkit, in two parts over a TabFrame with a pane (the frame's
+     * title over the pane, the tab's over the page), with a way back when
+     * there is a page or a screen under this one. A kit that dresses the
+     * header itself (Cadran) goes back to the regular one here; the choice is
+     * not undone.
      */
     void useRegularHeader();
     bool hasLargeTitle() const { return this->largeTitle != nullptr; }
+    /// The bar of GNOME or KDE
+    bool hasHeaderBar() const { return this->bar != nullptr; }
 
     void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
 
@@ -124,6 +132,21 @@ class AppletFrame : public Box
     void useLargeTitle();
     void updateLargeTitle();
     void setTitleList(ScrollingFrame* list);
+
+    // GNOME's and KDE's bar: the title of the page beside a pane, and the way back
+    class BackButton;
+    const HeaderBarSpec* bar = nullptr;
+    ControlKit barKit        = ControlKit::NONE;
+    Label* pageTitle         = nullptr;
+    BackButton* backButton   = nullptr;
+    HeaderTitlePlace titlePlace { -1, -1 };
+    void useHeaderBar(ControlKit kit);
+    void updateHeaderBar(bool shown);
+    void drawHeaderBar(NVGcontext* vg, FrameContext* ctx);
+    void drawUndershoot(NVGcontext* vg, FrameContext* ctx);
+    Sidebar* paneUnderBar();
+    bool canGoBack();
+    void goBack();
 
   protected:
     SafeAreaEdges appliedSafeArea(SafeAreaEdges reach) override;

@@ -225,9 +225,10 @@ static void test_controls(const std::string& where, const json& ref)
 static void test_navigation(const std::string& where, const json& ref)
 {
     using namespace aurore;
-    const NavigationKit kit = parseNavigationKit(ref["components"].value("sidebar", ""));
-    const bool largeTitle   = ref["components"].value("header", "") == "large-title";
-    CHECK(ref.contains("navigation") == (kit != NavigationKit::NONE || largeTitle));
+    const NavigationKit kit        = parseNavigationKit(ref["components"].value("sidebar", ""));
+    const bool largeTitle          = ref["components"].value("header", "") == "large-title";
+    const HeaderBarSpec* headerBar = headerBarSpec(parseControlKit(ref["components"].value("header", "")));
+    CHECK(ref.contains("navigation") == (kit != NavigationKit::NONE || largeTitle || headerBar));
     if (!ref.contains("navigation"))
         return;
     const json& navigation = ref["navigation"];
@@ -284,6 +285,24 @@ static void test_navigation(const std::string& where, const json& ref)
         const LargeTitleSpec& s = largeTitleSpec();
         compare("large_title", { { "bar_height", s.barHeight }, { "button_row", s.buttonRow }, { "large_height", s.largeHeight }, { "title_top", s.titleTop }, { "title_line", s.titleLine }, { "title_size", s.titleSize }, { "title_weight", (float)s.titleWeight }, { "inset", s.inset }, { "small_size", s.smallSize }, { "small_weight", (float)s.smallWeight } });
         CHECK(!largeTitleHidden(s, 0) && largeTitleHidden(s, s.largeHeight));
+    }
+    CHECK(navigation.contains("header_bar") == (headerBar != nullptr));
+    if (headerBar)
+    {
+        const HeaderBarSpec& s = *headerBar;
+        compare("header_bar", { { "height", s.height }, { "title_size", s.titleSize }, { "title_weight", (float)s.titleWeight }, { "title_inset", s.titleInset }, { "margin", s.margin }, { "gap", s.gap }, { "button", s.button }, { "button_fill", s.buttonFill }, { "button_radius", s.buttonRadius }, { "button_icon", s.buttonIcon }, { "line", s.line }, { "divider_inset", s.dividerInset }, { "undershoot", s.undershoot } });
+        CHECK(navigation["header_bar"].value("centred", !s.centred) == s.centred);
+        // The title: alone, after a button, before what is at the other end, and too long
+        const auto at = [&s](float start, float end, float width)
+        { return placeHeaderTitle(s, 100, 700, start, end, width); };
+        const float after = 100 + 40 + s.gap + (s.centred ? s.titleInset : 0);
+        CHECK(at(0, 0, 80).width == 80 && at(0, 0, 80).left == (s.centred ? 360 : 100 + s.titleInset));
+        CHECK(at(40, 0, 80).left == (s.centred ? 360 : after));
+        CHECK(at(40, 0, 520).left == after);
+        CHECK(at(0, 200, 80).left == at(0, 0, 80).left);
+        const HeaderTitlePlace crowded = at(40, 200, 900), none = at(400, 400, 80);
+        CHECK(crowded.left == after && crowded.left + crowded.width == 700 - 200 - s.gap - (s.centred ? s.titleInset : 0));
+        CHECK(none.width == 0);
     }
     CHECK(STATUSES.count(navigation["motion"].value("status", "")) == 1 && !navigation["motion"].value("source", "").empty());
 }

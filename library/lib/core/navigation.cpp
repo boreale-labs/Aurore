@@ -34,6 +34,10 @@ namespace
     constexpr PaneSpec GLOBAL_DRAWER = { .itemHeight = 28, .itemMarginSides = 4, .itemMarginTop = 4, .radius = 5, .icon = 22, .iconColumn = 34, .labelLeft = 2, .labelAlone = 36, .labelRight = 6, .labelSize = 13, .indicatorWidth = 0, .indicatorHeight = 0, .indicatorRadius = 0, .separatorTop = 7, .separatorBottom = 7, .separatorSides = 10, .paddingTop = 3, .edge = 1, .widthPercent = 0, .minWidth = 0, .maxWidth = 0, .duration = 0 };
 
     constexpr LargeTitleSpec LARGE_TITLE = { .barHeight = 54, .buttonRow = 44, .largeHeight = 52, .titleTop = 3, .titleLine = 41, .titleSize = 34, .titleWeight = 700, .inset = 16, .smallSize = 17, .smallWeight = 600 };
+
+    constexpr HeaderBarSpec ADW_HEADER_BAR = { .height = 46, .titleSize = 15, .titleWeight = 700, .centred = true, .titleInset = 12, .margin = 6, .gap = 6, .button = 34, .buttonFill = 34, .buttonRadius = 9, .buttonIcon = 16, .line = 0, .dividerInset = 0, .undershoot = 4, .titleDrop = 1 };
+    // Its title is a level 1 Heading, 1.35 times the font of 10 pt
+    constexpr HeaderBarSpec TOOL_BAR_HEADER = { .height = 46, .titleSize = 18, .titleWeight = 400, .centred = false, .titleInset = 18, .margin = 6, .gap = 4, .button = 34, .buttonFill = 32, .buttonRadius = 5, .buttonIcon = 22, .line = 1, .dividerInset = 8, .undershoot = 0, .titleDrop = 3 };
 }
 
 NavigationKit parseNavigationKit(std::string_view name)
@@ -103,6 +107,31 @@ const LargeTitleSpec& largeTitleSpec() { return LARGE_TITLE; }
 bool largeTitleHidden(const LargeTitleSpec& spec, float offset)
 {
     return offset >= spec.titleTop + spec.titleLine;
+}
+
+const HeaderBarSpec* headerBarSpec(ControlKit kit)
+{
+    switch (kit)
+    {
+        case ControlKit::ADWAITA:
+            return &ADW_HEADER_BAR;
+        case ControlKit::BREEZE:
+            return &TOOL_BAR_HEADER;
+        default:
+            return nullptr;
+    }
+}
+
+HeaderTitlePlace placeHeaderTitle(const HeaderBarSpec& spec, float left, float right, float start, float end, float width)
+{
+    const float startTaken = start > 0 ? start + spec.gap : 0, endTaken = end > 0 ? end + spec.gap : 0;
+    // Kirigami's title follows a button at once; libadwaita's keeps its padding
+    const float from = left + startTaken + (spec.centred || start <= 0 ? spec.titleInset : 0.0f);
+    const float to   = std::max(from, right - endTaken - (spec.centred || end <= 0 ? spec.titleInset : 0.0f));
+    width            = std::min(width, to - from);
+    // GtkCenterBox: off the centre only as far as what is beside it asks
+    const float at = spec.centred ? std::clamp((left + right - width) / 2, from, to - width) : from;
+    return { at, width };
 }
 
 } // namespace aurore

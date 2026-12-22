@@ -84,6 +84,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
 
     // AppletFrame
     { "aurore/applet_frame/separator", nvgRGB(45, 45, 45) },
+    { "aurore/applet_frame/header_background", nvgRGBA(0, 0, 0, 0) }, // of a platform's own bar
 
     // Sidebar
     { "aurore/sidebar/background", nvgRGB(240, 240, 240) },
@@ -170,6 +171,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
 
     // AppletFrame
     { "aurore/applet_frame/separator", nvgRGB(255, 255, 255) },
+    { "aurore/applet_frame/header_background", nvgRGBA(0, 0, 0, 0) },
 
     // Sidebar
     { "aurore/sidebar/background", nvgRGB(50, 50, 50) },
@@ -368,6 +370,8 @@ static ColorMap derivePalette(const ColorMap& seeds, const ColorMap& base)
         out["aurore/sidebar/background"] = B;
         out["aurore/dialog/background"]  = B;
         out["aurore/dialog/layer"]       = nvgRGBA(0, 0, 0, 0);
+        // The page's own shows
+        out["aurore/applet_frame/header_background"] = nvgRGBA(0, 0, 0, 0);
     }
 
     if (has("surface"))
