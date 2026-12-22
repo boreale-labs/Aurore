@@ -6,6 +6,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/views/control_field.hpp>
 #include <aurore/views/recycler.hpp>
 
 namespace aurore
@@ -27,6 +28,11 @@ class DetailCell : public RecyclerCell
     void setOpens(bool opens);
     bool getOpens();
 
+    /// The detail in a text field, on a profile whose rows show one (the
+    /// `field` slot); the same as before on the others. An InputCell asks for it.
+    void setFieldShown(bool shown);
+    ControlField* getField() { return this->field; }
+
     AURORE_BIND(Label, title, "aurore/rediocell/title");
     AURORE_BIND(Label, detail, "aurore/rediocell/detail");
     AURORE_BIND(Label, chevron, "aurore/rediocell/chevron");
@@ -45,7 +51,8 @@ class DetailCell : public RecyclerCell
     std::string getDefaultAccessibilityValue() override;
 
   private:
-    bool built = false; // title and detail found
+    bool built          = false; // title and detail found
+    ControlField* field = nullptr;
 };
 
 } // namespace aurore

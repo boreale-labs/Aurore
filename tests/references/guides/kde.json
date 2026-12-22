@@ -20,7 +20,10 @@
     "switch": "breeze",
     "checkbox": "breeze",
     "radio": "breeze",
-    "slider": "breeze"
+    "slider": "breeze",
+    "field": "breeze",
+    "progress": "breeze",
+    "segmented": "breeze"
   },
   "controls": {
     "switch": {
@@ -61,6 +64,42 @@
       "track_radius": 3,
       "thumb_width": 18,
       "thumb_height": 18
+    },
+    "field": {
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h (LineEdit_FrameWidth 6 around a line of 20, Frame_FrameRadius 5)",
+      "height": 32,
+      "padding": 6,
+      "radius": 5,
+      "radius_bottom": 5,
+      "border": 1,
+      "focus_border": 1,
+      "selection": 1
+    },
+    "progress": {
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h (ProgressBar_Thickness 6), breezehelper.cpp (stripes of 14), breeze.kcfg (ProgressBarBusyStepDuration 800)",
+      "height": 6,
+      "radius": 3,
+      "track": 6,
+      "track_radius": 3,
+      "cycle_ms": 800
+    },
+    "spinner": {
+      "status": "official",
+      "source": "qqc2-desktop-style (master), BusyIndicator.qml, read 2026-12-22: 36, a turn in 2000 ms; it turns an icon, drawn here as an arc of 3",
+      "size": 36,
+      "cycle_ms": 2000
+    },
+    "segmented": {
+      "status": "official",
+      "source": "kirigami-addons (master), RadioSelector.qml, read 2026-12-22",
+      "height": 36,
+      "radius": 5,
+      "selected_radius": 5,
+      "border": 1,
+      "padding": 8,
+      "gap": 4
     }
   },
   "checks": [
@@ -117,6 +156,12 @@
       "value": 36,
       "status": "official",
       "source": "KDE Kirigami, src/dialogs/Dialog.qml (enter, exit, and y moved by 2 grid units of 18), master, read 2026-12-22"
+    },
+    {
+      "key": "aurore/menu/corner_radius",
+      "value": 5,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h, Frame_FrameRadius"
     }
   ],
   "known_gaps": [],
@@ -141,6 +186,12 @@
         0.03,
         0.515,
         0.955
+      ],
+      "in_out_cubic": [
+        0.645,
+        0.045,
+        0.355,
+        1
       ]
     },
     "reduced_motion": "AnimationDurationFactor (kdeglobals), 0 turns animations off (documented)",
@@ -216,6 +267,10 @@
       "radio": {
         "duration": "short",
         "curve": "out_cubic"
+      },
+      "segment": {
+        "duration": "long",
+        "curve": "in_out_cubic"
       }
     },
     "transitions": {

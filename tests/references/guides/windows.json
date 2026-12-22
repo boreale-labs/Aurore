@@ -22,7 +22,10 @@
     "switch": "fluent",
     "checkbox": "fluent",
     "radio": "fluent",
-    "slider": "fluent"
+    "slider": "fluent",
+    "field": "fluent",
+    "progress": "fluent",
+    "segmented": "fluent"
   },
   "controls": {
     "switch": {
@@ -69,6 +72,42 @@
       "dot": 10.32,
       "dot_hover": 14,
       "dot_pressed": 8.52
+    },
+    "field": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: TextBox (its bottom line 2 px and the accent when focused, the selection in the accent); the caret's width is Windows' default, not in the file",
+      "height": 32,
+      "padding": 10,
+      "radius": 4,
+      "radius_bottom": 4,
+      "border": 1,
+      "focus_border": 2,
+      "selection": 1
+    },
+    "progress": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: ProgressBar (heights, corners, the two bars' times and spline); how far the bars travel is in the control's code, not re-read",
+      "height": 3,
+      "radius": 1.5,
+      "track": 1,
+      "track_radius": 0.5,
+      "cycle_ms": 2000
+    },
+    "spinner": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: ProgressRing (32); its stroke and motion from the progress ring of @fluentui/web-components 2.6.1 (WinUI's is an animation file)",
+      "size": 32,
+      "stroke": 4,
+      "cycle_ms": 2000
+    },
+    "segmented": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: SelectorBar (item padding 12,10,12,7 around a 20 px line, pill 4x3 scaled by 4 in 167 ms)",
+      "height": 40,
+      "radius": 4,
+      "padding": 12,
+      "pill_width": 16,
+      "pill_height": 3
     }
   },
   "navigation": {
@@ -175,6 +214,18 @@
       "value": 320,
       "status": "documented",
       "source": "WinUI NavigationView: OpenPaneLength defaults to 320 (documented)"
+    },
+    {
+      "key": "aurore/menu/corner_radius",
+      "value": 8,
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: OverlayCornerRadius"
+    },
+    {
+      "key": "aurore/menu/item_radius",
+      "value": 4,
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: ControlCornerRadius of MenuFlyoutItem"
     }
   ],
   "known_gaps": [],
@@ -344,6 +395,10 @@
       },
       "radio": {
         "duration": "control_normal",
+        "curve": "control_fast_out_slow_in"
+      },
+      "segment": {
+        "duration": "control_fast",
         "curve": "control_fast_out_slow_in"
       }
     },

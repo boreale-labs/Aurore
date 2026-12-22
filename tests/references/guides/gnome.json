@@ -20,7 +20,10 @@
     "switch": "adwaita",
     "checkbox": "adwaita",
     "radio": "adwaita",
-    "slider": "adwaita"
+    "slider": "adwaita",
+    "field": "adwaita",
+    "progress": "adwaita",
+    "segmented": "adwaita"
   },
   "controls": {
     "switch": {
@@ -55,6 +58,42 @@
       "track": 6,
       "thumb_width": 24,
       "thumb_height": 18
+    },
+    "field": {
+      "status": "official",
+      "source": "libadwaita (main), read 2026-12-22: stylesheet, _entries.scss and _drawing.scss (focus ring 2 at 50 %), _text-selection.scss (accent at 30 %)",
+      "height": 34,
+      "padding": 9,
+      "radius": 9,
+      "radius_bottom": 9,
+      "focus_border": 2,
+      "selection": 0.3
+    },
+    "progress": {
+      "status": "official",
+      "source": "libadwaita (main), read 2026-12-22: stylesheet, _progress-bar.scss (8 high); the pulse is moved by the app: its time is chosen",
+      "height": 8,
+      "radius": 4,
+      "track": 8,
+      "track_radius": 4
+    },
+    "spinner": {
+      "status": "official",
+      "source": "libadwaita (main), read 2026-12-22: adw-spinner-paintable.c (radius up to 32, stroke a quarter of it, a turn in 1200 ms, 53 turns to loop)",
+      "size": 64,
+      "stroke": 8,
+      "cycle_ms": 63600
+    },
+    "segmented": {
+      "status": "official",
+      "source": "libadwaita (main), read 2026-12-22: stylesheet, _toggle-group.scss",
+      "height": 34,
+      "inset": 3,
+      "radius": 9,
+      "selected_radius": 6,
+      "padding": 8,
+      "gap": 3,
+      "divider": 22
     }
   },
   "checks": [
@@ -94,6 +133,18 @@
       "value": 0,
       "status": "official",
       "source": "GNOME/libadwaita, main, src/adw-floating-sheet.c (MIN_SCALE 0.8, the opening spring overshoots, the closing one is clamped), read 2026-12-22"
+    },
+    {
+      "key": "aurore/menu/corner_radius",
+      "value": 15,
+      "status": "official",
+      "source": "libadwaita (main), read 2026-12-22: _common.scss, $popover_radius"
+    },
+    {
+      "key": "aurore/menu/item_radius",
+      "value": 9,
+      "status": "official",
+      "source": "libadwaita (main), read 2026-12-22: _common.scss, $menu_radius"
     }
   ],
   "known_gaps": [],
@@ -184,6 +235,10 @@
         "curve": "button"
       },
       "radio": {
+        "duration": "typical_min",
+        "curve": "button"
+      },
+      "segment": {
         "duration": "typical_min",
         "curve": "button"
       }

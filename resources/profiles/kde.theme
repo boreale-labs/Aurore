@@ -21,6 +21,9 @@ switch = breeze
 checkbox = breeze
 radio = breeze
 slider = breeze
+field = breeze
+progress = breeze
+segmented = breeze
 
 [behavior]
 # Plasma: CursorBlinkRate, the user's own read over it
@@ -55,6 +58,7 @@ sheet_out = 200 bezier(0.215, 0.61, 0.355, 1)
 toggle = 100 bezier(0.455, 0.03, 0.515, 0.955)
 check = 100 bezier(0.215, 0.61, 0.355, 1)
 radio = 100 bezier(0.215, 0.61, 0.355, 1)
+segment = 200 bezier(0.645, 0.045, 0.355, 1)
 
 [type]
 # Plasma at 100 %: its 10 pt font is 13 px, small text 8 pt, Kirigami headings bigger: size, line
@@ -94,6 +98,12 @@ sheet = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
 sheet_scrim = 0.3, 0.3
 
 [metrics]
+
+# Context menu: Breeze's Frame_FrameRadius, items 4 from the sides
+aurore/menu/corner_radius = 5
+aurore/menu/item_radius = 5
+aurore/menu/padding = 4
+
 # Dense controls with a 5 px radius (Breeze's frame radius)
 aurore/button/corner_radius = 5
 aurore/button/padding_top_bottom = 6

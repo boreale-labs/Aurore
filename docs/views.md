@@ -45,7 +45,9 @@ Dialogs, dropdowns, the text input dialog and context menus are made in code, no
 | --- | --- | --- |
 | `aurore:Label` | `Label` (`views/label.hpp`) | Text: `text`, `fontSize`, `textColor`, `fontFamily`, `lineHeight`, `horizontalAlign`, `verticalAlign`, `singleLine`, `animated` (a text too long scrolls), `autoAnimate` |
 | `aurore:Image` | `Image` (`views/image.hpp`) | A picture: `image` (`@res/…` or a path), `themeImage` (a theme's image slot), `scalingType` (`fit`, `fill`, `stretch`, `center`), `imageAlign`, `interpolation` |
-| `aurore:ProgressSpinner` | `ProgressSpinner` (`views/progress_spinner.hpp`) | A spinner while something loads: `size`, `barColor` |
+| `aurore:ProgressSpinner` | `ProgressSpinner` (`views/progress_spinner.hpp`) | A spinner while something loads: `size`, `barColor`; the platform's own on a native profile |
+| `aurore:ProgressBar` | `ProgressBar` (`views/progress_bar.hpp`) | How far a task is: `value` (0 to 1), or `indeterminate` when nobody knows; the platform's own on a native profile |
+| `aurore:SegmentedControl` | `SegmentedControl` (`views/segmented_control.hpp`) | One of a few choices side by side, each an `aurore:Segment` with a `label`: `selected`; the platform's own on a native profile ([profiles](profiles.md#controls)) |
 | `aurore:Slider` | `Slider` (`views/slider.hpp`) | A value from 0 to 1 moved with the D-pad or a finger, in steps or not; drawn as the platform's own on a native profile |
 
 ## Controls

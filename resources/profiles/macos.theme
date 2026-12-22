@@ -23,6 +23,9 @@ switch = appkit
 checkbox = appkit
 radio = appkit
 slider = appkit
+field = appkit
+progress = appkit
+segmented = appkit
 
 [behavior]
 glyphs = auto
@@ -65,6 +68,7 @@ sheet_out = 184 bezier(0.11, 0.11, 0.74, 0.97)
 toggle = spring-bounce(0.5, 0.15)
 check = spring-bounce(0.5, 0)
 radio = spring-bounce(0.5, 0)
+segment = spring-bounce(0.5, 0)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): AppKit's elastic edges and overlay scroller
@@ -95,6 +99,11 @@ sheet = 0 0 0 1 0.1 0.3, 0 10 40 0 0.25 0.45
 sheet_scrim = 0.1, 0.3
 
 [metrics]
+
+# Context menu: measured on the HIG's figures (menus: 12), items 5 from the sides
+aurore/menu/corner_radius = 12
+aurore/menu/item_radius = 7
+aurore/menu/padding = 5
 
 # Notification
 aurore/notification/width = 300

@@ -60,14 +60,45 @@ static bool number(const std::map<std::string, std::string>& metrics, const std:
 static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios", "switch" };
 static const std::set<std::string> STATUSES { "official", "kit", "documented", "measured" };
 
+// The bars and the arcs of an unknown length: inside the bar, and back where
+// they were at the end of the loop
+static void test_progress_motion(const std::string& where, aurore::ControlKit kit)
+{
+    using namespace aurore;
+    float lit = 0;
+    for (int i = 0; i <= 100; i++)
+        for (const ProgressRun& run : progressRuns(kit, i / 100.0f))
+        {
+            CHECK(run.from >= 0 && run.to <= 1);
+            lit = std::max(lit, run.to - run.from);
+        }
+    if (!CHECK(lit > 0.15f))
+        fprintf(stderr, "  %s: the bar never lights up\n", where.c_str());
+    if (spinnerSpec(kit).spokes > 0)
+        return;
+    const float turn = 2 * 3.14159265f;
+    float longest    = 0;
+    for (int i = 0; i <= 1000; i++)
+    {
+        const SpinnerArc arc = spinnerArc(kit, i / 1000.0f);
+        CHECK(std::isfinite(arc.start) && arc.sweep >= 0 && arc.sweep < turn);
+        longest = std::max(longest, arc.sweep);
+    }
+    CHECK(longest > 0.25f * turn);
+    // libadwaita's own loop skips its least arc, 0.015 pi
+    const SpinnerArc first = spinnerArc(kit, 0), last = spinnerArc(kit, 1);
+    CHECK(std::fabs(std::remainder(last.start - first.start, turn)) < 0.05f);
+    CHECK(std::fabs(last.sweep - first.sweep) < 0.01f);
+}
+
 // The controls a profile draws in its platform's own way, against the guide's
 // `controls`: every measure the table gives is the one drawn
 static void test_controls(const std::string& where, const json& ref)
 {
     using namespace aurore;
-    const auto compare = [&](const char* control, const std::map<std::string, float>& drawn)
+    const auto compare = [&](const char* control, const char* slot, const std::map<std::string, float>& drawn)
     {
-        const std::string name = ref["components"].value(control, "");
+        const std::string name = ref["components"].value(slot, "");
         const json& want       = ref["controls"][control];
         if (!CHECK(want.is_object()))
         {
@@ -95,14 +126,14 @@ static void test_controls(const std::string& where, const json& ref)
     if (ControlKit kit = kitOf("switch"); kit != ControlKit::NONE)
     {
         const SwitchSpec& s = switchSpec(kit);
-        compare("switch", { { "width", s.width }, { "height", s.height }, { "track_height", s.trackHeight }, { "border", s.border }, { "knob_off", s.knobOff }, { "knob_on", s.knobOn }, { "knob_aspect", s.knobAspect }, { "knob_hover", s.knobHover }, { "knob_pressed", s.knobPressed }, { "knob_pressed_width", s.knobPressedWidth }, { "travel_start", s.travelStart }, { "fade_ms", s.fade } });
+        compare("switch", "switch", { { "width", s.width }, { "height", s.height }, { "track_height", s.trackHeight }, { "border", s.border }, { "knob_off", s.knobOff }, { "knob_on", s.knobOn }, { "knob_aspect", s.knobAspect }, { "knob_hover", s.knobHover }, { "knob_pressed", s.knobPressed }, { "knob_pressed_width", s.knobPressedWidth }, { "travel_start", s.travelStart }, { "fade_ms", s.fade } });
         // At both ends the knob rests as far from its side, at rest and pressed
         for (float width : { s.knobOn * s.knobAspect, std::max(s.knobPressedWidth, s.knobOn * s.knobAspect) })
             CHECK(std::fabs(switchKnobCentre(s, 0, width) + switchKnobCentre(s, 1, width) - s.width) < 0.001f);
         CHECK(std::fabs(switchKnobCentre(s, 0, s.knobOff) - s.travelStart) < 0.001f);
     }
     const auto mark = [&](const char* control, const MarkSpec& m)
-    { compare(control, { { "size", m.size }, { "inset", m.inset }, { "radius", m.radius }, { "border", m.border }, { "stroke", m.stroke }, { "dot", m.dot }, { "dot_hover", m.dotHover }, { "dot_pressed", m.dotPressed }, { "gap", m.gap } }); };
+    { compare(control, control, { { "size", m.size }, { "inset", m.inset }, { "radius", m.radius }, { "border", m.border }, { "stroke", m.stroke }, { "dot", m.dot }, { "dot_hover", m.dotHover }, { "dot_pressed", m.dotPressed }, { "gap", m.gap } }); };
     if (ControlKit kit = kitOf("checkbox"); kit != ControlKit::NONE)
         mark("checkbox", checkBoxSpec(kit));
     if (ControlKit kit = kitOf("radio"); kit != ControlKit::NONE)
@@ -110,8 +141,28 @@ static void test_controls(const std::string& where, const json& ref)
     if (ControlKit kit = kitOf("slider"); kit != ControlKit::NONE)
     {
         const SliderSpec& s = sliderSpec(kit);
-        compare("slider", { { "height", s.height }, { "track", s.track }, { "track_radius", s.trackRadius }, { "thumb_width", s.thumbWidth }, { "thumb_height", s.thumbHeight }, { "thumb_pressed_width", s.thumbPressedWidth }, { "gap", s.gap }, { "inner_corner", s.innerCorner }, { "dot", s.dot }, { "dot_hover", s.dotHover }, { "dot_pressed", s.dotPressed }, { "stop", s.stop } });
+        compare("slider", "slider", { { "height", s.height }, { "track", s.track }, { "track_radius", s.trackRadius }, { "thumb_width", s.thumbWidth }, { "thumb_height", s.thumbHeight }, { "thumb_pressed_width", s.thumbPressedWidth }, { "gap", s.gap }, { "inner_corner", s.innerCorner }, { "dot", s.dot }, { "dot_hover", s.dotHover }, { "dot_pressed", s.dotPressed }, { "stop", s.stop } });
         CHECK(s.thumbHeight <= s.height && s.track <= s.height);
+    }
+    if (ControlKit kit = kitOf("field"); kit != ControlKit::NONE)
+    {
+        const FieldSpec& s = fieldSpec(kit);
+        compare("field", "field", { { "height", s.height }, { "padding", s.padding }, { "radius", s.radius }, { "radius_bottom", s.radiusBottom }, { "border", s.border }, { "focus_border", s.focusBorder }, { "caret_width", s.caretWidth }, { "selection", s.selection } });
+        CHECK(s.selection > 0 && s.selection <= 1 && s.caretWidth >= 1);
+    }
+    if (ControlKit kit = kitOf("progress"); kit != ControlKit::NONE)
+    {
+        const ProgressBarSpec& s = progressBarSpec(kit);
+        compare("progress", "progress", { { "height", s.height }, { "radius", s.radius }, { "track", s.track }, { "track_radius", s.trackRadius }, { "gap", s.gap }, { "stop", s.stop }, { "cycle_ms", s.cycle } });
+        const SpinnerSpec& spinner = spinnerSpec(kit);
+        compare("spinner", "progress", { { "size", spinner.size }, { "stroke", spinner.stroke }, { "spokes", (float)spinner.spokes }, { "cycle_ms", spinner.cycle } });
+        test_progress_motion(where, kit);
+    }
+    if (ControlKit kit = kitOf("segmented"); kit != ControlKit::NONE)
+    {
+        const SegmentedSpec& s = segmentedSpec(kit);
+        compare("segmented", "segmented", { { "height", s.height }, { "inset", s.inset }, { "radius", s.radius }, { "selected_radius", s.selectedRadius }, { "border", s.border }, { "padding", s.padding }, { "gap", s.gap }, { "divider", s.divider }, { "pill_width", s.pillWidth }, { "pill_height", s.pillHeight } });
+        CHECK(s.divider <= s.height && s.inset * 2 < s.height);
     }
 }
 

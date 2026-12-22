@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include <aurore/core/animation.hpp>
 #include <aurore/core/observable.hpp>
 #include <aurore/core/timer.hpp>
@@ -234,6 +236,15 @@ class Label : public View
     /// Draws a blinking edit cursor before the byte `cursor` (CursorPosition::END: at the end; UNSET: none).
     void setCursor(int cursor);
 
+    /// The cursor's width, and its colour (nullopt: the text's). 1 by default.
+    void setCursorLook(float width, std::optional<NVGcolor> color = std::nullopt);
+
+    /// Shows the whole text as selected: `background` behind it, the text in
+    /// `ink` (nullopt: its own colour), no cursor. See setSelected().
+    void setSelectionLook(NVGcolor background, std::optional<NVGcolor> ink = std::nullopt);
+    void setSelected(bool selected);
+    bool isSelected() const { return this->selected; }
+
   protected:
     AccessibilityRole getDefaultAccessibilityRole() override { return AccessibilityRole::LABEL; }
     std::string getDefaultAccessibilityLabel() override { return this->getFullText(); }
@@ -271,6 +282,12 @@ class Label : public View
     bool animating    = false; ///< currently animating?
     int cursor        = -2;
     Time cursor_blink = 0;
+    float cursorWidth = 1;
+    std::optional<NVGcolor> cursorColor;
+    bool selected = false;
+    std::optional<NVGcolor> selectionColor; ///< the text's, seen through, until setSelectionLook
+    std::optional<NVGcolor> selectionInk;
+    void drawSelection(NVGcontext* vg, float x, float y, float width);
 
     Timer scrollingTimer;
     Animatable scrollingAnimation;

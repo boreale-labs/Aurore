@@ -22,7 +22,7 @@ namespace
     float motionSystemScale = 1.0f;
 
     constexpr const char* MOTION_ROLE_NAMES[MOTION_ROLE_COUNT] = { "show", "hide", "highlight", "press", "collapse", "scroll", "toast", "dropdown",
-        "page_in", "page_out", "dialog", "sheet", "dialog_out", "dialog_fade", "sheet_out", "toggle", "check", "radio" };
+        "page_in", "page_out", "dialog", "sheet", "dialog_out", "dialog_fade", "sheet_out", "toggle", "check", "radio", "segment" };
 
     struct MotionEasingName
     {
