@@ -19,6 +19,10 @@ toast = top-right
 button = pill
 focus = ring-thin
 hints = footer
+switch = appkit
+checkbox = appkit
+radio = appkit
+slider = appkit
 
 [behavior]
 glyphs = auto
@@ -58,6 +62,9 @@ sheet = 184 bezier(0.11, 0.11, 0.74, 0.97)
 dialog_out = 184 bezier(0.11, 0.11, 0.74, 0.97)
 dialog_fade = 218 bezier(0, 0, 1, 1)
 sheet_out = 184 bezier(0.11, 0.11, 0.74, 0.97)
+toggle = spring-bounce(0.5, 0.15)
+check = spring-bounce(0.5, 0)
+radio = spring-bounce(0.5, 0)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): AppKit's elastic edges and overlay scroller

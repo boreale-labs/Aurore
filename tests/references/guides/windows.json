@@ -18,7 +18,58 @@
     "toast": "bottom-right",
     "button": "rect",
     "focus": "ring-thin",
-    "page": "entrance"
+    "page": "entrance",
+    "switch": "fluent",
+    "checkbox": "fluent",
+    "radio": "fluent",
+    "slider": "fluent"
+  },
+  "controls": {
+    "switch": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: ToggleSwitch",
+      "width": 40,
+      "height": 20,
+      "track_height": 20,
+      "border": 1,
+      "knob_off": 12,
+      "knob_on": 12,
+      "knob_hover": 14,
+      "knob_pressed": 14,
+      "knob_pressed_width": 17,
+      "travel_start": 10,
+      "fade_ms": 83
+    },
+    "checkbox": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: CheckBox; the check itself is fitted on the figure of the CheckBox page",
+      "size": 20,
+      "radius": 4,
+      "border": 1,
+      "gap": 8
+    },
+    "radio": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: RadioButton",
+      "size": 20,
+      "border": 1,
+      "dot": 12,
+      "dot_hover": 14,
+      "dot_pressed": 10,
+      "gap": 8
+    },
+    "slider": {
+      "status": "official",
+      "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: Slider (thumb 18 with a -2 margin; inner dot 12 at 0.86, 1.167 and 0.71)",
+      "height": 32,
+      "track": 4,
+      "track_radius": 2,
+      "thumb_width": 22,
+      "thumb_height": 22,
+      "dot": 10.32,
+      "dot_hover": 14,
+      "dot_pressed": 8.52
+    }
   },
   "checks": [
     {
@@ -103,7 +154,8 @@
       "control_fast": 167,
       "control_faster": 83,
       "entrance_in": 300,
-      "entrance_out": 150
+      "entrance_out": 150,
+      "control_reposition": 367
     },
     "curves": {
       "decelerate_max": [
@@ -241,6 +293,18 @@
       "sheet_out": {
         "duration": "fast",
         "curve": "accelerate_mid"
+      },
+      "toggle": {
+        "duration": "control_reposition",
+        "curve": "decelerate_max"
+      },
+      "check": {
+        "duration": "control_fast",
+        "curve": "control_fast_out_slow_in"
+      },
+      "radio": {
+        "duration": "control_normal",
+        "curve": "control_fast_out_slow_in"
       }
     },
     "transitions": {
@@ -254,6 +318,11 @@
         "status": "official",
         "source": "microsoft-ui-xaml, controls/dev/CommonStyles/ContentDialog_themeresources.xaml (DialogShowing, DialogHidden) and Common_themeresources_any.xaml, read 2026-12-22",
         "what": "scale 1.05 to 1 in 250 ms and back in 167 ms, opacity linear in 83 ms both ways"
+      },
+      "controls": {
+        "status": "documented",
+        "source": "toggle: WinUI 3 moves the knob with RepositionThemeAnimation, 367 ms cubic-bezier(0.1, 0.9, 0.2, 1) as the Windows Library for JavaScript 4.4.3 writes it (js/base.js); radio: generic.xaml, RadioButton (official); check: the animated check is a compiled drawing, its time is not read",
+        "what": "the knob of a switch crosses (toggle), a check box fills (check), a radio button's dot grows (radio)"
       }
     }
   },

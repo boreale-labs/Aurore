@@ -5,9 +5,9 @@
 # which turn an executable into a title folder. Everything is pinned in
 # toolchain.env (releases by digest, repositories by commit). The CI's `ps5` job
 # builds it; by hand:
-#   docker build -t aurore-ps5 ps5/scripts
-#   docker run --rm -v $(pwd):/src aurore-ps5 "cmake -S ps5/demo -B build ..."  (docs/platforms.md)
-# The image is published as ghcr.io/boreale-labs/aurore-ps5 by ps5-image.yml.
+#   docker build -t aurore-ps5 platforms/ps5/scripts
+#   docker run --rm -v $(pwd):/src aurore-ps5 "cmake -S platforms/ps5/demo -B build ..."  (docs/platforms.md)
+# The image is published as ghcr.io/boreale-labs/aurore-ps5 by toolchain-images.yml.
 # It holds GPL-3.0 parts (the SDK, the converter): what it builds is GPL-3.0.
 
 ARG UBUNTU=ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852

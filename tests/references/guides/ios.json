@@ -15,7 +15,45 @@
     "dialog": "sheet",
     "button": "pill",
     "focus": "ring-thin",
-    "page": "parallax"
+    "page": "parallax",
+    "switch": "uikit",
+    "checkbox": "uikit",
+    "radio": "uikit",
+    "slider": "uikit"
+  },
+  "controls": {
+    "switch": {
+      "status": "measured",
+      "source": "Apple HIG figure \"toggles-ios-default-color\" (2x, macOS / iOS 26 look), measured 2026-12-22",
+      "width": 64,
+      "height": 28,
+      "track_height": 28,
+      "border": 0,
+      "knob_off": 24,
+      "knob_on": 24,
+      "knob_aspect": 1.625,
+      "travel_start": 21.5
+    },
+    "checkbox": {
+      "status": "documented",
+      "source": "HIG, Lists and tables: iOS has no check box, a check mark at the end of the line says what is chosen; its size is not measured",
+      "size": 22,
+      "stroke": 2
+    },
+    "radio": {
+      "status": "documented",
+      "source": "HIG, Lists and tables: iOS has no radio button, a check mark at the end of the line says which one is chosen; its size is not measured",
+      "size": 22,
+      "stroke": 2
+    },
+    "slider": {
+      "status": "documented",
+      "source": "not measured: no HIG figure shows the iOS slider alone; the track of the macOS 26 figure and the knob of the iOS 26 switch, which share their look",
+      "track": 6,
+      "track_radius": 3,
+      "thumb_width": 39,
+      "thumb_height": 24
+    }
   },
   "checks": [
     {
@@ -108,6 +146,15 @@
       },
       "sheet_out": {
         "spring": "navigation"
+      },
+      "toggle": {
+        "spring": "snappy"
+      },
+      "check": {
+        "spring": "smooth"
+      },
+      "radio": {
+        "spring": "smooth"
       }
     },
     "measures": [
@@ -159,6 +206,11 @@
         "status": "measured",
         "source": "Apple Support, \"How to customize accessibility settings app by app on iPhone\" (Settings, 1280x720, 30 images a second; archive.org youtube-7sHaXuFb6uk)",
         "what": "the sheet slides up from the bottom edge and back; the fade of the backdrop is not measured, it takes the smooth preset of the HIG"
+      },
+      "controls": {
+        "status": "documented",
+        "source": "SwiftUI's snappy and smooth springs, as for the other roles: the recordings found show no toggle to measure",
+        "what": "the knob of a switch crosses (toggle), a check box fills (check), a radio button's dot grows (radio)"
       }
     }
   },

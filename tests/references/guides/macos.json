@@ -16,7 +16,47 @@
     "toast": "top-right",
     "button": "pill",
     "focus": "ring-thin",
-    "page": "cut"
+    "page": "cut",
+    "switch": "appkit",
+    "checkbox": "appkit",
+    "radio": "appkit",
+    "slider": "appkit"
+  },
+  "controls": {
+    "switch": {
+      "status": "documented",
+      "source": "38x22 regular size (documented); proportions, round knob and accent fill seen on a recording of System Settings, macOS Sonoma (MacMost #3048, 84 s). The macOS 26 capsule knob is not measured: no figure shows it",
+      "width": 38,
+      "height": 22,
+      "track_height": 22,
+      "border": 0,
+      "knob_off": 20,
+      "knob_on": 20,
+      "travel_start": 11
+    },
+    "checkbox": {
+      "status": "measured",
+      "source": "Apple HIG figure \"checkbox-selected\" (2x, macOS / iOS 26 look), measured 2026-12-22",
+      "size": 16,
+      "radius": 5,
+      "border": 0,
+      "stroke": 1.7
+    },
+    "radio": {
+      "status": "measured",
+      "source": "Apple HIG figure \"radio-button-selected\" (2x, macOS / iOS 26 look), measured 2026-12-22",
+      "size": 16,
+      "border": 0,
+      "dot": 5
+    },
+    "slider": {
+      "status": "measured",
+      "source": "Apple HIG figure \"sliders-no-tick-marks\" (2x, macOS / iOS 26 look), measured 2026-12-22",
+      "track": 6,
+      "track_radius": 3,
+      "thumb_width": 24,
+      "thumb_height": 20
+    }
   },
   "checks": [
     {
@@ -120,6 +160,15 @@
       "dialog_fade": {
         "duration": "backdrop",
         "curve": "linear"
+      },
+      "toggle": {
+        "spring": "snappy"
+      },
+      "check": {
+        "spring": "smooth"
+      },
+      "radio": {
+        "spring": "smooth"
       }
     },
     "curves": {
@@ -162,6 +211,11 @@
         "status": "measured",
         "source": "System Settings and Safari settings, macOS Sonoma (MacMost #3048, 1920x1080, 30 images a second; archive.org new-settings-you-can-customize-in-macos-sonoma-macmost-3048)",
         "what": "the sheet drops by 42 px of 1080 (28 of a 720-high screen) while it fades in, the window behind dims over 218 ms; it was not seen closing: the same way back"
+      },
+      "controls": {
+        "status": "documented",
+        "source": "SwiftUI's snappy and smooth springs, as for the other roles: the recordings found show no toggle to measure",
+        "what": "the knob of a switch crosses (toggle), a check box fills (check), a radio button's dot grows (radio)"
       }
     }
   },

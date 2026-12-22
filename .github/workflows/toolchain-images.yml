@@ -1,11 +1,14 @@
-# Publishes the Switch toolchain images built from this repository's recipes to
+# Publishes the toolchain images built from this repository's recipes to
 # GitHub's container registry: the Switch demo with devkitA64 r30
-# (platforms/switch/scripts, `aurore-devkita64-r30`) and the Switch 2 toolchain
+# (platforms/switch/scripts, `aurore-devkita64-r30`), the Switch 2 toolchain
 # (platforms/switch2/scripts, `ounce-devkit-drako3d`, also pinned by digest by
-# the other repositories that build for the Switch 2).
+# the other repositories that build for the Switch 2) and the PS5 toolchain
+# (platforms/ps5/scripts, `aurore-ps5`, for the apps' CI and the contributors:
+# 20 minutes to build; the `ps5` job of ci-optional.yml builds the recipe itself
+# and never reads this image).
 #
-# Why: both recipes run `dkp-pacman -Sy`, and pkg.devkitpro.org answers 403 to
-# CI runners from time to time. ci.yaml pulls the image tagged with the hash of
+# Why: the two Switch recipes run `dkp-pacman -Sy`, and pkg.devkitpro.org answers 403 to
+# CI runners from time to time. ci-optional.yml pulls the image tagged with the hash of
 # its recipe (tools/ci/image_tag.sh) and builds it only when there is none, so the
 # live sync happens here, once per recipe, with retries, and never in a pull
 # request. A tag that exists is not built again; the schedule retries a build
@@ -18,6 +21,7 @@ on:
     paths:
       - "platforms/switch/scripts/**"
       - "platforms/switch2/scripts/**"
+      - "platforms/ps5/scripts/**"
       - "tools/ci/image_tag.sh"
       - ".github/workflows/toolchain-images.yml"
   schedule:
@@ -41,6 +45,9 @@ jobs:
           - context: platforms/switch2/scripts
             image: ounce-devkit-drako3d
             scope: switch2
+          - context: platforms/ps5/scripts
+            image: aurore-ps5
+            scope: ps5
     permissions:
       contents: read
       packages: write
@@ -62,6 +69,11 @@ jobs:
         run: |
           repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.image }}"
           tag=$(tools/ci/image_tag.sh "${{ matrix.context }}")
+          # The PS5's also by its compiler and SDK, as people look for it
+          if [ "${{ matrix.scope }}" = ps5 ]; then
+            . platforms/ps5/scripts/toolchain.env
+            echo "pins=$repo:llvm${LLVM_VERSION}-sdk${PS5_SDK_COMMIT:0:9}" >> "$GITHUB_OUTPUT"
+          fi
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if docker manifest inspect "$repo:$tag" > /dev/null 2>&1; then
@@ -76,12 +88,13 @@ jobs:
         env:
           REPO: ${{ steps.recipe.outputs.repo }}
           TAG: ${{ steps.recipe.outputs.tag }}
+          PINS: ${{ steps.recipe.outputs.pins }}
           SOURCE: ${{ github.server_url }}/${{ github.repository }}
         run: |
           for try in 1 2 3; do
             if docker buildx build "${{ matrix.context }}" \
                 --push --metadata-file meta.json \
-                --tag "$REPO:$TAG" --tag "$REPO:latest" \
+                --tag "$REPO:$TAG" --tag "$REPO:latest" ${PINS:+--tag "$PINS"} \
                 --label "org.opencontainers.image.source=$SOURCE" \
                 --cache-from type=gha,scope=${{ matrix.scope }} \
                 --cache-to type=gha,scope=${{ matrix.scope }},mode=max; then
@@ -93,5 +106,5 @@ jobs:
             echo "::warning::the build failed (try $try of 3), waiting 5 minutes"
             sleep 300
           done
-          echo "::error::${{ matrix.image }} was not built: pkg.devkitpro.org answers 403? The schedule tries again."
+          echo "::error::${{ matrix.image }} was not built: for a Switch, pkg.devkitpro.org answers 403? The schedule tries again."
           exit 1

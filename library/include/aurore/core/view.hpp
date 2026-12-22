@@ -1863,6 +1863,11 @@ class View
      */
     void setStyleState(StyleState state, bool on);
     bool hasStyleState(StyleState state);
+    /**
+     * Follows the mouse and the press (hasStyleState(HOVER) and (PRESSED))
+     * without any state style: for a view that draws them itself.
+     */
+    void setTracksPointer(bool tracks);
 
     /**
      * Animates the changes of style properties instead of applying them at

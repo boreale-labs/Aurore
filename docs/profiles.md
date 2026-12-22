@@ -81,7 +81,7 @@ Each native profile (`windows`, `macos`, `gnome`, `kde`, `android`, `ios`) has a
 
 ## Motion (`[motion]`)
 
-A profile moves as its platform does: each **role** of movement has a duration and a curve, taken from the platform's own tokens (the `motion` table of its guide, `tests/references/guides/<id>.json`). The roles are `show`, `hide` (a view fades in and out), `highlight` (the focus), `press`, `collapse`, `scroll` (a list going to its target, and snapping back), `toast`, `dropdown`, and, for the [transitions](#page-and-dialog-transitions), `page_in` and `page_out` (a page arrives, a page leaves), `dialog` and `dialog_out` (a dialog appears, goes), `dialog_fade` (its opacity, and the backdrop behind a sheet, both ways), `sheet` and `sheet_out` (a sheet slides in, out).
+A profile moves as its platform does: each **role** of movement has a duration and a curve, taken from the platform's own tokens (the `motion` table of its guide, `tests/references/guides/<id>.json`). The roles are `show`, `hide` (a view fades in and out), `highlight` (the focus), `press`, `collapse`, `scroll` (a list going to its target, and snapping back), `toast`, `dropdown`, and, for the [transitions](#page-and-dialog-transitions), `page_in` and `page_out` (a page arrives, a page leaves), `dialog` and `dialog_out` (a dialog appears, goes), `dialog_fade` (its opacity, and the backdrop behind a sheet, both ways), `sheet` and `sheet_out` (a sheet slides in, out), and, for the [controls](#controls), `toggle` (a switch's knob crosses), `check` (a check box fills) and `radio` (a radio button's dot grows).
 
 ```ini
 [motion]
@@ -408,8 +408,29 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | `button` | `rect` (default), `pill` | `Button`: the style's corner radius, or ends rounded fully |
 | `page` | none (default: a fade), `cut`, `fade`, `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
 | `focus` | `ring` (default), `ring-thin`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, the accent tinted behind the view (no ring), or a lighter tint |
+| `switch`, `checkbox`, `radio`, `slider` | none (default: Aurore's own), `fluent`, `appkit`, `uikit`, `material`, `adwaita`, `breeze` | The [controls](#controls), each drawn as that toolkit does |
 
-The sidebar, dialog, toast and button are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
+The sidebar, dialog, toast, button and controls are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
+
+### Controls
+
+The six native profiles draw the switch, the check box, the radio button and the slider of their platform: `windows` picks `fluent` for the four slots, `macos` `appkit`, `ios` `uikit`, `android` `material`, `gnome` `adwaita`, `kde` `breeze`. The other profiles name none, and keep Aurore's look: the words "On" and "Off", a round check mark, a round knob.
+
+| | Switch | Check box | Radio button | Slider (track, thumb) |
+|---|---|---|---|---|
+| `fluent` | 40x20, knob 12 (14 hovered, 17x14 pressed) | 20, corners 4 | 20, dot 12 (14, 10) | 4, 22 with a dot that grows |
+| `appkit` | 38x22, knob 20 | 16, corners 5 | 16, dot 5 | 6, 24x20 |
+| `uikit` | 64x28, knob 39x24, green | a check mark at the end of the line | the same | 6, 39x24 |
+| `material` | 52x32, knob 16 off, 24 on, 28 pressed | 18, corners 2 | 20, dot 12 | 16 cut 6 px around a 4x44 handle |
+| `adwaita` | 46x26, knob 20 | 20, corners 6 | 20, dot 8 | 6, 24x18 |
+| `breeze` | 36x18 on a 12 px groove, knob 18 | 16 in 20, corners 4 | 16 in 20, dot 6 | 6, 18 |
+
+- A `BooleanCell` shows the switch at the end of its line, or a check box before its title with `setControl(BooleanControl::CHECKBOX)` (XML: `control="checkbox"`; `text` keeps the words). A `RadioCell` shows its radio button in both states, before its title. A `Slider`, and so a `SliderCell`, is drawn as the platform's; `setPointerSize` then does nothing.
+- The marks (`ControlMark`, `views/control_mark.hpp`) show the hover and the press of their cell, and move with the roles `toggle`, `check` and `radio`, at once when the motion is reduced.
+- What is on takes the accent (`aurore/button/primary_enabled_background`), except the green of iOS. What is off is the toolkit's own black or white tint, and Material's roles come from the accent's tones.
+- The list of a `Dropdown` and the rows Cadran dresses keep their own look.
+
+The measures are in `core/controls.cpp`; the `controls` of each guide's table say where each was read (`official` for Windows, Android, GNOME and KDE, `measured` on the HIG's figures for Apple's) and `ctest -R host_profile_reference` compares them. Not measured yet: the knob of the macOS 26 switch, the slider and the check mark's size on iOS, and how long Apple's controls take to move.
 
 ## Code
 
