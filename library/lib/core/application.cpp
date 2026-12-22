@@ -165,11 +165,17 @@ static std::thread screenRestWatchdog;
 static std::atomic<bool> screenRestWatchdogStop { false };
 static constexpr int64_t SCREEN_REST_FREEZE_MS = 15000;
 
-// The CPU boost (acquireCpuBoost): the platform only sees the first holder and the last release
+// The CPU boost (acquireCpuBoost): the platform only sees the first holder and the last release.
+// Closed by exit() before the platform goes, open again at the next init().
 static CpuBoostCounter cpuBoostCounter([](bool on)
     {
-    if (Platform* p = Application::getPlatform())
-        p->setCpuBoost(on); });
+    Platform* p = Application::getPlatform();
+    if (!p)
+        return;
+    // Before the call: the platform says a failure on the next line
+    Logger::debug("cpu: boost {}", on ? "on" : "off");
+    p->setCpuBoost(on); });
+static std::atomic<bool> cpuBoostRefusalLogged { false };
 
 static int64_t restNowMs()
 {
@@ -243,6 +249,9 @@ bool Application::init()
     }
 
     Logger::info("Using platform {}", platform->getName());
+
+    cpuBoostRefusalLogged = false;
+    cpuBoostCounter.open(); // closed by the last exit()
 
     // The platform's layout preset, unless the app chose one
     // (Application::usePreset); AURORE_PRESET over both
@@ -1715,8 +1724,9 @@ void Application::exit()
     if (screenRestTimer.phase() == ScreenRestPhase::REST && platform)
         platform->setPanelPower(true);
 
-    // The CPU back to normal, whoever still holds the boost
-    cpuBoostCounter.releaseAll();
+    // The CPU back to normal, whoever still holds the boost, and nobody raises it again: a task
+    // still running would let go after the platform is gone, and leave the CPU raised
+    cpuBoostCounter.close();
 
     // The async thread first: a task still running must not reach views
     // or textures freed below
@@ -3261,7 +3271,14 @@ CpuBoostGuard::~CpuBoostGuard()
 
 void Application::acquireCpuBoost()
 {
-    cpuBoostCounter.acquire();
+    if (!cpuBoostCounter.acquire())
+    {
+        if (!cpuBoostRefusalLogged.exchange(true))
+            Logger::debug("cpu: boost refused, the app is closing");
+        return;
+    }
+    if (Logger::isEnabled(LogLevel::LOG_VERBOSE, "cpu"))
+        Logger::verbose("cpu: boost held by {}", cpuBoostCounter.holders());
 }
 
 void Application::releaseCpuBoost()

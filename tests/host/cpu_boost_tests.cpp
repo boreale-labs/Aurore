@@ -6,6 +6,8 @@
 
 #include <aurore/core/cpu_boost.hpp>
 
+#include <atomic>
+#include <chrono>
 #include <thread>
 #include <vector>
 
@@ -57,6 +59,37 @@ static void test_release_all()
     CHECK(c.holders() == 1 && calls.size() == 3 && calls[2] == true);
 }
 
+static void test_close()
+{
+    std::vector<bool> calls;
+    CpuBoostCounter c([&](bool on)
+        { calls.push_back(on); });
+    CHECK(c.acquire());
+    CHECK(c.acquire());
+    c.close(); // the exit: off, whoever holds
+    CHECK(c.holders() == 0);
+    CHECK(calls.size() == 2 && calls[1] == false);
+    CHECK(!c.acquire()); // a job that starts too late
+    CHECK(c.holders() == 0 && calls.size() == 2);
+    c.release(); // its release, and those of the holders the close let go
+    c.release();
+    c.close(); // twice: nothing more
+    CHECK(c.holders() == 0 && calls.size() == 2);
+    c.open(); // another init()
+    CHECK(c.acquire());
+    CHECK(c.holders() == 1 && calls.size() == 3 && calls[2] == true);
+}
+
+static void test_close_with_nobody()
+{
+    int calls = 0;
+    CpuBoostCounter c([&](bool)
+        { calls++; });
+    c.close();
+    CHECK(!c.acquire());
+    CHECK(calls == 0 && c.holders() == 0);
+}
+
 static void test_no_sink()
 {
     CpuBoostCounter c;
@@ -85,12 +118,44 @@ static void test_threads()
     CHECK(ons == offs && ons >= 1);
 }
 
+// The exit closes the counter while jobs still ask: off is the last word, and the sink (which
+// reaches the platform) is never called after close() returns
+static void test_close_while_threads_ask()
+{
+    std::atomic<bool> on { false }, closed { false }, late { false }, stop { false };
+    CpuBoostCounter c([&](bool now)
+        {
+            if (closed)
+                late = true;
+            on = now; });
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 4; t++)
+        threads.emplace_back([&]
+            {
+                while (!stop)
+                {
+                    c.acquire();
+                    c.release();
+                } });
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    c.close();
+    closed = true;
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    stop = true;
+    for (auto& t : threads)
+        t.join();
+    CHECK(!on && !late && c.holders() == 0);
+}
+
 int main()
 {
     test_first_on_last_off();
     test_release_without_holder();
     test_release_all();
+    test_close();
+    test_close_with_nobody();
     test_no_sink();
     test_threads();
+    test_close_while_threads_ask();
     return CHECK_DONE("cpu_boost");
 }

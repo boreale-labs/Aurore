@@ -196,7 +196,13 @@ bool SwitchPlatform::canSetBacklightBrightness()
 
 void SwitchPlatform::setCpuBoost(bool on)
 {
-    appletSetCpuBoostMode(on ? ApmCpuBoostMode_FastLoad : ApmCpuBoostMode_Normal);
+    // Called with the counter's lock held (Application::acquireCpuBoost): one call at a time
+    static Result lastFailure = 0;
+    const Result rc           = appletSetCpuBoostMode(on ? ApmCpuBoostMode_FastLoad : ApmCpuBoostMode_Normal);
+    // The same refusal at every job (a system before 7.0.0) is said once
+    if (R_FAILED(rc) && rc != lastFailure)
+        Logger::warning("cpu: boost {} refused by the system: 0x{:X}", on ? "on" : "off", rc);
+    lastFailure = R_FAILED(rc) ? rc : 0;
 }
 
 void SwitchPlatform::setPanelPower(bool on)

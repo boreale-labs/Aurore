@@ -187,7 +187,7 @@ After `idleSeconds` without a button, touch or click, `onWarning` is called; `wa
 
 ## Raising the CPU for loading work
 
-An install or a compression runs faster with the CPU raised (the Switch's `appletSetCpuBoostMode`). Several jobs can overlap, so the boost is counted: `Application::acquireCpuBoost()` and `releaseCpuBoost()` (from any thread) tell `Platform::setCpuBoost()` only at the first holder and the last release, and everyone still holding is released at exit. Prefer the guard, which lets go on every way out of a scope:
+An install or a compression runs faster with the CPU raised (the Switch's `appletSetCpuBoostMode`). Several jobs can overlap, so the boost is counted: `Application::acquireCpuBoost()` and `releaseCpuBoost()` (from any thread) tell `Platform::setCpuBoost()` only at the first holder and the last release, and everyone still holding is released at exit. From there on the boost is refused: a job that asks while the app closes holds nothing, so the CPU is never left raised by a release that comes after the platform is gone. An app needs no call of its own to put the CPU back. Prefer the guard, which lets go on every way out of a scope:
 
 ```cpp
 void install(const Job& job)
@@ -197,4 +197,4 @@ void install(const Job& job)
 }
 ```
 
-The default `setCpuBoost` does nothing (only the Switch implements it). The counting is `CpuBoostCounter` (`core/cpu_boost.hpp`), tested on the host.
+The default `setCpuBoost` does nothing (only the Switch implements it). The counting is `CpuBoostCounter` (`core/cpu_boost.hpp`), tested on the host. Each change is logged at debug level under the module `cpu`, the holders at verbose level, and a refusal by the system as a warning, once for a same error in a row.
