@@ -32,6 +32,9 @@ class NotificationManager : public Box
     ~NotificationManager() override;
 
     void notify(const std::string& text, View* leading = nullptr);
+
+  private:
+    void animatePill(Notification* notification, float show, float timeout);
 };
 
 }; // namespace aurore

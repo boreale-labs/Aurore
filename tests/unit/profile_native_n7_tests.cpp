@@ -92,8 +92,8 @@ AURORE_TEST(desktop_profiles_are_built_in_and_well_formed)
             AURORE_CHECK(values->hasMetric(name));
         // Every slot and variant is one this version draws
         const std::set<std::string> sidebars { "list", "rail", "tabbar", "navigation-view" }, dialogs { "center", "sheet", "sheet-top" },
-            toasts { "top-right", "bottom-center", "bottom-right" }, buttons { "rect", "pill", "fluent" },
-            focuses { "ring", "ring-thin", "ring-double", "fill", "hover" };
+            toasts { "top-right", "bottom-center", "bottom-right", "bottom-pill" }, buttons { "rect", "pill", "fluent", "adwaita" },
+            focuses { "ring", "ring-thin", "ring-double", "ring-inset", "fill", "hover" };
         AURORE_CHECK(sidebars.count(profile->components.at("sidebar")));
         AURORE_CHECK(dialogs.count(profile->components.at("dialog")));
         AURORE_CHECK(toasts.count(profile->components.at("toast")));
@@ -117,8 +117,8 @@ AURORE_TEST(desktop_profiles_each_pick_their_own_look)
     AURORE_CHECK_EQ(get("windows", "button"), std::string("fluent"));
     AURORE_CHECK_EQ(get("macos", "dialog"), std::string("sheet-top"));
     AURORE_CHECK_EQ(get("macos", "button"), std::string("pill"));
-    AURORE_CHECK_EQ(get("gnome", "toast"), std::string("bottom-center"));
-    AURORE_CHECK_EQ(get("gnome", "button"), std::string("pill"));
+    AURORE_CHECK_EQ(get("gnome", "toast"), std::string("bottom-pill"));
+    AURORE_CHECK_EQ(get("gnome", "button"), std::string("adwaita"));
     // The default never changes by itself
     AURORE_CHECK_EQ(aurore::Application::getProfileId(), std::string("aurore"));
 }
@@ -248,6 +248,116 @@ AURORE_TEST(windows_buttons_have_the_states_of_winui)
         aurore::Application::setUserProfile("");
         aurore::Application::refreshProfile();
     }
+}
+
+// libadwaita's button and .suggested-action, as GTK 4.24 draws them over the
+// window's colour (tests/references/guides/gnome.json)
+AURORE_TEST(gnome_buttons_have_the_states_of_libadwaita)
+{
+    for (const bool dark : { false, true })
+    {
+        Harness h;
+        h.platform()->setThemeVariant(dark ? aurore::ThemeVariant::DARK : aurore::ThemeVariant::LIGHT);
+        aurore::Application::setUserProfile("gnome");
+        aurore::Application::refreshProfile();
+        auto* box = new aurore::Box(aurore::Axis::ROW);
+        box->setPadding(40);
+        box->setAlignItems(aurore::AlignItems::FLEX_START);
+        auto add = [box](const char* text, const aurore::ButtonStyle* style)
+        {
+            auto* button = new aurore::Button();
+            button->setText(text);
+            button->setWidth(160);
+            button->setMarginRight(20);
+            button->registerClickAction([](aurore::View*)
+                { return true; });
+            if (style)
+                button->setStyle(style);
+            box->addView(button);
+            return button;
+        };
+        aurore::Button* first  = add("First", nullptr);
+        aurore::Button* plain  = add("Default", nullptr);
+        aurore::Button* accent = add("Primary", &aurore::BUTTONSTYLE_PRIMARY);
+        aurore::Button* off    = add("Disabled", nullptr);
+        off->setState(aurore::ButtonState::DISABLED);
+        h.push(new aurore::Activity(box));
+        h.tap(aurore::BUTTON_LEFT); // the focus shows with keys, not after a touch
+        h.settle();
+        AURORE_CHECK_EQ(first->getHeight(), 34.0f);
+
+        auto near = [&h](aurore::View* view, float y, int rgb)
+        {
+            aurore::Rect f   = view->getFrame();
+            const auto shot  = h.screenshot();
+            const auto pixel = shot.at((int)f.getMinX() + 20, (int)(f.getMinY() + y));
+            bool same        = true;
+            for (int i = 0; i < 3; i++)
+                same = same && std::abs((int)pixel[i] - (rgb >> (16 - 8 * i) & 0xff)) <= 2;
+            if (!same)
+                std::printf("got %02x%02x%02x, wanted %06x\n", pixel[0], pixel[1], pixel[2], rgb);
+            return same;
+        };
+        AURORE_CHECK(near(plain, 8, dark ? 0x38383b : 0xe6e6e7));
+        AURORE_CHECK(near(off, 8, dark ? 0x2d2d31 : 0xf0f0f1));
+        AURORE_CHECK(near(accent, 8, 0x3584e4));
+        // The ring is inside the button, 2 wide, and nothing is around it
+        AURORE_CHECK(near(first, -1, dark ? 0x222226 : 0xfafafb));
+        AURORE_CHECK(!near(first, 1, dark ? 0x38383b : 0xe6e6e7));
+        AURORE_CHECK(near(first, 3, dark ? 0x38383b : 0xe6e6e7));
+
+        aurore::Rect f = plain->getFrame();
+        h.mouseMove(f.getMidX(), f.getMidY());
+        h.settle();
+        AURORE_CHECK(near(plain, 8, dark ? 0x434346 : 0xdddddd));
+        h.touchDown(f.getMidX(), f.getMidY());
+        h.advance(400);
+        AURORE_CHECK(near(plain, 8, dark ? 0x646467 : 0xbebec0));
+        h.touchUp();
+        h.settle();
+
+        f = accent->getFrame();
+        h.mouseMove(f.getMidX(), f.getMidY());
+        h.settle();
+        AURORE_CHECK(near(accent, 8, 0x4990e7));
+        h.touchDown(f.getMidX(), f.getMidY());
+        h.advance(400);
+        AURORE_CHECK(near(accent, 8, 0x2a6ab7));
+        h.touchUp();
+        h.settle();
+        // On the accent, the ring stands 1 off: 3 around it
+        h.tap(aurore::BUTTON_LEFT);
+        aurore::Application::giveFocus(accent);
+        h.settle();
+        AURORE_CHECK(near(accent, -1, dark ? 0x222226 : 0xfafafb));
+        AURORE_CHECK(near(accent, -2, dark ? 0x517993 : 0x7faddc));
+        aurore::Application::setUserProfile("");
+        aurore::Application::refreshProfile();
+    }
+}
+
+// White reads at accent_ink at least on the nine accents of the desktop (adw-accent-color.c)
+AURORE_TEST(gnome_keeps_white_on_the_accents_of_the_desktop)
+{
+    Harness h;
+    const float asked = std::strtof(aurore::Application::getProfiles().find("gnome")->behavior.at("accent_ink").c_str(), nullptr);
+    AURORE_CHECK(asked > 1.0f);
+    for (uint32_t c : { 0x3584e4u, 0x2190a4u, 0x3a944au, 0xc88800u, 0xed5b00u, 0xe62d42u, 0xd56199u, 0x9141acu, 0x6f8396u })
+        AURORE_CHECK(aurore::Theme::contrast(nvgRGB(255, 255, 255), nvgRGB(c >> 16, c >> 8 & 0xff, c & 0xff)) >= asked);
+}
+
+// Up from under the edge, opaque and as wide as its text; then smaller and gone
+AURORE_TEST(gnome_toast_slides_up_as_a_pill)
+{
+    Harness h;
+    ForcedProfile forced("gnome");
+    h.push(new aurore::Activity(makeTabs()));
+    h.settle();
+    aurore::Application::notify("Settings saved");
+    h.advance(600);
+    aurore::Application::notify("A second one, longer than the first");
+    h.advance(600);
+    AURORE_CHECK(h.matchesReference("profile_gnome_toasts"));
 }
 
 int main(int argc, char** argv)

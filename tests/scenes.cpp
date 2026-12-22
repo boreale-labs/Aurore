@@ -555,13 +555,7 @@ std::vector<Scene> scenes()
         [](Harness&)
         { aurore::Application::popActivity(); } });
 
-    // A toast
-    list.push_back({ "toast", page(buttonsRow()), {}, [](Harness& h)
-        {
-            aurore::Application::notify("Toast message");
-            h.advance(600);
-        },
-        nullptr });
+    // A toast coming and going
     list.push_back({ "toast-show", page(buttonsRow()), {}, nullptr, [](Harness&)
         { aurore::Application::notify("Toast message"); } });
 

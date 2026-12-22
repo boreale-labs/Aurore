@@ -179,6 +179,18 @@ AURORE_TEST(profile_colors_go_between_the_library_and_the_app)
                      light.getColor("aurore/button/primary_enabled_background"))
         >= 4.5f);
 
+    // Unless the profile asks for its own text down to another contrast (accent_ink)
+    for (const char* ink : { "", "2.9", "none" })
+    {
+        const std::string id = std::string("inked") + (*ink == '2' ? "-low" : *ink ? "-wrong"
+                                                                                   : "");
+        AURORE_CHECK(aurore::Application::registerProfile("[profile]\nid = " + id + "\n[providers]\naccent = system\n"
+            + (*ink ? std::string("[behavior]\naccent_ink = ") + ink + "\n" : std::string())
+            + "[light]\naurore/button/primary_enabled_text = #ffffff\n"));
+        useProfile(h, id.c_str(), 0xC88800); // 2.98:1 under white
+        AURORE_CHECK_EQ(same(light.getColor("aurore/button/primary_enabled_text"), nvgRGB(255, 255, 255)), *ink == '2');
+    }
+
     // A theme with a page of its own derives everything
     AURORE_CHECK(aurore::Theme::load("[light]\nbackground = #102030\ntext = #ffffff\naccent = #ff8800\n"));
     AURORE_CHECK(same(light.getColor("aurore/clear"), nvgRGB(0x10, 0x20, 0x30)));

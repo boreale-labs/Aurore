@@ -538,12 +538,13 @@ void ThemeValues::addDefaults(const StringMap<NVGcolor>& colors)
     reapplyTheme();
 }
 
-void ThemeValues::setProfileColors(const StringMap<NVGcolor>& seeds, const StringMap<NVGcolor>& colors)
+void ThemeValues::setProfileColors(const StringMap<NVGcolor>& seeds, const StringMap<NVGcolor>& colors, float accentInk)
 {
     if (seeds.empty() && colors.empty() && this->profileSeeds.empty() && this->profileColors.empty())
         return;
-    this->profileSeeds  = seeds;
-    this->profileColors = colors;
+    this->profileSeeds     = seeds;
+    this->profileColors    = colors;
+    this->profileAccentInk = accentInk;
     this->rebuildBase();
     reapplyTheme();
 }
@@ -613,7 +614,7 @@ void Theme::addDefaults(const StringMap<NVGcolor>& colors)
 }
 
 void Theme::setProfileColors(const std::map<std::string, std::string>& both, const std::map<std::string, std::string>& light,
-    const std::map<std::string, std::string>& dark, std::vector<std::string>* warnings)
+    const std::map<std::string, std::string>& dark, std::vector<std::string>* warnings, float accentInk)
 {
     for (ThemeVariant variant : { ThemeVariant::LIGHT, ThemeVariant::DARK })
     {
@@ -627,7 +628,7 @@ void Theme::setProfileColors(const std::map<std::string, std::string>& both, con
                 else if (warnings && (part != &both || variant == ThemeVariant::LIGHT))
                     warnings->push_back(key + ": \"" + value + "\" is not a colour, skipped");
             }
-        get(variant).getValues()->setProfileColors(seeds, colors);
+        get(variant).getValues()->setProfileColors(seeds, colors, accentInk);
     }
 }
 
@@ -1848,7 +1849,7 @@ static ThemeBackground resolveBackground(const BackgroundSpec* spec, int v)
 // A theme that changes no surface (an accent alone) keeps what the profile
 // colours itself: a focus ring that is not in the accent, a disabled button. The
 // ink the profile puts on the accent stays only while it reads there.
-static void keepProfileColors(ColorMap& derived, const ColorMap& profile)
+static void keepProfileColors(ColorMap& derived, const ColorMap& profile, float accentInk)
 {
     static const std::pair<std::string_view, std::string_view> INKS[] = {
         { "aurore/button/primary_enabled_text", "aurore/button/primary_enabled_background" },
@@ -1859,7 +1860,7 @@ static void keepProfileColors(ColorMap& derived, const ColorMap& profile)
         bool reads = true;
         for (auto& [ink, fill] : INKS)
             if (auto it = derived.find(fill); key == ink && it != derived.end())
-                reads = Theme::contrast(color, it->second) >= 4.5f;
+                reads = Theme::contrast(color, it->second) >= accentInk;
         if (reads)
             derived.erase(key);
     }
@@ -1885,7 +1886,10 @@ static ResolvedTheme resolveTheme(const ParsedTheme& theme, bool decodeImages = 
                 seeds[key] = color;
         ColorMap overlay = derivePalette(seeds, base);
         if (!seeds.contains("background") && !seeds.contains("surface") && !seeds.contains("text"))
-            keepProfileColors(overlay, Theme::get(variant).getValues()->getProfileColors());
+        {
+            const ThemeValues* values = Theme::get(variant).getValues();
+            keepProfileColors(overlay, values->getProfileColors(), values->getProfileAccentInk());
+        }
         for (int slot : { 0, v + 1 })
             for (auto& [key, color] : theme.colors[slot])
             {
