@@ -169,6 +169,11 @@ static void glfwWindowPositionCallback(GLFWwindow* window, int windowXPos, int w
     }
 }
 
+static void glfwWindowFocusCallback(GLFWwindow* window, int focused)
+{
+    Application::getWindowFocusChangedEvent()->fire(focused == GLFW_TRUE);
+}
+
 GLFWVideoContext::GLFWVideoContext(const std::string& windowTitle, uint32_t windowWidth, uint32_t windowHeight, float windowX, float windowY)
 {
     if (!glfwInit())
@@ -347,6 +352,7 @@ GLFWVideoContext::GLFWVideoContext(const std::string& windowTitle, uint32_t wind
     glfwSetInputMode(window, GLFW_STICKY_KEYS, GLFW_TRUE);
     glfwSetFramebufferSizeCallback(window, glfwWindowFramebufferSizeCallback);
     glfwSetWindowPosCallback(window, glfwWindowPositionCallback);
+    glfwSetWindowFocusCallback(window, glfwWindowFocusCallback);
 
 #ifdef AURORE_USE_OPENGL
     glfwMakeContextCurrent(window);

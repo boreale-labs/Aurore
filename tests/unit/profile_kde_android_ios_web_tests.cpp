@@ -273,6 +273,59 @@ AURORE_TEST(kde_buttons_and_menus_have_the_states_of_breeze)
         AURORE_CHECK(is(open, 0, dark ? 0x5abaec : 0x399acc));
         AURORE_CHECK(is(open, 4, dark ? 0x264a5e : 0xbde0f2));
         AURORE_CHECK(is(more, 4, dark ? 0x1c1f22 : 0xf4f5f5));
+        // The menu's outline is one line of pixels, inside its edge
+        AURORE_CHECK(is(open, -4, dark ? 0x4c4e51 : 0xc6c8c9));
+        AURORE_CHECK(is(open, -3, dark ? 0x1c1f22 : 0xf4f5f5));
+    }
+}
+
+// The colours of a real Kirigami page's bars (Breeze 6.8.4), in the middle of each part
+AURORE_TEST(kde_progress_bars_are_breezes)
+{
+    for (const bool dark : { false, true })
+    {
+        Harness h;
+        h.platform()->setThemeVariant(dark ? aurore::ThemeVariant::DARK : aurore::ThemeVariant::LIGHT);
+        ForcedProfile forced("kde");
+        auto* box = new aurore::Box(aurore::Axis::COLUMN);
+        box->setPadding(40);
+        auto* bar  = new aurore::ProgressBar();
+        auto* busy = new aurore::ProgressBar();
+        for (aurore::View* view : { (aurore::View*)bar, (aurore::View*)busy })
+        {
+            view->setWidth(296);
+            view->setMarginBottom(20);
+            box->addView(view);
+        }
+        bar->setValue(0.6f);
+        busy->setIndeterminate(true);
+        h.push(new aurore::Activity(box));
+        h.step(2);
+        const auto image = h.screenshot();
+        const auto near  = [&image](float x, float y, int rgb)
+        {
+            const auto pixel = image.at((int)x, (int)y);
+            for (int i = 0; i < 3; i++)
+                if (std::abs((int)pixel[i] - ((rgb >> (16 - 8 * i)) & 0xff)) > 2)
+                    return false;
+            return true;
+        };
+        const float x = bar->getX(), y = bar->getY();
+        for (const float row : { 0.0f, 5.0f })
+        {
+            AURORE_CHECK(near(x + 80, y + row, dark ? 0x447c99 : 0x84bcda));
+            AURORE_CHECK(near(x + 240, y + row, dark ? 0x585a5c : 0xbbbdbe));
+        }
+        AURORE_CHECK(near(x + 80, y + 3, dark ? 0x3584ae : 0x72c2eb));
+        AURORE_CHECK(near(x + 240, y + 3, dark ? 0x3e4144 : 0xd2d3d5));
+        // Its stripes, 14 of the accent and 14 of a third of it
+        int full = 0, soft = 0;
+        for (int i = 10; i < 280; i++)
+        {
+            full += near(x + i, busy->getY() + 3, 0x3daee9);
+            soft += near(x + i, busy->getY() + 3, dark ? 0x294d61 : 0xbadcef);
+        }
+        AURORE_CHECK(full > 110 && soft > 110);
     }
 }
 

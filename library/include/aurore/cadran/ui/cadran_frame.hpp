@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 JigSawFr
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Cadran — Aurore's look, after PlayGuard's and PlayShelf's 2026 design
+// Cadran — Aurore's look, after PlayGuard's and Pulka's 2026 design
 // boards: the navy and cool-white palettes, an icon rail for a sidebar, the
 // app's mark and a status pill in the header, cards in place of lists, the
 // figures in Sora. These set up the frame every screen shares; an app's tabs

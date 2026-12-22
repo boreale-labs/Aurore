@@ -4,6 +4,7 @@
 
 #include <aurore/core/application.hpp>
 #include <aurore/views/progress_spinner.hpp>
+#include <aurore/views/theme_icon.hpp>
 
 #include "control_paint.hpp"
 
@@ -66,8 +67,29 @@ void ProgressSpinner::setControlKit(ControlKit kit)
     this->invalidate();
 }
 
+// qqc2-desktop-style's BusyIndicator: the theme's `process-working-symbolic`, a turn
+// in 2 s. False without that theme (another system, a Linux without Breeze)
+bool ProgressSpinner::drawIcon(NVGcontext* vg, float cx, float cy, float side, NVGcolor ink, Style style, FrameContext* ctx)
+{
+    if (side != this->iconSize)
+    {
+        this->iconSize = side;
+        this->icon.reset(makeThemeIconLabel("progress", side));
+    }
+    if (!this->icon)
+        return false;
+    this->icon->setTextColor(ink);
+    this->icon->setAlpha(this->getAlpha());
+    nvgSave(vg);
+    nvgTranslate(vg, cx, cy);
+    nvgRotate(vg, 2 * NVG_PI * this->animationValue);
+    this->icon->draw(vg, -side / 2, -side / 2, side, side, style, ctx);
+    nvgRestore(vg);
+    return true;
+}
+
 // The platform's own, at the size it is given: the stroke follows
-void ProgressSpinner::drawKit(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+void ProgressSpinner::drawKit(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     const SpinnerSpec& spec = spinnerSpec(this->kit);
     const ControlColors c   = ControlColors::of(this->kit, ctx);
@@ -103,9 +125,11 @@ void ProgressSpinner::drawKit(NVGcontext* vg, float x, float y, float width, flo
         return;
     }
 
-    const bool plain     = this->kit == ControlKit::ADWAITA || this->kit == ControlKit::BREEZE; // the text's colour
-    const NVGcolor ink   = this->customBarColor ? this->barColor : plain ? c.text
-                                                                         : c.fill;
+    const bool plain   = this->kit == ControlKit::ADWAITA || this->kit == ControlKit::BREEZE; // the text's colour
+    const NVGcolor ink = this->customBarColor ? this->barColor : plain ? c.text
+                                                                       : c.fill;
+    if (this->kit == ControlKit::BREEZE && this->drawIcon(vg, cx, cy, side, ink, style, ctx))
+        return;
     const SpinnerArc arc = spinnerArc(this->kit, phase);
     if (this->kit == ControlKit::ADWAITA)
         markArc(vg, cx, cy, r, 0, 2 * NVG_PI, stroke, this->a(markFade(ink, 0.15f)));
@@ -122,7 +146,7 @@ void ProgressSpinner::draw(NVGcontext* vg, float x, float y, float width, float 
 {
     if (this->kit != ControlKit::NONE)
     {
-        this->drawKit(vg, x, y, width, height, ctx);
+        this->drawKit(vg, x, y, width, height, style, ctx);
         return;
     }
     NVGcolor baseColor = this->customBarColor ? this->barColor : Application::getTheme()["aurore/spinner/bar_color"];

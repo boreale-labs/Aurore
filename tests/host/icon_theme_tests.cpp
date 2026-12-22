@@ -80,7 +80,7 @@ static void test_find()
     touch(a + "symbolic/actions/edit-find-symbolic.svg");
     touch(a + "symbolic/status/dialog-error-symbolic.svg");
     write(b + "index.theme", BREEZE_INDEX);
-    for (const char* file : { "actions/22/configure.svg", "actions/16/configure.svg", "actions/64/configure.svg", "actions/16@2x/configure.svg", "places/16/folder.svg" })
+    for (const char* file : { "actions/22/configure.svg", "actions/16/configure.svg", "actions/64/configure.svg", "actions/16@2x/configure.svg", "places/16/folder.svg", "actions/22/process-working-symbolic.svg" })
         touch(b + file);
     // A theme of the user's, with one icon, that inherits from Breeze; and one that inherits from itself
     write(p + "index.theme", "# a comment\n[Icon Theme]\nInherits = breeze, hicolor\nDirectories=22/actions\n[22/actions]\nSize=22\n");
@@ -110,13 +110,14 @@ static void test_find()
     CHECK(icon_theme::find(dirs, { "Adwaita" }, "adwaita", "ghost", 24).empty());
     CHECK(icon_theme::find(dirs, { "Adwaita" }, "material", "search", 24).empty());
 
-    // Breeze: the drawing made for the size, then the nearest ones
+    // Breeze: the drawing made for the size, then a larger one, a smaller one, and those of denser screens
     const V small = icon_theme::find(dirs, { "breeze" }, "breeze", "settings", 16);
-    CHECK(small.size() == 4 && small[0] == b + "actions/16/configure.svg" && small[1] == b + "actions/22/configure.svg");
+    CHECK(small.size() == 4 && small[0] == b + "actions/16/configure.svg" && small[1] == b + "actions/22/configure.svg" && small[3] == b + "actions/16@2x/configure.svg");
     CHECK(icon_theme::find(dirs, { "breeze" }, "breeze", "settings", 22).front() == b + "actions/22/configure.svg");
-    CHECK(icon_theme::find(dirs, { "breeze" }, "breeze", "settings", 32).front() == b + "actions/16@2x/configure.svg");
+    CHECK(icon_theme::find(dirs, { "breeze" }, "breeze", "settings", 32).front() == b + "actions/64/configure.svg");
     CHECK(icon_theme::find(dirs, { "breeze" }, "breeze", "settings", 100).front() == b + "actions/64/configure.svg");
     CHECK((icon_theme::find(dirs, { "breeze" }, "breeze", "folder", 22) == V { b + "places/16/folder.svg" }));
+    CHECK(icon_theme::find(dirs, { "breeze" }, "breeze", "progress", 32).front() == b + "actions/22/process-working-symbolic.svg");
     // The user's theme before the stock one, which has what it lacks
     CHECK(icon_theme::find(dirs, { "Paper", "breeze" }, "breeze", "settings", 16).front() == p + "22/actions/configure.svg");
     CHECK(icon_theme::find(dirs, { "Paper", "breeze" }, "breeze", "folder", 16).front() == b + "places/16/folder.svg");

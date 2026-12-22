@@ -21,4 +21,10 @@ class Label;
  */
 Label* makeIconLabel(const std::string& text, float size);
 
+/**
+ * The SVG of the active icon theme for a logical name of `core/icon_theme.cpp`, drawn as
+ * `makeIconLabel` does; nullptr when no icon theme is active, or when it lacks that icon.
+ */
+Label* makeThemeIconLabel(const std::string& logical, float size);
+
 } // namespace aurore

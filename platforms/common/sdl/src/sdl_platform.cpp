@@ -364,7 +364,17 @@ bool SDLPlatform::processEvent(SDL_Event* event)
         || event->type == SDL_EVENT_DISPLAY_ORIENTATION)
     {
         this->safeAreaMayHaveChanged();
+#if !defined(IOS) && !defined(TVOS) && !defined(ANDROID)
+        if (event->type == SDL_EVENT_WINDOW_FOCUS_GAINED)
+            Application::getWindowFocusChangedEvent()->fire(true);
+#endif
     }
+#if !defined(IOS) && !defined(TVOS) && !defined(ANDROID)
+    else if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST)
+    {
+        Application::getWindowFocusChangedEvent()->fire(false);
+    }
+#endif
 #else
     else if (event->type == SDL_WINDOWEVENT)
     {
@@ -380,6 +390,10 @@ bool SDLPlatform::processEvent(SDL_Event* event)
             default:
                 break;
         }
+#if !defined(IOS) && !defined(TVOS) && !defined(ANDROID)
+        if (event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED || event->window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            Application::getWindowFocusChangedEvent()->fire(event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED);
+#endif
         auto* manager = this->inputManager;
         if (event->window.event == SDL_WINDOWEVENT_LEAVE)
         {

@@ -98,7 +98,7 @@ ADDS = ["themes", "styles", "views", "layout", "text", "focus", "platforms", "sp
 PLATFORMS = ["Nintendo Switch", "Android", "iOS", "Windows", "macOS", "Linux", "PS4", "PS Vita", "New 3DS", "Browser"]
 MADE_WITH = [
     ("PlayGuard", "https://github.com/boreale-labs/PlayGuard", "playguard"),
-    ("PlayShelf", "https://github.com/boreale-labs/PlayShelf", "playshelf"),
+    ("Pulka", "https://github.com/boreale-labs/Pulka", "pulka"),
     ("Moonlight-Switch", "https://github.com/XITRIX/Moonlight-Switch", "moonlight"),
     ("wiliwili", "https://github.com/xfangfang/wiliwili", "wiliwili"),
     ("switchfin", "https://github.com/dragonflylee/switchfin", "switchfin"),

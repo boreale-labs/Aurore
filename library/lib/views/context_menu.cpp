@@ -178,6 +178,7 @@ ContextMenu::ContextMenu(View* anchor)
     this->panel->setThemeColor("backgroundColor", this->material ? "aurore/highlight/background" : "aurore/background"); // surfaceContainer, or lifted by its tone
     this->panel->setThemeColor("borderColor", "aurore/sidebar/separator");
     this->panel->setBorderThickness(1);
+    this->panel->setBorderInside(true);
     this->panel->setShadowType(ShadowType::GENERIC);
     this->panel->setShadowVisibility(true);
     this->panel->setElevation(ElevationRole::MENU);

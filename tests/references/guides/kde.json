@@ -127,7 +127,7 @@
     },
     "spinner": {
       "status": "official",
-      "source": "qqc2-desktop-style (master), BusyIndicator.qml, read 2026-12-22: 36, a turn in 2000 ms; it turns an icon, drawn here as an arc of 3",
+      "source": "qqc2-desktop-style (master), BusyIndicator.qml, read 2026-12-22: 36, a turn in 2000 ms; it turns process-working-symbolic, read from the system's Breeze; an arc of 3 stands for it without that theme",
       "size": 36,
       "cycle_ms": 2000
     },

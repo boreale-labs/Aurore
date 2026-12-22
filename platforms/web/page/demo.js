@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // The demo's page in a browser (platforms/web/README.md), as PlayGuard's and
-// PlayShelf's simulators: starts aurore_demo (the Emscripten build of the
+// Pulka's simulators: starts aurore_demo (the Emscripten build of the
 // demo) in the canvas with the settings of the address, gives it an
 // on-screen pad and the tools under the screen.
 //
