@@ -29,7 +29,7 @@ bool taken = sink.yes(notice);
 
 ## The token
 
-`subscribe` returns a `HookToken`. The subscription lasts as long as the token: let it go out of scope, `reset()` it, or move another token over it, and the subscriber is unplugged. Keep the token in the object that owns the subscriber, so the two end together. `detach()` keeps the subscription for good (for a subscriber that lives as long as the program). A token is move-only and must not outlive its hook; the core's hooks live as long as the program.
+`subscribe` returns a `HookToken`. The subscription lasts as long as the token: let it go out of scope, `reset()` it, or move another token over it, and the subscriber is unplugged. Keep the token in the object that owns the subscriber, so the two end together. `detach()` keeps the subscription for good (for a subscriber that lives as long as the program). A token is move-only and must not outlive its hook; the core's hooks, the Logger's sinks, the Profiler's counters and the inspector's panels are never destroyed, so a token kept in a global of the app may be freed at exit.
 
 A subscriber may subscribe, unplug itself or unplug another while it is called: the question or the event runs on a copy of the list.
 

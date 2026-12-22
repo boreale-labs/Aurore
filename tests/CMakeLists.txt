@@ -65,6 +65,11 @@ add_executable(aurore_cache_tests unit/cache_tests.cpp)
 target_link_libraries(aurore_cache_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_cache_tests)
 
+# A text too long for its label is cut inside it, whatever its alignment
+add_executable(aurore_label_tests unit/label_tests.cpp)
+target_link_libraries(aurore_label_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_label_tests)
+
 # A box never keeps naming a descendant that was removed or freed
 add_executable(aurore_focus_tests unit/focus_tests.cpp)
 target_link_libraries(aurore_focus_tests PRIVATE Aurore::test)

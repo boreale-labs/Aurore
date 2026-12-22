@@ -60,6 +60,22 @@ aurore_host_test(build_label build_label_tests.cpp)
 aurore_host_test(hooks hooks_tests.cpp)
 target_link_libraries(aurore_host_hooks PRIVATE Threads::Threads)
 
+# HookTokens kept in globals, freed after the library's own statics: the lists
+# they unplug from are still there. The real library, and AddressSanitizer on
+# the test where it links (a double free in the library is caught too)
+aurore_host_test(exit_tokens exit_tokens_tests.cpp)
+target_link_libraries(aurore_host_exit_tokens PRIVATE Aurore::aurore)
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_FLAGS -fsanitize=address)
+check_cxx_source_compiles("int main() { return 0; }" AURORE_HAVE_ASAN)
+unset(CMAKE_REQUIRED_FLAGS)
+if (AURORE_HAVE_ASAN AND NOT MSVC)
+    target_compile_options(aurore_host_exit_tokens PRIVATE -fsanitize=address -fno-omit-frame-pointer)
+    target_link_options(aurore_host_exit_tokens PRIVATE -fsanitize=address)
+    # Leaks aside: the lists are kept on purpose
+    set_tests_properties(host_exit_tokens PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
+endif ()
+
 # core/inflate.hpp: zlib streams (the compressed catalogs), against Python's zlib
 aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/inflate.cpp)
 

@@ -35,12 +35,17 @@ class DetailCell : public RecyclerCell
 
     bool setBoundText(const std::string& text) override;
 
+    void onLayout() override;
+
   protected:
     AccessibilityRole getDefaultAccessibilityRole() override { return AccessibilityRole::CELL; }
     // Its title.
     std::string getDefaultAccessibilityLabel() override;
     // Its detail, and any other text shown in it (a state, a note).
     std::string getDefaultAccessibilityValue() override;
+
+  private:
+    bool built = false; // title and detail found
 };
 
 } // namespace aurore
