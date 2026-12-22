@@ -21,13 +21,31 @@ const std::string LONG_TEXT = "A detail far too long for the narrow label it is 
 const int WIDTH  = 300;
 const int MARGIN = 400; // the label starts there, with room on both sides
 
-// The columns drawn on, on the row of a view: first and last (-1, -1: none)
+// What is drawn, in columns or in rows: first and last (-1, -1: none)
 struct Ink
 {
     int first = -1;
     int last  = -1;
 };
 
+// The rows drawn on around the middle of a view, over `reach` on both sides
+Ink rowsOf(const aurore::test::Image& image, const aurore::Rect& frame, int reach)
+{
+    Ink ink;
+    const int middle = (int)frame.getMidY();
+    for (int y = std::max(0, middle - reach); y < std::min(image.height, middle + reach); y++)
+        for (int x = (int)frame.getMinX(); x < (int)frame.getMaxX(); x++)
+            if (image.at(x, y)[0] > 60)
+            {
+                if (ink.first < 0)
+                    ink.first = y;
+                ink.last = y;
+                break;
+            }
+    return ink;
+}
+
+// The columns drawn on, on the row of a view
 Ink inkOf(const aurore::test::Image& image, const aurore::Rect& frame)
 {
     Ink ink;
@@ -282,4 +300,65 @@ AURORE_TEST(letters_are_spaced)
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);
+}
+
+// A font taller than its em (0.97 above the baseline, 0.29 below): its middle is on the
+// label's, on one line or several, and not above
+AURORE_TEST(tall_font_is_centred)
+{
+    Harness h;
+    AURORE_CHECK(aurore::Application::loadFontFromFile("test/tall", AURORE_ASSET("font/sora_bold_latin.ttf")));
+    const float size     = 60;
+    const float baseline = size * (0.97f - 0.29f) / 2; // under the middle of a line
+    auto* box            = blackScreen();
+    auto* single         = labelOf("H", aurore::HorizontalAlign::LEFT);
+    auto* roomy          = labelOf("H", aurore::HorizontalAlign::CENTER);
+    auto* wrapped        = labelOf("H\nH", aurore::HorizontalAlign::LEFT);
+    wrapped->setSingleLine(false);
+    roomy->setHeight(100);
+    for (auto* label : { single, roomy, wrapped })
+    {
+        label->setFont(aurore::Application::getFont("test/tall"));
+        label->setFontSize(size);
+        label->setLineHeight(1.5f);
+        label->setMarginTop(40);
+        box->addView(label);
+    }
+    h.push(new aurore::Activity(box));
+    h.settle();
+
+    const auto shot = h.screenshot();
+    for (auto* label : { single, roomy })
+        AURORE_CHECK(std::fabs(rowsOf(shot, label->getFrame(), 50).last + 1 - (label->getFrame().getMidY() + baseline)) <= 1.0f);
+    // The last of two lines, from the top of the label: a line of 1 em, 1.5 em lower than the first
+    AURORE_CHECK(std::fabs(rowsOf(shot, wrapped->getFrame(), 90).last + 1 - (wrapped->getFrame().getMinY() + size * 2 + baseline)) <= 1.0f);
+}
+
+// A text that scrolls by is cut on its sides, not under its letters
+AURORE_TEST(scrolling_text_keeps_its_descenders)
+{
+    Harness h;
+    AURORE_CHECK(aurore::Application::loadFontFromFile("test/tall", AURORE_ASSET("font/sora_bold_latin.ttf")));
+    auto* box   = blackScreen();
+    auto* still = labelOf("gypq gypq gypq gypq gypq gypq", aurore::HorizontalAlign::LEFT);
+    auto* moves = labelOf("gypq gypq gypq gypq gypq gypq", aurore::HorizontalAlign::LEFT);
+    for (auto* label : { still, moves })
+    {
+        label->setFont(aurore::Application::getFont("test/tall"));
+        label->setFontSize(60);
+        label->setLineHeight(1);
+        label->setMarginTop(60);
+        box->addView(label);
+    }
+    h.push(new aurore::Activity(box));
+    h.settle();
+    moves->setAnimated(true);
+    h.advance(16);
+
+    const auto shot = h.screenshot();
+    const Ink a = rowsOf(shot, still->getFrame(), 55), b = rowsOf(shot, moves->getFrame(), 55);
+    AURORE_CHECK_EQ(b.last - (int)moves->getFrame().getMidY(), a.last - (int)still->getFrame().getMidY());
+    AURORE_CHECK_EQ(b.first - (int)moves->getFrame().getMidY(), a.first - (int)still->getFrame().getMidY());
+    const Ink sides = inkOf(shot, moves->getFrame());
+    AURORE_CHECK(sides.first >= MARGIN - 1 && sides.last <= MARGIN + WIDTH);
 }
