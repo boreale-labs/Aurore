@@ -769,8 +769,10 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
     {
         nvgSave(vg);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | vertAlign);
-        float scissorHeight = this->getDrawnFontSize() * lineHeight;
-        nvgIntersectScissor(vg, x, y, width, scissorHeight < height ? height : scissorHeight);
+        // Cut on its sides only: what a letter has above or below its line of 1 em is kept, half a line at most
+        const float line    = this->getDrawnFontSize() * lineHeight;
+        const float clipped = std::max(line, height);
+        nvgIntersectScissor(vg, x, y - line / 2, width, clipped + line);
 
         float baseX   = x - this->scrollingAnimation;
         float spacing = style["aurore/label/scrolling_animation_spacing"];
