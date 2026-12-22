@@ -26,11 +26,11 @@ namespace
 
     // Material 3's DropdownMenu (Menu.kt, MenuTokens): against its anchor, from
     // its narrowest to its widest, and 80 % of its size when closed
-    constexpr float MATERIAL_MIN_WIDTH = 112;
-    constexpr float MATERIAL_MAX_WIDTH = 280;
-    constexpr float MATERIAL_CLOSED    = 0.8f;
+    constexpr float MENU_MIN_WIDTH = 112;
+    constexpr float MENU_MAX_WIDTH = 280;
+    constexpr float MENU_CLOSED    = 0.8f;
 
-    bool isMaterial() { return Application::getVariant("menu") == "material"; }
+    bool isMaterialMenu() { return Application::getVariant("menu") == "material"; }
 
     // A picture for a path, a Material Icons glyph otherwise
     View* makeIcon(const std::string& icon)
@@ -73,7 +73,7 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
         this->setHideClickAnimation(true);
         this->setTracksPointer(true);
     }
-    if (isMaterial())
+    if (isMaterialMenu())
     {
         this->material = true;
         this->setHideClickAnimation(true);
@@ -139,7 +139,7 @@ void ContextMenuItem::draw(NVGcontext* vg, float x, float y, float width, float 
 ContextMenu::ContextMenu(View* anchor)
     : Box(Axis::COLUMN)
     , anchor(anchor)
-    , material(isMaterial())
+    , material(isMaterialMenu())
 {
     this->dimBackground();
 
@@ -152,8 +152,8 @@ ContextMenu::ContextMenu(View* anchor)
     Style style = Application::getStyle();
     if (this->material)
     {
-        this->panel->setMinWidth(MATERIAL_MIN_WIDTH);
-        this->panel->setMaxWidth(MATERIAL_MAX_WIDTH);
+        this->panel->setMinWidth(MENU_MIN_WIDTH);
+        this->panel->setMaxWidth(MENU_MAX_WIDTH);
     }
     else
         this->panel->setWidth(style["aurore/menu/width"]);
@@ -291,7 +291,7 @@ void ContextMenu::grow()
     const float to                  = this->closing ? 0.0f : 1.0f;
     this->grown.to(to, Motion::scaled(spatial.duration), spatial.curve);
     this->shown.to(to, Motion::scaled(effects.duration), effects.curve);
-    const float scale = MATERIAL_CLOSED + (1.0f - MATERIAL_CLOSED) * this->grown.get();
+    const float scale = MENU_CLOSED + (1.0f - MENU_CLOSED) * this->grown.get();
 
     // calculateTransformOrigin: the edge it shares with the anchor, else the middle of what they share
     const auto origin = [](float from, float to, float anchorFrom, float anchorTo)
