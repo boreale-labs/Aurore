@@ -7,6 +7,7 @@
 
 #include <cstring>
 #include <iostream>
+#include <aurore/core/application.hpp>
 #include <aurore/core/box.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/thread.hpp>
@@ -111,7 +112,11 @@ void GLFWImeManager::preedit_callback(GLFWwindow* window, int preeditCount,
 void GLFWImeManager::char_callback(GLFWwindow* window, unsigned int codepoint)
 {
     if (!showIME)
+    {
+        // For the list around the focus
+        Application::typeText((char32_t)codepoint);
         return;
+    }
     // Typed over the selected text
     if (openDialog && openDialog->takeSelection())
     {

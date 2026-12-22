@@ -30,6 +30,7 @@ segmented = uikit
 # UIKit's caret is not published: the core's blink stands in for it
 caret = system
 haptics = system
+type-ahead = none
 
 [providers]
 accent = system

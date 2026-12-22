@@ -28,6 +28,7 @@
 #include <aurore/core/screen_rest.hpp>
 #include <aurore/core/style.hpp>
 #include <aurore/core/theme.hpp>
+#include <aurore/core/type_ahead.hpp>
 #include <aurore/core/type_scale.hpp>
 #include <aurore/core/view.hpp>
 #include <aurore/core/window_material.hpp>
@@ -525,6 +526,18 @@ class Application
     static const CaretBlink& getCaretBlink() { return Application::caretBlink; }
     /// Reads both again: call it after the system's setting changed (called by refreshProfile).
     static void applyCaretBlink();
+
+    /// How letters typed search a list, and an open drop-down list: the profile's
+    /// `[behavior] type-ahead` and `type-ahead-dropdown` (docs/profiles.md, "Typing in a list").
+    static const TypeAheadSpec& getTypeAhead(bool dropdown = false) { return dropdown ? Application::typeAheadDropdown : Application::typeAhead; }
+
+    /**
+     * A text a keyboard typed (UTF-8), for the list the focus is in: each platform's
+     * input calls it with what the system made of a key. Read with the frame's
+     * input; ignored while a text is being edited.
+     */
+    static void typeText(const std::string& text);
+    static void typeText(char32_t character) { Application::typeText(characterToUtf8(character)); }
 
     /// The mouse, as this frame read it.
     static const MouseState& getMouseState() { return Application::currentMouseState; }
@@ -1156,6 +1169,23 @@ class Application
     inline static PointerStyle pointerStyle = PointerStyle::NONE;
     inline static PointerShape pointerShape = PointerShape::ARROW;
     inline static CaretBlink caretBlink;
+    inline static TypeAheadSpec typeAhead, typeAheadDropdown;
+
+    static void applyTypeAhead();
+    /// The list around the focus that letters search now, or nullptr
+    static TypeAheadTarget* typeAheadTarget();
+    /// Whether a key that stands for `button` is a letter for that list instead
+    static bool isKeyTyped(AuroreKeyCombination key, ControllerButton button);
+    static void keyPressed(const KeyState& state);
+    static void processTypedText();
+    struct TypedText
+    {
+        std::string text;
+        AuroreKeyCombination key; ///< the one it came with
+    };
+    inline static std::vector<TypedText> typedText; ///< since the last frame
+    inline static AuroreKeyCombination lastKey { AURORE_KBD_KEY_UNKNOWN };
+    inline static std::map<int, bool> mappedKeysDown; ///< the keys of the key map held down: true when it is typed, not a button
     inline static bool systemSounds = false; ///< setSystemSounds(): the user's
     static AudioPlayer* systemSoundPlayer(); ///< the platform's, when the user asked for it
     static void updatePointerShape(View* under);

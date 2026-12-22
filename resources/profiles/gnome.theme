@@ -34,6 +34,9 @@ glyphs = auto
 # GTK: gtk-cursor-blink-time and -timeout, and its fade (gtktext.c); the user's own read over it
 caret = 1200 fade 10000
 pointer = system
+# GtkTreeView's search field, and GtkDropDown's that filters
+type-ahead = 5000 field
+type-ahead-dropdown = filter
 # White on the accent, whichever of its nine is picked: the lightest of them reads at 2.9:1
 accent_ink = 2.9
 

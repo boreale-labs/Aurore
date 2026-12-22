@@ -9,6 +9,7 @@
 
 #include <aurore/core/box.hpp>
 #include <aurore/core/event.hpp>
+#include <aurore/core/type_ahead.hpp>
 #include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
 #include <aurore/views/state_layer.hpp>
@@ -112,8 +113,9 @@ class DropdownItem : public Box
     StateLayer layer; ///< Material's
 };
 
-/// The list a ControlDropdown opens: use ControlDropdown::open()
-class DropdownList : public Box
+/// The list a ControlDropdown opens: use ControlDropdown::open(). Letters typed on a
+/// keyboard go to a line or, where the profile says `filter`, keep those that start with them
+class DropdownList : public Box, public TypeAheadTarget
 {
   public:
     DropdownList(ControlKit kit, const std::string& title, const std::vector<std::string>& values, float fontSize, int selected,
@@ -123,6 +125,15 @@ class DropdownList : public Box
     /// Where the list is in the window, its outline included
     const DropdownFit& getFit() const { return this->fit; }
     DropdownItem* getItem(int index) const { return this->items[index]; }
+
+    /// What was typed to search it
+    const std::string& getTypedText() const { return this->search.getText(); }
+
+    bool takesTyping() override;
+    bool isTyping() override;
+    bool erasesTyping() override { return this->filtering; }
+    bool ownsLetters() override { return true; }
+    bool typed(const std::string& character) override;
 
     bool isTranslucent() override { return true; }
     View* getDefaultFocus() override;
@@ -153,6 +164,10 @@ class DropdownList : public Box
     bool closing = false, moving = false;
     Animatable clock = 0.0f; ///< ms since it started to open or to close
 
+    TypeAhead search;
+    bool filtering = false; ///< the field of the search is over the lines
+
+    void filter();
     void place();
     void run(float ms, std::function<void(bool)> then);
     void close(int index);

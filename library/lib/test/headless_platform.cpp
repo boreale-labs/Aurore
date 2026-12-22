@@ -351,8 +351,12 @@ void HeadlessInputManager::setKey(AuroreKeyboardScancode key, bool pressed)
     else
         keys.erase(key);
     KeyState state;
-    state.key     = key;
-    state.mods    = 0;
+    state.key  = key;
+    state.mods = 0;
+    for (const auto& [held, mod] : { std::pair(AURORE_KBD_KEY_LEFT_SHIFT, AURORE_KBD_MODIFIER_SHIFT), std::pair(AURORE_KBD_KEY_RIGHT_SHIFT, AURORE_KBD_MODIFIER_SHIFT),
+             std::pair(AURORE_KBD_KEY_LEFT_CONTROL, AURORE_KBD_MODIFIER_CTRL), std::pair(AURORE_KBD_KEY_LEFT_ALT, AURORE_KBD_MODIFIER_ALT) })
+        if (keys.contains(held))
+            state.mods |= mod;
     state.pressed = pressed;
     getKeyboardKeyStateChanged()->fire(state);
 }

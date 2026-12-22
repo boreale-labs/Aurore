@@ -134,6 +134,9 @@ aurore_host_test(window_material window_material_tests.cpp ${PROJECT_SOURCE_DIR}
 # The caret's blink, the pointer's and the vibrations' names, the system's sounds
 aurore_host_test(feedback feedback_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/feedback.cpp)
 
+# Letters typed in a list: how lines are compared and each platform's rule
+aurore_host_test(type_ahead type_ahead_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/type_ahead.cpp)
+
 # The system's accent: what each provider reads (portal, registry, macOS index),
 # a value that makes no colour, the contrast fallback, the derived theme's text
 aurore_host_test(system_appearance system_appearance_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)

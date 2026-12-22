@@ -339,6 +339,12 @@
       "value": null,
       "status": "documented",
       "source": "the trackpad's are the system's own"
+    },
+    {
+      "key": "type-ahead",
+      "value": "1000",
+      "status": "unverified",
+      "source": "NSTableView's allowsTypeSelect, on by default; its time is not published, read 2026-12-22"
     }
   ],
   "scroll": {

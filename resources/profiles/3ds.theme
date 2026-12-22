@@ -21,6 +21,7 @@ toast = bottom-center
 
 [behavior]
 glyphs = nintendo
+type-ahead = none
 
 [metrics]
 aurore/applet_frame/padding_sides = 12

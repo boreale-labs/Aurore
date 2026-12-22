@@ -27,7 +27,7 @@ inline constexpr const char* PROFILE_NEUTRAL = "aurore";
  * `[colors]`, `[light]`, `[dark]` and `[metrics]` tokens in the format of a theme file.
  *
  * Read so far: `[colors]`, `[light]`, `[dark]`, `[metrics]`, `[type]`, `[motion]`, `[scroll]`, `[providers] accent` and `window`,
- * `[behavior] glyphs`, `confirm`, `caret`, `pointer` and `haptics`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
+ * `[behavior] glyphs`, `confirm`, `caret`, `pointer`, `haptics`, `type-ahead` and `type-ahead-dropdown`; the other keys change no rendering yet. Keys it does not know are kept in `unknown`
  * (section.key) and logged, so a newer file loses nothing.
  */
 struct Profile
