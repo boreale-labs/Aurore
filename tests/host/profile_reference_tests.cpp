@@ -213,6 +213,23 @@ static void test_controls(const std::string& where, const json& ref)
         compare("dropdown", "dropdown", { { "box_height", s.boxHeight }, { "box_min_width", s.boxMinWidth }, { "box_radius", s.boxRadius }, { "box_padding", s.boxPadding }, { "arrow", s.arrow }, { "arrow_inset", s.arrowInset }, { "arrow_gap", s.arrowGap }, { "row_height", s.rowHeight }, { "label_gap", s.labelGap }, { "box_bottom", s.boxBottom }, { "box_left", s.boxLeft }, { "box_right", s.boxRight }, { "label_top", s.labelTop }, { "label_size", s.labelSize }, { "label_line", s.labelLine }, { "value_line", s.valueLine }, { "away", s.away }, { "min_width", s.minWidth }, { "max_height", s.maxHeight }, { "radius", s.radius }, { "border", s.border }, { "top", s.top }, { "bottom", s.bottom }, { "item_margin", s.itemMargin }, { "item_height", s.itemHeight }, { "touch_height", s.touchHeight }, { "item_gap", s.itemGap }, { "item_radius", s.itemRadius }, { "item_padding", s.itemPadding }, { "check", s.check }, { "check_gap", s.checkGap }, { "pill", s.pill }, { "pill_width", s.pillWidth }, { "pill_pressed", s.pillPressed }, { "offset", s.offset }, { "side", s.side }, { "tail", s.tail }, { "open_ms", s.open }, { "close_ms", s.close } });
         test_dropdown_place(where, s);
     }
+    if (const ToastSpec* toast = toastSpec(kitOf("toast")))
+    {
+        const ToastSpec& s = *toast;
+        compare("toast", "toast", { { "max_width", s.maxWidth }, { "max_share", s.maxShare }, { "min_height", s.minHeight }, { "radius", s.radius }, { "border", s.border }, { "margin", s.margin }, { "gap", s.gap }, { "count", (float)s.count }, { "padding_top", s.paddingTop }, { "padding_bottom", s.paddingBottom }, { "padding_left", s.paddingLeft }, { "padding_right", s.paddingRight }, { "text_size", s.text.size }, { "text_line", s.text.line }, { "text_weight", (float)s.text.weight }, { "icon", s.icon }, { "icon_gap", s.iconGap }, { "button_height", s.buttonHeight }, { "button_min_width", s.buttonMinWidth }, { "button_padding", s.buttonPadding }, { "button_radius", s.buttonRadius }, { "button_gap", s.buttonGap }, { "button_top", s.buttonTop }, { "button_under", s.buttonUnder }, { "close", s.close }, { "close_margin", s.closeMargin }, { "close_cross", s.closeCross }, { "travel", s.travel } });
+        // As wide as what is in it, never wider than it may, whatever the window
+        const float lead = s.icon > 0 ? s.icon + s.iconGap : 0;
+        for (const float window : { 320.0f, 600.0f, 1280.0f })
+            for (const float text : { 40.0f, 250.0f, 340.0f, 2000.0f })
+                for (const float button : { 0.0f, 84.0f })
+                {
+                    const ToastFit fit = fitToast(s, text, button, lead, window);
+                    CHECK(fit.width <= std::min(s.maxWidth, window * s.maxShare) + 0.01f && fit.width <= window - 2 * s.margin + 0.01f);
+                    CHECK(fit.text > 0 && fit.text <= text && (!fit.under || (button > 0 && s.buttonUnder > 0)));
+                }
+        CHECK(fitToast(s, 40, 84, lead, 1280).text == 40 && !fitToast(s, 40, 84, lead, 1280).under);
+        CHECK(fitToast(s, 340, 84, lead, 1280).under == (s.buttonUnder > 0));
+    }
     if (const DialogSpec* dialog = dialogSpec(kitOf("dialog")))
     {
         const DialogSpec& s = *dialog;

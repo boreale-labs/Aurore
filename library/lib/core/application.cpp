@@ -2845,8 +2845,8 @@ static View* deepestViewAt(View* view, Point position)
 
 View* Application::viewUnder(Point position)
 {
-    if (View* action = Application::notificationManager ? Application::notificationManager->actionAt(position) : nullptr)
-        return action;
+    if (View* notice = Application::notificationManager ? Application::notificationManager->viewAt(position) : nullptr)
+        return notice;
     View* content = Application::activitiesStack.empty() ? nullptr : Application::activitiesStack.back()->getContentView();
     return content ? content->hitTest(position) : nullptr;
 }

@@ -1,7 +1,7 @@
 # The KDE profile: the look of Plasma's apps (Breeze), as an inspiration, no
 # asset of KDE's: denser than the neutral profile, a 5 px corner radius, a
 # focus drawn on the edge of what has it, Breeze's own colours, and the
-# notifications at the bottom right. The accent and the font are the desktop's
+# notifications in the middle of the bottom edge. The accent and the font are the desktop's
 # (the portal's accent-color, fontconfig's sans-serif).
 schema = 1
 name = KDE
@@ -16,7 +16,7 @@ header = breeze
 sidebar = global-drawer
 dialog = breeze
 page = slide-fade
-toast = bottom-right
+toast = breeze
 button = breeze
 focus = frame
 switch = breeze
@@ -53,7 +53,7 @@ highlight = 100 bezier(0.215, 0.61, 0.355, 1)
 press = 50 bezier(0.215, 0.61, 0.355, 1)
 collapse = 200 bezier(0.455, 0.03, 0.515, 0.955)
 scroll = 200 bezier(0.215, 0.61, 0.355, 1)
-toast = 200 bezier(0.215, 0.61, 0.355, 1)
+toast = 200 cubic-out
 dropdown = 100 bezier(0.215, 0.61, 0.355, 1)
 page_in = 200 bezier(0.215, 0.61, 0.355, 1)
 page_out = 200 bezier(0.215, 0.61, 0.355, 1)
@@ -105,7 +105,7 @@ sheet = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
 sheet_scrim = 0.3, 0.3
 # Breeze fills a menu with 30 % of the View colour in the Window's; Kirigami's passive notification
 menu_tone = 1.8, -1.9
-toast = 0 2 9 0 0.4 0.4
+toast = 0 2 5.5 0.35 0.36 0.36
 
 # Breeze's colours (BreezeLight.colors, BreezeDark.colors), under the app's own and a theme file.
 # The ink on the accent is not Breeze's white (2.5:1): it is derived, to read there. Each value has its
@@ -140,8 +140,8 @@ aurore/button/primary_disabled_background = #e3e5e7
 aurore/button/primary_disabled_text = #a8a9aa
 aurore/button/enabled_border_color = #d1d1d2
 aurore/button/disabled_border_color = #e2e2e2
-# Kirigami's passive notification: the Complementary set
-aurore/notification/background = #2a2e32
+# Kirigami's passive notification: the Complementary set at 90 %, its shadow too
+aurore/notification/background = #2a2e32e6
 aurore/notification/text = #fcfcfc
 # No glow behind the page; a chart's bars (chosen)
 cadran/glow = #00000000
@@ -186,7 +186,7 @@ aurore/button/primary_disabled_background = #1f2124
 aurore/button/primary_disabled_text = #6d6f72
 aurore/button/enabled_border_color = #535659
 aurore/button/disabled_border_color = #35383c
-aurore/notification/background = #202326
+aurore/notification/background = #202326e6
 aurore/notification/text = #fcfcfc
 cadran/glow = #00000000
 cadran/bar = #8e9091
@@ -247,10 +247,8 @@ aurore/listitem/selectRadius = 5
 aurore/listitem/indent = 24
 aurore/dropdown/listItemHeight = 44
 
-# Toasts and dialogs
-aurore/notification/corner_radius = 5
-aurore/notification/margin_right = 12
-aurore/notification/spacing = 8
+# Kirigami's passive notification stays 7 s; dialogs
+aurore/animations/notification_timeout = 7000
 aurore/dialog/paddingTopBottom = 40
 aurore/dialog/paddingLeftRight = 64
 aurore/dialog/fontSize = 14
