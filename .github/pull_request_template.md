@@ -29,7 +29,7 @@ makes it the changelog entry release-please writes. A breaking change uses `!` (
 
 - [ ] New behaviour has a test; a fix has a test that fails without it
 - [ ] Changed screenshots in `tests/references/` were looked at and are meant
-- [ ] Public API still builds for PlayGuard and PlayShelf, or the break is in the title (`!`) and the body
+- [ ] Public API still builds for PlayGuard and Pulka, or the break is in the title (`!`) and the body
 - [ ] Docs (`docs/`, `README.md`) follow a change app authors can see
 
 Verified on: <!-- platforms run beyond CI (a console, Windows, macOS…), or "CI only". -->

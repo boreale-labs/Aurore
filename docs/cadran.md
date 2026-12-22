@@ -1,6 +1,6 @@
 # Cadran
 
-Cadran is the look of [PlayGuard](https://github.com/boreale-labs/playguard) and [PlayShelf](https://github.com/boreale-labs/playshelf), now part of Aurore: navy and cool-white palettes, an icon rail for a sidebar, the app's mark and a status pill in the header, cards in place of lists, modals and action sheets, vector icons, figures in Sora, and the language, theme and text size changed while the app runs, in 15 languages.
+Cadran is the look of [PlayGuard](https://github.com/boreale-labs/playguard) and [Pulka](https://github.com/boreale-labs/pulka), now part of Aurore: navy and cool-white palettes, an icon rail for a sidebar, the app's mark and a status pill in the header, cards in place of lists, modals and action sheets, vector icons, figures in Sora, and the language, theme and text size changed while the app runs, in 15 languages.
 
 It lives in `library/include/aurore/cadran/` and `library/lib/cadran/`, its strings in `resources/i18n/<language>/cadran.json`, its emoji in `resources/img/emoji/`, its font in `resources/font/`. It is **GPLv3** (`LICENSE.GPL`): an app built with it is GPLv3.
 

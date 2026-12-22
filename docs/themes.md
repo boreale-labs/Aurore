@@ -207,10 +207,10 @@ Each is read at the top (every variant the file styles) or in `[light]`/`[dark]`
 An app declares, once at start-up and before it loads the user's theme, the pictures a theme may replace, with its own as the fallback:
 
 ```cpp
-// PlayGuard: the loading screen's art; PlayShelf: the placeholder of a game
+// PlayGuard: the loading screen's art; Pulka: the placeholder of a game
 // without a cover, made at most 512 px
 aurore::Theme::addImageSlot("playguard/loading/art", "@res/img/loading_art.png");
-aurore::Theme::addImageSlot("playshelf/cover/placeholder", "@res/img/no_cover.png", 512);
+aurore::Theme::addImageSlot("pulka/cover/placeholder", "@res/img/no_cover.png", 512);
 ```
 
 A theme then replaces it:
@@ -225,7 +225,7 @@ and the app shows whichever is in use, live:
 
 ```xml
 <!-- Follows the theme: the theme's picture, else the app's -->
-<aurore:Image themeImage="playshelf/cover/placeholder" scalingType="fit"/>
+<aurore:Image themeImage="pulka/cover/placeholder" scalingType="fit"/>
 ```
 
 ```cpp
@@ -567,7 +567,7 @@ What keeps colours another way (a cached `NVGcolor`, an image per variant) refre
 
 ## A theme picker in an app
 
-With Cadran (PlayGuard, PlayShelf), everything is there:
+With Cadran (PlayGuard, Pulka), everything is there:
 
 1. Keep `ui::Prefs::theme_file` in the app's settings, next to `theme` ("" for the boards' palettes, `builtin:<id>`, or a path), and hand the prefs over with `ui::use_prefs()` as today.
 2. Say where the user's own files are: `ui::hooks::get().themes_dir = [] { return std::string("sdmc:/config/myapp/themes"); };` (on the desktop, a folder next to the settings). The folder may not exist: the picker then offers the presets only.
