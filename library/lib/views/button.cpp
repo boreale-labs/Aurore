@@ -7,6 +7,7 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/button.hpp>
+#include <aurore/views/elevated_surface.hpp>
 
 #include "control_paint.hpp"
 
@@ -15,6 +16,25 @@ namespace aurore
 
 // Breeze's Button_MinWidth (80) and the frame margins around it, less the room for its shadow
 constexpr float BREEZE_MIN_WIDTH = 82;
+
+// Material 3's ButtonDefaults: MinWidth, and the sides of a button that is only text
+constexpr float MATERIAL_MIN_WIDTH  = 58;
+constexpr float MATERIAL_TEXT_SIDES = 12;
+
+namespace
+{
+    // The shadow of Material 3's level 1, as the [elevation] of the profile writes it
+    const ElevationSpec& materialLevel1()
+    {
+        static const ElevationSpec spec = []
+        {
+            ElevationSpec s;
+            s.shadows = { { 0, 1, 2, 0, { 0.3f, 0.3f } }, { 0, 1, 3, 1, { 0.15f, 0.15f } } };
+            return s;
+        }();
+        return spec;
+    }
+}
 
 constexpr std::string_view buttonXML = R"xml(
     <aurore:Box
@@ -76,7 +96,8 @@ Button::Button()
 
     // The toolkits that draw their button here; the others' names say nothing yet
     this->kit = parseControlKit(Application::getVariant("button"));
-    if (this->kit != ControlKit::FLUENT && this->kit != ControlKit::ADWAITA && this->kit != ControlKit::BREEZE)
+    if (this->kit != ControlKit::FLUENT && this->kit != ControlKit::ADWAITA && this->kit != ControlKit::BREEZE
+        && this->kit != ControlKit::MATERIAL)
         this->kit = ControlKit::NONE;
     if (this->kit != ControlKit::NONE)
         this->setTracksPointer(true);
@@ -84,14 +105,20 @@ Button::Button()
         this->label->setFontWeight(700);
     if (this->kit == ControlKit::BREEZE)
         this->setMinWidth(BREEZE_MIN_WIDTH);
+    if (this->kit == ControlKit::MATERIAL)
+    {
+        this->label->setFontWeight(500);
+        this->setMinWidth(MATERIAL_MIN_WIDTH);
+        this->layer.follow(this);
+    }
 
     this->applyStyle();
 
     // The profile's button variant: "fluent" draws WinUI's (drawFluent),
-    // "adwaita" libadwaita's (drawAdwaita), "breeze" KDE's (drawBreeze); "pill"
-    // rounds the ends fully (half the height, set when laid out); "rect", or
+    // "adwaita" libadwaita's (drawAdwaita), "breeze" KDE's (drawBreeze), "material"
+    // Android's (drawMaterial), on "pill"'s shape; "pill" rounds the ends fully (half the height, set when laid out); "rect", or
     // none, keeps the style's corner radius.
-    if (Application::getVariant("button") == "pill")
+    if (Application::getVariant("button") == "pill" || this->kit == ControlKit::MATERIAL)
     {
         this->pill = true;
     }
@@ -142,6 +169,23 @@ void Button::applyStyle()
         this->fill = Fill::PLAIN;
     else if (this->kit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor)
         this->fill = Fill::ACCENT;
+    else if (this->kit == ControlKit::MATERIAL && this->style->enabledBackgroundColor.empty())
+        this->fill = this->style->enabledBorderColor.empty() ? Fill::TEXT : Fill::OUTLINE;
+    if (this->kit == ControlKit::MATERIAL)
+    {
+        const float sides = this->fill == Fill::TEXT ? MATERIAL_TEXT_SIDES : style["aurore/button/padding_sides"];
+        this->setPaddingLeft(sides);
+        this->setPaddingRight(sides);
+    }
+    if (this->fill == Fill::OUTLINE || this->fill == Fill::TEXT)
+    {
+        // OutlinedButton's quiet ink and TextButton's accent, where the style takes the core's
+        if (textColor == BUTTONSTYLE_BORDERED.enabledLabelColor)
+            textColor = this->fill == Fill::TEXT ? BUTTONSTYLE_HIGHLIGHT.enabledLabelColor : "aurore/text_secondary";
+        else if (textColor == BUTTONSTYLE_BORDERED.disabledLabelColor)
+            textColor = BUTTONSTYLE_PRIMARY.disabledLabelColor;
+        this->setBorderThickness(0.0f); // drawn here, inside the edge
+    }
     if (this->fill != Fill::NONE)
     {
         // An outline or nothing lifts it, not a shadow
@@ -189,6 +233,8 @@ void Button::draw(NVGcontext* vg, float x, float y, float width, float height, S
             this->drawAdwaita(vg, x, y, width, height, ctx);
         else if (this->kit == ControlKit::BREEZE)
             this->drawBreeze(vg, x, y, width, height, ctx);
+        else if (this->kit == ControlKit::MATERIAL)
+            this->drawMaterial(vg, x, y, width, height, ctx);
         else
             this->drawFluent(vg, x, y, width, height, ctx);
     }
@@ -289,6 +335,31 @@ void Button::drawBreeze(NVGcontext* vg, float x, float y, float width, float hei
     }
 
     markBreezeButton(vg, x, y, width, height, radius, button, fill, outline, c.fill, hover, press, enabled, this->getAlpha());
+}
+
+// Material 3's Button, FilledTonalButton, OutlinedButton and TextButton
+// (Button.kt): a flat shape, lifted by one level under the pointer, and the
+// state layer in the colour of the text. The focus is the profile's "ring-material".
+void Button::drawMaterial(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const bool enabled = this->state == ButtonState::ENABLED;
+    const float radius = std::min(this->getCornerRadius(), std::min(width, height) / 2);
+    if (this->fill == Fill::PLAIN || this->fill == Fill::ACCENT)
+    {
+        // ButtonElevation's own time, not a role of the motion
+        this->hover.to(enabled && this->hasStyleState(StyleState::HOVER) && !this->hasStyleState(StyleState::PRESSED) ? 1.0f : 0.0f,
+            Motion::scaled(120), MotionCurve::fromBezier(0.4f, 0, 0.2f, 1));
+        if (const float lift = this->hover.get(); lift > 0.0f)
+        {
+            const SurfaceShape shape { Rect(x, y, width, height), { radius, radius, radius, radius } };
+            drawElevationShadows(vg, materialLevel1(), ControlColors::of(ControlKit::MATERIAL, ctx).dark, shape, ctx->theme["aurore/shadow"], this->getAlpha() * lift);
+        }
+        markFillRect(vg, x, y, width, height, radius, this->a(ctx->theme[enabled ? this->style->enabledBackgroundColor : this->style->disabledBackgroundColor]));
+    }
+    this->layer.draw(vg, this, x, y, width, height, radius, this->label->getTextColor(), enabled);
+    if (this->fill == Fill::OUTLINE)
+        markStrokeRect(vg, x, y, width, height, radius, Application::getStyle()["aurore/button/border_thickness"],
+            this->a(ctx->theme[enabled ? this->style->enabledBorderColor : this->style->disabledBorderColor]));
 }
 
 void Button::onLayout()

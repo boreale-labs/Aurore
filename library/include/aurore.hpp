@@ -64,6 +64,7 @@
 #include <aurore/views/segmented_control.hpp>
 #include <aurore/views/sidebar.hpp>
 #include <aurore/views/slider.hpp>
+#include <aurore/views/state_layer.hpp>
 #include <aurore/views/tab_frame.hpp>
 
 // Widgets

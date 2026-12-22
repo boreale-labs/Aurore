@@ -52,26 +52,38 @@ class TonalPalette
 };
 
 /// The palettes of a seed colour as Android 12 builds them: accent 1 (the
-/// seed's hue, at least chroma 48), neutral 1 (chroma 4) and neutral 2 (8).
+/// seed's hue, at least chroma 48), accent 2 (chroma 16), neutral 1 (4) and neutral 2 (8).
 struct CorePalette
 {
     explicit CorePalette(uint32_t seed);
 
-    TonalPalette accent1, neutral1, neutral2;
+    TonalPalette accent1, accent2, neutral1, neutral2;
 };
 
 /// The colours a theme takes from a palette, for one variant (Material 3's
-/// roles: primary tone 40 / 80, background 98 / 6, surface 94 / 12, on-surface 10 / 90).
+/// roles: primary tone 40 / 80, background 98 / 6, surface 94 / 12, on-surface 10 / 90…).
 struct DynamicScheme
 {
     uint32_t primary, onPrimary, primaryContainer, onPrimaryContainer;
-    uint32_t background, surface, onSurface;
+    uint32_t secondary, onSecondary, secondaryContainer, onSecondaryContainer;
+    uint32_t background, surface, surfaceHighest, onSurface; ///< `surface` is Material's surfaceContainer
+    uint32_t onSurfaceVariant, outline, outlineVariant;
+    uint32_t inverseSurface, inverseOnSurface;
+    uint32_t error, errorContainer; ///< the same whatever the seed
 };
 
 DynamicScheme dynamicScheme(const CorePalette& palette, bool dark);
 
-/// A theme file's text (docs/themes.md) for `seed`: the accent, the
-/// background, the surface and the text of both variants, from its palettes.
+/// Material 3's own scheme, without a seed (androidx, ColorLightTokens and
+/// ColorDarkTokens): its published values, which the palettes of its purple only come near.
+const DynamicScheme& baselineScheme(bool dark);
+
+/// The `[light]` or `[dark]` of a theme file for a scheme: every key where
+/// Material has a role, so that nothing of the colours under it is left.
+std::string schemeThemeText(const DynamicScheme& scheme, bool dark);
+
+/// A theme file's text (docs/themes.md) for `seed`: the colours of both
+/// variants, from its palettes.
 std::string dynamicThemeText(uint32_t seed);
 
 /// The accent where nothing is filled with it (a text, a focus ring), as

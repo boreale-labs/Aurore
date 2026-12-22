@@ -6,7 +6,9 @@
 #include <functional>
 #include <string>
 #include <aurore/core/box.hpp>
+#include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
+#include <aurore/views/state_layer.hpp>
 
 namespace aurore
 {
@@ -23,7 +25,9 @@ class ContextMenuItem : public Box
 
   private:
     Label* label;
-    bool tinted = false; ///< the "ring-inset" focus: a tint under the pointer or the focus, no ring
+    bool tinted   = false; ///< the "ring-inset" focus: a tint under the pointer or the focus, no ring
+    bool material = false; ///< the "material" menu: a state layer and its ripple
+    StateLayer layer;
 };
 
 // A short list of actions in a popup next to a view: below it, or above
@@ -37,6 +41,9 @@ class ContextMenuItem : public Box
 //     menu->open();
 //
 // ContextMenu::attach() opens one with X (and a long press) on a view.
+//
+// The profile's "menu" variant: "material" is as wide as its longest line,
+// its lines go from edge to edge, and it grows from its anchor.
 class ContextMenu : public Box
 {
   public:
@@ -75,11 +82,15 @@ class ContextMenu : public Box
   private:
     View* anchor;
     Box* panel;
-    Label* title = nullptr;
-    bool closing = false;
+    Label* title  = nullptr;
+    bool closing  = false;
+    bool material = false;
     Rect anchorFrame;
+    Point placed; ///< the panel's corner, without what its opening moves
+    ControlTransition grown, shown; ///< the "material" menu opening and closing
 
     void place();
+    void grow();
     void dimBackground();
 };
 

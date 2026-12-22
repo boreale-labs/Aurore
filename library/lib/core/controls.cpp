@@ -578,4 +578,13 @@ SpinnerArc spinnerArc(ControlKit kit, float phase)
     }
 }
 
+RippleSpot rippleAt(float progress, float width, float height)
+{
+    const float p      = std::clamp(progress, 0.0f, 1.0f);
+    const float radius = std::hypot(width / 2, height / 2) * 2.3f * p; // RippleShader.setRadius
+    // softCircle() of the shader, blurred by its radius; in over 0.13, out from 0.4
+    const float in = std::min(p / 0.13f, 1.0f), out = std::clamp((p - 0.4f) / 0.6f, 0.0f, 1.0f);
+    return { std::min(p * 2, 1.0f), radius * 0.5f, radius * 1.5f, std::min(in, 1.0f - out) };
+}
+
 } // namespace aurore

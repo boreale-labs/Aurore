@@ -35,6 +35,7 @@ class NotificationManager : public Box
 
   private:
     void animatePill(Notification* notification, float show, float timeout);
+    void animateSnackbar(Notification* notification, float timeout);
 };
 
 }; // namespace aurore

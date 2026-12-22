@@ -8,6 +8,7 @@
 #include <aurore/core/box.hpp>
 #include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
+#include <aurore/views/state_layer.hpp>
 
 namespace aurore
 {
@@ -197,20 +198,24 @@ class Button : public Box
     bool textColorOverritten = false;
     bool pill                = false; ///< the profile's "pill" button variant (see onLayout)
 
-    /// The fill a toolkit's variant ("fluent", "adwaita", "breeze") draws itself, with its states
+    /// The fill a toolkit's variant ("fluent", "adwaita", "breeze", "material") draws itself, with its states
     enum class Fill
     {
         NONE, ///< another variant, or a style with colours of its own
         PLAIN,
         ACCENT,
+        OUTLINE, ///< "material" only, as the next
+        TEXT,
     };
     ControlKit kit = ControlKit::NONE; ///< the toolkit the profile's button variant names
     Fill fill      = Fill::NONE;
     ControlTransition hover, press;
+    StateLayer layer; ///< "material"'s hover and ripple
 
     void applyStyle();
     void drawFluent(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
     void drawAdwaita(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
+    void drawMaterial(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
     void drawBreeze(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 
     AURORE_BIND(Label, label, "aurore/button/label");

@@ -243,11 +243,13 @@ uint32_t rgbFromHct(double hue, double chroma, double tone)
 
 CorePalette::CorePalette(uint32_t seed)
     : accent1(0, 0)
+    , accent2(0, 0)
     , neutral1(0, 0)
     , neutral2(0, 0)
 {
     Hct hct        = hctFromRgb(seed);
     this->accent1  = TonalPalette(hct.hue, std::max(48.0, hct.chroma));
+    this->accent2  = TonalPalette(hct.hue, 16.0);
     this->neutral1 = TonalPalette(hct.hue, 4.0);
     this->neutral2 = TonalPalette(hct.hue, 8.0);
 }
@@ -255,26 +257,150 @@ CorePalette::CorePalette(uint32_t seed)
 DynamicScheme dynamicScheme(const CorePalette& p, bool dark)
 {
     DynamicScheme s;
-    s.primary            = p.accent1.tone(dark ? 80 : 40);
-    s.onPrimary          = p.accent1.tone(dark ? 20 : 100);
-    s.primaryContainer   = p.accent1.tone(dark ? 30 : 90);
-    s.onPrimaryContainer = p.accent1.tone(dark ? 90 : 10);
-    s.background         = p.neutral1.tone(dark ? 6 : 98);
-    s.surface            = p.neutral1.tone(dark ? 12 : 94);
-    s.onSurface          = p.neutral1.tone(dark ? 90 : 10);
+    s.primary              = p.accent1.tone(dark ? 80 : 40);
+    s.onPrimary            = p.accent1.tone(dark ? 20 : 100);
+    s.primaryContainer     = p.accent1.tone(dark ? 30 : 90);
+    s.onPrimaryContainer   = p.accent1.tone(dark ? 90 : 10);
+    s.secondary            = p.accent2.tone(dark ? 80 : 40);
+    s.onSecondary          = p.accent2.tone(dark ? 20 : 100);
+    s.secondaryContainer   = p.accent2.tone(dark ? 30 : 90);
+    s.onSecondaryContainer = p.accent2.tone(dark ? 90 : 10);
+    s.background           = p.neutral1.tone(dark ? 6 : 98);
+    s.surface              = p.neutral1.tone(dark ? 12 : 94);
+    s.surfaceHighest       = p.neutral1.tone(dark ? 22 : 90);
+    s.onSurface            = p.neutral1.tone(dark ? 90 : 10);
+    s.onSurfaceVariant     = p.neutral2.tone(dark ? 80 : 30);
+    s.outline              = p.neutral2.tone(dark ? 60 : 50);
+    s.outlineVariant       = p.neutral2.tone(dark ? 30 : 80);
+    s.inverseSurface       = p.neutral1.tone(dark ? 90 : 20);
+    s.inverseOnSurface     = p.neutral1.tone(dark ? 20 : 95);
+    s.error                = baselineScheme(dark).error;
+    s.errorContainer       = baselineScheme(dark).errorContainer;
     return s;
+}
+
+const DynamicScheme& baselineScheme(bool dark)
+{
+    static const DynamicScheme light {
+        .primary              = 0x6750A4,
+        .onPrimary            = 0xFFFFFF,
+        .primaryContainer     = 0xEADDFF,
+        .onPrimaryContainer   = 0x21005D,
+        .secondary            = 0x625B71,
+        .onSecondary          = 0xFFFFFF,
+        .secondaryContainer   = 0xE8DEF8,
+        .onSecondaryContainer = 0x1D192B,
+        .background           = 0xFEF7FF,
+        .surface              = 0xF3EDF7,
+        .surfaceHighest       = 0xE6E0E9,
+        .onSurface            = 0x1D1B20,
+        .onSurfaceVariant     = 0x49454F,
+        .outline              = 0x79747E,
+        .outlineVariant       = 0xCAC4D0,
+        .inverseSurface       = 0x322F35,
+        .inverseOnSurface     = 0xF5EFF7,
+        .error                = 0xB3261E,
+        .errorContainer       = 0xF9DEDC,
+    };
+    static const DynamicScheme night {
+        .primary              = 0xD0BCFF,
+        .onPrimary            = 0x381E72,
+        .primaryContainer     = 0x4F378B,
+        .onPrimaryContainer   = 0xEADDFF,
+        .secondary            = 0xCCC2DC,
+        .onSecondary          = 0x332D41,
+        .secondaryContainer   = 0x4A4458,
+        .onSecondaryContainer = 0xE8DEF8,
+        .background           = 0x141218,
+        .surface              = 0x211F26,
+        .surfaceHighest       = 0x36343B,
+        .onSurface            = 0xE6E0E9,
+        .onSurfaceVariant     = 0xCAC4D0,
+        .outline              = 0x938F99,
+        .outlineVariant       = 0x49454F,
+        .inverseSurface       = 0xE6E0E9,
+        .inverseOnSurface     = 0x322F35,
+        .error                = 0xF2B8B5,
+        .errorContainer       = 0x8C1D18,
+    };
+    return dark ? night : light;
+}
+
+std::string schemeThemeText(const DynamicScheme& s, bool dark)
+{
+    // `ink` at an opacity, as the format writes it, or flat on `under`
+    const auto alpha = [](uint32_t ink, double opacity)
+    {
+        static constexpr char HEX[] = "0123456789abcdef";
+        const auto byte             = (uint32_t)std::lround(opacity * 255);
+        return colorText(ink) + HEX[byte >> 4] + HEX[byte & 15];
+    };
+    const auto flat = [](uint32_t ink, uint32_t under, double opacity)
+    {
+        uint32_t out = 0;
+        for (int shift : { 16, 8, 0 })
+            out |= (uint32_t)std::lround(((ink >> shift) & 0xFF) * opacity + ((under >> shift) & 0xFF) * (1 - opacity)) << shift;
+        return colorText(out);
+    };
+    const std::string quiet = colorText(s.onSurfaceVariant), line = colorText(s.outlineVariant), off = flat(s.onSurface, s.background, 0.38);
+    const std::pair<const char*, std::string> keys[] = {
+        { "accent", colorText(s.primary) },
+        { "background", colorText(s.background) },
+        { "surface", colorText(s.surface) },
+        { "text", colorText(s.onSurface) },
+        { "danger", colorText(s.error) },
+        { "cadran/surf2", colorText(s.surfaceHighest) },
+        { "aurore/sidebar/background", colorText(s.surface) },
+        { "aurore/text_secondary", quiet },
+        { "aurore/header/subtitle", quiet },
+        { "aurore/list/listItem_value_color", quiet },
+        { "cadran/text2", quiet },
+        { "cadran/text3", quiet },
+        { "aurore/text_disabled", off },
+        { "cadran/text_off", off },
+        { "aurore/sidebar/separator", line },
+        { "aurore/applet_frame/separator", line },
+        { "aurore/header/border", line },
+        { "cadran/line", line },
+        { "aurore/button/default_enabled_background", colorText(s.secondaryContainer) },
+        { "aurore/button/default_enabled_text", colorText(s.onSecondaryContainer) },
+        { "aurore/button/default_disabled_background", alpha(s.onSurface, 0.12) },
+        { "aurore/button/default_disabled_text", alpha(s.onSurface, 0.38) },
+        { "aurore/button/primary_enabled_text", colorText(s.onPrimary) },
+        { "cadran/navy", colorText(s.onPrimary) },
+        { "aurore/button/primary_disabled_background", alpha(s.onSurface, 0.1) },
+        { "aurore/button/primary_disabled_text", alpha(s.onSurfaceVariant, 0.38) },
+        { "aurore/button/highlight_enabled_text", colorText(s.primary) },
+        { "aurore/button/highlight_disabled_text", alpha(s.onSurfaceVariant, 0.38) },
+        { "aurore/button/enabled_border_color", line },
+        { "aurore/button/disabled_border_color", alpha(s.outlineVariant, 0.1) },
+        { "aurore/backdrop", "#00000052" },
+        { "aurore/highlight/color1", colorText(s.secondary) },
+        { "aurore/highlight/color2", colorText(s.secondary) },
+        { "aurore/highlight/inner", colorText(s.onSecondary) },
+        { "cadran/hl1", colorText(s.secondary) },
+        { "cadran/hl2", colorText(s.secondary) },
+        { "cadran/coral", colorText(s.error) },
+        { "cadran/coral_soft", colorText(s.errorContainer) },
+        { "aurore/notification/background", colorText(s.inverseSurface) },
+        { "aurore/notification/text", colorText(s.inverseOnSurface) },
+        { "cadran/rail_active", colorText(s.secondaryContainer) },
+        { "cadran/glow", "#00000000" },
+        { "cadran/bar", colorText(s.outline) },
+        { "cadran/bar_today", quiet },
+        { "aurore/dialog/border", "#00000000" },
+    };
+    std::string text = dark ? "[dark]\n" : "[light]\n";
+    for (const auto& [key, value] : keys)
+        text += std::string(key) + " = " + value + "\n";
+    return text;
 }
 
 std::string dynamicThemeText(uint32_t seed)
 {
-    CorePalette palette(seed);
-    auto variant = [&](bool dark)
-    {
-        DynamicScheme s = dynamicScheme(palette, dark);
-        return std::string(dark ? "[dark]" : "[light]") + "\naccent = " + colorText(s.primary) + "\nbackground = " + colorText(s.background)
-            + "\nsurface = " + colorText(s.surface) + "\ntext = " + colorText(s.onSurface) + "\n";
-    };
-    return "schema = 1\nname = Dynamic colour\n" + variant(false) + variant(true);
+    const CorePalette palette(seed);
+    return "schema = 1\nname = Dynamic colour\n" + schemeThemeText(dynamicScheme(palette, false), false)
+        + schemeThemeText(dynamicScheme(palette, true), true);
 }
 
 uint32_t standaloneAccent(uint32_t rgb, bool dark)
