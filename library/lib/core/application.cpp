@@ -373,7 +373,10 @@ bool Application::init()
     {
         focusHooked = true;
         Application::windowFocusChangedEvent.subscribe([](bool focused)
-            { Application::hooks().system_state.fire(focused ? SystemState::FOCUS_GAINED : SystemState::FOCUS_LOST); });
+            {
+            Application::windowFocused = focused;
+            Application::requestRedraw(); // a bar may fade
+            Application::hooks().system_state.fire(focused ? SystemState::FOCUS_GAINED : SystemState::FOCUS_LOST); });
     }
 
     Logger::debug("Application initialised, telling the hooks");

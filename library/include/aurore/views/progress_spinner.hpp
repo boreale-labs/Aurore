@@ -4,8 +4,10 @@
 
 #pragma once
 
+#include <memory>
 #include <aurore/core/controls.hpp>
 #include <aurore/core/view.hpp>
+#include <aurore/views/label.hpp>
 
 namespace aurore
 {
@@ -56,9 +58,13 @@ class ProgressSpinner : public View
     }
 
     ControlKit kit;
+    // Breeze turns an icon of its theme: looked up once for a size, null when it has none
+    std::unique_ptr<Label> icon;
+    float iconSize = 0;
 
     void restartAnimation();
-    void drawKit(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
+    bool drawIcon(NVGcontext* vg, float cx, float cy, float side, NVGcolor ink, Style style, FrameContext* ctx);
+    void drawKit(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx);
 };
 
 } // namespace aurore

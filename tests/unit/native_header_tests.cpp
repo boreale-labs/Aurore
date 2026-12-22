@@ -220,6 +220,40 @@ AURORE_TEST(way_back_does_what_the_page_says)
     AURORE_CHECK(frame->getContentView() == second);
 }
 
+// Plasma's bar takes the window's colours when another window is in front
+AURORE_TEST(bar_of_kde_fades_behind_another_window)
+{
+    for (const auto variant : { aurore::ThemeVariant::LIGHT, aurore::ThemeVariant::DARK })
+    {
+        Harness h;
+        Desktop desktop("kde", variant);
+        auto* tabs  = makeTabs();
+        auto* frame = bareFrame(tabs);
+        h.push(new aurore::Activity(frame));
+        h.settle();
+        AURORE_CHECK(aurore::Application::isWindowFocused());
+        const bool dark  = variant == aurore::ThemeVariant::DARK;
+        const float edge = tabs->getView("aurore/tab_frame/sidebar")->getFrame().getMaxX();
+        const auto is    = [&h](float x, float y, int rgb)
+        {
+            const auto image = h.screenshot();
+            const auto pixel = image.at((int)x, (int)y);
+            return pixel[0] == (rgb >> 16) && pixel[1] == ((rgb >> 8) & 0xff) && pixel[2] == (rgb & 0xff);
+        };
+        AURORE_CHECK(is(edge + 4, 4, dark ? 0x292c30 : 0xdee0e2));
+        AURORE_CHECK(is(edge + 4, 45, dark ? 0x4e5359 : 0xb5b9bd));
+        aurore::Application::getWindowFocusChangedEvent()->fire(false);
+        h.settle();
+        AURORE_CHECK(!aurore::Application::isWindowFocused());
+        AURORE_CHECK(is(edge + 4, 4, dark ? 0x202326 : 0xeff0f1));
+        AURORE_CHECK(is(edge + 4, 45, dark ? 0x474c51 : 0xc2c5c9));
+        AURORE_CHECK(is(edge - 1, 300, dark ? 0x474c51 : 0xc2c5c9));
+        aurore::Application::getWindowFocusChangedEvent()->fire(true);
+        h.settle();
+        AURORE_CHECK(is(edge + 4, 4, dark ? 0x292c30 : 0xdee0e2));
+    }
+}
+
 AURORE_TEST(way_back_from_a_screen)
 {
     Harness h;

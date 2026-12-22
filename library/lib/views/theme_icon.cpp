@@ -476,7 +476,8 @@ namespace
                     color = Application::getTheme()["aurore/background"];
                     break;
                 case icon_theme::Ink::HIGHLIGHT:
-                    color = Application::getTheme()["aurore/accent"];
+                    // Breeze's is the accent as it fills a button, not the one made to be read as text
+                    color = Application::getTheme()[this->provider == "breeze" ? "aurore/button/primary_enabled_background" : "aurore/accent"];
                     break;
                 case icon_theme::Ink::OWN:
                     color = rgb(paint.color);
@@ -497,6 +498,24 @@ namespace
 } // namespace
 #endif
 
+Label* makeThemeIconLabel(const std::string& logical, float size)
+{
+#ifdef AURORE_ICON_THEMES
+    const std::string& active = icon_provider::active();
+    float rotate              = 0;
+    if (!logical.empty() && icon_provider::isTheme(active) && lookUp(active, logical, icon_theme::drawnSize(active, size), rotate))
+    {
+        auto* themed = new ThemeIconLabel(active, logical);
+        themed->setFontSize(size);
+        themed->setSingleLine(true);
+        themed->setHorizontalAlign(HorizontalAlign::CENTER);
+        themed->setVerticalAlign(VerticalAlign::CENTER);
+        return themed;
+    }
+#endif
+    return nullptr;
+}
+
 Label* makeIconLabel(const std::string& text, float size)
 {
     auto* label = new Label();
@@ -513,22 +532,15 @@ Label* makeIconLabel(const std::string& text, float size)
     if (icon_provider::isTheme(active))
     {
         std::string logical = icon_provider::logicalName(text);
-        float rotate        = 0;
-        if (logical.empty() || !lookUp(active, logical, icon_theme::drawnSize(active, size), rotate))
-            Logger::debug("Icon theme {}: no icon for \"{}\", drawn in Material", active, logical.empty() ? text : logical);
-        else
+        if (Label* themed = makeThemeIconLabel(logical, size))
         {
-            // Same measures as the glyph (the label sizes itself from its text), drawn as vectors
-            auto* themed = new ThemeIconLabel(active, logical);
+            // Same measures as the glyph: the label sizes itself from its text
             themed->setFont(label->getFont());
-            themed->setFontSize(size);
-            themed->setSingleLine(true);
-            themed->setHorizontalAlign(HorizontalAlign::CENTER);
-            themed->setVerticalAlign(VerticalAlign::CENTER);
             themed->setText(icon_provider::translate("material", text));
             delete label;
             return themed;
         }
+        Logger::debug("Icon theme {}: no icon for \"{}\", drawn in Material", active, logical.empty() ? text : logical);
     }
 #endif
     return label;

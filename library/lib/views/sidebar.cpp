@@ -848,7 +848,9 @@ void Sidebar::drawPane(NVGcontext* vg, float x, float y, float width, float heig
     if (Application::getWindowMaterial() == WindowMaterial::NONE)
         navigationRect(vg, x, y, width, height, 0, a(ctx->theme[this->kit == NavigationKit::BREEZE ? "aurore/list/background" : "aurore/sidebar/background"]));
     const float edge = paneSpec(this->kit).edge;
-    navigationRect(vg, x + width - edge, y, edge, height, 0, a(ctx->theme["aurore/sidebar/edge"]));
+    // Behind another window, Plasma's is lighter, as its bar's
+    const bool faded = this->kit == NavigationKit::BREEZE && !Application::isWindowFocused();
+    navigationRect(vg, x + width - edge, y, edge, height, 0, a(ctx->theme[faded ? "aurore/dropdown/border" : "aurore/sidebar/edge"]));
 }
 
 // Windows' mark at the left of the item chosen, over the items

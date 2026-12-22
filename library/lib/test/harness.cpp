@@ -175,6 +175,9 @@ Harness::Harness(Options options)
 
     if (!Application::init())
         fatal("test harness: Application::init() failed");
+    // In front, whatever the harness before this one left
+    if (!Application::isWindowFocused())
+        Application::getWindowFocusChangedEvent()->fire(true);
     Application::createWindow(opts.title);
 
     Application::getGlobalFocusChangeEvent()->subscribe([this](View* view)

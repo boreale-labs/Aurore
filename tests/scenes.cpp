@@ -288,10 +288,8 @@ std::string titledTabsBody()
         + tabsBody() + "</aurore:Box></aurore:AppletFrame></aurore:Box>";
 }
 
-// The icons the core knows by name, as a button or a menu draws them: one block
-// per size. The profile's icon theme is read from the system when it is there
-// (Linux), so this scene, unlike the others, follows the machine.
-void setupIcons(Harness& h)
+// The profile's icon theme, when this machine has it
+void useSystemIcons()
 {
     auto wanted = aurore::Application::getProfile().providers.find("icons");
     if (wanted != aurore::Application::getProfile().providers.end())
@@ -301,6 +299,14 @@ void setupIcons(Harness& h)
                 aurore::icon_provider::setActive(id, aurore::FONT_MATERIAL_ICONS);
                 break;
             }
+}
+
+// The icons the core knows by name, as a button or a menu draws them: one block
+// per size. The profile's icon theme is read from the system when it is there
+// (Linux), so this scene and `spinner-icon`, unlike the others, follow the machine.
+void setupIcons(Harness& h)
+{
+    useSystemIcons();
 
     for (float size : { 16.0f, 24.0f, 32.0f })
     {
@@ -405,6 +411,22 @@ std::vector<Scene> scenes()
 
     // What spins while something loads
     list.push_back({ "spinner", page("<aurore:ProgressSpinner id=\"spinner\" width=\"48\" height=\"48\"/>"), { "spinner" }, nullptr,
+        [](Harness& h)
+        { h.advance(400); } });
+    // The same with the icon theme of the machine, which KDE's turns
+    list.push_back({ "spinner-icon", page("<aurore:Box id=\"spinner_icon_box\" width=\"200\" height=\"100\" gap=\"24\"/>"), { "spinner_36", "spinner_72" }, [](Harness& h)
+        {
+            useSystemIcons();
+            auto* box = dynamic_cast<aurore::Box*>(h.find("spinner_icon_box"));
+            for (int size : { 36, 72 })
+            {
+                auto* spinner = new aurore::ProgressSpinner();
+                spinner->setId("spinner_" + std::to_string(size));
+                spinner->setDimensions(size, size);
+                box->addView(spinner);
+            }
+            h.settle();
+            aurore::icon_provider::setActive("material", aurore::FONT_MATERIAL_ICONS); },
         [](Harness& h)
         { h.advance(400); } });
 
@@ -534,6 +556,14 @@ std::vector<Scene> scenes()
     const std::vector<std::string> barIds = { "aurore/applet_frame/header", "aurore/applet_frame/title_label", "aurore/applet_frame/page_title", "aurore/applet_frame/back", "aurore/tab_frame/sidebar" };
     list.push_back({ "header-tabs", titledTabsBody(), barIds, [](Harness& h)
         { setupTabs(h, 1); }, nullptr });
+    // The same behind another window
+    list.push_back({ "header-tabs-inactive", titledTabsBody(), barIds, [](Harness& h)
+        {
+            setupTabs(h, 1);
+            aurore::Application::getWindowFocusChangedEvent()->fire(false);
+            h.settle();
+        },
+        nullptr });
     list.push_back({ "header-back", titledBody(), barIds, [](Harness& h)
         {
             auto* frame = dynamic_cast<aurore::AppletFrame*>(h.find("frame"));

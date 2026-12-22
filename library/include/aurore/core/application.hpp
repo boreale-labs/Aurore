@@ -991,6 +991,8 @@ class Application
     static VoidEvent* getWindowShouldCloseEvent();
     /// Fired with true or false when the window gains or loses the system's focus.
     static Event<bool>* getWindowFocusChangedEvent();
+    /// Whether the window has the system's focus, as far as the platform tells (true until it does).
+    static bool isWindowFocused() { return Application::windowFocused; }
 
     /// The view that has the focus, or nullptr.
     static View* getCurrentFocus();
@@ -1266,6 +1268,7 @@ class Application
     inline static VoidEvent windowCreationDoneEvent;
     inline static VoidEvent windowShouldCloseEvent;
     inline static Event<bool> windowFocusChangedEvent;
+    inline static bool windowFocused = true;
     inline static Event<ThemeVariant> themeChangedEvent;
 
     /// The theme the screens were last told about

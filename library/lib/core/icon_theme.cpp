@@ -85,6 +85,8 @@ namespace icon_theme
             { "volume_off", "audio-volume-muted-symbolic", "audio-volume-muted" },
             { "language", "web-browser-symbolic", "globe" },
             { "power_settings_new", "system-shutdown-symbolic", "system-shutdown" },
+            // Not a glyph of icon_provider: what KDE turns while something loads (ProgressSpinner)
+            { "progress", "process-working-symbolic", "process-working-symbolic" },
         };
 
         bool exists(const std::string& path)
@@ -159,6 +161,13 @@ namespace icon_theme
             std::string type = "Threshold";
 
             // The specification's DirectorySizeDistance, for a screen of scale 1
+            bool smallerThan(float wanted) const
+            {
+                return (float)(type == "Scalable" ? maxSize : type == "Threshold" ? size + threshold
+                                                                                  : size)
+                    < wanted;
+            }
+
             float distance(float wanted) const
             {
                 float low = (float)size, high = (float)size;
@@ -451,8 +460,14 @@ namespace icon_theme
         for (const auto& theme : themes)
         {
             std::vector<Dir> folders = indexOf(dirs, theme).dirs;
-            std::stable_sort(folders.begin(), folders.end(), [size](const Dir& a, const Dir& b)
-                { return a.distance(size) < b.distance(size); });
+            // KIconTheme::iconPath: a folder for denser screens (@2x) only serves them, and a
+            // larger drawing reduced comes before a smaller one enlarged
+            const auto rank = [size, breeze = id == "breeze"](const Dir& dir)
+            { return breeze ? (dir.scale != 1 ? 2 : dir.smallerThan(size) ? 1
+                                                                          : 0)
+                            : 0; };
+            std::stable_sort(folders.begin(), folders.end(), [size, &rank](const Dir& a, const Dir& b)
+                { return std::pair(rank(a), a.distance(size)) < std::pair(rank(b), b.distance(size)); });
             for (const auto& f : folders)
                 for (const auto& dir : dirs)
                     if (std::string path = join(join(join(dir, theme), f.path), e.file + ".svg"); exists(path))
