@@ -6,7 +6,7 @@
 //
 //   aurore-scenes --list
 //   aurore-scenes [--profile <id>] [--theme dark|light] [--scale 1|2] [--accent rrggbb]
-//                 [--window WxH] [-o folder] [scene...]
+//                 [--window WxH] [--system-fonts] [-o folder] [scene...]
 //   aurore-scenes --film <scene> [--profile <id>] [--theme ...] [--scale ...]
 //                 [--frames N] [--step-ms 16.667] [-o folder]
 //
@@ -97,6 +97,9 @@ aurore::View* findSceneView(Harness& h, const std::string& id)
     }
     return nullptr;
 }
+
+// The line of the `text` scene
+constexpr const char* TEXT_LINE = "Quiet harbour, 1984: Wavy Type";
 
 struct Scene
 {
@@ -469,6 +472,16 @@ std::vector<Scene> scenes()
         { h.press(aurore::BUTTON_A); h.step(1); h.release(aurore::BUTTON_A); } });
 
     // The icons, at the sizes of a list, a button and a header
+    // Text at the sizes of the desktops' type scales, for tools/refcompare/text_gap.py
+    // (with --system-fonts: the system's font, drawn by its rasterizer)
+    std::vector<std::string> lines;
+    std::string text;
+    for (int size : { 12, 13, 14, 15, 16, 20, 28 })
+    {
+        lines.push_back("text" + std::to_string(size));
+        text += "<aurore:Label id=\"" + lines.back() + "\" fontSize=\"" + std::to_string(size) + "\" singleLine=\"true\" text=\"" + TEXT_LINE + "\"/>";
+    }
+    list.push_back({ "text", page(text), lines, nullptr, nullptr });
     list.push_back({ "icons",
         page("<aurore:Box id=\"icons16\" axis=\"column\" width=\"auto\" height=\"auto\"/>"
              "<aurore:Box id=\"icons24\" axis=\"column\" width=\"auto\" height=\"auto\"/>"
@@ -595,7 +608,7 @@ int usage(const char* program)
 {
     std::fprintf(stderr,
         "usage: %s [--list] [--profile <id>] [--theme dark|light] [--scale 1|2] [--accent rrggbb] [--window WxH] [--frames N] "
-        "[--step-ms ms] [--film] [-o folder] [scene...]\n",
+        "[--step-ms ms] [--film] [--system-fonts] [-o folder] [scene...]\n",
         program);
     return 2;
 }
@@ -627,7 +640,7 @@ int main(int argc, char** argv)
     std::string profile = "aurore", theme = "dark", output = "scenes";
     int scale = 1, frames = 30, windowWidth = BASE_WIDTH, windowHeight = BASE_HEIGHT;
     double stepMs = 1000.0 / 60.0;
-    bool list = false, film = false;
+    bool list = false, film = false, systemFonts = false;
     long accent = -1;
     std::vector<std::string> only;
     for (int i = 1; i < argc; i++)
@@ -652,6 +665,8 @@ int main(int argc, char** argv)
             frames = std::atoi(next().c_str());
         else if (arg == "--step-ms")
             stepMs = std::atof(next().c_str());
+        else if (arg == "--system-fonts")
+            systemFonts = true;
         else if (arg == "--film")
             film = true;
         else if (arg == "-o")
@@ -696,6 +711,16 @@ int main(int argc, char** argv)
     options.locale  = "en-US";
     options.theme   = theme == "light" ? aurore::ThemeVariant::LIGHT : aurore::ThemeVariant::DARK;
     options.frameMs = stepMs;
+    if (systemFonts)
+    {
+        // The machine's fonts and text settings, which a profile reads when the fonts load
+        options.systemFonts = true;
+#ifdef _WIN32
+        _putenv_s("AURORE_PROFILE", profile.c_str());
+#else
+        setenv("AURORE_PROFILE", profile.c_str(), 1);
+#endif
+    }
     Harness h(options);
 
     // The profile, and the accent fixed (the system's own would move with the machine)

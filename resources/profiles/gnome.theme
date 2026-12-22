@@ -34,6 +34,8 @@ pointer = system
 
 [providers]
 font = sans-serif, inter
+# Its text drawn by FreeType as GTK does: the user's hinting, quarters of a pixel
+rasterizer = system, aurore
 accent = system
 icons = adwaita, material
 

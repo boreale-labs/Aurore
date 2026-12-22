@@ -35,6 +35,8 @@ pointer = system
 
 [providers]
 font = segoe-ui-variable, segoe-ui, inter
+# Its text drawn by DirectWrite, in gray, as WinUI does
+rasterizer = system, aurore
 icons = segoe-fluent, segoe-mdl2, material
 accent = system
 # The system's own material behind the window (Windows 11 22H2 and later), else the theme's background

@@ -338,7 +338,8 @@ elseif(PLATFORM_PS5)
         # GL3 renderer, scePad for the controller (platforms/ps5/src), the
         # desktop's font loader (the fonts are the library's and the app's)
         file(GLOB PS5_PLATFORM_SRC CONFIGURE_DEPENDS "${AURORE_PLATFORMS_PATH}/ps5/src/*.cpp")
-        list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PLATFORMS_PATH}/common/desktop/src/desktop_font.cpp)
+        list(APPEND AURORE_SRC ${PS5_PLATFORM_SRC} ${AURORE_PLATFORMS_PATH}/common/desktop/src/desktop_font.cpp
+                ${AURORE_PLATFORMS_PATH}/common/desktop/src/native_text.cpp ${AURORE_PLATFORMS_PATH}/common/desktop/src/pair_kerning.cpp)
         # NVG_PS5: nanovg's two-level mips, 0.4 ms instead of 41 ms for a texture update
         list(APPEND AURORE_PUBLIC_DEFINITIONS NVG_PS5)
         # ps5-opengl's SDK (the static EGL and OpenGL 4.6 library, its release's

@@ -45,6 +45,9 @@ class DesktopPlatform : public Platform
     void followSystemTheme() override;
     SystemAppearance getSystemAppearance() override;
     std::string getSystemIconTheme(const std::string& provider) override;
+
+    /// A text setting of the desktop portal (Linux), "" without a portal or that key
+    static std::string readPortalText(const char* space, const char* key);
     std::string getSystemProfile() override;
     /// The system's alert: MessageBeep on Windows, NSBeep on macOS, the sound theme's bell
     /// (libcanberra, when installed) on Linux. None on iOS, tvOS and the web.

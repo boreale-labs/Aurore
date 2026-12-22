@@ -17,6 +17,9 @@
 #include <aurore/core/icon_provider.hpp>
 #include <aurore/core/icon_theme.hpp>
 #include <aurore/platforms/desktop/desktop_font.hpp>
+#if defined(__linux__) && !defined(ANDROID) && defined(AURORE_USE_FREETYPE)
+#include <aurore/platforms/desktop/desktop_platform.hpp>
+#endif
 
 #if defined(__linux__) && !defined(ANDROID)
 #include <dlfcn.h>
@@ -803,6 +806,73 @@ void DesktopFontLoader::loadSystemCjkFonts(NVGcontext* vg)
     }
 }
 
+// The text fonts drawn by the system's rasterizer, for a profile with
+// `[providers] rasterizer = system`. The icons and the buttons keep nanovg's:
+// no system hints or thickens those of its own.
+void DesktopFontLoader::rasterizeTextFonts()
+{
+    this->systemDrawn.clear();
+    auto it = Application::getProfile().providers.find("rasterizer");
+    if (!useSystemFonts || it == Application::getProfile().providers.end() || !native_text::wanted(it->second))
+        return;
+    if (!native_text::name())
+    {
+        aurore::Logger::info("Profile {}: no system rasterizer in this build, the text is drawn by Aurore's", Application::getProfileId());
+        return;
+    }
+    this->textSettings = native_text::systemSettings();
+#if defined(__linux__) && !defined(ANDROID) && defined(AURORE_USE_FREETYPE)
+    // GTK reads GNOME's own settings rather than fontconfig's
+    if (Application::getProfileId() == "gnome")
+        this->textSettings = native_text::withGnome(this->textSettings,
+            DesktopPlatform::readPortalText("org.gnome.desktop.interface", "font-rendering"),
+            DesktopPlatform::readPortalText("org.gnome.desktop.interface", "font-hinting"),
+            DesktopPlatform::readPortalText("org.gnome.desktop.interface", "font-antialiasing"));
+#endif
+    this->textSettings.likeQt = Application::getProfileId() == "kde";
+    int drawn                 = 0;
+    for (const char* name : { FONT_REGULAR, "default", FONT_JAPANESE, FONT_CHINESE_SIMPLIFIED, FONT_CHINESE_TRADITIONAL, FONT_KOREAN_REGULAR })
+        if (int font = Application::getFont(name); font != FONT_INVALID && this->rasterize(font, 400))
+            drawn++;
+    aurore::Logger::info("Profile {}: {} text font(s) drawn by {} (antialiasing {}, hinting {}, autohint {})", Application::getProfileId(), drawn,
+        native_text::name(), this->textSettings.antialias, (int)this->textSettings.hinting, this->textSettings.autohint);
+}
+
+bool DesktopFontLoader::rasterize(int font, int weight)
+{
+    NVGcontext* vg = Application::getNVGContext();
+    int size = 0, face = 0;
+    const unsigned char* data = nvgGetFontData(vg, font, &size, &face);
+    if (!data)
+    {
+        aurore::Logger::debug("Font {}: read as a stream, not drawn by the system", font);
+        return false;
+    }
+    std::string why;
+    auto rasterizer = native_text::create({ data, (size_t)size, face, weight, this->textSettings, []
+                                              { return Application::windowScale * (float)Application::getPlatform()->getVideoContext()->getScaleFactor(); } },
+        &why);
+    if (!rasterizer)
+    {
+        aurore::Logger::warning("Font {}: not drawn by {}: {}", font, native_text::name(), why);
+        return false;
+    }
+    if (!nvgSetFontRasterizer(vg, font, &*rasterizer))
+    {
+        rasterizer->destroy(rasterizer->userPtr);
+        return false;
+    }
+    this->systemDrawn.insert(font);
+    aurore::Logger::debug("Font {}: drawn by {} at weight {}, {} position(s) in a pixel, {} shade(s)", font, native_text::name(), weight,
+        rasterizer->subpixel, rasterizer->tones);
+    return true;
+}
+
+bool DesktopFontLoader::rasterizeWeight(int font, int face, int weight)
+{
+    return this->systemDrawn.contains(font) && this->rasterize(face, weight);
+}
+
 void DesktopFontLoader::loadFonts()
 {
     NVGcontext* vg = aurore::Application::getNVGContext();
@@ -903,6 +973,9 @@ void DesktopFontLoader::loadFonts()
     {
         Logger::error("desktop: could not load Material icons font from resources");
     }
+
+    // The text the way the system draws it, when the profile asks
+    this->rasterizeTextFonts();
 
     // The profile's own icon font (not a fallback of the text: its glyphs
     // sit in the private use area, where it would shadow other fonts)

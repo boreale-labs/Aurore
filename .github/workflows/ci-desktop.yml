@@ -65,6 +65,15 @@ jobs:
             -DZLIB_USE_STATIC_LIBS=ON
           cmake --build build
           ccache --show-stats
+      # DirectWrite only exists here: the test of the text it draws runs on this system. The tests
+      # need the OpenGL driver (CMake refuses them with SDL_GPU).
+      - name: Text drawn by DirectWrite
+        if: ${{ matrix.driver != 'sdlgpu' }}
+        run: |
+          cmake build -DAURORE_BUILD_TESTS=ON
+          cmake --build build --target aurore_native_text_tests
+          build/tests/aurore_native_text_tests.exe resources/font/aurore_text.ttf \
+            tests/fonts/aurore_variable_test.ttf /c/Windows/Fonts/SegUIVar.ttf /c/Windows/Fonts/segoeui.ttf
       - name: Run the demo on Direct3D 12
         if: ${{ matrix.driver == 'sdlgpu' }}
         run: |

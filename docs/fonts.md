@@ -93,6 +93,25 @@ The loader says at Info level which of the three each system font has. `tests/un
 
 macOS and iOS have no static faces to register: SF is a variable font there, so its axis serves. Not verified on a Windows 11, macOS or Android machine: the profiles check it on captures (the maintainer's readings).
 
+## The text drawn by the system (`rasterizer`)
+
+The same font does not look the same everywhere: each system has its own way of filling a letter's pixels, of correcting its edges for the text's colour and of placing glyphs between pixels. A profile that lists `[providers] rasterizer = system, aurore` (`windows`, `gnome` and `kde` do) has its text drawn by the system's own rasterizer, through nanovg's `nvgSetFontRasterizer()`. The glyph atlas, the fallback fonts, the layout and the blending stay Aurore's.
+
+| Platform | Drawn by | With which settings |
+|---|---|---|
+| Windows 10 1703 and later | DirectWrite, in gray | the user's contrast and DirectWrite's gamma, by the luminance of the text (contrast for dark text, more coverage for light text), the `wght` axis of a variable font without needing FreeType, and its `opsz` axis at the size of the text |
+| Linux, `-DAURORE_FREETYPE=ON` | FreeType | fontconfig's `antialias`, `hinting`, `hintstyle` and `autohint` for `sans-serif`; under `gnome`, GNOME's `font-rendering`, `font-hinting` and `font-antialiasing` first |
+| elsewhere | Aurore's rasterizer | CoreText (macOS, iOS) is not written yet; a Linux build without FreeType keeps stb_truetype |
+
+- **Between pixels.** Glyphs are drawn at the nearest quarter of a pixel (under `kde`, the one before, as Qt does) and their widths are not rounded. With medium or full hinting (Linux) they stay on whole pixels.
+- **Kerning** comes from the font's GPOS table (`native_text::PairKerning`), as in the systems' text engines: FreeType alone reads only the older `kern` table. Contextual forms and ligatures are not applied.
+- **Text fonts only**: the regular face, its weights and the Chinese, Japanese and Korean fonts. Icons and button glyphs keep Aurore's rasterizer.
+- **Gray only.** Coloured subpixels (ClearType, `rgba`) are not reproduced: the text is drawn over moving, transparent and scaled layers, where they show as fringes.
+- **What is left.** With a TrueType font (Noto Sans), `text_gap.py` finds the text of `kde` equal to Qt 6's to the rounding of a colour, and that of `gnome` equal to GTK 4's at most sizes, a few letters a quarter of a pixel apart at the others. With an OpenType font (`.otf`) Qt also thickens the strokes, which is not reproduced, and the systems raise a colon between digits when the font has that form. GTK before 4.16 rounds widths to whole pixels, which is not reproduced either.
+- A font the system refuses keeps Aurore's rasterizer, with a warning. The loader says at Info level how many fonts are drawn by the system and with which settings.
+
+`tests/native_text_tests.cpp` covers it without a window; `tools/refcompare/text_gap.py` measures what is left between Aurore's text and GTK's or Qt's (see [the reference bench](reference-bench.md)).
+
 ## In tests
 
 The test harness reads no system font unless `Options::systemFonts` is set: its pictures are the same on every machine, with the app's fonts only (`DesktopFontLoader::useSystemFonts`).
