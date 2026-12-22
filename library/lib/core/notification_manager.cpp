@@ -3,10 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <utility>
+
 #include <aurore/core/application.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/motion.hpp>
 #include <aurore/core/notification_manager.hpp>
+#include <aurore/core/touch/tap_gesture.hpp>
 
 namespace aurore
 {
@@ -34,6 +37,17 @@ namespace
     constexpr float SNACKBAR_TEXT         = 14.0f; // bodyMedium, on lines of 20
     constexpr float SNACKBAR_LINE         = 20.0f;
 
+    constexpr float SNACKBAR_BUTTON       = 40.0f; // a TextButton
+    constexpr float SNACKBAR_BUTTON_WIDTH = 58.0f; // at least
+    constexpr float SNACKBAR_BUTTON_SIDE  = 12.0f;
+
+    // The button of the others
+    constexpr float ACTION_HEIGHT = 32.0f;
+    constexpr float ACTION_SIDE   = 10.0f;
+    constexpr float ACTION_RADIUS = 6.0f;
+    // With a button a notification stays longer: SnackbarDuration.Long, 10 s, for a Short of 4
+    constexpr float ACTION_TIME = 2.5f;
+
     bool isSnackbar() { return Application::getVariant("toast") == "snackbar"; }
     bool isPill() { return Application::getVariant("toast") == "bottom-pill"; }
 }
@@ -46,12 +60,55 @@ NotificationManager::NotificationManager()
     this->setAxis(Axis::COLUMN);
 }
 
-void NotificationManager::notify(const std::string& text, View* leading)
+void NotificationManager::notify(const std::string& text, View* leading, const std::optional<ToastAction>& action)
+{
+    // SnackbarHostState: one at a time, the next when it is gone
+    if (isSnackbar() && !this->getChildren().empty())
+    {
+        this->waiting.push_back({ text, leading, action });
+        Logger::debug("Notification \"{}\" waits, {} in line", text, this->waiting.size());
+        return;
+    }
+    this->put(text, leading, action);
+}
+
+void NotificationManager::remove(Notification* notification)
+{
+    this->removeView(notification);
+    if (this->waiting.empty() || !this->getChildren().empty())
+        return;
+    const Notice next = this->waiting.front();
+    this->waiting.pop_front();
+    this->put(next.text, next.leading, next.action);
+}
+
+View* NotificationManager::actionAt(Point point)
+{
+    for (View* child : this->getChildren())
+        if (auto* notification = dynamic_cast<Notification*>(child); notification && notification->getAction() && notification->getAlpha() > 0.0f
+            && notification->getAction()->getFrame().pointInside(point))
+            return notification->getAction();
+    return nullptr;
+}
+
+// From where it is to the end of its timer's last step
+void NotificationManager::leaveOn(Notification* notification, float from, float to, float ms, const MotionCurve& curve)
+{
+    Animatable& timer = notification->timeoutTimer;
+    timer.setEndCallback([](bool) {}); // stopped, it would be removed now
+    timer.reset(from);
+    timer.addStep(to, (int)ms, curve);
+    timer.setEndCallback([this, notification](bool)
+        { this->remove(notification); });
+    timer.start();
+}
+
+void NotificationManager::put(const std::string& text, View* leading, const std::optional<ToastAction>& action)
 {
     // Create the notification
     aurore::Logger::debug("Showing notification \"{}\"", text);
 
-    auto* notification = new Notification(text, leading);
+    auto* notification = new Notification(text, leading, action);
     // The newest on top (default) or, from the bottom edge, at the bottom
     const std::string& stackVariant = Application::getVariant("toast");
     const bool fromBottom           = stackVariant == "bottom-center" || stackVariant == "bottom-right" || isPill() || isSnackbar();
@@ -100,7 +157,7 @@ void NotificationManager::notify(const std::string& text, View* leading)
     Logger::verbose("Toast variant \"{}\"", variant.empty() ? "default" : variant);
 
     // Timeout timer
-    float timeout = style.getMetric("aurore/animations/notification_timeout");
+    float timeout = style.getMetric("aurore/animations/notification_timeout") * (action ? ACTION_TIME : 1.0f);
     float show    = style.getMetric("aurore/animations/notification_show");
     float slide   = style.getMetric("aurore/notification/slide");
     if (isPill())
@@ -128,9 +185,11 @@ void NotificationManager::notify(const std::string& text, View* leading)
             notification->setAlpha(1.0f - position / slide); });
 
     notification->timeoutTimer.setEndCallback([this, notification](bool finished)
-        { this->removeView(notification); });
+        { this->remove(notification); });
 
     notification->timeoutTimer.start();
+    notification->leave = [this, notification, slide, showTime]()
+    { this->leaveOn(notification, notification->timeoutTimer.getValue(), slide, (float)showTime, Motion::curve(MotionRole::TOAST, EasingFunction::quadraticOut)); };
 }
 
 // Up from under the window's edge, opaque; then away where it is, smaller and fading
@@ -155,8 +214,10 @@ void NotificationManager::animatePill(Notification* notification, float show, fl
     tick();
     timer.setTickCallback(tick);
     timer.setEndCallback([this, notification](bool)
-        { this->removeView(notification); });
+        { this->remove(notification); });
     timer.start();
+    notification->leave = [this, notification, time, easing]()
+    { this->leaveOn(notification, 1.0f, 2.0f, (float)time, easing); };
 }
 
 // SnackbarHost's FadeInFadeOutWithScale: it grows as it appears, with the springs of what moves
@@ -187,12 +248,16 @@ void NotificationManager::animateSnackbar(Notification* notification, float time
     tick();
     timer.setTickCallback(tick);
     timer.setEndCallback([this, notification](bool)
-        { this->removeView(notification); });
+        { this->remove(notification); });
     timer.start();
+    notification->leave = [this, notification, leave, last]()
+    { this->leaveOn(notification, leave, leave + last, last, EasingFunction::linear); };
 }
 
 NotificationManager::~NotificationManager()
 {
+    for (const Notice& notice : this->waiting)
+        delete notice.leading;
     std::vector<View*> views = this->getChildren();
     for (auto& view : views)
     {
@@ -206,7 +271,75 @@ NotificationManager::~NotificationManager()
     }
 }
 
-Notification::Notification(const std::string& text, View* leading)
+NotificationAction::NotificationAction(const std::string& text, std::function<void()> press)
+    : Box(Axis::ROW)
+    , material(isSnackbar())
+{
+    const float side = this->material ? SNACKBAR_BUTTON_SIDE : ACTION_SIDE;
+    this->setFocusable(false);
+    this->setTracksPointer(true);
+    this->setShrink(0);
+    this->setAlignItems(AlignItems::CENTER);
+    this->setJustifyContent(JustifyContent::CENTER);
+    this->setHeight(this->material ? SNACKBAR_BUTTON : ACTION_HEIGHT);
+    this->setCornerRadius(this->material ? SNACKBAR_BUTTON / 2 : ACTION_RADIUS);
+    this->setPadding(0, side, 0, side);
+    if (this->material)
+        this->setMinWidth(SNACKBAR_BUTTON_WIDTH);
+
+    this->label = new Label();
+    this->label->setSingleLine(true);
+    if (this->material)
+        this->label->setFontSize(SNACKBAR_TEXT);
+    this->label->setFontWeight(this->material ? 500 : 600);
+    this->label->setText(text);
+    this->label->setThemeColor("textColor", this->material ? "aurore/notification/action" : "aurore/notification/text");
+    this->addView(this->label);
+
+    this->layer.follow(this);
+    this->addGestureRecognizer(new TapGestureRecognizer([this, press](TapGestureStatus status, Sound* sound)
+        {
+        this->setStyleState(StyleState::PRESSED, status.state == GestureState::UNSURE);
+        if (status.state != GestureState::END)
+            return;
+        *sound = SOUND_CLICK;
+        press(); }));
+}
+
+void NotificationAction::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    const float radius = this->getCornerRadius();
+    if (this->material)
+        this->layer.draw(vg, this, x, y, width, height, radius, this->label->getTextColor(), true);
+    else if (const bool pressed = this->hasStyleState(StyleState::PRESSED); pressed || this->hasStyleState(StyleState::HOVER))
+    {
+        NVGcolor wash = this->label->getTextColor();
+        wash.a *= pressed ? 0.19f : 0.1f;
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x, y, width, height, radius);
+        nvgFillColor(vg, this->a(wash));
+        nvgFill(vg);
+    }
+    Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+// Pressed, it does what it says once and the notification goes
+void Notification::addAction(const std::optional<ToastAction>& action)
+{
+    if (!action)
+        return;
+    this->action = new NotificationAction(action->label, [this, act = action->act]()
+        {
+        if (!this->leave)
+            return;
+        const auto leave = std::exchange(this->leave, nullptr);
+        leave();
+        if (act)
+            act(); });
+    this->addView(this->action);
+}
+
+Notification::Notification(const std::string& text, View* leading, const std::optional<ToastAction>& action)
 {
     auto style = Application::getStyle();
     this->setThemeColor("backgroundColor", "aurore/notification/background");
@@ -233,6 +366,12 @@ Notification::Notification(const std::string& text, View* leading)
             this->addView(leading);
         }
         this->addView(this->label);
+        if (action)
+        {
+            this->label->setMarginRight(PILL_SIDE);
+            this->setPaddingRight(PILL_SIDE / 2);
+        }
+        this->addAction(action);
         return;
     }
     this->setCornerRadius(style.getMetric("aurore/notification/corner_radius"));
@@ -244,7 +383,7 @@ Notification::Notification(const std::string& text, View* leading)
         this->setShrink(0);
         this->setWidth(std::min(SNACKBAR_WIDTH, (float)Application::ORIGINAL_WINDOW_WIDTH - 2 * SNACKBAR_MARGIN));
         this->setMinHeight(SNACKBAR_MIN_HEIGHT);
-        this->setPadding(SNACKBAR_VERTICAL, SNACKBAR_END, SNACKBAR_VERTICAL, SNACKBAR_START);
+        this->setPadding(0, SNACKBAR_END, 0, SNACKBAR_START);
         this->setMarginBottom(SNACKBAR_MARGIN);
         this->label = new Label();
         this->label->setFontSize(SNACKBAR_TEXT);
@@ -252,6 +391,10 @@ Notification::Notification(const std::string& text, View* leading)
         this->label->setText(text);
         this->label->setGrow(1.0f);
         this->label->setWidth(0);
+        // Around the text and not the button, which is higher than a line. A label is as high as its
+        // letters: what is left of a line goes around them
+        const float above = SNACKBAR_VERTICAL + (SNACKBAR_LINE - SNACKBAR_TEXT) / 2;
+        this->label->setMargins(above, action ? SNACKBAR_END : 0, above, 0);
         this->label->setThemeColor("textColor", "aurore/notification/text");
         if (leading)
         {
@@ -259,6 +402,7 @@ Notification::Notification(const std::string& text, View* leading)
             this->addView(leading);
         }
         this->addView(this->label);
+        this->addAction(action);
         return;
     }
     this->setElevation(ElevationRole::TOAST);
@@ -270,15 +414,19 @@ Notification::Notification(const std::string& text, View* leading)
     this->label = new Label();
     this->label->setText(text);
     this->label->setThemeColor("textColor", "aurore/notification/text");
-    if (leading)
+    if (leading || action)
     {
         // The text beside it, wrapping in what is left.
         this->setAlignItems(AlignItems::CENTER);
-        this->addView(leading);
+        if (leading)
+            this->addView(leading);
         this->label->setGrow(1.0f);
         this->label->setWidth(0);
     }
     this->addView(label);
+    if (action)
+        this->label->setMarginRight(padding / 2);
+    this->addAction(action);
 }
 
 Notification::~Notification() = default;

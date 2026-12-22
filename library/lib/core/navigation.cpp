@@ -17,6 +17,12 @@ namespace
 
     constexpr BottomBarSpec NAVIGATION_BAR = { .height = 80, .margin = 0, .padding = 0, .gap = 8, .indicatorWidth = 56, .indicatorHeight = 32, .indicatorTop = 12, .icon = 24, .iconTop = 16, .labelTop = 48, .labelSize = 12, .labelLine = 16, .labelWeight = 500, .labelWeightActive = 500, .beside = false, .iconLeft = 0, .labelLeft = 0, .labelRight = 0 };
 
+    constexpr RailSpec RAIL                 = { .width = 80, .padding = 4 };
+    constexpr BottomBarSpec NAVIGATION_RAIL = { .height = 56, .margin = 0, .padding = 0, .gap = 4, .indicatorWidth = 56, .indicatorHeight = 32, .indicatorTop = 0, .icon = 24, .iconTop = 4, .labelTop = 36, .labelSize = 12, .labelLine = 16, .labelWeight = 500, .labelWeightActive = 500, .beside = false, .iconLeft = 0, .labelLeft = 0, .labelRight = 0 };
+
+    // WindowSizeClass: a medium width, and a height that is not compact
+    constexpr float RAIL_FROM_WIDTH = 600, RAIL_FROM_HEIGHT = 480;
+
     constexpr BottomBarSpec TAB_BAR = { .height = 62, .margin = 21, .padding = 4, .gap = -7, .indicatorWidth = 0, .indicatorHeight = 54, .indicatorTop = 4, .icon = 28, .iconTop = 12, .labelTop = 41, .labelSize = 10, .labelLine = 12, .labelWeight = 500, .labelWeightActive = 600, .beside = false, .iconLeft = 0, .labelLeft = 0, .labelRight = 0 };
 
     constexpr BottomBarSpec TAB_BAR_WIDE = { .height = 46, .margin = 21, .padding = 4, .gap = 0, .indicatorWidth = 0, .indicatorHeight = 38, .indicatorTop = 4, .icon = 20, .iconTop = 13, .labelTop = 15, .labelSize = 13, .labelLine = 16, .labelWeight = 400, .labelWeightActive = 500, .beside = true, .iconLeft = 6, .labelLeft = 37, .labelRight = 16 };
@@ -34,6 +40,8 @@ NavigationKit parseNavigationKit(std::string_view name)
 {
     if (name == "navigation-bar")
         return NavigationKit::MATERIAL;
+    if (name == "navigation-rail")
+        return NavigationKit::MATERIAL_RAIL;
     if (name == "tab-bar-bottom")
         return NavigationKit::UIKIT;
     if (name == "navigation-view")
@@ -45,8 +53,17 @@ NavigationKit parseNavigationKit(std::string_view name)
     return NavigationKit::NONE;
 }
 
+std::string_view navigationFormIn(std::string_view name, float width, float height)
+{
+    return name == "navigation-bar" && width >= RAIL_FROM_WIDTH && height >= RAIL_FROM_HEIGHT ? "navigation-rail" : name;
+}
+
+const RailSpec& railSpec() { return RAIL; }
+
 const BottomBarSpec& bottomBarSpec(NavigationKit kit, bool wide)
 {
+    if (kit == NavigationKit::MATERIAL_RAIL)
+        return NAVIGATION_RAIL;
     if (kit != NavigationKit::UIKIT)
         return NAVIGATION_BAR;
     return wide ? TAB_BAR_WIDE : TAB_BAR;

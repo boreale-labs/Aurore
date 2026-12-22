@@ -215,6 +215,7 @@ class Application
     inline static ProfileRegistry profileRegistry;
     inline static Profile currentProfile = neutralProfile();
     inline static std::map<std::string, type_scale::Role> currentRoles;
+    inline static std::vector<type_scale::Tracking> currentTracking;
     inline static std::map<std::pair<int, int>, int> weightFonts; ///< (font, weight) -> face, getFontForWeight()
     struct StaticFace
     {
@@ -632,10 +633,22 @@ class Application
     /// The role `name` of the profile in use (`[type]`, core/type_scale.hpp), the console's scale where it has none
     static type_scale::Role getTypeRole(std::string_view name);
 
+    /// What the platform adds between the letters of a text of this size and weight (the `tracking` of
+    /// `[type]`), 0 on a profile without it. A Label takes it by itself.
+    static float getLetterSpacing(float size, int weight) { return type_scale::trackingOf(Application::currentTracking, size, weight); }
+
     /// Shows a toast with `text`, and `leading` (an icon) before it when given; the
     /// focus announcer says the text. The `notice_sink` hook may take it over first
     /// (then no toast and no announcement).
     static void notify(const std::string& text, View* leading = nullptr);
+
+    /// The same with a button at its end ("Undo"), which stays longer: pressed, it does `action.act` and
+    /// the toast goes. For a finger or a mouse: no pad reaches it, so what it does must be
+    /// somewhere on the screen too.
+    static void notify(const std::string& text, const ToastAction& action, View* leading = nullptr);
+
+    /// Holds the toasts on screen, over the activities
+    static NotificationManager* getNotificationManager() { return notificationManager; }
 
     /// Handles a controller button as the main loop does: the focused view's actions first,
     /// then the focus moves. For the platforms and the test harness.
@@ -1128,6 +1141,9 @@ class Application
     static void removeWatchedKeys(const AuroreKeyCombination key);
 
   private:
+    /// What a press at that point is for: the button of a toast, else a view of the screen on top
+    static View* viewUnder(Point position);
+    static void showNotice(const std::string& text, View* leading, const std::optional<ToastAction>& action);
     static void updateHover(Point position, bool inside);
     static void announceFocus(View* oldFocus, View* newFocus);
 

@@ -11,6 +11,7 @@
 #include <aurore/core/event.hpp>
 #include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
+#include <aurore/views/state_layer.hpp>
 
 namespace aurore
 {
@@ -47,6 +48,10 @@ class ControlDropdown : public Box
 
     /// The value, moved there
     void setLabel(Label* label);
+    /// The title of its row, moved over the value where the kit writes it there (`labelTop`)
+    void setTitle(Label* title);
+    /// Gives both back to whoever moves them next
+    void releaseLabels();
     /// The view whose hover, press and focus it shows, the cell it is in
     void setOwner(View* owner);
 
@@ -68,11 +73,13 @@ class ControlDropdown : public Box
     ControlKit kit;
     const DropdownSpec& spec;
     Label* label    = nullptr;
+    Label* title    = nullptr;
+    Box* lines      = nullptr; ///< the title and the value under it
     View* arrow     = nullptr;
     bool arrowDrawn = false; ///< by draw(), for lack of the platform's icon
     View* owner     = nullptr;
     std::shared_ptr<DropdownLink> link;
-    ControlTransition hover, press;
+    ControlTransition hover, press, line;
 };
 
 /// A line of a DropdownList
@@ -102,6 +109,7 @@ class DropdownItem : public Box
     bool current = false;
     bool inkOn   = false; ///< the label has the ink of what is on the accent
     ControlTransition pill;
+    StateLayer layer; ///< Material's
 };
 
 /// The list a ControlDropdown opens: use ControlDropdown::open()
@@ -149,6 +157,7 @@ class DropdownList : public Box
     void run(float ms, std::function<void(bool)> then);
     void close(int index);
     void drawSurface(NVGcontext* vg, FrameContext* ctx);
+    float grow(NVGcontext* vg, float ms);
 };
 
 } // namespace aurore

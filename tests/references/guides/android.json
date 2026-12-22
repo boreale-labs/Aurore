@@ -27,7 +27,8 @@
     "slider": "material",
     "field": "material",
     "progress": "material",
-    "segmented": "material"
+    "segmented": "material",
+    "dropdown": "material"
   },
   "controls": {
     "switch": {
@@ -169,6 +170,49 @@
       "radius_hover": 12,
       "radius_active": 16,
       "radio_inset": 2
+    },
+    "dropdown": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), ExposedDropdownMenu.kt, Menu.kt, TextFieldDefaults.kt and FilledAutocompleteTokens.kt, read 2026-12-22 and measured on Compose's own render (1.13.0): a filled field of 56 whose label is over the value, a list as wide as the field that leaves 48 at the top and the bottom of the window; the menu grows from 0.8 with FastSpatial, spring(1400, 0.9), at rest in 156 ms",
+      "box_height": 56,
+      "box_min_width": 0,
+      "box_radius": 4,
+      "box_padding": 16,
+      "arrow": 24,
+      "arrow_inset": 12,
+      "arrow_gap": 12,
+      "row_height": 72,
+      "label_gap": 0,
+      "box_bottom": 8,
+      "box_left": 0,
+      "box_right": 0,
+      "label_top": 8,
+      "label_size": 12,
+      "label_line": 16,
+      "value_line": 24,
+      "min_width": 0,
+      "max_height": 0,
+      "radius": 4,
+      "border": 0,
+      "top": 8,
+      "bottom": 8,
+      "item_margin": 0,
+      "item_height": 48,
+      "touch_height": 48,
+      "item_gap": 0,
+      "item_radius": 0,
+      "item_padding": 16,
+      "check": 0,
+      "check_gap": 0,
+      "pill": 0,
+      "pill_width": 0,
+      "pill_pressed": 0,
+      "offset": 0,
+      "side": 0,
+      "tail": 0,
+      "away": 48,
+      "open_ms": 156,
+      "close_ms": 156
     }
   },
   "navigation": {
@@ -185,6 +229,30 @@
       "icon": 24,
       "icon_top": 16,
       "label_top": 48,
+      "label_size": 12,
+      "label_line": 16,
+      "label_weight": 500,
+      "label_weight_active": 500
+    },
+    "rail": {
+      "status": "official",
+      "source": "androidx compose/material3 (main), NavigationRail.kt and NavigationRailBaselineItemTokens.kt, read 2026-12-22 and measured on Compose's own render (1.13.0)",
+      "width": 80,
+      "padding": 4
+    },
+    "rail_item": {
+      "status": "official",
+      "source": "The same: 4 between two items, the indicator at the top of each",
+      "height": 56,
+      "margin": 0,
+      "padding": 0,
+      "gap": 4,
+      "indicator_width": 56,
+      "indicator_height": 32,
+      "indicator_top": 0,
+      "icon": 24,
+      "icon_top": 4,
+      "label_top": 36,
       "label_size": 12,
       "label_line": 16,
       "label_weight": 500,
@@ -510,6 +578,11 @@
       "source": "Material 3 type scale: bodySmall 12/16, labelLarge 14/20 w500, bodyLarge 16/24, titleMedium 16/24 w500, titleLarge 22/28, headlineMedium 28/36, headlineLarge 32/40"
     }
   ],
+  "tracking": {
+    "status": "official",
+    "source": "androidx compose/material3 (main), TypeScaleTokens.kt, read 2026-12-22: bodySmall, labelMedium, bodyMedium, labelLarge, bodyLarge, titleMedium",
+    "value": "12 400 0.4, 12 500 0.5, 14 400 0.25, 14 500 0.1, 16 400 0.5, 16 500 0.15"
+  },
   "feedback": [
     {
       "key": "caret",
@@ -919,6 +992,13 @@
       "dark": "#322f35",
       "status": "official",
       "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: inverseOnSurface (SnackbarTokens)"
+    },
+    {
+      "key": "aurore/notification/action",
+      "light": "#d0bcff",
+      "dark": "#6750a4",
+      "status": "official",
+      "source": "androidx compose/material3 1.5.0, ColorLightTokens and ColorDarkTokens, read 2026-12-22: inversePrimary (SnackbarTokens)"
     },
     {
       "key": "cadran/rail_active",

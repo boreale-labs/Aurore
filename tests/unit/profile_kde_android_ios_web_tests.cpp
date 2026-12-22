@@ -47,7 +47,7 @@ const std::vector<Expected>& expected()
 {
     static const std::vector<Expected> table = {
         { "kde", { { "sidebar", "global-drawer" }, { "list", "breeze" }, { "dialog", "breeze" }, { "toast", "bottom-right" }, { "button", "breeze" }, { "focus", "frame" }, { "page", "slide-fade" }, { "switch", "breeze" }, { "checkbox", "breeze" }, { "radio", "breeze" }, { "slider", "breeze" }, { "field", "breeze" }, { "progress", "breeze" }, { "segmented", "breeze" }, { "dropdown", "breeze" } }, "sans-serif" },
-        { "android", { { "sidebar", "navigation-bar" }, { "list", "material" }, { "dialog", "material" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" } }, "roboto" },
+        { "android", { { "sidebar", "navigation-bar" }, { "list", "material" }, { "dialog", "material" }, { "toast", "snackbar" }, { "button", "material" }, { "menu", "material" }, { "focus", "ring-material" }, { "page", "shift" }, { "switch", "material" }, { "checkbox", "material" }, { "radio", "material" }, { "slider", "material" }, { "field", "material" }, { "progress", "material" }, { "segmented", "material" }, { "dropdown", "material" } }, "roboto" },
         { "ios", { { "sidebar", "tab-bar-bottom" }, { "header", "large-title" }, { "dialog", "sheet" }, { "button", "pill" }, { "focus", "ring-thin" }, { "page", "parallax" }, { "switch", "uikit" }, { "checkbox", "uikit" }, { "radio", "uikit" }, { "slider", "uikit" }, { "field", "uikit" }, { "progress", "uikit" }, { "segmented", "uikit" } }, "system-ui" },
         { "web", {}, "inter" },
     };
@@ -453,7 +453,16 @@ AURORE_TEST(android_menu_is_as_wide_as_its_lines)
     AURORE_CHECK_EQ(width({ "Cut", "Copy" }, row.first), 112.0f);
     const float middle = width({ "Cut", "Add to the list of games" }, row.first);
     AURORE_CHECK(middle > 112.0f && middle < 280.0f);
-    AURORE_CHECK_EQ(width({ "Cut", "A line that is far too long to be shown whole in a menu" }, row.first), 280.0f);
+    // Too long: it goes on under itself, in lines of 20
+    menu       = new aurore::ContextMenu(row.first);
+    auto* cut  = menu->addItem("Cut", [] {});
+    auto* wrap = menu->addItem("A line that is far too long to be shown whole in a menu, and that goes on for a third line", [] {});
+    menu->open();
+    row.h.settle();
+    AURORE_CHECK_EQ(wrap->getWidth(), 280.0f);
+    AURORE_CHECK_EQ(cut->getHeight(), 48.0f);
+    AURORE_CHECK_EQ(wrap->getHeight(), 60.0f);
+    AURORE_CHECK_EQ(wrap->getParent()->getHeight(), 16.0f + 48.0f + 60.0f);
 }
 
 // Snackbar: 48 high and 624 wide at most, 12 over the bottom edge, gone by itself
@@ -475,6 +484,69 @@ AURORE_TEST(android_snackbar_has_the_sizes_of_material)
     AURORE_CHECK(is(w / 2 + 200, h - 12 - 2, 0xe6e0e9) && is(w / 2 + 200, h - 12 - 46, 0xe6e0e9));
     AURORE_CHECK(!is(w / 2 + 200, h - 10, 0xe6e0e9) && !is(w / 2 + 200, h - 12 - 50, 0xe6e0e9));
     AURORE_CHECK(is(w / 2 - 310, h - 36, 0xe6e0e9) && !is(w / 2 - 314, h - 36, 0xe6e0e9));
+}
+
+// One at a time: the next one waits for the first to leave. Its button is reached by a
+// finger and a mouse, over the screen, and takes no focus
+AURORE_TEST(android_snackbars_wait_for_their_turn)
+{
+    const float w = aurore::Application::ORIGINAL_WINDOW_WIDTH, h = aurore::Application::ORIGINAL_WINDOW_HEIGHT;
+    for (const bool mouse : { false, true })
+    {
+        MaterialRow row(true);
+        int undone = 0;
+        auto find  = [&row]
+        { return aurore::Application::getNotificationManager()->getChildren(); };
+        aurore::Application::notify("Moved to the trash", { "Undo", [&undone]
+                                                              { undone++; } });
+        aurore::Application::notify("Saved to the library");
+        row.h.advance(600);
+        AURORE_CHECK_EQ(find().size(), (size_t)1);
+        aurore::View* focus = row.h.focus();
+        auto* shown         = dynamic_cast<aurore::Notification*>(find().front());
+        AURORE_CHECK(shown != nullptr && shown->getAction() != nullptr);
+        if (!shown || !shown->getAction())
+            continue;
+        const aurore::Rect button = shown->getAction()->getFrame();
+        AURORE_CHECK_EQ(button.getHeight(), 40.0f);
+        AURORE_CHECK(std::fabs(button.getMaxX() - (w / 2 + 312 - 8)) < 1.5f && std::fabs(button.getMidY() - (h - 12 - 24)) < 1.0f);
+        AURORE_CHECK(row.h.matchesReference("android_snackbar_action", aurore::Rect(w / 2 - 330, h - 80, 660, 80)));
+        // A button is there longer than the four seconds of a text alone
+        row.h.advance(5000);
+        AURORE_CHECK(find().size() == 1 && find().front() == shown);
+        // Not tapAt() nor mouseClick(): they run until nothing moves, the next one is gone by then
+        const aurore::Point middle(button.getMidX(), button.getMidY());
+        for (const bool down : { true, false })
+        {
+            if (mouse)
+                row.h.platform()->getHeadlessInput()->setMouse(middle, down);
+            else if (down)
+                row.h.touchDown(middle.x, middle.y);
+            else
+                row.h.touchUp();
+            row.h.step(2);
+        }
+        row.h.advance(600);
+        AURORE_CHECK_EQ(undone, 1);
+        AURORE_CHECK(row.h.focus() == focus);
+        AURORE_CHECK_EQ(find().size(), (size_t)1);
+        auto* next = find().empty() ? nullptr : dynamic_cast<aurore::Notification*>(find().front());
+        AURORE_CHECK(next != nullptr && next->getAction() == nullptr);
+        row.h.advance(6000);
+        AURORE_CHECK(find().empty());
+    }
+}
+
+// A text of two lines: 68 high
+AURORE_TEST(android_snackbar_takes_two_lines)
+{
+    MaterialRow row(true);
+    aurore::Application::notify("The backup could not be sent to the server, it is kept on the card and will be sent again as soon as the network is back");
+    row.h.advance(600);
+    const auto& shown = aurore::Application::getNotificationManager()->getChildren();
+    AURORE_CHECK_EQ(shown.size(), (size_t)1);
+    if (!shown.empty())
+        AURORE_CHECK_EQ(shown.front()->getHeight(), 68.0f);
 }
 
 // AlertDialog: its sizes, its container's colour and its buttons, against Compose's own render

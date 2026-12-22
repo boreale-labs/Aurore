@@ -21,6 +21,7 @@ enum class NavigationKit
 {
     NONE, ///< no such slot, or one of Aurore's own forms (list, rail, tabbar)
     MATERIAL, ///< "navigation-bar": Android (Material 3)
+    MATERIAL_RAIL, ///< "navigation-rail", and "navigation-bar" on a large window: the same beside the content
     UIKIT, ///< "tab-bar-bottom": iOS 26's floating bar
     FLUENT, ///< "navigation-view": Windows (WinUI's NavigationView)
     ADWAITA, ///< "navigation-sidebar": GNOME (libadwaita's AdwSidebar in a split view)
@@ -29,6 +30,10 @@ enum class NavigationKit
 
 /// The kit a profile names, NONE for anything else
 NavigationKit parseNavigationKit(std::string_view name);
+
+/// The variant `name` in a window of that size: Material 3's bar is a rail where there is room
+/// for one (NavigationSuiteScaffold), the others are what they are
+std::string_view navigationFormIn(std::string_view name, float width, float height);
 
 /// A pane beside the content, else a bar under it (or no kit)
 constexpr bool isPane(NavigationKit kit)
@@ -52,6 +57,16 @@ struct BottomBarSpec
     bool beside; ///< the label at the right of the icon, and the bar as wide as its items
     float iconLeft, labelLeft, labelRight; ///< with `beside`: from the item's edges
 };
+
+/// Material's rail: its items one under another, measured as a bar's of which each would be the
+/// height, the `gap` being between two of them
+struct RailSpec
+{
+    float width;
+    float padding; ///< above the first item and under the last
+};
+
+const RailSpec& railSpec();
 
 /// `wide`: the window is not a phone's held upright (iOS puts the labels beside the icons)
 const BottomBarSpec& bottomBarSpec(NavigationKit kit, bool wide);

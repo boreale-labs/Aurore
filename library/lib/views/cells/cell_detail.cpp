@@ -93,9 +93,9 @@ void DetailCell::onRowPressed(float press)
     this->title->setAlpha(markMix(1.0f, dark ? 0.773f : 0.693f, press));
 }
 
-void DetailCell::keepDetailBeside()
+void DetailCell::keepDetailBeside(bool beside)
 {
-    this->beside = true;
+    this->beside = beside;
     this->placeDetail();
 }
 

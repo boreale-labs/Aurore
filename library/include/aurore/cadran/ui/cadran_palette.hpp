@@ -225,6 +225,7 @@ constexpr Key KEYS[] = {
     { "aurore/backdrop", &Palette::backdrop },
     { "aurore/notification/background", &Palette::toast },
     { "aurore/notification/text", &Palette::toast_text },
+    { "aurore/notification/action", &Palette::toast_text },
     { "cadran/navy", &Palette::on_fill },
     { "cadran/text", &Palette::text },
     { "cadran/text2", &Palette::text2 },

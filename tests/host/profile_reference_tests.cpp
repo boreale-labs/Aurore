@@ -84,6 +84,7 @@ static void test_dropdown_place(const std::string& where, const aurore::Dropdown
                             if (off++ == 0)
                                 fprintf(stderr, "  %s: %d lines from %g in %g: at %g, %g high, scrolled by %g\n", where.c_str(), count, y, windowHeight, fit.y, fit.height, fit.scroll);
                         }
+                        CHECK(!s.wide || fit.width == 120);
                     }
     CHECK(off == 0);
     if (!s.covers)
@@ -209,7 +210,7 @@ static void test_controls(const std::string& where, const json& ref)
     if (const DropdownSpec* dropdown = dropdownSpec(kitOf("dropdown")))
     {
         const DropdownSpec& s = *dropdown;
-        compare("dropdown", "dropdown", { { "box_height", s.boxHeight }, { "box_min_width", s.boxMinWidth }, { "box_radius", s.boxRadius }, { "box_padding", s.boxPadding }, { "arrow", s.arrow }, { "arrow_inset", s.arrowInset }, { "arrow_gap", s.arrowGap }, { "row_height", s.rowHeight }, { "label_gap", s.labelGap }, { "box_bottom", s.boxBottom }, { "box_left", s.boxLeft }, { "box_right", s.boxRight }, { "min_width", s.minWidth }, { "max_height", s.maxHeight }, { "radius", s.radius }, { "border", s.border }, { "top", s.top }, { "bottom", s.bottom }, { "item_margin", s.itemMargin }, { "item_height", s.itemHeight }, { "touch_height", s.touchHeight }, { "item_gap", s.itemGap }, { "item_radius", s.itemRadius }, { "item_padding", s.itemPadding }, { "check", s.check }, { "check_gap", s.checkGap }, { "pill", s.pill }, { "pill_width", s.pillWidth }, { "pill_pressed", s.pillPressed }, { "offset", s.offset }, { "side", s.side }, { "tail", s.tail }, { "open_ms", s.open }, { "close_ms", s.close } });
+        compare("dropdown", "dropdown", { { "box_height", s.boxHeight }, { "box_min_width", s.boxMinWidth }, { "box_radius", s.boxRadius }, { "box_padding", s.boxPadding }, { "arrow", s.arrow }, { "arrow_inset", s.arrowInset }, { "arrow_gap", s.arrowGap }, { "row_height", s.rowHeight }, { "label_gap", s.labelGap }, { "box_bottom", s.boxBottom }, { "box_left", s.boxLeft }, { "box_right", s.boxRight }, { "label_top", s.labelTop }, { "label_size", s.labelSize }, { "label_line", s.labelLine }, { "value_line", s.valueLine }, { "away", s.away }, { "min_width", s.minWidth }, { "max_height", s.maxHeight }, { "radius", s.radius }, { "border", s.border }, { "top", s.top }, { "bottom", s.bottom }, { "item_margin", s.itemMargin }, { "item_height", s.itemHeight }, { "touch_height", s.touchHeight }, { "item_gap", s.itemGap }, { "item_radius", s.itemRadius }, { "item_padding", s.itemPadding }, { "check", s.check }, { "check_gap", s.checkGap }, { "pill", s.pill }, { "pill_width", s.pillWidth }, { "pill_pressed", s.pillPressed }, { "offset", s.offset }, { "side", s.side }, { "tail", s.tail }, { "open_ms", s.open }, { "close_ms", s.close } });
         test_dropdown_place(where, s);
     }
     if (const DialogSpec* dialog = dialogSpec(kitOf("dialog")))
@@ -254,6 +255,14 @@ static void test_navigation(const std::string& where, const json& ref)
     };
     if (kit == NavigationKit::MATERIAL || kit == NavigationKit::UIKIT)
         bar("bar", bottomBarSpec(kit, false));
+    if (kit == NavigationKit::MATERIAL)
+    {
+        // The same platform in a larger window
+        CHECK(navigationFormIn("navigation-bar", 599, 900) == "navigation-bar" && navigationFormIn("navigation-bar", 900, 479) == "navigation-bar");
+        CHECK(parseNavigationKit(navigationFormIn("navigation-bar", 600, 480)) == NavigationKit::MATERIAL_RAIL);
+        compare("rail", { { "width", railSpec().width }, { "padding", railSpec().padding } });
+        bar("rail_item", bottomBarSpec(NavigationKit::MATERIAL_RAIL, false));
+    }
     if (kit == NavigationKit::UIKIT)
         bar("bar_wide", bottomBarSpec(kit, true));
     if (isPane(kit))
@@ -419,8 +428,15 @@ static void test_profile(const std::string& id)
     }
 
     // The type scale: each role the guide lists is the profile's, size, line height and weight
-    const auto roles = aurore::type_scale::read(profile.type);
-    CHECK(roles.size() == profile.type.size()); // none rejected
+    const auto roles    = aurore::type_scale::read(profile.type);
+    const auto tracking = profile.type.find(std::string(aurore::type_scale::TRACKING));
+    CHECK(roles.size() + (tracking != profile.type.end()) == profile.type.size()); // none rejected
+    CHECK(ref.contains("tracking") == (tracking != profile.type.end()));
+    if (ref.contains("tracking") && tracking != profile.type.end())
+    {
+        CHECK(STATUSES.count(ref["tracking"].value("status", "")) == 1 && !ref["tracking"].value("source", "").empty());
+        CHECK(tracking->second == ref["tracking"].value("value", "") && aurore::type_scale::parseTracking(tracking->second).has_value());
+    }
     for (const json& entry : ref["type"])
     {
         const std::string name = entry.value("role", "");

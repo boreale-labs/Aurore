@@ -50,13 +50,8 @@ TabFrame::TabFrame()
         this->sidebar->setWidthPercentage(100);
         this->sidebar->setHeight(TABBAR_HEIGHT);
     }
-    else if (this->sidebar->isBottomBar())
-    {
-        this->setAxis(Axis::COLUMN);
-        this->sidebar->setWidth(View::AUTO);
-        this->sidebar->setHeight(this->sidebar->getBarHeight());
-        this->sidebar->setShrink(0);
-    }
+    else if (this->sidebar->isBottomBar() || this->sidebar->getNavigationKit() == NavigationKit::MATERIAL_RAIL)
+        this->placeBar();
     else if (isPane(this->sidebar->getNavigationKit()) && paneSpec(this->sidebar->getNavigationKit()).widthPercent > 0.0f)
     {
         // AdwNavigationSplitView: a share of the window, within limits
@@ -69,6 +64,33 @@ TabFrame::TabFrame()
     Logger::verbose("TabFrame: sidebar variant \"{}\"", variant.empty() ? "list" : variant);
 }
 
+// Under the content, or Material's rail beside it
+void TabFrame::placeBar()
+{
+    const bool under = this->sidebar->isBottomBar();
+    this->setAxis(under ? Axis::COLUMN : Axis::ROW);
+    this->sidebar->setWidth(under ? View::AUTO : railSpec().width);
+    this->sidebar->setHeight(under ? this->sidebar->getBarHeight() : View::AUTO);
+    this->sidebar->setShrink(0);
+    this->orderContent();
+}
+
+void TabFrame::orderContent()
+{
+    if (!this->activeTab || (this->getChildren().front() == this->activeTab) == this->sidebar->isBottomBar())
+        return;
+    this->removeView(this->activeTab, false);
+    this->addTabContent(this->activeTab);
+}
+
+void TabFrame::onWindowSizeChanged()
+{
+    Box::onWindowSizeChanged();
+    // The sidebar has just taken the form it has in this window
+    if (this->sidebar->isBottomBar() || this->sidebar->getNavigationKit() == NavigationKit::MATERIAL_RAIL)
+        this->placeBar();
+}
+
 void TabFrame::useList()
 {
     const std::string& variant = Application::getVariant("sidebar");
@@ -79,12 +101,7 @@ void TabFrame::useList()
     this->sidebar->setMinWidth(View::AUTO);
     this->sidebar->setMaxWidth(View::AUTO);
     this->sidebar->setWidth(Application::getStyle()["aurore/tab_frame/sidebar_width"]);
-    // The list comes first
-    if (this->activeTab && this->getChildren().front() == this->activeTab)
-    {
-        this->removeView(this->activeTab, false);
-        this->addView(this->activeTab);
-    }
+    this->orderContent(); // the list comes first
 }
 
 SafeAreaEdges TabFrame::getBarEdges()

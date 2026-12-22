@@ -62,6 +62,24 @@ static void computeLabelHeight(Label* label, float width, YGMeasureMode widthMod
     }
 }
 
+// The letter spacing of a label while it measures or draws: the other texts of
+// the frame have none
+class SpacedLetters
+{
+  public:
+    SpacedLetters(NVGcontext* vg, float spacing)
+        : vg(vg)
+    {
+        nvgTextLetterSpacing(vg, spacing);
+    }
+    ~SpacedLetters() { nvgTextLetterSpacing(this->vg, 0); }
+    SpacedLetters(const SpacedLetters&)            = delete;
+    SpacedLetters& operator=(const SpacedLetters&) = delete;
+
+  private:
+    NVGcontext* vg;
+};
+
 static YGSize labelMeasureFunc(YGNodeConstRef node, float width, YGMeasureMode widthMode, float height, YGMeasureMode heightMode)
 {
     NVGcontext* vg       = Application::getNVGContext();
@@ -106,6 +124,7 @@ static YGSize labelMeasureFunc(YGNodeConstRef node, float width, YGMeasureMode w
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
     nvgFontFaceId(vg, label->getFont());
     nvgTextLineHeight(vg, label->getLineHeight());
+    const SpacedLetters spaced(vg, label->getLetterSpacing(label->getFullFontSize()));
 
     // Measure the needed width for the ellipsis
     float bounds[4];
@@ -150,8 +169,10 @@ static YGSize labelMeasureFunc(YGNodeConstRef node, float width, YGMeasureMode w
     {
         float small[4];
         nvgFontSize(vg, label->getFontSize());
+        nvgTextLetterSpacing(vg, label->getLetterSpacing(label->getFontSize()));
         nvgTextBounds(vg, 0, 0, fullText.c_str(), nullptr, small);
         nvgFontSize(vg, label->getFullFontSize());
+        nvgTextLetterSpacing(vg, label->getLetterSpacing(label->getFullFontSize()));
         fits = small[2] - small[0] - 0.5f <= availableWidth;
     }
     if ((availableWidth < requiredWidth || fullText.contains("\n")) && !label->isSingleLine() && !fits)
@@ -282,6 +303,9 @@ Label::Label()
 
     this->registerFloatXMLAttribute("fontWeight", [this](float value)
         { this->setFontWeight((int)value); });
+
+    this->registerFloatXMLAttribute("letterSpacing", [this](float value)
+        { this->setLetterSpacing(value); });
 
     // The size, the line height and the weight of a role of the profile's type scale
     this->registerStringXMLAttribute("typeRole", [this](std::string value)
@@ -699,6 +723,7 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
     nvgFontFaceId(vg, this->getFont());
     nvgFontQuality(vg, this->fontQuality);
     nvgTextLineHeight(vg, this->lineHeight);
+    const SpacedLetters spaced(vg, this->getLetterSpacing(this->getDrawnFontSize()));
 
     const bool selected = this->selected && !this->fullText.empty() && !this->animating;
     if (selected)
@@ -887,6 +912,7 @@ void Label::onLayout()
         nvgFontFaceId(vg, this->getFont());
         nvgTextLineHeight(vg, this->lineHeight);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+        const SpacedLetters spaced(vg, this->getLetterSpacing(this->getFullFontSize()));
         float box[4];
         nvgTextBoxBounds(vg, 0, 0, width, this->fullText.c_str(), nullptr, box);
         if (this->getHeight() + 1.0f >= box[3] - box[1])
@@ -912,6 +938,7 @@ void Label::onLayout()
             for (;;)
             {
                 nvgFontSize(vg, size);
+                const SpacedLetters spaced(vg, this->getLetterSpacing(size));
                 nvgTextBounds(vg, 0, 0, this->fullText.c_str(), nullptr, bounds);
                 required = bounds[2] - bounds[0] - 0.5f;
                 if (required <= width || size <= floor)
@@ -946,6 +973,7 @@ void Label::cutText()
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
         nvgFontFaceId(vg, this->getFont());
         nvgTextLineHeight(vg, this->lineHeight);
+        const SpacedLetters spaced(vg, this->getLetterSpacing(this->getDrawnFontSize()));
 
         std::vector<NVGglyphPosition> positions;
         positions.resize(stringLength);
@@ -1023,6 +1051,20 @@ void Label::setFontWeight(int weight)
         return;
     this->fontWeight = weight;
     this->invalidate();
+}
+
+void Label::setLetterSpacing(std::optional<float> spacing)
+{
+    if (spacing == this->letterSpacing)
+        return;
+    this->letterSpacing = spacing;
+    this->invalidate();
+}
+
+float Label::getLetterSpacing(float fontSize)
+{
+    const float spacing = this->letterSpacing.value_or(Application::getLetterSpacing(this->fontSize, this->fontWeight));
+    return spacing == 0.0f || this->fontSize <= 0.0f ? 0.0f : spacing * fontSize / this->fontSize;
 }
 
 int Label::getFontWeight()

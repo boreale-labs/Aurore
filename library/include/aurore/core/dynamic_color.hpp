@@ -68,7 +68,7 @@ struct DynamicScheme
     uint32_t secondary, onSecondary, secondaryContainer, onSecondaryContainer;
     uint32_t background, surface, surfaceHighest, onSurface; ///< `surface` is Material's surfaceContainer
     uint32_t onSurfaceVariant, outline, outlineVariant;
-    uint32_t inverseSurface, inverseOnSurface;
+    uint32_t inverseSurface, inverseOnSurface, inversePrimary;
     uint32_t error, errorContainer; ///< the same whatever the seed
 };
 

@@ -49,6 +49,7 @@ class TabFrame : public Box
     void useList();
 
     SafeAreaEdges getBarEdges() override;
+    void onWindowSizeChanged() override;
 
     ~TabFrame();
 
@@ -65,6 +66,9 @@ class TabFrame : public Box
     void freeKeptTabs();
     /// Before the sidebar when that is a bar at the bottom, else after it
     void addTabContent(View* content);
+    void placeBar();
+    /// The tab shown at its place again once the sidebar changed of form
+    void orderContent();
 
   protected:
     SafeAreaEdges appliedSafeArea(SafeAreaEdges reach) override;

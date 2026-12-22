@@ -236,6 +236,49 @@ AURORE_TEST(long_notice_title_wraps)
         AURORE_CHECK(label->getHeight() > 40); // more than one line of 23 px
 }
 
+// What a platform adds after each letter: the view is as wide, a line cut to its width and a
+// text whose size the profile says nothing of included
+AURORE_TEST(letters_are_spaced)
+{
+    Harness h;
+    auto* box   = blackScreen();
+    auto* plain = new aurore::Label();
+    auto* apart = new aurore::Label();
+    auto* tight = new aurore::Label();
+    for (aurore::Label* label : { plain, apart, tight })
+    {
+        label->setText("Ten letters");
+        label->setFontSize(20);
+        label->setTextColor(nvgRGB(255, 255, 255));
+        label->setAlignSelf(aurore::AlignSelf::FLEX_START);
+        box->addView(label);
+    }
+    AURORE_CHECK_EQ(plain->getLetterSpacing(20), 0.0f);
+    apart->setLetterSpacing(0.5f);
+    tight->applyXMLAttribute("letterSpacing", "-0.5");
+    h.push(new aurore::Activity(box));
+    h.settle();
+    AURORE_CHECK(std::fabs(apart->getWidth() - plain->getWidth() - 5) <= 1.01f);
+    AURORE_CHECK(std::fabs(plain->getWidth() - tight->getWidth() - 5) <= 1.01f);
+    const Ink wide = inkOf(h.screenshot(), apart->getFrame()), usual = inkOf(h.screenshot(), plain->getFrame());
+    AURORE_CHECK(std::abs(wide.last - usual.last - 5) <= 1);
+
+    // From the profile, by size and weight
+    aurore::Application::setUserProfile("android");
+    aurore::Application::refreshProfile();
+    AURORE_CHECK_EQ(aurore::Application::getLetterSpacing(16, 400), 0.5f);
+    AURORE_CHECK_EQ(aurore::Application::getLetterSpacing(16, 500), 0.15f);
+    AURORE_CHECK_EQ(aurore::Application::getLetterSpacing(20, 400), 0.0f);
+    AURORE_CHECK_EQ(plain->getLetterSpacing(20), 0.0f);
+    plain->setFontSize(16);
+    AURORE_CHECK_EQ(plain->getLetterSpacing(16), 0.5f);
+    AURORE_CHECK_EQ(apart->getLetterSpacing(20), 0.5f); // its own is kept
+    AURORE_CHECK_EQ(apart->getLetterSpacing(10), 0.25f); // and follows a text drawn smaller
+    aurore::Application::setUserProfile("");
+    aurore::Application::refreshProfile();
+    AURORE_CHECK_EQ(plain->getLetterSpacing(16), 0.0f);
+}
+
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);

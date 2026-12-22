@@ -18,6 +18,7 @@ page = shift
 toast = snackbar
 button = material
 menu = material
+dropdown = material
 focus = ring-material
 switch = material
 checkbox = material
@@ -49,6 +50,9 @@ body_strong = 16, 24, 500
 subtitle = 22, 28, 400
 title = 28, 36, 400
 title_large = 32, 40, 400
+# TypeScaleTokens' tracking, for each size and weight of the scale: bodySmall, labelMedium, bodyMedium,
+# labelLarge, bodyLarge, titleMedium; the larger texts have none
+tracking = 12 400 0.4, 12 500 0.5, 14 400 0.25, 14 500 0.1, 16 400 0.5, 16 500 0.15
 
 [motion]
 show = spring(1600, 1)
@@ -147,6 +151,7 @@ cadran/coral = #b3261e
 cadran/coral_soft = #f9dedc
 aurore/notification/background = #322f35
 aurore/notification/text = #f5eff7
+aurore/notification/action = #d0bcff
 cadran/rail_active = #e8def8
 cadran/glow = #00000000
 cadran/bar = #79747e
@@ -194,6 +199,7 @@ cadran/coral = #f2b8b5
 cadran/coral_soft = #8c1d18
 aurore/notification/background = #e6e0e9
 aurore/notification/text = #322f35
+aurore/notification/action = #6750a4
 cadran/rail_active = #4a4458
 cadran/glow = #00000000
 cadran/bar = #938f99

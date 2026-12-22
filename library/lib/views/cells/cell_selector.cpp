@@ -35,8 +35,11 @@ SelectorCell::SelectorCell()
 
 void SelectorCell::onRowForm()
 {
-    DetailCell::onRowForm();
     const ListSpec* row = this->getRowSpec();
+    // The value goes in the control, not under the title
+    const DropdownSpec* control = row ? dropdownSpec(ControlDropdown::kitOf()) : nullptr;
+    this->keepDetailBeside(control && control->labelTop > 0);
+    DetailCell::onRowForm();
     this->showDropdown(row ? ControlDropdown::kitOf() : ControlKit::NONE);
     if (!this->dropdown || this->dropdown->getSpec().rowHeight <= 0)
         return;
@@ -71,19 +74,36 @@ void SelectorCell::showDropdown(ControlKit kit)
             this->setAxis(Axis::COLUMN);
             this->setAlignItems(AlignItems::STRETCH);
             this->setJustifyContent(JustifyContent::FLEX_END);
-            this->title->setGrow(0);
-            this->title->setMarginBottom(spec.labelGap);
+            if (spec.labelTop > 0)
+            {
+                this->removeView(this->title, false);
+                this->dropdown->setTitle(this->title);
+            }
+            else
+            {
+                this->title->setGrow(0);
+                this->title->setMarginBottom(spec.labelGap);
+            }
             this->dropdown->setMarginLeft(spec.boxLeft);
             this->dropdown->setMarginRight(spec.boxRight);
         }
         return;
     }
-    this->dropdown->removeView(this->detail, false);
+    const bool inside = this->dropdown->getSpec().labelTop > 0;
+    this->dropdown->releaseLabels();
     this->removeView(this->dropdown);
     this->dropdown = nullptr;
     this->setAxis(Axis::ROW);
     this->setAlignItems(AlignItems::CENTER);
     this->setJustifyContent(JustifyContent::FLEX_START);
+    if (inside)
+    {
+        Style style = Application::getStyle();
+        this->title->setMarginRight(style["aurore/listitem/descriptionIndent"]);
+        this->title->setFontSize(style["aurore/sidebar/item_font_size"]);
+        this->title->setSingleLine(false);
+        this->title->setThemeColor("textColor", "aurore/text");
+    }
     this->title->setGrow(1);
     this->title->setMarginBottom(0);
     this->detail->setMargins(0, 0, 0, 0);
@@ -95,9 +115,11 @@ void SelectorCell::showDropdown(ControlKit kit)
     this->detail->setHorizontalAlign(HorizontalAlign::RIGHT);
     this->detail->setThemeColor("textColor", "aurore/list/listItem_value_color");
     this->addView(this->detail, at);
+    if (inside)
+        this->addView(this->title, at);
 }
 
-// WinUI's card and Kirigami's row stay still: the control on them shows it all.
+// WinUI's card, Kirigami's and Material's rows stay still: the control on them shows it all.
 // libadwaita's row is the control.
 RecyclerCell::RowState SelectorCell::getRowState()
 {

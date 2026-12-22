@@ -223,6 +223,7 @@ Any attribute prefixed with `compact:`, `medium:` or `expanded:` applies on a sc
 | `fontSize` | number |
 | `fontWeight` | number |
 | `horizontalAlign` | `center` · `left` · `right` |
+| `letterSpacing` | number |
 | `lineHeight` | number |
 | `singleLine` | `true` / `false` |
 | `text` | text (`@i18n/…`) |

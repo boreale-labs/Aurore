@@ -274,6 +274,7 @@ DynamicScheme dynamicScheme(const CorePalette& p, bool dark)
     s.outlineVariant       = p.neutral2.tone(dark ? 30 : 80);
     s.inverseSurface       = p.neutral1.tone(dark ? 90 : 20);
     s.inverseOnSurface     = p.neutral1.tone(dark ? 20 : 95);
+    s.inversePrimary       = p.accent1.tone(dark ? 40 : 80);
     s.error                = baselineScheme(dark).error;
     s.errorContainer       = baselineScheme(dark).errorContainer;
     return s;
@@ -299,6 +300,7 @@ const DynamicScheme& baselineScheme(bool dark)
         .outlineVariant       = 0xCAC4D0,
         .inverseSurface       = 0x322F35,
         .inverseOnSurface     = 0xF5EFF7,
+        .inversePrimary       = 0xD0BCFF,
         .error                = 0xB3261E,
         .errorContainer       = 0xF9DEDC,
     };
@@ -320,6 +322,7 @@ const DynamicScheme& baselineScheme(bool dark)
         .outlineVariant       = 0x49454F,
         .inverseSurface       = 0xE6E0E9,
         .inverseOnSurface     = 0x322F35,
+        .inversePrimary       = 0x6750A4,
         .error                = 0xF2B8B5,
         .errorContainer       = 0x8C1D18,
     };
@@ -384,6 +387,7 @@ std::string schemeThemeText(const DynamicScheme& s, bool dark)
         { "cadran/coral_soft", colorText(s.errorContainer) },
         { "aurore/notification/background", colorText(s.inverseSurface) },
         { "aurore/notification/text", colorText(s.inverseOnSurface) },
+        { "aurore/notification/action", colorText(s.inversePrimary) },
         { "cadran/rail_active", colorText(s.secondaryContainer) },
         { "cadran/glow", "#00000000" },
         { "cadran/bar", colorText(s.outline) },

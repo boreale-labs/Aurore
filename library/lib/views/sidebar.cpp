@@ -24,6 +24,19 @@ static bool isBottomKit(NavigationKit kit)
     return kit == NavigationKit::MATERIAL || kit == NavigationKit::UIKIT;
 }
 
+static bool isMaterialKit(NavigationKit kit)
+{
+    return kit == NavigationKit::MATERIAL || kit == NavigationKit::MATERIAL_RAIL;
+}
+
+static std::string sidebarFormOf(const std::string& variant)
+{
+    // Before the window: the size it will have
+    const bool shown = Application::contentWidth > 0 && Application::contentHeight > 0;
+    return std::string(navigationFormIn(variant, shown ? Application::contentWidth : (float)Application::ORIGINAL_WINDOW_WIDTH,
+        shown ? Application::contentHeight : (float)Application::ORIGINAL_WINDOW_HEIGHT));
+}
+
 constexpr std::string_view sidebarItemXML = R"xml(
     <aurore:Box
         width="auto"
@@ -64,7 +77,7 @@ SidebarItem::SidebarItem()
 
     this->setFocusSound(SOUND_FOCUS_SIDEBAR);
 
-    this->setForm(Application::getVariant("sidebar"));
+    this->setForm(sidebarFormOf(Application::getVariant("sidebar")));
 
     this->registerAction(
         "hints/ok"_i18n, BUTTON_A, [this](View* view)
@@ -161,7 +174,7 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
     this->setHideHighlightBackground(this->kit != NavigationKit::NONE); // it has its own marks
     // Material's focus is a state layer on the pill (dress()), not a fill of the item
     // and Breeze's is a lighter fill of the one chosen
-    this->setHideHighlight((this->kit == NavigationKit::MATERIAL && (focusFills() || focusRings())) || this->kit == NavigationKit::BREEZE);
+    this->setHideHighlight((isMaterialKit(this->kit) && (focusFills() || focusRings())) || this->kit == NavigationKit::BREEZE);
     this->accent->setWidth(style["aurore/sidebar/item_accent_rect_width"]);
     this->accent->setMargins(margin, side, margin, side);
     this->accent->setVisibility(this->active ? Visibility::VISIBLE : Visibility::INVISIBLE);
@@ -246,12 +259,15 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
         return;
     }
     // Every item the same width, whatever it says
-    if (this->kit == NavigationKit::MATERIAL && !this->icon)
+    if (isMaterialKit(this->kit) && !this->icon)
         this->label->setAlignSelf(AlignSelf::CENTER); // as wide as its text, which the pill is around
     this->setAxis(Axis::COLUMN);
     this->setAlignItems(AlignItems::STRETCH);
-    this->setWidth(0);
-    this->setGrow(1.0f);
+    if (this->kit != NavigationKit::MATERIAL_RAIL)
+    {
+        this->setWidth(0);
+        this->setGrow(1.0f);
+    }
     const float labelTop = spec.labelTop - spec.padding, iconTop = spec.iconTop - spec.padding;
     this->label->setMargins(this->icon ? labelTop - iconTop - spec.icon : (height - spec.labelLine) / 2, 0, 0, 0);
     if (this->icon)
@@ -310,8 +326,9 @@ void SidebarItem::dress(NVGcontext* vg, float x, float y, float width, float hei
     switch (this->kit)
     {
         case NavigationKit::MATERIAL:
+        case NavigationKit::MATERIAL_RAIL:
         {
-            // NavigationBar.kt: the pill opens from its centre, the colours cross
+            // NavigationBar.kt, NavigationRail.kt: the pill opens from its centre, the colours cross
             static const MotionSpec spatial = parseMotionSpec("spring(1400, 0.9)").value();
             static const MotionSpec effects = parseMotionSpec("spring(1600, 1)").value();
             this->mark.to(on, Motion::scaled(spatial.duration), spatial.curve);
@@ -465,7 +482,8 @@ Sidebar::Sidebar()
 void Sidebar::applyForm()
 {
     Style style      = Application::getStyle();
-    this->kit        = parseNavigationKit(this->variant);
+    this->form       = sidebarFormOf(this->variant);
+    this->kit        = parseNavigationKit(this->form);
     this->wide       = Application::getWidthClass() != WidthClass::COMPACT;
     this->horizontal = this->variant == "tabbar" || this->isBottomBar();
 
@@ -488,6 +506,8 @@ void Sidebar::applyForm()
         this->contentBox->setJustifyContent(JustifyContent::CENTER);
         this->setHeight(this->getBarHeight());
     }
+    else if (this->kit == NavigationKit::MATERIAL_RAIL)
+        this->contentBox->setPadding(railSpec().padding, 0, railSpec().padding, 0);
     else if (isPane(this->kit))
         this->contentBox->setPadding(paneSpec(this->kit).paddingTop, 0, paneSpec(this->kit).paddingTop, 0);
     else
@@ -505,12 +525,22 @@ void Sidebar::applyForm()
         auto* item = dynamic_cast<SidebarItem*>(child);
         if (!item)
             continue;
-        item->setForm(this->variant, this->wide);
-        if (this->isBottomBar() && !first)
-            item->setMarginLeft(bottomBarSpec(this->kit, this->wide).gap);
+        item->setForm(this->form, this->wide);
+        if (!first)
+            this->spaceItem(item);
         first = false;
     }
     this->marked = this->markedBefore = nullptr;
+}
+
+// After another one
+void Sidebar::spaceItem(SidebarItem* item)
+{
+    const float gap = bottomBarSpec(this->kit, this->wide).gap;
+    if (this->isBottomBar())
+        item->setMarginLeft(gap);
+    else if (this->kit == NavigationKit::MATERIAL_RAIL)
+        item->setMarginTop(gap);
 }
 
 float Sidebar::getBarHeight() const
@@ -530,7 +560,7 @@ void Sidebar::useList()
 void Sidebar::onWindowSizeChanged()
 {
     ScrollingFrame::onWindowSizeChanged();
-    if (this->isBottomBar() && this->wide != (Application::getWidthClass() != WidthClass::COMPACT))
+    if (this->form != sidebarFormOf(this->variant) || (this->isBottomBar() && this->wide != (Application::getWidthClass() != WidthClass::COMPACT)))
         this->applyForm();
 }
 
@@ -658,6 +688,8 @@ void Sidebar::draw(NVGcontext* vg, float x, float y, float width, float height, 
 {
     if (this->isBottomBar())
         this->drawBar(vg, x, y, width, ctx);
+    else if (this->kit == NavigationKit::MATERIAL_RAIL)
+        navigationRect(vg, x, y, width, height, 0, a(ctx->theme["aurore/background"]));
     else if (isPane(this->kit) && paneSpec(this->kit).edge > 0.0f)
         this->drawPane(vg, x, y, width, height, ctx);
     ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
@@ -675,11 +707,11 @@ void Sidebar::addItem(std::string label, const std::string& icon, GenericEvent::
     SidebarItem* item = new SidebarItem();
     item->setGroup(&this->group);
     item->setLabel(label);
-    item->setForm(this->variant, this->wide);
+    item->setForm(this->form, this->wide);
     if (!icon.empty())
         item->setIcon(icon);
-    if (this->isBottomBar() && !this->contentBox->getChildren().empty())
-        item->setMarginLeft(bottomBarSpec(this->kit, this->wide).gap);
+    if (!this->contentBox->getChildren().empty())
+        this->spaceItem(item);
     item->getActiveEvent()->subscribe(focusCallback);
 
     this->contentBox->addView(item);
@@ -696,8 +728,8 @@ SidebarItem* Sidebar::getItem(int position)
 
 void Sidebar::addSeparator()
 {
-    if (this->horizontal)
-        return; // a row of tabs has no rule between groups
+    if (this->horizontal || isMaterialKit(this->kit))
+        return; // a row of tabs has no rule between groups, nor has Material's rail
     auto* separator = new SidebarSeparator();
     separator->setPane(this->kit);
     this->contentBox->addView(separator);

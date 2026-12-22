@@ -55,6 +55,26 @@ namespace type_scale
     /// The roles of a profile's `[type]` that are valid; the others are named in `rejected` ("name = text")
     std::map<std::string, Role> read(const std::map<std::string, std::string>& type, std::vector<std::string>* rejected = nullptr);
 
+    /// What a platform adds after each letter of a text of this size and weight, in the units of the size
+    struct Tracking
+    {
+        float size  = 0;
+        int weight  = 400;
+        float space = 0;
+
+        bool operator==(const Tracking&) const = default;
+    };
+
+    /// The key of `[type]` that lists them, which is not a role
+    inline constexpr std::string_view TRACKING = "tracking";
+
+    /// Reads `size weight space, size weight space, ...` (`16 400 0.5, 14 500 0.1`). Nothing when an
+    /// entry is not three numbers in range (size and weight as a role's, space -10 to 10).
+    std::optional<std::vector<Tracking>> parseTracking(std::string_view text);
+
+    /// The space of the entry of this size and weight, 0 without one
+    float trackingOf(const std::vector<Tracking>& entries, float size, int weight);
+
     /// The weight rounded to the nearest hundred, from 100 to 900
     int clampWeight(int weight);
 

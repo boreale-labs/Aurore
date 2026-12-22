@@ -51,7 +51,7 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
 | `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = global-drawer`, `list = breeze`, `dialog = breeze`, `toast = bottom-right`, `button = breeze`, `focus = frame`, Breeze's own colours; denser metrics (5 px radius, 300 wide sidebar, 48 high rows, 34 px buttons, 29 px menu items) | fontconfig's `sans-serif` | the portal's |
-| `android` | the Android platform | `sidebar = navigation-bar`, `list = material`, `dialog = material`, `toast = snackbar`, `button = material`, `menu = material`, `focus = ring-material`; Material 3's own [colours](#colours-colors-light-dark) | `roboto` | the dynamic colour |
+| `android` | the Android platform | `sidebar = navigation-bar`, `list = material`, `dialog = material`, `toast = snackbar`, `button = material`, `menu = material`, `dropdown = material`, `focus = ring-material`; Material 3's own [colours](#colours-colors-light-dark) | `roboto` | the dynamic colour |
 | `ios` | iOS and tvOS | `sidebar = tab-bar-bottom`, `header = large-title`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
 
@@ -72,6 +72,8 @@ A profile's `[type]` gives a size, a line height (both in logical pixels) and a 
 | `title_large` | a large title, where the platform has one |
 
 The roles set the text metrics the profile does not write itself in `[metrics]` (`label/default_font_size` and `default_line_height` from `body`, `button/text_size` and `header/font_size` from `label`, `sidebar/item_font_size` and `dropdown/listItemTextSize` from `body`, `applet_frame/header_title_font_size` from `title`), so a native profile states its scale once. `Label::setTypeRole("title")` (XML `typeRole="title"`) takes a role's size, line height and weight; `Application::getTypeRole(name)` reads it. A profile with no `[type]` (`switch`, `aurore`, the other consoles) has the console's scale. The weights are drawn with the font's own faces ([fonts](fonts.md#weights)).
+
+A platform that adds a space after each letter says how much with `tracking`, a list of `size weight space`: `tracking = 16 400 0.5, 14 500 0.1` (`android`; the others leave it out). A `Label` takes the one of its size and weight, and `Label::setLetterSpacing` (XML `letterSpacing`) gives it another; `Application::getLetterSpacing(size, weight)` reads it for a view that draws its own text. The space keeps its fraction: letters stay on whole pixels, the line is as long as it should be.
 
 The six native profiles write the scale of their platform's guide at 100 %, so KDE, Android and iOS are no longer drawn at the console's scale: Fluent's ramp (Body 14/20, Title 28/36...) for `windows`, the HIG's text styles for `macos` and `ios` (Body 13/16 and 17/22), libadwaita's classes for `gnome`, Plasma's 13 px for `kde`, Material 3's type scale for `android`. `tests/references/guides/<id>.json` lists each role with its status and source (`type`), and `tests/host/profile_reference_tests.cpp` checks it.
 
@@ -385,6 +387,7 @@ window = mica, none          # what the system draws behind the window
 [type]                       # a role of text: size, line height, weight
 body  = 14, 20, 400
 title = 28, 36, 600
+tracking = 14 400 0.25       # the space after each letter of a text of this size and weight
 [elevation]                  # what is lifted: its shadows, tone, material
 menu  = 0 0 2 0 0.12 0.24, 0 8 16 0 0.14 0.28
 [colors]                     # a theme's palette and keys, for both variants; [light] and [dark] for one
@@ -434,14 +437,14 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view`, `navigation-sidebar`, `global-drawer` ([Navigation](#navigation)) |
 | `header` | `large-title`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it ([Navigation](#navigation)) |
 | `dialog` | `center` (default), `sheet`, `sheet-top`, `fluent`, `adwaita`, `breeze`, `material` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet); the last four are the [dialog](#dialogs) of that toolkit |
-| `toast` | `top-right` (default), `bottom-center`, `bottom-right`, `bottom-pill`, `snackbar` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades. `bottom-pill` is libadwaita's: as wide as its text on one line, 46 high, round ends, 24 from the bottom, whatever the `aurore/notification/*` metrics; it slides up from under the edge, then shrinks to 0.95 and fades. `snackbar` is Material 3's: 624 wide at most, 48 high at least, corners of 4, 12 from the bottom; it grows from 0.8 as it appears and goes the same way |
+| `toast` | `top-right` (default), `bottom-center`, `bottom-right`, `bottom-pill`, `snackbar` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades. `bottom-pill` is libadwaita's: as wide as its text on one line, 46 high, round ends, 24 from the bottom, whatever the `aurore/notification/*` metrics; it slides up from under the edge, then shrinks to 0.95 and fades. `snackbar` is Material 3's: 624 wide at most, 48 high at least, corners of 4, 12 from the bottom; it grows from 0.8 as it appears and goes the same way. One at a time: the next waits for it to leave. Any of them can have a [button](#the-button-of-a-toast) |
 | `button` | `rect` (default), `pill`, `fluent`, `adwaita`, `breeze`, `material` | `Button`: the style's corner radius, or ends rounded fully, or WinUI's (the default and primary styles: an outline of 1 px darker along one edge instead of a shadow, hover and pressed looks that fade in 83 ms; Cadran's dialogs take its corners, 4 and 8), or libadwaita's (the same two styles: a bold label on a flat fill, 10, 15 then 30 % of the text's colour at rest, hovered and pressed, in 200 ms; the accent lighter, then darker; Cadran's dialogs take its corners, 12 and 18, and its tinted red for a removal), or Breeze's (the same two styles: an outline inside the edge that takes the accent when hovered or pressed, a line of shadow under it, the default one tinted with a fifth of the accent; 82 wide at least; fades of 100 ms; corners of 5 in Cadran's dialogs), or Material 3's (40 high with round ends, 58 wide at least: the default style is its tonal button, primary the filled one, bordered the outlined one, borderless and `BUTTONSTYLE_TEXT` (in the accent) the text one; 8 % of the text's colour over it when hovered, and [Android's ripple](#menus-and-the-ripple) when pressed). A background or a style of the app's own stays as it is |
 | `page` | none (default: a fade), `cut`, `fade`, `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
 | `focus` | `ring` (default), `ring-thin`, `ring-double`, `ring-inset`, `frame`, `ring-material`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, a solid ring (`aurore/highlight/stroke_width`) with a line of 1 px inside it (`aurore/highlight/inner`) that keeps it visible on any fill, libadwaita's ring (`aurore/highlight/color1` at 50 %, taken darker on a light page and lighter on a dark one, inside the view's edge or 1 px off a filled button; it comes in from around the view; a context menu marks its line with a gray tint instead), an outline on the view's own edge (`aurore/highlight/stroke_width`, in the accent) with 30 % of the accent behind it unless the view hides its highlight's background (a button), Material's inset ring (2 px of `aurore/highlight/color1` on the edge, 2 px of `aurore/highlight/inner` inside it, which both grow from the edge; around the pill of a navigation bar), the accent tinted behind the view (no ring), or a lighter tint |
 | `menu` | none (default), `material` | `ContextMenu`: the metrics' width, or [Material's](#menus-and-the-ripple) |
 | `switch`, `checkbox`, `radio`, `slider`, `field`, `progress`, `segmented` | none (default: Aurore's own), `fluent`, `appkit`, `uikit`, `material`, `adwaita`, `breeze` | The [controls](#controls), each drawn as that toolkit does |
 | `list` | none (default: Aurore's own), `fluent`, `adwaita`, `breeze`, `material` | The rows of a list and the titles of its groups ([Lists](#lists)) |
-| `dropdown` | none (default: Aurore's panel at the bottom of the screen), `fluent`, `adwaita`, `breeze` | The control of a `SelectorCell` and the list it opens ([Drop-down lists](#drop-down-lists)); needs a `list` |
+| `dropdown` | none (default: Aurore's panel at the bottom of the screen), `fluent`, `adwaita`, `breeze`, `material` | The control of a `SelectorCell` and the list it opens ([Drop-down lists](#drop-down-lists)); needs a `list` |
 
 The sidebar, dialog, toast, button and controls are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
 
@@ -480,9 +483,13 @@ The measures are in `core/controls.cpp`; the `controls` of each guide's table sa
 
 ### Menus and the ripple
 
-`menu = material` (`android`) is Material 3's `DropdownMenu`: against its anchor, as wide as its longest line between 112 and 280, its lines from edge to edge and 48 high, on the surface's colour. It opens from 80 % of its size at the point of its anchor, and closes the same way. A line too long is cut, where Compose wraps it.
+`menu = material` (`android`) is Material 3's `DropdownMenu`: against its anchor, as wide as its longest line between 112 and 280, its lines from edge to edge and 48 high, on the surface's colour. It opens from 80 % of its size at the point of its anchor, and closes the same way. A line too long goes on under itself, and is as high as its text needs.
 
 What `button = material`, `menu = material`, `list = material`, `segmented = material` and the navigation bar show when pressed is Android's ripple (`StateLayer`, `views/state_layer.hpp`, for a view of the app too): it starts under the finger, or in the middle with a pad, goes to the middle as it grows over the whole control in 450 ms, and fades in 375 ms once let go; several can overlap. With reduced motion it is a flat tint. Its numbers are those of `RippleDrawable` and its shader; the sparkles of Android 12 are left out.
+
+### The button of a toast
+
+`Application::notify("Moved to the trash", { "Undo", [] { … } })` puts a button at the end of a toast, as Material 3's snackbar has: a text button of 40, 8 from the edge, in `aurore/notification/action`. It is over the screen, for a finger or a mouse; it takes no focus, so a pad does not reach it: what it does must be possible elsewhere on the screen. The toast stays two and a half times as long (10 s for the snackbar) and leaves when the button is pressed. An app that takes the notices over (`notice_sink`) gets it as `Notice::action`.
 
 ### Lists
 
@@ -509,21 +516,22 @@ Chosen, for lack of an equivalent: the arrow of a row that opens a screen on `an
 
 ### Drop-down lists
 
-On `windows`, `gnome` and `kde` a `SelectorCell` shows its choice in the platform's control and opens the platform's list beside it, instead of Aurore's panel at the bottom of the screen.
+On `windows`, `gnome`, `kde` and `android` a `SelectorCell` shows its choice in the platform's control and opens the platform's list beside it, instead of Aurore's panel at the bottom of the screen.
 
 | `dropdown` | The control | Its list | How it moves |
 |---|---|---|---|
 | `fluent` | WinUI's `ComboBox`: a box of 32, corners 4, 120 wide at least, at the end of the row | over the control, the chosen line on it: lines of 32 (44 under a finger) 4 apart, a mark of 3x16 in the accent at the left of the chosen one; corners 8, the menu's material and shadow; 504 high at most | opens in 250 ms from the middle of the control, closes on it in 167 ms and fades at the end |
 | `adwaita` | `AdwComboRow`: the value and an arrow on the row, which stays lit while the list is open | a popover under the arrow, its point on it: lines of 37, a check after the chosen one; corners 15, 120 wide at least and 400 high at most; it goes over the row for lack of room | none, as GTK |
 | `breeze` | Kirigami Addons' `FormComboBoxDelegate`: the title over a box of 30 as wide as the row, corners 5 | under the control, or over it for lack of room: lines of 30, the current one outlined and tinted with the accent, filled with it when pressed; corners 5, 313 wide at least | fades in 100 ms |
+| `material` | Material 3's exposed drop-down menu: a filled field of 56 as wide as the row, corners 4 at the top, its label of 12 over the value, a line of 1 at its bottom, 2 in the accent while it is open | as wide as the field, under it or over it for lack of room, 48 from the top and the bottom of the window: lines of 48, the chosen one filled; corners 4 | grows from 80 % of its size and fades in, in 156 ms, and goes the same way |
 
 - The whole row opens the list, as every row of Aurore does. The list opens on the choice; a pad's or the keyboard's up and down go along it, A picks, B or a click outside leaves the choice as it was. A long list scrolls. The motion is left out when it is [reduced](#motion-motion).
-- With `fluent` and `breeze` the row itself stays still under the pointer: its control shows the hover and the press.
+- With `fluent`, `breeze` and `material` the row itself stays still under the pointer: its control shows the hover and the press (Material's field shows no hover).
 - `setPlainRow()` on the cell gives the plain value and Aurore's panel back, and an app that pushes a `Dropdown` itself still gets that panel on every profile. Cadran's own pickers do not change.
 - `ControlDropdown` (`views/control_dropdown.hpp`) is that control for a view of an app's own: `setLabel`, `setOwner`, then `open(title, values, selected, chosen)`. `SelectorCell::getDropdown()` gives the cell's, `nullptr` without one.
 - The outline of Breeze's list is `aurore/dropdown/border` ([themes](themes.md)); the rest takes the colours of the buttons, the menus and the accent.
 
-The measures are in `core/controls.cpp` (`dropdownSpec`), and where a list goes in `placeDropdown`; they are under `controls.dropdown` in each guide's table with where each was read. GNOME's and KDE's were compared with a real window of each toolkit; Windows' come from WinUI's sources only. `tests/unit/native_dropdown_tests.cpp` drives them with a pad, a mouse and a finger and draws each (`tests/references/native_dropdown_*.png`).
+The measures are in `core/controls.cpp` (`dropdownSpec`), and where a list goes in `placeDropdown`; they are under `controls.dropdown` in each guide's table with where each was read. GNOME's and KDE's were compared with a real window of each toolkit; Windows' come from WinUI's sources only, Android's were compared with Compose's own render. `tests/unit/native_dropdown_tests.cpp` drives them with a pad, a mouse and a finger and draws each (`tests/references/native_dropdown_*.png`).
 
 Chosen, for lack of an equivalent: without the platform's icon set the arrow and the check are drawn by Aurore, to the same size; a list with a pad has the lines of the mouse; nothing is searched by typing its first letters.
 
@@ -533,7 +541,7 @@ Android, iOS, Windows, GNOME and KDE each have a navigation of their own, drawn 
 
 | `[components]` | On | What it is |
 |---|---|---|
-| `sidebar = navigation-bar` | `android` | Material 3's navigation bar, under the content: 80 high, equal items 8 apart, a 24 icon over its label, a 56x32 pill behind the active icon that opens from its centre, and shows the hover, the press and the focus (`focus = ring-material` or `fill`). It grows over the bottom safe area |
+| `sidebar = navigation-bar` | `android` | Material 3's navigation bar, under the content: 80 high, equal items 8 apart, a 24 icon over its label, a 56x32 pill behind the active icon that opens from its centre, and shows the hover, the press and the focus (`focus = ring-material` or `fill`). It grows over the bottom safe area. In a window of 600 by 480 or more it is Material's navigation rail instead, 80 wide at the left of the content, its items 4 apart from the top; it changes with the window |
 | `sidebar = tab-bar-bottom` | `ios` | iOS 26's tab bar: a capsule 62 high that floats 21 from the window's sides and bottom, a mark that slides from one tab to the next. On a window of 720 or more, 46 high, centred, the labels beside the icons |
 | `sidebar = navigation-view` | `windows` | WinUI's `NavigationView`, open: rows of 36 with a 16 icon, 40 apart, on the window's background, the content on its layer with a rounded corner; the 3x16 mark at the left stretches from one row to the other, then lets go of the first |
 | `sidebar = navigation-sidebar` | `gnome` | libadwaita's sidebar in a split view: rows of 42 with corners of 9, 44 apart, 6 from the sides, on a pane of its own gray with a line of 1 at its side; a quarter of the window, 180 at least and 280 at most. The chosen row is a tint of the text's colour, a lighter one the pointer's; nothing slides |

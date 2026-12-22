@@ -11,6 +11,7 @@
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/icon_provider.hpp>
 #include <aurore/core/logger.hpp>
+#include <aurore/core/motion.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/elevated_surface.hpp>
 #include <aurore/views/scrolling_frame.hpp>
@@ -112,7 +113,50 @@ void ControlDropdown::setLabel(Label* label)
     label->setShrink(1);
     label->setSingleLine(true);
     label->setThemeColor("textColor", "aurore/text");
-    this->addView(label, 0);
+    if (this->spec.labelTop <= 0)
+    {
+        this->addView(label, 0);
+        return;
+    }
+    label->setGrow(0);
+    label->setMinHeight(this->spec.valueLine);
+    this->lines = new Box(Axis::COLUMN);
+    this->lines->setAlignItems(AlignItems::STRETCH);
+    this->lines->setWidth(0);
+    this->lines->setGrow(1);
+    this->lines->setPadding(this->spec.labelTop, 0, this->spec.boxHeight - this->spec.labelTop - this->spec.labelLine - this->spec.valueLine, 0);
+    this->lines->addView(label);
+    this->addView(this->lines, 0);
+}
+
+void ControlDropdown::setTitle(Label* title)
+{
+    if (!this->lines)
+        return;
+    this->title = title;
+    title->setMargins(0, 0, 0, 0);
+    title->setGrow(0);
+    title->setSingleLine(true);
+    title->setFontSize(this->spec.labelSize);
+    title->setMinHeight(this->spec.labelLine);
+    title->setThemeColor("textColor", ""); // draw() colours it
+    this->lines->addView(title, 0);
+}
+
+void ControlDropdown::releaseLabels()
+{
+    Box* from = this->lines ? this->lines : this;
+    if (this->title)
+    {
+        from->removeView(this->title, false);
+        this->title->setMinHeight(View::AUTO);
+    }
+    if (this->label)
+    {
+        from->removeView(this->label, false);
+        this->label->setMinHeight(View::AUTO);
+    }
+    this->title = this->label = nullptr;
 }
 
 void ControlDropdown::setOwner(View* owner)
@@ -170,6 +214,37 @@ void ControlDropdown::draw(NVGcontext* vg, float x, float y, float width, float 
         markBreezeButton(vg, x, y, width, height, this->spec.boxRadius, button, button, markMixColor(button, c.text, 0.2f), c.fill, this->hover.get(), this->press.get(), true, this->getAlpha());
         drawAngle(vg, cx, cy, 4.5f, 2.25f, 1, NVG_BUTT, this->a(c.text));
     }
+    else if (this->kit == ControlKit::MATERIAL)
+    {
+        // TextFieldDefaults: the line, its label and what they become with the focus, which its open
+        // list has too. TrailingIcon turns the arrow at once
+        static const MotionSpec spatial = parseMotionSpec("spring(1400, 0.9)").value();
+        static const MotionSpec effects = parseMotionSpec("spring(3800, 1)").value();
+        const bool focused              = open || (this->owner && this->owner->isFocused() && Application::getInputType() != InputType::TOUCH);
+        this->press.to(focused ? 1.0f : 0.0f, Motion::scaled(effects.duration), effects.curve);
+        this->line.to(focused ? 2.0f : 1.0f, Motion::scaled(spatial.duration), spatial.curve);
+        const float lit = markClamp(this->press.get()), thick = std::max(0.0f, this->line.get());
+        nvgBeginPath(vg);
+        nvgRoundedRectVarying(vg, x, y, width, height, this->spec.boxRadius, this->spec.boxRadius, 0, 0);
+        nvgFillColor(vg, this->a(c.highest));
+        nvgFill(vg);
+        markFillRect(vg, x, y + height - thick, width, thick, 0, this->a(markMixColor(c.mutedInk, c.fill, lit)));
+        if (this->title)
+        {
+            const NVGcolor now = this->title->getTextColor(), ink = markMixColor(c.mutedInk, c.fill, lit);
+            if (now.r != ink.r || now.g != ink.g || now.b != ink.b || now.a != ink.a)
+                this->title->setTextColor(ink);
+        }
+        // Icons.Filled.ArrowDropDown, 10 by 5 a little under the middle
+        const float half = this->spec.arrow * 5 / 24, middle = this->spec.arrow / 24 / 2, way = open ? -1.0f : 1.0f;
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, cx - half, cy + way * (middle - half / 2));
+        nvgLineTo(vg, cx, cy + way * (middle + half / 2));
+        nvgLineTo(vg, cx + half, cy + way * (middle - half / 2));
+        nvgClosePath(vg);
+        nvgFillColor(vg, this->a(c.mutedInk));
+        nvgFill(vg);
+    }
     else if (this->arrowDrawn)
         drawAngle(vg, cx, cy, 4, 2, 2, NVG_ROUND, this->a(c.text));
 
@@ -192,17 +267,19 @@ DropdownItem::DropdownItem(ControlKit kit, const std::string& text, float fontSi
     this->setHighlightCornerRadius(this->spec.itemRadius);
     this->setHideClickAnimation(true);
     this->setTracksPointer(true);
-    // WinUI's has a ring; the others light their line
+    // WinUI's and Material's have a ring; the others light their line
     this->setHideHighlightBackground(true);
-    this->setHideHighlight(kit != ControlKit::FLUENT);
+    this->setHideHighlight(kit != ControlKit::FLUENT && kit != ControlKit::MATERIAL);
 
     this->label = new Label();
     this->label->setText(text);
     this->label->setFontSize(fontSize);
-    this->label->setSingleLine(true);
+    this->label->setSingleLine(kit != ControlKit::MATERIAL); // two of its lines fit
     this->label->setShrink(1);
     if (kit == ControlKit::FLUENT)
         this->label->setMarginBottom(WINUI_RISE);
+    if (kit == ControlKit::MATERIAL)
+        this->layer.follow(this);
     this->addView(this->label);
 
     if (this->spec.check > 0 && chosen)
@@ -250,6 +327,19 @@ void DropdownItem::draw(NVGcontext* vg, float x, float y, float width, float hei
             const MarkPoint points[3] = { { 3, 8.5f }, { 6.5f, 12 }, { 13.5f, 4.5f } };
             markCheck(vg, at.getMinX(), at.getMinY(), points, 1, 2, NVG_ROUND, this->a(c.text));
         }
+    }
+    else if (this->kit == ControlKit::MATERIAL)
+    {
+        // Compose marks no line; Material Components' own lists fill the chosen one (simpleItemSelectedColor)
+        if (this->chosen)
+            markFillRect(vg, x, y, width, height, radius, this->a(c.container));
+        const NVGcolor ink = this->chosen ? c.onContainer : c.text;
+        if (this->chosen && !this->inkOn)
+        {
+            this->inkOn = true;
+            this->label->setThemeColor("textColor", "aurore/button/default_enabled_text");
+        }
+        this->layer.draw(vg, this, x, y, width, height, radius, ink, true);
     }
     else
     {
@@ -422,7 +512,7 @@ void DropdownList::close(int index)
 void DropdownList::drawSurface(NVGcontext* vg, FrameContext* ctx)
 {
     const bool dark        = ControlColors::of(this->kit, ctx).dark;
-    const NVGcolor surface = ctx->theme["aurore/background"];
+    const NVGcolor surface = ctx->theme[this->kit == ControlKit::MATERIAL ? "aurore/highlight/background" : "aurore/background"]; // surfaceContainer
     const float x = this->fit.x, y = this->fit.y, w = this->fit.width, h = this->fit.height, r = this->spec.radius;
 
     if (this->kit == ControlKit::BREEZE)
@@ -474,6 +564,22 @@ void DropdownList::drawSurface(NVGcontext* vg, FrameContext* ctx)
     nvgFill(vg);
 }
 
+// Material's DropdownMenuContent: from 80 % of its size, at the edge it shares with the control
+// (FastSpatial), its opacity ahead (FastEffects). Returns that opacity.
+float DropdownList::grow(NVGcontext* vg, float ms)
+{
+    static const MotionSpec spatial = parseMotionSpec("spring(1400, 0.9)").value();
+    static const MotionSpec effects = parseMotionSpec("spring(3800, 1)").value();
+    const auto part                 = [this, ms](const MotionSpec& spring)
+    { return this->closing ? 1.0f - spring.progress(ms) : spring.progress(ms); };
+    const float scale = markMix(0.8f, 1.0f, part(spatial));
+    const float cx = this->fit.x + this->fit.width / 2, cy = this->fit.above ? this->fit.y + this->fit.height : this->fit.y;
+    nvgTranslate(vg, cx, cy);
+    nvgScale(vg, scale, scale);
+    nvgTranslate(vg, -cx, -cy);
+    return markClamp(part(effects));
+}
+
 void DropdownList::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     if (this->window.width != Application::contentWidth || this->window.height != Application::contentHeight)
@@ -508,6 +614,14 @@ void DropdownList::draw(NVGcontext* vg, float x, float y, float width, float hei
         if (this->closing && this->moving)
             shown = 1.0f - gone;
         this->link->content = this->closing ? gone : 1.0f - 0.5f * markClamp(ms / WINUI_FADE);
+    }
+    else if (this->kit == ControlKit::MATERIAL)
+    {
+        if (this->moving)
+            shown = this->grow(vg, ms);
+        // The focus is drawn over the window, at the line's place once the list has grown
+        for (DropdownItem* item : this->items)
+            item->setHideHighlight(this->moving);
     }
     else if (this->kit == ControlKit::BREEZE && this->moving)
     {

@@ -55,7 +55,7 @@ class DetailCell : public RecyclerCell
 
     /// The detail is not under the title, even where the platform's rows write
     /// it there (Android): a row that has something of its own beside them
-    void keepDetailBeside();
+    void keepDetailBeside(bool beside = true);
     /// After a change of the detail's text: a row is higher with a line under its title
     void fitDetail();
 

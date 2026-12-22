@@ -29,6 +29,7 @@ namespace
     constexpr float MENU_MIN_WIDTH = 112;
     constexpr float MENU_MAX_WIDTH = 280;
     constexpr float MENU_CLOSED    = 0.8f;
+    constexpr float MENU_LINE      = 20; // labelLarge
 
     bool isMaterialMenu() { return Application::getVariant("menu") == "material"; }
 
@@ -58,7 +59,11 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
     Style style         = Application::getStyle();
     const float padding = style["aurore/menu/item_padding"];
     this->setFocusable(true);
-    this->setHeight(style["aurore/menu/item_height"]);
+    // DropdownMenuItem is as high as its text when that takes more lines than it has room for
+    if (isMaterialMenu())
+        this->setMinHeight(style["aurore/menu/item_height"]);
+    else
+        this->setHeight(style["aurore/menu/item_height"]);
     this->setAlignItems(AlignItems::CENTER);
     this->setPaddingLeft(padding);
     this->setPaddingRight(padding);
@@ -95,15 +100,24 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
         icon->setDimensions(size, size);
         icon->setMarginRight(style["aurore/menu/icon_gap"]);
         icon->setShrink(0);
+        if (auto* glyph = dynamic_cast<Label*>(icon); glyph && this->material)
+            glyph->setThemeColor("textColor", "aurore/text_secondary"); // onSurfaceVariant
         this->addView(icon);
     }
 
     this->label = new Label();
     this->label->setText(text);
     this->label->setFontSize(style["aurore/menu/item_text_size"]);
-    this->label->setSingleLine(true);
+    this->label->setSingleLine(!this->material);
     if (this->material)
+    {
         this->label->setFontWeight(500);
+        // A label is as high as its letters: what is left of a line goes around them
+        const float size = style["aurore/menu/item_text_size"], around = std::max(0.0f, (MENU_LINE - size) / 2);
+        this->label->setLineHeight(MENU_LINE / size);
+        this->label->setMarginTop(around);
+        this->label->setMarginBottom(around);
+    }
     this->label->setGrow(1);
     this->label->setShrink(1);
     this->addView(this->label);
