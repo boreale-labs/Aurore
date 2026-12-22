@@ -1,0 +1,357 @@
+// SPDX-FileCopyrightText: 2026 JigSawFr
+// SPDX-License-Identifier: Apache-2.0
+
+// The platforms' own navigation (docs/profiles.md, "Navigation"): Android's
+// bar and iOS's at the bottom, Windows' pane, iOS's large title. Their
+// measures are checked against the guides by host_profile_reference; here,
+// what a window makes of them: the places, the focus, the safe area, the
+// scroll, and one picture of each.
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <aurore.hpp>
+#include <aurore/cadran.hpp>
+#include <aurore/core/navigation.hpp>
+#include <aurore/test/harness.hpp>
+
+using aurore::test::Harness;
+
+namespace
+{
+
+struct Variant
+{
+    explicit Variant(const std::string& slots)
+    {
+        static int count     = 0;
+        const std::string id = "t-navigation-" + std::to_string(count++);
+        aurore::Application::registerProfile("schema = 1\n[profile]\nid = " + id + "\n[components]\n" + slots + "\n");
+        aurore::Application::forceProfile(id);
+        aurore::Application::refreshProfile();
+    }
+    ~Variant()
+    {
+        aurore::Application::setSafeAreaOverride(nullptr);
+        aurore::Application::forceProfile("");
+        aurore::Application::refreshProfile();
+    }
+};
+
+const char* const TABS[][2] = { { "Home", "home" }, { "Library", "star" }, { "Shared", "person" }, { "Search", "search" } };
+
+aurore::TabFrame* makeTabs(bool icons = true)
+{
+    auto* tabs = new aurore::TabFrame();
+    for (const auto& [label, icon] : TABS)
+        tabs->addTab(label, icons ? icon : "", [label]
+            {
+            auto* box = new aurore::Box(aurore::Axis::COLUMN);
+            box->setPadding(40);
+            auto* button = new aurore::Button();
+            button->setText(label);
+            button->setWidth(260);
+            box->addView(button);
+            return box; });
+    return tabs;
+}
+
+aurore::Sidebar* sidebarOf(aurore::View* tabs)
+{
+    return dynamic_cast<aurore::Sidebar*>(tabs->getView("aurore/tab_frame/sidebar"));
+}
+
+// Within the rounding of the layout to whole pixels
+bool near(float a, float b)
+{
+    if (std::fabs(a - b) <= 1.01f)
+        return true;
+    std::fprintf(stderr, "  %g, %g was wanted\n", a, b);
+    return false;
+}
+
+// A phone held upright
+aurore::test::Options phone()
+{
+    aurore::test::Options options;
+    options.width  = 402;
+    options.height = 700;
+    return options;
+}
+
+struct DesignSize
+{
+    DesignSize() { set(402, 700); }
+    ~DesignSize() { set(1280, 720); }
+    static void set(int width, int height)
+    {
+        aurore::Application::ORIGINAL_WINDOW_WIDTH  = width;
+        aurore::Application::ORIGINAL_WINDOW_HEIGHT = height;
+    }
+};
+
+// A frame Cadran does not dress: it leaves alone the one that has its mark
+aurore::AppletFrame* bareFrame(aurore::View* content)
+{
+    auto* frame = new aurore::AppletFrame(content);
+    auto* mark  = new aurore::Box();
+    mark->setId("cadran_mark");
+    mark->setVisibility(aurore::Visibility::GONE);
+    frame->getHeader()->addView(mark);
+    return frame;
+}
+
+aurore::ScrollingFrame* makeList(int rows)
+{
+    auto* list = new aurore::ScrollingFrame();
+    auto* box  = new aurore::Box(aurore::Axis::COLUMN);
+    box->setId("rows");
+    for (int i = 0; i < rows; i++)
+    {
+        auto* cell = new aurore::DetailCell();
+        cell->setText("Row " + std::to_string(i + 1));
+        box->addView(cell);
+    }
+    list->setContentView(box);
+    list->getAppletFrameItem()->title = "Library";
+    return list;
+}
+
+} // namespace
+
+AURORE_TEST(navigation_bar_is_under_the_content)
+{
+    DesignSize size;
+    Harness h(phone());
+    Variant variant("sidebar = navigation-bar");
+    auto* tabs = makeTabs();
+    h.push(new aurore::Activity(tabs));
+    h.settle();
+    aurore::Sidebar* bar = sidebarOf(tabs);
+    AURORE_CHECK(bar->isBottomBar());
+    AURORE_CHECK(near(bar->getHeight(), 80) && near(bar->getFrame().getMaxY(), 700) && near(bar->getWidth(), 402));
+    // Equal items, 8 apart
+    for (int i = 1; i < 4; i++)
+        AURORE_CHECK(near(bar->getItem(i)->getX() - bar->getItem(i - 1)->getFrame().getMaxX(), 8) && near(bar->getItem(i)->getWidth(), bar->getItem(0)->getWidth()));
+    // The content ends where it begins
+    AURORE_CHECK(near(tabs->getChildren().front()->getFrame().getMaxY(), bar->getY()));
+    AURORE_CHECK(h.matchesReference("navigation_bar_material"));
+
+    // Along the bar, then into the content above it, and back
+    h.tap(aurore::BUTTON_RIGHT);
+    AURORE_CHECK(h.focus() == bar->getItem(1) && bar->getItem(1)->isActive());
+    h.tap(aurore::BUTTON_A);
+    h.settle();
+    AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
+    h.tap(aurore::BUTTON_DOWN);
+    h.settle();
+    AURORE_CHECK(h.focus() == bar->getItem(1));
+}
+
+AURORE_TEST(navigation_bar_grows_over_the_safe_area)
+{
+    DesignSize size;
+    Harness h(phone());
+    Variant variant("sidebar = navigation-bar");
+    const aurore::Insets area { 30, 0, 24, 0 };
+    aurore::Application::setSafeAreaOverride(&area);
+    auto* tabs = makeTabs();
+    h.push(new aurore::Activity(tabs));
+    h.settle();
+    aurore::Sidebar* bar = sidebarOf(tabs);
+    AURORE_CHECK(near(bar->getHeight(), 104) && near(bar->getFrame().getMaxY(), 700));
+    AURORE_CHECK(near(bar->getItem(0)->getFrame().getMaxY(), 700 - 24));
+
+    // The same inside a frame whose footer is hidden
+    auto* framed = makeTabs();
+    auto* frame  = bareFrame(framed);
+    frame->setFooterVisibility(aurore::Visibility::GONE);
+    h.push(new aurore::Activity(frame));
+    h.settle();
+    AURORE_CHECK(near(sidebarOf(framed)->getFrame().getMaxY(), 700));
+}
+
+AURORE_TEST(tab_bar_floats_at_the_bottom)
+{
+    DesignSize size;
+    Harness h(phone());
+    Variant variant("sidebar = tab-bar-bottom");
+    const aurore::Insets area { 59, 0, 34, 0 };
+    aurore::Application::setSafeAreaOverride(&area);
+    auto* tabs = makeTabs();
+    h.push(new aurore::Activity(tabs));
+    h.settle();
+    aurore::Sidebar* bar = sidebarOf(tabs);
+    // 21 from the window's edge whatever the safe area, 4 inside the capsule
+    AURORE_CHECK(near(bar->getItem(0)->getX(), 25) && near(bar->getItem(3)->getFrame().getMaxX(), 402 - 25));
+    AURORE_CHECK(near(bar->getItem(0)->getFrame().getMaxY(), 700 - 25) && near(bar->getItem(0)->getHeight(), 54));
+    AURORE_CHECK(near(bar->getItem(0)->getFrame().getMaxX() - bar->getItem(1)->getX(), 7));
+    AURORE_CHECK(h.matchesReference("navigation_tab_bar_uikit"));
+    aurore::Application::giveFocus(bar->getItem(2));
+    h.step(4);
+    aurore::test::Image moving = h.screenshot();
+    h.settle();
+    AURORE_CHECK(aurore::test::compareImages(h.screenshot(), moving).differingPixels > 0);
+}
+
+AURORE_TEST(tab_bar_puts_its_labels_beside_on_a_wide_window)
+{
+    Harness h;
+    Variant variant("sidebar = tab-bar-bottom");
+    auto* tabs = makeTabs();
+    h.push(new aurore::Activity(tabs));
+    h.settle();
+    aurore::Sidebar* bar = sidebarOf(tabs);
+    AURORE_CHECK(near(bar->getItem(0)->getHeight(), 38));
+    AURORE_CHECK(near(bar->getItem(0)->getX() + bar->getItem(3)->getFrame().getMaxX(), 1280)); // centred
+    AURORE_CHECK(bar->getItem(0)->getX() > 200);
+    AURORE_CHECK(h.matchesReference("navigation_tab_bar_uikit_wide"));
+}
+
+AURORE_TEST(navigation_view_marks_the_item)
+{
+    Harness h;
+    Variant variant("sidebar = navigation-view");
+    auto* tabs = makeTabs();
+    h.push(new aurore::Activity(tabs));
+    h.settle();
+    aurore::Sidebar* pane = sidebarOf(tabs);
+    AURORE_CHECK(!pane->isBottomBar());
+    AURORE_CHECK(near(pane->getItem(0)->getX(), 4) && near(pane->getItem(0)->getWidth(), pane->getWidth() - 8));
+    AURORE_CHECK(near(pane->getItem(1)->getY() - pane->getItem(0)->getY(), 40));
+    AURORE_CHECK(h.matchesReference("navigation_pane_fluent"));
+    aurore::Application::giveFocus(pane->getItem(1));
+    AURORE_CHECK(pane->getItem(1)->isActive());
+    h.step(13); // the mark over both
+    AURORE_CHECK(h.matchesReference("navigation_pane_fluent_moving"));
+    h.settle();
+    h.tap(aurore::BUTTON_A);
+    AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
+}
+
+AURORE_TEST(labels_alone_when_there_is_no_icon)
+{
+    for (const char* form : { "navigation-bar", "tab-bar-bottom", "navigation-view" })
+    {
+        Harness h;
+        Variant variant(std::string("sidebar = ") + form);
+        auto* tabs = makeTabs(false);
+        h.push(new aurore::Activity(tabs));
+        h.settle();
+        AURORE_CHECK(h.matchesReference(std::string("navigation_labels_") + form));
+    }
+}
+
+AURORE_TEST(a_kit_that_dresses_the_sidebar_gets_the_list)
+{
+    Harness h;
+    Variant variant("sidebar = navigation-bar\nheader = large-title");
+    auto* tabs  = makeTabs();
+    auto* frame = bareFrame(tabs);
+    AURORE_CHECK(frame->hasLargeTitle());
+    h.push(new aurore::Activity(frame));
+    h.settle();
+    tabs->useList();
+    frame->useRegularHeader();
+    h.settle();
+    aurore::Sidebar* list = sidebarOf(tabs);
+    aurore::Style style   = aurore::Application::getStyle();
+    AURORE_CHECK(!list->isBottomBar() && !frame->hasLargeTitle());
+    AURORE_CHECK(near(list->getWidth(), style["aurore/tab_frame/sidebar_width"]));
+    AURORE_CHECK(near(list->getItem(0)->getHeight(), style["aurore/sidebar/item_height"]));
+    AURORE_CHECK(near(frame->getHeader()->getHeight(), style["aurore/applet_frame/header_height"]));
+    AURORE_CHECK(tabs->getChildren().front() == list);
+    h.tap(aurore::BUTTON_RIGHT);
+    AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
+    // To the same places as the plain ones, inside the item and the header too
+    Variant plainVariant("sidebar = list");
+    auto* plain = bareFrame(makeTabs());
+    h.push(new aurore::Activity(plain));
+    h.settle();
+    for (const char* id : { "aurore/sidebar/item_accent", "aurore/sidebar/item_label", "aurore/applet_frame/title_label" })
+    {
+        const aurore::Rect ours = frame->getView(id)->getFrame(), theirs = plain->getView(id)->getFrame();
+        AURORE_CHECK(near(ours.getMinX(), theirs.getMinX()) && near(ours.getMinY(), theirs.getMinY()));
+        AURORE_CHECK(near(ours.getHeight(), theirs.getHeight()));
+    }
+}
+
+AURORE_TEST(large_title_leaves_with_the_list)
+{
+    DesignSize size;
+    Harness h(phone());
+    Variant variant("header = large-title");
+    auto* list  = makeList(30);
+    auto* frame = bareFrame(list);
+    h.push(new aurore::Activity(frame));
+    h.settle();
+    aurore::View* large = frame->getView("aurore/applet_frame/large_title");
+    aurore::View* small = frame->getView("aurore/applet_frame/title_label");
+    aurore::View* first = list->getView("rows");
+    AURORE_CHECK(near(frame->getHeader()->getHeight(), 54) && near(list->getTopInset(), 52));
+    AURORE_CHECK(near(large->getY(), 57) && near(large->getX(), 16));
+    AURORE_CHECK(small->getAlpha() < 0.01f);
+    AURORE_CHECK(near(first->getY(), 106));
+    AURORE_CHECK(h.matchesReference("navigation_large_title"));
+
+    // With the page, one for one
+    list->setContentOffsetY(20, false);
+    h.step(1);
+    AURORE_CHECK(near(large->getY(), 37) && near(first->getY(), 86) && small->getAlpha() < 0.01f);
+    list->setContentOffsetY(200, false);
+    h.settle();
+    AURORE_CHECK(small->getAlpha() > 0.99f);
+    AURORE_CHECK(h.matchesReference("navigation_large_title_scrolled"));
+
+    // The end of the list is its last row, no more
+    list->setContentOffsetY(100000, false);
+    h.settle();
+    AURORE_CHECK(near(first->getFrame().getMaxY(), list->getFrame().getMaxY()));
+}
+
+AURORE_TEST(large_title_stays_over_a_page_that_does_not_scroll)
+{
+    DesignSize size;
+    Harness h(phone());
+    Variant variant("header = large-title");
+    auto* page                        = new aurore::Box(aurore::Axis::COLUMN);
+    page->getAppletFrameItem()->title = "About";
+    auto* frame                       = bareFrame(page);
+    h.push(new aurore::Activity(frame));
+    h.settle();
+    AURORE_CHECK(near(frame->getHeader()->getHeight(), 106));
+    AURORE_CHECK(near(page->getY(), 106));
+
+    // Another content, a list: the room goes into it, and back out
+    auto* list = makeList(30);
+    frame->pushContentView(list);
+    h.settle();
+    AURORE_CHECK(near(frame->getHeader()->getHeight(), 54) && near(list->getTopInset(), 52));
+    frame->popContentView();
+    h.settle();
+    AURORE_CHECK(near(frame->getHeader()->getHeight(), 106));
+}
+
+AURORE_TEST(cadran_dresses_a_screen_as_it_does_without_the_forms)
+{
+    // Its rail and its header, whatever the profile's
+    aurore::test::Image plain;
+    for (const char* slots : { "toast = top-right", "sidebar = navigation-bar\nheader = large-title", "sidebar = tab-bar-bottom", "sidebar = navigation-view" })
+    {
+        Harness h;
+        Variant variant(slots);
+        auto* tabs = makeTabs();
+        h.push(new aurore::Activity(new aurore::AppletFrame(tabs)));
+        h.settle();
+        aurore::test::Image image = h.screenshot();
+        if (plain.width == 0)
+            plain = image;
+        else
+            AURORE_CHECK_EQ(aurore::test::compareImages(image, plain).differingPixels, 0);
+    }
+}
+
+int main(int argc, char** argv)
+{
+    return aurore::test::runTests(argc, argv);
+}

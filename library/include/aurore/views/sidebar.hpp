@@ -6,6 +6,8 @@
 
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/core/navigation.hpp>
+#include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
 #include <aurore/views/rectangle.hpp>
 #include <aurore/views/scrolling_frame.hpp>
@@ -20,7 +22,13 @@ class SidebarSeparator : public View
   public:
     SidebarSeparator();
 
+    /// The rule of Windows' pane rather than Aurore's
+    void setPane(bool pane);
+
     void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
+
+  private:
+    bool pane = false;
 };
 
 class SidebarItemGroup
@@ -47,6 +55,14 @@ class SidebarItem : public Box
 
     void setLabel(std::string label);
 
+    /// The icon the platforms' own forms show with the label (docs/profiles.md,
+    /// "Navigation"): a name of the profile's icon set ("home", "settings"), or
+    /// a Material code point. The other forms have no icon.
+    void setIcon(const std::string& icon);
+
+    /// Laid out again for the sidebar's form, `wide` being what bottomBarSpec() takes
+    void setForm(const std::string& variant, bool wide = false);
+
     void setActive(bool active);
     bool isActive() const { return this->active; }
 
@@ -67,15 +83,25 @@ class SidebarItem : public Box
 
     bool active = false;
 
-    /// The profile's sidebar variant when this item was made: "" (list), "rail" or "tabbar"
+    /// The sidebar's form: "" (list), "rail", "tabbar", or a platform's own
     std::string variant;
+    NavigationKit kit = NavigationKit::NONE;
+    bool wide         = false;
+    Label* icon       = nullptr;
+
+    ControlTransition mark; ///< 0 to 1: the item becomes the active one, its own mark (Material)
+    ControlTransition lit; ///< the same for its colours
+
+    void dress(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 };
 
 /**
  * The profile's `sidebar` variant (docs/profiles.md): "list" (or none), the
  * column of labels beside the content; "rail", a narrow column of short,
- * centered labels; "tabbar", a row of tabs above the content. Read when the
- * sidebar and its items are made.
+ * centered labels; "tabbar", a row of tabs above the content; and the
+ * platforms' own: "navigation-bar" (Android) and "tab-bar-bottom" (iOS), under
+ * the content, "navigation-view" (Windows). Read when the sidebar and its
+ * items are made.
  */
 class Sidebar : public ScrollingFrame
 {
@@ -87,6 +113,8 @@ class Sidebar : public ScrollingFrame
      * when the item becomes active.
      */
     void addItem(std::string label, GenericEvent::Callback focusCallback);
+    /// The same with an icon (SidebarItem::setIcon), "" for none
+    void addItem(std::string label, const std::string& icon, GenericEvent::Callback focusCallback);
 
     SidebarItem* getItem(int position);
 
@@ -100,6 +128,22 @@ class Sidebar : public ScrollingFrame
      */
     void clearItems();
 
+    /// The platform's own form it has, NONE for Aurore's
+    NavigationKit getNavigationKit() const { return this->kit; }
+    /// A bar under the content
+    bool isBottomBar() const { return this->kit == NavigationKit::MATERIAL || this->kit == NavigationKit::UIKIT; }
+
+    /// The height of a bar under the content, the safe area under it included
+    float getBarHeight() const;
+
+    /// Back to the plain list whatever the profile says: for a kit that
+    /// dresses the sidebar itself (Cadran). See TabFrame::useList().
+    void useList();
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
+    void onWindowSizeChanged() override;
+    void applySafeArea(SafeAreaEdges reach) override;
+
     static View* create();
 
   private:
@@ -107,7 +151,23 @@ class Sidebar : public ScrollingFrame
 
     Box* contentBox;
 
-    bool horizontal = false; ///< the "tabbar" variant: items in a row, no separators
+    std::string variant;
+    NavigationKit kit = NavigationKit::NONE;
+    bool horizontal   = false; ///< items in a row, no separators
+    bool wide         = false;
+    float bottomInset = 0; ///< the safe area under a bar at the bottom
+
+    // The mark that goes from one item to another (iOS, Windows)
+    SidebarItem *marked = nullptr, *markedBefore = nullptr;
+    ControlTransition travel;
+    float fromLeft = 0, fromWidth = 0; ///< iOS: where it left from, in the sidebar
+
+    void applyForm();
+    SidebarItem* activeItem();
+    /// The mark leaves for the active item when it is another one
+    void followActive(float x);
+    void drawBar(NVGcontext* vg, float x, float y, float width, FrameContext* ctx);
+    void drawPaneIndicator(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 };
 
 } // namespace aurore

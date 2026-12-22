@@ -5,12 +5,17 @@
 
 #pragma once
 
+#include <memory>
 #include <aurore/core/bind.hpp>
+
 #include <aurore/core/box.hpp>
 #include <aurore/core/event.hpp>
+#include <aurore/core/navigation.hpp>
 #include <aurore/views/bottom_bar.hpp>
+#include <aurore/views/control_mark.hpp>
 #include <aurore/views/image.hpp>
 #include <aurore/views/label.hpp>
+#include <aurore/views/scrolling_frame.hpp>
 
 namespace aurore
 {
@@ -52,6 +57,18 @@ class AppletFrame : public Box
 
     void setHeaderStyle(HeaderStyle style);
     void updateAppletFrameItem();
+
+    /**
+     * The profile's `header = large-title` (iOS, docs/profiles.md): a bar
+     * whose title is small and centred, and a large title under it, which
+     * leaves with the page when the content is a list that scrolls from the
+     * top. A kit that dresses the header itself (Cadran) goes back to the
+     * regular one here; the choice is not undone.
+     */
+    void useRegularHeader();
+    bool hasLargeTitle() const { return this->largeTitle != nullptr; }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
 
     View* getContentView()
     {
@@ -97,6 +114,16 @@ class AppletFrame : public Box
     void applyHeaderVisibility();
 
     bool safeAreaManaged = true; // setSafeArea() not called
+
+    // The large title and the list it leaves with, if any (it may be gone)
+    class LargeTitle;
+    LargeTitle* largeTitle    = nullptr;
+    ScrollingFrame* titleList = nullptr;
+    std::weak_ptr<void> titleListAlive;
+    ControlTransition smallTitle; ///< how much the bar's own title shows
+    void useLargeTitle();
+    void updateLargeTitle();
+    void setTitleList(ScrollingFrame* list);
 
   protected:
     SafeAreaEdges appliedSafeArea(SafeAreaEdges reach) override;

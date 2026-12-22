@@ -3,15 +3,24 @@
 // SPDX-FileCopyrightText: 2019 p-sam
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
+#include <cmath>
+
 #include <aurore/core/application.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/sidebar.hpp>
+#include <aurore/views/theme_icon.hpp>
 
 using namespace aurore::literals;
 
 namespace aurore
 {
+
+static bool isBottomKit(NavigationKit kit)
+{
+    return kit == NavigationKit::MATERIAL || kit == NavigationKit::UIKIT;
+}
 
 constexpr std::string_view sidebarItemXML = R"xml(
     <aurore:Box
@@ -53,32 +62,15 @@ SidebarItem::SidebarItem()
 
     this->setFocusSound(SOUND_FOCUS_SIDEBAR);
 
-    // The profile's sidebar variant
-    this->variant = Application::getVariant("sidebar");
-    if (this->variant == "rail")
-    {
-        this->label->setFontSize(16);
-        this->label->setHorizontalAlign(HorizontalAlign::CENTER);
-        this->label->setSingleLine(true);
-    }
-    else if (this->variant == "tabbar")
-    {
-        // The active tab is underlined (draw()), not marked by the side bar
-        this->accent->setWidth(0);
-        this->accent->setMarginLeft(0);
-        this->accent->setMarginRight(0);
-        this->label->setHorizontalAlign(HorizontalAlign::CENTER);
-        this->label->setSingleLine(true);
-        this->label->setMarginLeft(24);
-        this->label->setMarginRight(24);
-        this->setGrow(1.0f);
-        this->setWidth(View::AUTO);
-    }
+    this->setForm(Application::getVariant("sidebar"));
 
     this->registerAction(
-        "hints/ok"_i18n, BUTTON_A, [](View* view)
+        "hints/ok"_i18n, BUTTON_A, [this](View* view)
         {
-            Application::onControllerButtonPressed(BUTTON_NAV_RIGHT, false);
+            // Into the content: beside the list, above a bar, under the tabs
+            Application::onControllerButtonPressed(isBottomKit(this->kit) ? BUTTON_NAV_UP : this->variant == "tabbar" ? BUTTON_NAV_DOWN
+                                                                                                     : BUTTON_NAV_RIGHT,
+                false);
             return true; },
         false, false, SOUND_CLICK_SIDEBAR);
 
@@ -87,7 +79,9 @@ SidebarItem::SidebarItem()
         if (this->active)
             return;
 
-        this->playClickAnimation(status.state != GestureState::UNSURE);
+        // A platform's own form shows the press itself (dress())
+        if (this->kit == NavigationKit::NONE)
+            this->playClickAnimation(status.state != GestureState::UNSURE);
 
         switch (status.state)
         {
@@ -107,6 +101,173 @@ SidebarItem::SidebarItem()
         } }));
 }
 
+namespace
+{
+    // Each platform's inks on its bar or pane, where no theme key holds them
+    NVGcolor navigationInk(bool dark, float onLight, float onDark)
+    {
+        return dark ? nvgRGBAf(1, 1, 1, onDark) : nvgRGBAf(0, 0, 0, onLight);
+    }
+
+    void navigationRect(NVGcontext* vg, float x, float y, float w, float h, float r, NVGcolor color)
+    {
+        if (w <= 0.0f || h <= 0.0f || color.a <= 0.0f)
+            return;
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x, y, w, h, std::min(r, std::min(w, h) / 2));
+        nvgFillColor(vg, color);
+        nvgFill(vg);
+    }
+
+    // The profile marks the focus by a fill, without a ring
+    bool focusFills()
+    {
+        const std::string& focus = Application::getVariant("focus");
+        return focus == "fill" || focus == "hover";
+    }
+
+    // The colours of an item's texts, set when they change: each set asks for a frame
+    void navigationTextColor(Label* label, NVGcolor color)
+    {
+        const NVGcolor now = label->getTextColor();
+        if (now.r != color.r || now.g != color.g || now.b != color.b || now.a != color.a)
+            label->setTextColor(color);
+    }
+}
+
+void SidebarItem::setForm(const std::string& variant, bool wide)
+{
+    Style style   = Application::getStyle();
+    this->variant = variant;
+    this->kit     = parseNavigationKit(variant);
+    this->wide    = wide;
+
+    // As the layout above has them (a list), whatever the form was before
+    const float margin = style["aurore/sidebar/item_accent_margin_top_bottom"];
+    const float side   = style["aurore/sidebar/item_accent_margin_sides"];
+    this->setAxis(Axis::ROW);
+    this->setAlignItems(AlignItems::STRETCH);
+    this->setWidth(View::AUTO);
+    this->setHeight(style["aurore/sidebar/item_height"]);
+    this->setGrow(0.0f);
+    this->setMargins(0, 0, 0, 0);
+    this->setHighlightCornerRadius(style["aurore/highlight/corner_radius"]);
+    this->setHideHighlightBackground(this->kit != NavigationKit::NONE); // it has its own marks
+    // Material's focus is a state layer on the pill (dress()), not a fill of the item
+    this->setHideHighlight(this->kit == NavigationKit::MATERIAL && focusFills());
+    this->accent->setWidth(style["aurore/sidebar/item_accent_rect_width"]);
+    this->accent->setMargins(margin, side, margin, side);
+    this->accent->setVisibility(this->active ? Visibility::VISIBLE : Visibility::INVISIBLE);
+    this->label->setWidth(View::AUTO);
+    this->label->setHeight(View::AUTO);
+    this->label->setAlignSelf(AlignSelf::AUTO);
+    this->label->setGrow(1.0f);
+    this->label->setMargins(margin, side, margin, 0);
+    this->label->setFontSize(style["aurore/sidebar/item_font_size"]);
+    this->label->setHorizontalAlign(HorizontalAlign::LEFT);
+    this->label->setSingleLine(false);
+    if (this->icon)
+        this->icon->setVisibility(this->kit == NavigationKit::NONE ? Visibility::GONE : Visibility::VISIBLE);
+
+    if (variant == "rail")
+    {
+        this->label->setFontSize(16);
+        this->label->setHorizontalAlign(HorizontalAlign::CENTER);
+        this->label->setSingleLine(true);
+    }
+    else if (variant == "tabbar")
+    {
+        // The active tab is underlined (draw()), not marked by the side bar
+        this->accent->setWidth(0);
+        this->accent->setMarginLeft(0);
+        this->accent->setMarginRight(0);
+        this->label->setHorizontalAlign(HorizontalAlign::CENTER);
+        this->label->setSingleLine(true);
+        this->label->setMarginLeft(24);
+        this->label->setMarginRight(24);
+        this->setGrow(1.0f);
+    }
+    if (this->kit == NavigationKit::NONE)
+        return;
+
+    this->accent->setVisibility(Visibility::GONE);
+    this->label->setThemeColor("textColor", ""); // dress() colours it
+    this->label->setSingleLine(true);
+    this->setTracksPointer(true);
+    this->mark.set(this->active ? 1.0f : 0.0f);
+    this->lit.set(this->active ? 1.0f : 0.0f);
+
+    if (this->kit == NavigationKit::FLUENT)
+    {
+        const PaneSpec& spec = paneSpec();
+        this->setHeight(spec.itemHeight);
+        this->setMargins(spec.itemMarginTop, spec.itemMarginSides, spec.itemMarginTop, spec.itemMarginSides);
+        this->setHighlightCornerRadius(spec.radius);
+        this->label->setFontSize(spec.labelSize);
+        this->label->setHeight(spec.itemHeight);
+        this->label->setMargins(0, spec.labelRight, 0, this->icon ? spec.labelLeft : spec.labelAlone);
+        if (this->icon)
+        {
+            this->icon->setFontSize(spec.icon);
+            this->icon->setDimensions(spec.iconColumn, spec.itemHeight);
+            this->icon->setMargins(0, 0, 0, 0);
+        }
+        return;
+    }
+
+    // An item is as tall as the bar inside its padding: the tops of the spec
+    // are the bar's
+    const BottomBarSpec& spec = bottomBarSpec(this->kit, wide);
+    const float height        = spec.height - spec.padding * 2;
+    this->setHeight(height);
+    this->setHighlightCornerRadius(spec.indicatorHeight / 2);
+    this->label->setFontSize(spec.labelSize);
+    this->label->setGrow(0.0f);
+    this->label->setHeight(spec.labelLine);
+    this->label->setHorizontalAlign(HorizontalAlign::CENTER);
+    if (this->icon)
+    {
+        this->icon->setFontSize(spec.icon);
+        this->icon->setDimensions(spec.icon, spec.icon);
+    }
+    if (spec.beside)
+    {
+        this->setAlignItems(AlignItems::CENTER);
+        this->label->setMargins(0, spec.labelRight, 0, this->icon ? spec.labelLeft - spec.iconLeft - spec.icon : spec.labelRight);
+        if (this->icon)
+            this->icon->setMargins(0, 0, 0, spec.iconLeft);
+        return;
+    }
+    // Every item the same width, whatever it says
+    if (this->kit == NavigationKit::MATERIAL && !this->icon)
+        this->label->setAlignSelf(AlignSelf::CENTER); // as wide as its text, which the pill is around
+    this->setAxis(Axis::COLUMN);
+    this->setAlignItems(AlignItems::STRETCH);
+    this->setWidth(0);
+    this->setGrow(1.0f);
+    const float labelTop = spec.labelTop - spec.padding, iconTop = spec.iconTop - spec.padding;
+    this->label->setMargins(this->icon ? labelTop - iconTop - spec.icon : (height - spec.labelLine) / 2, 0, 0, 0);
+    if (this->icon)
+    {
+        this->icon->setAlignSelf(AlignSelf::CENTER);
+        this->icon->setMargins(iconTop, 0, 0, 0);
+    }
+}
+
+void SidebarItem::setIcon(const std::string& icon)
+{
+    if (this->icon)
+        this->removeView(this->icon);
+    this->icon = nullptr;
+    if (!icon.empty())
+    {
+        this->icon = makeIconLabel(icon, bottomBarSpec(this->kit, this->wide).icon);
+        this->icon->setHorizontalAlign(HorizontalAlign::CENTER);
+        this->addView(this->icon, 1); // after the accent
+    }
+    this->setForm(this->variant, this->wide);
+}
+
 void SidebarItem::setActive(bool active)
 {
     if (active == this->active)
@@ -116,10 +277,13 @@ void SidebarItem::setActive(bool active)
     {
         this->activeEvent.fire(this);
 
-        this->accent->setVisibility(Visibility::VISIBLE);
-        this->label->setThemeColor("textColor", "aurore/sidebar/active_item");
+        if (this->kit == NavigationKit::NONE)
+        {
+            this->accent->setVisibility(Visibility::VISIBLE);
+            this->label->setThemeColor("textColor", "aurore/sidebar/active_item");
+        }
     }
-    else
+    else if (this->kit == NavigationKit::NONE)
     {
         this->accent->setVisibility(Visibility::INVISIBLE);
         this->label->setThemeColor("textColor", "aurore/text");
@@ -128,8 +292,76 @@ void SidebarItem::setActive(bool active)
     this->active = active;
 }
 
+// What the platform draws behind the item, and its colours. The mark that goes
+// from one item to another is the sidebar's.
+void SidebarItem::dress(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const bool hover = this->hasStyleState(StyleState::HOVER), press = this->hasStyleState(StyleState::PRESSED);
+    const float on = this->active ? 1.0f : 0.0f;
+    NVGcolor ink, label;
+    int weight = 400;
+    switch (this->kit)
+    {
+        case NavigationKit::MATERIAL:
+        {
+            // NavigationBar.kt: the pill opens from its centre, the colours cross
+            static const MotionSpec spatial = parseMotionSpec("spring(1400, 0.9)").value();
+            static const MotionSpec effects = parseMotionSpec("spring(1600, 1)").value();
+            this->mark.to(on, Motion::scaled(spatial.duration), spatial.curve);
+            this->lit.to(on, Motion::scaled(effects.duration), effects.curve);
+            const float open          = std::max(0.0f, this->mark.get());
+            const float lit           = std::clamp(this->lit.get(), 0.0f, 1.0f);
+            const ControlColors c     = ControlColors::of(ControlKit::MATERIAL, ctx);
+            const BottomBarSpec& spec = bottomBarSpec(this->kit, this->wide);
+            // Without an icon it is around the label, wide enough for it
+            const float pill   = this->icon ? spec.indicatorWidth : std::min(width, std::max(spec.indicatorWidth, this->label->getTextWidth() + spec.labelLine * 2));
+            const float top    = y + (this->icon ? spec.indicatorTop : (height - spec.indicatorHeight) / 2);
+            const float centre = x + width / 2;
+            NVGcolor fill      = c.container;
+            fill.a *= lit;
+            navigationRect(vg, centre - pill * open / 2, top, pill * open, spec.indicatorHeight, spec.indicatorHeight / 2, a(fill));
+            ink              = nvgLerpRGBA(c.mutedInk, c.onContainer, lit);
+            label            = nvgLerpRGBA(c.mutedInk, this->icon ? c.secondary : c.onContainer, lit);
+            NVGcolor wash    = ink;
+            const bool focus = focusFills() && this->isFocused() && Application::getInputType() != InputType::TOUCH;
+            wash.a           = press || focus ? 0.1f : hover ? 0.08f
+                                                             : 0.0f;
+            navigationRect(vg, centre - pill / 2, top, pill, spec.indicatorHeight, spec.indicatorHeight / 2, a(wash));
+            weight = spec.labelWeight;
+            break;
+        }
+        case NavigationKit::UIKIT:
+        {
+            const ControlColors c     = ControlColors::of(ControlKit::UIKIT, ctx);
+            const BottomBarSpec& spec = bottomBarSpec(this->kit, this->wide);
+            this->lit.to(on, Motion::duration(MotionRole::SHOW, 200), Motion::curve(MotionRole::SHOW, EasingFunction::cubicOut));
+            ink = label = nvgLerpRGBA(c.dark ? nvgRGB(255, 255, 255) : nvgRGB(16, 16, 16), c.fill, std::clamp(this->lit.get(), 0.0f, 1.0f));
+            weight      = this->active ? spec.labelWeightActive : spec.labelWeight;
+            break;
+        }
+        default:
+        {
+            // NavigationViewItem: the subtle fills, the same for the one chosen
+            const bool dark      = ControlColors::of(ControlKit::FLUENT, ctx).dark;
+            const auto secondary = navigationInk(dark, 0.035f, 0.059f), tertiary = navigationInk(dark, 0.024f, 0.039f);
+            const bool strong = this->active ? !hover || press : hover && !press;
+            if (this->active || hover || press)
+                navigationRect(vg, x, y, width, height, paneSpec().radius, a(strong ? secondary : tertiary));
+            ink = label = press ? navigationInk(dark, 0.62f, 0.773f) : navigationInk(dark, 0.894f, 1.0f);
+            break;
+        }
+    }
+    if (this->icon)
+        navigationTextColor(this->icon, ink);
+    navigationTextColor(this->label, label);
+    this->label->setFontWeight(weight);
+}
+
 void SidebarItem::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
+    if (this->kit != NavigationKit::NONE)
+        this->dress(vg, x, y, width, height, ctx);
+
     Box::draw(vg, x, y, width, height, style, ctx);
 
     if (this->variant == "tabbar" && this->active)
@@ -174,21 +406,45 @@ void SidebarItem::setLabel(std::string label)
 
 Sidebar::Sidebar()
 {
-    Style style = Application::getStyle();
-
     this->setScrollingBehavior(ScrollingBehavior::CENTERED);
-    this->setBackground(ViewBackground::SIDEBAR);
     this->setThemeArea(ThemeArea::SIDEBAR);
 
-    // Create content box
-    const std::string& variant = Application::getVariant("sidebar");
-    this->horizontal           = variant == "tabbar";
-    this->contentBox           = new Box(this->horizontal ? Axis::ROW : Axis::COLUMN);
+    this->contentBox = new Box();
+    this->setContentView(this->contentBox);
+    this->setScrollingIndicatorVisible(false);
 
-    if (variant == "rail")
+    this->variant = Application::getVariant("sidebar");
+    this->applyForm();
+}
+
+void Sidebar::applyForm()
+{
+    Style style      = Application::getStyle();
+    this->kit        = parseNavigationKit(this->variant);
+    this->wide       = Application::getWidthClass() != WidthClass::COMPACT;
+    this->horizontal = this->variant == "tabbar" || this->isBottomBar();
+
+    this->contentBox->setAxis(this->horizontal ? Axis::ROW : Axis::COLUMN);
+    this->contentBox->setJustifyContent(JustifyContent::FLEX_START);
+    this->contentBox->setHeight(View::AUTO);
+    // A platform's own pane lies on the window, its own bar draws itself
+    this->setBackground(this->kit == NavigationKit::NONE ? ViewBackground::SIDEBAR : ViewBackground::NONE);
+
+    if (this->variant == "rail")
         this->contentBox->setPadding(16, 8, 16, 8);
-    else if (this->horizontal)
+    else if (this->variant == "tabbar")
         this->contentBox->setPadding(0, 16, 0, 16);
+    else if (this->isBottomBar())
+    {
+        const BottomBarSpec& spec = bottomBarSpec(this->kit, this->wide);
+        const float side          = spec.margin + spec.padding;
+        this->contentBox->setPadding(spec.padding, side, side, side);
+        this->contentBox->setHeight(spec.height + spec.margin);
+        this->contentBox->setJustifyContent(JustifyContent::CENTER);
+        this->setHeight(this->getBarHeight());
+    }
+    else if (this->kit == NavigationKit::FLUENT)
+        this->contentBox->setPadding(paneSpec().paddingTop, 0, paneSpec().paddingTop, 0);
     else
         this->contentBox->setPadding(
             style["aurore/sidebar/padding_top"],
@@ -196,15 +452,176 @@ Sidebar::Sidebar()
             style["aurore/sidebar/padding_bottom"],
             style["aurore/sidebar/padding_left"]);
 
-    this->setContentView(this->contentBox);
-    this->setScrollingIndicatorVisible(false);
+    bool first = true;
+    for (View* child : this->contentBox->getChildren())
+    {
+        if (auto* separator = dynamic_cast<SidebarSeparator*>(child))
+            separator->setPane(this->kit == NavigationKit::FLUENT);
+        auto* item = dynamic_cast<SidebarItem*>(child);
+        if (!item)
+            continue;
+        item->setForm(this->variant, this->wide);
+        if (this->isBottomBar() && !first)
+            item->setMarginLeft(bottomBarSpec(this->kit, this->wide).gap);
+        first = false;
+    }
+    this->marked = this->markedBefore = nullptr;
+}
+
+float Sidebar::getBarHeight() const
+{
+    // The bar grows over the safe area; one that floats keeps its place in the window
+    const BottomBarSpec& spec = bottomBarSpec(this->kit, this->wide);
+    return spec.height + (spec.margin > 0 ? spec.margin : this->bottomInset);
+}
+
+void Sidebar::useList()
+{
+    this->variant = "list";
+    this->setHeight(View::AUTO);
+    this->applyForm();
+}
+
+void Sidebar::onWindowSizeChanged()
+{
+    ScrollingFrame::onWindowSizeChanged();
+    if (this->isBottomBar() && this->wide != (Application::getWidthClass() != WidthClass::COMPACT))
+        this->applyForm();
+}
+
+void Sidebar::applySafeArea(SafeAreaEdges reach)
+{
+    if (this->isBottomBar())
+    {
+        const float inset = Application::isSafeAreaInUse() && hasEdge(reach, SafeAreaEdges::BOTTOM) ? Application::getSafeArea().bottom : 0.0f;
+        if (inset != this->bottomInset)
+        {
+            this->bottomInset = inset;
+            this->applyForm();
+        }
+        reach = reach & ~SafeAreaEdges::BOTTOM;
+    }
+    ScrollingFrame::applySafeArea(reach);
+}
+
+SidebarItem* Sidebar::activeItem()
+{
+    for (View* child : this->contentBox->getChildren())
+        if (auto* item = dynamic_cast<SidebarItem*>(child); item && item->isActive())
+            return item;
+    return nullptr;
+}
+
+void Sidebar::followActive(float x)
+{
+    SidebarItem* active = this->activeItem();
+    if (active == this->marked)
+        return;
+    const bool first = !this->marked || !active;
+    if (!first && this->kit == NavigationKit::UIKIT)
+    {
+        // From where it is, on its way or not
+        const float t    = this->travel.get();
+        const Rect was   = this->marked->getFrame();
+        const float left = was.getMinX() - x;
+        this->fromLeft   = this->markedBefore ? this->fromLeft + (left - this->fromLeft) * t : left;
+        this->fromWidth  = this->markedBefore ? this->fromWidth + (was.getWidth() - this->fromWidth) * t : was.getWidth();
+    }
+    this->markedBefore = first ? nullptr : this->marked;
+    this->marked       = active;
+    this->travel.set(first ? 1.0f : 0.0f);
+    if (first)
+        return;
+    if (this->kit == NavigationKit::UIKIT)
+        this->travel.to(1.0f, Motion::duration(MotionRole::TOGGLE, 300), Motion::curve(MotionRole::TOGGLE, EasingFunction::cubicOut));
+    else
+        this->travel.to(1.0f, Motion::scaled(paneSpec().duration), EasingFunction::linear);
+}
+
+// The bar at the bottom, and iOS's mark, behind the items
+void Sidebar::drawBar(NVGcontext* vg, float x, float y, float width, FrameContext* ctx)
+{
+    const BottomBarSpec& spec = bottomBarSpec(this->kit, this->wide);
+    if (this->kit == NavigationKit::MATERIAL)
+    {
+        navigationRect(vg, x, y, width, spec.height + this->bottomInset, 0, a(ControlColors::of(ControlKit::MATERIAL, ctx).surface));
+        return;
+    }
+    auto& items = this->contentBox->getChildren();
+    if (items.empty())
+        return;
+    const bool dark   = ControlColors::of(ControlKit::UIKIT, ctx).dark;
+    const float left  = items.front()->getFrame().getMinX() - spec.padding;
+    const float right = items.back()->getFrame().getMaxX() + spec.padding;
+    const float round = spec.height / 2;
+
+    // Liquid Glass at rest over a plain page: a light, or dark, capsule, its
+    // fine edge and a soft shadow (nothing of the page shows through)
+    const float blur = 24, drop = 6;
+    nvgBeginPath(vg);
+    nvgRect(vg, left - blur, y - blur, right - left + blur * 2, spec.height + blur * 2 + drop);
+    nvgFillPaint(vg, a(nvgBoxGradient(vg, left, y + drop, right - left, spec.height, round, blur, nvgRGBAf(0, 0, 0, dark ? 0.35f : 0.09f), nvgRGBAf(0, 0, 0, 0))));
+    nvgFill(vg);
+    navigationRect(vg, left, y, right - left, spec.height, round, a(dark ? nvgRGB(29, 29, 29) : nvgRGB(247, 247, 247)));
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, left + 0.25f, y + 0.25f, right - left - 0.5f, spec.height - 0.5f, round - 0.25f);
+    nvgStrokeWidth(vg, 0.5f);
+    nvgStrokeColor(vg, a(dark ? nvgRGB(70, 70, 70) : nvgRGBAf(0, 0, 0, 0.16f)));
+    nvgStroke(vg);
+
+    this->followActive(x);
+    if (!this->marked)
+        return;
+    const Rect to  = this->marked->getFrame();
+    const float t  = this->markedBefore ? this->travel.get() : 1.0f;
+    const float at = this->markedBefore ? this->fromLeft + (to.getMinX() - x - this->fromLeft) * t : to.getMinX() - x;
+    const float w  = this->markedBefore ? this->fromWidth + (to.getWidth() - this->fromWidth) * t : to.getWidth();
+    navigationRect(vg, x + at, y + spec.indicatorTop, w, spec.indicatorHeight, spec.indicatorHeight / 2, a(dark ? nvgRGB(56, 56, 59) : nvgRGB(226, 226, 227)));
+}
+
+// Windows' mark at the left of the item chosen, over the items
+void Sidebar::drawPaneIndicator(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    this->followActive(x);
+    if (!this->marked)
+        return;
+    const PaneSpec& spec = paneSpec();
+    const auto topOf     = [&spec](View* item)
+    { return item->getFrame().getMidY() - spec.indicatorHeight / 2; };
+    const float to          = topOf(this->marked);
+    const PaneIndicator now = this->markedBefore ? paneIndicatorAt(spec, topOf(this->markedBefore), to, this->travel.get() * spec.duration)
+                                                 : PaneIndicator { to, spec.indicatorHeight };
+    nvgSave(vg);
+    nvgIntersectScissor(vg, x, y, width, height);
+    navigationRect(vg, this->marked->getFrame().getMinX(), now.top, spec.indicatorWidth, now.height, spec.indicatorRadius,
+        a(ControlColors::of(ControlKit::FLUENT, ctx).fill));
+    nvgRestore(vg);
+}
+
+void Sidebar::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    if (this->isBottomBar())
+        this->drawBar(vg, x, y, width, ctx);
+    ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
+    if (this->kit == NavigationKit::FLUENT)
+        this->drawPaneIndicator(vg, x, y, width, height, ctx);
 }
 
 void Sidebar::addItem(std::string label, GenericEvent::Callback focusCallback)
 {
+    this->addItem(label, "", focusCallback);
+}
+
+void Sidebar::addItem(std::string label, const std::string& icon, GenericEvent::Callback focusCallback)
+{
     SidebarItem* item = new SidebarItem();
     item->setGroup(&this->group);
     item->setLabel(label);
+    item->setForm(this->variant, this->wide);
+    if (!icon.empty())
+        item->setIcon(icon);
+    if (this->isBottomBar() && !this->contentBox->getChildren().empty())
+        item->setMarginLeft(bottomBarSpec(this->kit, this->wide).gap);
     item->getActiveEvent()->subscribe(focusCallback);
 
     this->contentBox->addView(item);
@@ -223,11 +640,14 @@ void Sidebar::addSeparator()
 {
     if (this->horizontal)
         return; // a row of tabs has no rule between groups
-    this->contentBox->addView(new SidebarSeparator());
+    auto* separator = new SidebarSeparator();
+    separator->setPane(this->kit == NavigationKit::FLUENT);
+    this->contentBox->addView(separator);
 }
 
 void Sidebar::clearItems()
 {
+    this->marked = this->markedBefore = nullptr;
     this->contentBox->clearViews();
     group.clear();
 }
@@ -260,13 +680,23 @@ void SidebarItemGroup::clear()
 
 SidebarSeparator::SidebarSeparator()
 {
-    Style style = Application::getStyle();
+    this->setPane(false);
+}
 
-    this->setHeight(style["aurore/sidebar/separator_height"]);
+void SidebarSeparator::setPane(bool pane)
+{
+    this->pane = pane;
+    this->setHeight(pane ? paneSpec().separatorTop + 1 + paneSpec().separatorBottom : Application::getStyle()["aurore/sidebar/separator_height"]);
 }
 
 void SidebarSeparator::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
+    if (this->pane)
+    {
+        const bool dark = ControlColors::of(ControlKit::FLUENT, ctx).dark;
+        navigationRect(vg, x, y + paneSpec().separatorTop, width, 1, 0, a(navigationInk(dark, 0.059f, 0.082f)));
+        return;
+    }
     float midY = y + height / 2;
 
     nvgBeginPath(vg);

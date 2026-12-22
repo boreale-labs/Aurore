@@ -1,8 +1,8 @@
 # The iOS profile: the look of Apple's mobile apps, as an inspiration, no asset
-# of Apple's (no SF Symbols: the icons are Phosphor's, a free set): a tab bar on top,
-# sheets, rounded buttons and a thin focus ring for a keyboard or a pad. The
-# accent is the system's blue and the font is the system's, read through
-# CoreText.
+# of Apple's (no SF Symbols: the icons are Phosphor's, a free set): a tab bar
+# that floats at the bottom, a large title that leaves with the page, sheets,
+# rounded buttons and a thin focus ring for a keyboard or a pad. The accent is
+# the system's blue and the font is the system's, read through CoreText.
 schema = 1
 name = iOS
 inherit = builtin:aurore
@@ -12,7 +12,8 @@ id = ios
 variants = light, dark
 
 [components]
-sidebar = tabbar
+sidebar = tab-bar-bottom
+header = large-title
 dialog = sheet
 page = parallax
 button = pill

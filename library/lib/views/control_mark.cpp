@@ -135,7 +135,7 @@ namespace
         uint32_t seed = 0;
         bool dark     = false;
         bool made     = false;
-        uint32_t onFill, outline, mutedInk, container, onContainer, highest;
+        uint32_t onFill, outline, mutedInk, container, onContainer, highest, surface, secondary;
     };
 
     const MaterialInks& materialInks(uint32_t seed, bool dark)
@@ -152,7 +152,9 @@ namespace
             palette.neutral2.tone(dark ? 80 : 30),
             secondary.tone(dark ? 30 : 90),
             secondary.tone(dark ? 90 : 30),
-            palette.neutral1.tone(dark ? 22 : 90) };
+            palette.neutral1.tone(dark ? 22 : 90),
+            palette.neutral1.tone(dark ? 12 : 94),
+            secondary.tone(dark ? 80 : 40) };
         return inks;
     }
 }
@@ -166,7 +168,8 @@ ControlColors ControlColors::of(ControlKit kit, FrameContext* ctx)
     c.fill       = ctx->theme["aurore/button/primary_enabled_background"];
     c.onFill     = ctx->theme["aurore/button/primary_enabled_text"];
     c.outline = c.mutedInk = c.onContainer = c.text;
-    c.container = c.highest = c.background;
+    c.container = c.highest = c.surface = c.background;
+    c.secondary                         = c.text;
     if (kit == ControlKit::MATERIAL)
     {
         const MaterialInks& inks = materialInks(markRgb(c.fill), c.dark);
@@ -176,6 +179,8 @@ ControlColors ControlColors::of(ControlKit kit, FrameContext* ctx)
         c.container              = markColor(inks.container);
         c.onContainer            = markColor(inks.onContainer);
         c.highest                = markColor(inks.highest);
+        c.surface                = markColor(inks.surface);
+        c.secondary              = markColor(inks.secondary);
     }
     else if (kit == ControlKit::APPKIT || kit == ControlKit::UIKIT || kit == ControlKit::ADWAITA)
         c.onFill = nvgRGB(255, 255, 255); // on any accent

@@ -490,6 +490,7 @@ void ScrollingFrame::setContentView(View* view)
     this->contentView = view;
 
     view->detach();
+    view->setDetachedPositionY(this->topInset);
     view->setCulled(false);
     view->setWidth(this->getWidth());
 
@@ -598,7 +599,22 @@ float ScrollingFrame::getContentHeight()
     if (!this->contentView)
         return 0;
 
-    return this->contentView->getHeight();
+    return this->contentView->getHeight() + this->topInset;
+}
+
+void ScrollingFrame::setTopInset(float inset)
+{
+    if (inset == this->topInset)
+        return;
+    this->topInset = inset;
+    if (this->contentView)
+        this->contentView->setDetachedPositionY(inset);
+    this->invalidate();
+}
+
+float ScrollingFrame::getDrawnOffsetY()
+{
+    return this->contentView ? this->topInset - this->contentView->getLocalY() : 0.0f;
 }
 
 void ScrollingFrame::setContentOffsetY(float value, bool animated)
@@ -738,7 +754,7 @@ bool ScrollingFrame::updateScrolling(bool animated)
         return false;
 
     View* focusedView = getDefaultFocus();
-    float localY      = focusedView ? focusedView->getLocalY() : 0.0f;
+    float localY      = (focusedView ? focusedView->getLocalY() : 0.0f) + this->topInset;
     float itemHeight  = focusedView ? focusedView->getHeight() : 0.0f;
     View* parent      = focusedView ? focusedView->getParent() : nullptr;
 
@@ -772,7 +788,7 @@ bool ScrollingFrame::updateScrolling(bool animated)
 Rect ScrollingFrame::getVisibleFrame()
 {
     Rect frame = getLocalFrame();
-    frame.origin.y += this->contentOffsetY;
+    frame.origin.y += this->contentOffsetY - this->topInset;
     return frame;
 }
 

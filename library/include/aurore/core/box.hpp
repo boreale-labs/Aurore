@@ -181,6 +181,11 @@ class Box : public View
     /// others give the box's own padding, without it.
     Insets getSafeAreaPadding() const { return this->safePadding; }
 
+    /// The edges where the box has a bar of its own that grows over the safe
+    /// area (a TabFrame's at the bottom): what holds the box lets it go to
+    /// the window's edge there.
+    virtual SafeAreaEdges getBarEdges() { return SafeAreaEdges::NONE; }
+
     void applySafeArea(SafeAreaEdges reach) override;
 
     /**

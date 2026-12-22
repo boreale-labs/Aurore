@@ -89,7 +89,7 @@ AURORE_TEST(desktop_profiles_are_built_in_and_well_formed)
         for (const auto& [name, text] : profile->metrics)
             AURORE_CHECK(values->hasMetric(name));
         // Every slot and variant is one this version draws
-        const std::set<std::string> sidebars { "list", "rail", "tabbar" }, dialogs { "center", "sheet", "sheet-top" },
+        const std::set<std::string> sidebars { "list", "rail", "tabbar", "navigation-view" }, dialogs { "center", "sheet", "sheet-top" },
             toasts { "top-right", "bottom-center", "bottom-right" }, buttons { "rect", "pill" },
             focuses { "ring", "ring-thin", "fill", "hover" };
         AURORE_CHECK(sidebars.count(profile->components.at("sidebar")));

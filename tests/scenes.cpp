@@ -6,7 +6,7 @@
 //
 //   aurore-scenes --list
 //   aurore-scenes [--profile <id>] [--theme dark|light] [--scale 1|2] [--accent rrggbb]
-//                 [-o folder] [scene...]
+//                 [--window WxH] [-o folder] [scene...]
 //   aurore-scenes --film <scene> [--profile <id>] [--theme ...] [--scale ...]
 //                 [--frames N] [--step-ms 16.667] [-o folder]
 //
@@ -19,7 +19,8 @@
 //
 // The scenes are the same on every profile: the profile (`--profile`) and the
 // theme change how they look, nothing else. The window is 800x480 logical
-// pixels; `--scale 2` draws it on 1600x960 (a 200 % screen).
+// pixels; `--scale 2` draws it on 1600x960 (a 200 % screen). `--window 402x700`
+// takes another size, a phone's held upright (the bars at the bottom).
 
 #include <aurore.hpp>
 #include <aurore/cadran.hpp>
@@ -108,7 +109,7 @@ struct Scene
 };
 
 constexpr int BASE_WIDTH  = 800;
-constexpr int BASE_HEIGHT = 480;
+constexpr int BASE_HEIGHT = 480; // --window changes both
 
 void focus(Harness& h, const char* id)
 {
@@ -205,6 +206,48 @@ void setupMarks(Harness& h)
     nameMark(h, "check_off");
     nameMark(h, "check_on");
     h.settle();
+}
+
+// The app's own navigation, as the profile draws it: five tabs with an icon,
+// each a page of its own
+std::string tabsBody()
+{
+    static const char* const tabs[][2] = { { "Home", "home" }, { "Library", "star" }, { "Shared", "person" }, { "Saved", "folder" }, { "Search", "search" } };
+    std::string xml                    = "<aurore:TabFrame id=\"tabs\" width=\"auto\" height=\"auto\" grow=\"1\" backgroundColor=\"@theme/aurore/background\">";
+    for (const auto& [label, icon] : tabs)
+        xml += std::string("<aurore:Tab label=\"") + label + "\" icon=\"" + icon + "\"><aurore:Box axis=\"column\" padding=\"24\"><aurore:Label text=\"" + label + "\"/></aurore:Box></aurore:Tab>";
+    return xml + "</aurore:TabFrame>";
+}
+
+// The items take ids of their own: their frames are T0's
+void setupTabs(Harness& h, int selected)
+{
+    auto* sidebar = dynamic_cast<aurore::Sidebar*>(h.find("aurore/tab_frame/sidebar"));
+    if (!sidebar)
+        return;
+    for (int i = 0; i < 5; i++)
+        if (aurore::SidebarItem* item = sidebar->getItem(i))
+            item->setId("tab_" + std::to_string(i));
+    // By a finger: no focus is shown
+    const aurore::Rect at = sidebar->getItem(selected)->getFrame();
+    h.touchDown(at.getMidX(), at.getMidY());
+    h.step(2);
+    h.touchUp();
+    h.settle();
+}
+
+// A screen with a title over a list: iOS's large title leaves with it
+std::string titledBody()
+{
+    static const char* titles[] = { "Aurora Drift", "Paper Kingdom", "Night Courier", "Moss and Stone", "Tiny Harbour", "Copper Line" };
+    std::string rows;
+    for (int i = 0; i < 24; i++)
+        rows += std::string("<aurore:DetailCell title=\"") + titles[i % 6] + "\"/>";
+    // Cadran leaves a frame that has its mark alone: this is the library's own header
+    return "<aurore:AppletFrame id=\"frame\" footerHidden=\"true\" backgroundColor=\"@theme/aurore/background\">"
+           "<aurore:ScrollingFrame id=\"list\" title=\"Library\" width=\"auto\" height=\"auto\">"
+           "<aurore:Box id=\"rows\" axis=\"column\" width=\"auto\" height=\"auto\" paddingLeft=\"16\" paddingRight=\"16\">"
+        + rows + "<aurore:Box id=\"cadran_mark\" visibility=\"gone\"/></aurore:Box></aurore:ScrollingFrame></aurore:AppletFrame>";
 }
 
 // The icons the core knows by name, as a button or a menu draws them: one block
@@ -332,6 +375,27 @@ std::vector<Scene> scenes()
             aurore::Application::pushActivity(new aurore::Activity(dialog), aurore::TransitionAnimation::NONE);
             h.step(1);
         } });
+
+    // The app's navigation, and going from one tab to another
+    const std::vector<std::string> tabIds = { "tabs", "aurore/tab_frame/sidebar", "tab_0", "tab_1", "tab_2", "tab_3", "tab_4" };
+    list.push_back({ "tabs", tabsBody(), tabIds, [](Harness& h)
+        { setupTabs(h, 0); }, nullptr });
+    list.push_back({ "tab-select", tabsBody(), tabIds, [](Harness& h)
+        { setupTabs(h, 0); },
+        [](Harness& h)
+        {
+            if (auto* sidebar = dynamic_cast<aurore::Sidebar*>(h.find("aurore/tab_frame/sidebar")))
+                aurore::Application::giveFocus(sidebar->getItem(2));
+        } });
+    // A screen's title over its list, at rest and under way
+    const std::vector<std::string> titleIds = { "aurore/applet_frame/header", "aurore/applet_frame/large_title", "aurore/applet_frame/title_label", "list", "rows" };
+    list.push_back({ "header-title", titledBody(), titleIds, [](Harness&) {}, nullptr });
+    list.push_back({ "header-title-scrolled", titledBody(), titleIds, [](Harness& h)
+        {
+            scrollTo(h, 180);
+            h.advance(1200);
+        },
+        nullptr });
 
     // A list with a selection, a header above it
     list.push_back({ "list-selection",
@@ -490,7 +554,7 @@ std::vector<Scene> scenes()
 int usage(const char* program)
 {
     std::fprintf(stderr,
-        "usage: %s [--list] [--profile <id>] [--theme dark|light] [--scale 1|2] [--accent rrggbb] [--frames N] "
+        "usage: %s [--list] [--profile <id>] [--theme dark|light] [--scale 1|2] [--accent rrggbb] [--window WxH] [--frames N] "
         "[--step-ms ms] [--film] [-o folder] [scene...]\n",
         program);
     return 2;
@@ -521,7 +585,7 @@ int main(int argc, char** argv)
 {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
     std::string profile = "aurore", theme = "dark", output = "scenes";
-    int scale = 1, frames = 30;
+    int scale = 1, frames = 30, windowWidth = BASE_WIDTH, windowHeight = BASE_HEIGHT;
     double stepMs = 1000.0 / 60.0;
     bool list = false, film = false;
     long accent = -1;
@@ -537,6 +601,11 @@ int main(int argc, char** argv)
             theme = next();
         else if (arg == "--scale")
             scale = std::atoi(next().c_str());
+        else if (arg == "--window")
+        {
+            if (std::sscanf(next().c_str(), "%dx%d", &windowWidth, &windowHeight) != 2 || windowWidth < 200 || windowHeight < 200)
+                return usage(argv[0]);
+        }
         else if (arg == "--accent")
             accent = std::strtol(next().c_str(), nullptr, 16);
         else if (arg == "--frames")
@@ -569,10 +638,11 @@ int main(int argc, char** argv)
     // The scenes are laid out on the design size of an 800x480 window, so a
     // frame in the `.json` is in pixels of the picture (x scale), not of the
     // default 1280x720 design (a button of 180 would be drawn 112 wide)
+    const std::string design = std::to_string(windowWidth) + "x" + std::to_string(windowHeight);
 #ifdef _WIN32
-    _putenv_s("AURORE_DESIGN_SIZE", "800x480");
+    _putenv_s("AURORE_DESIGN_SIZE", design.c_str());
 #else
-    setenv("AURORE_DESIGN_SIZE", "800x480", 1);
+    setenv("AURORE_DESIGN_SIZE", design.c_str(), 1);
 #endif
 
     static ui::Prefs prefs;
@@ -581,8 +651,8 @@ int main(int argc, char** argv)
     ui::use_prefs(prefs);
 
     aurore::test::Options options;
-    options.width   = BASE_WIDTH * scale;
-    options.height  = BASE_HEIGHT * scale;
+    options.width   = windowWidth * scale;
+    options.height  = windowHeight * scale;
     options.locale  = "en-US";
     options.theme   = theme == "light" ? aurore::ThemeVariant::LIGHT : aurore::ThemeVariant::DARK;
     options.frameMs = stepMs;

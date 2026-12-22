@@ -1,0 +1,100 @@
+// SPDX-FileCopyrightText: 2026 JigSawFr
+// SPDX-License-Identifier: Apache-2.0
+
+#pragma once
+
+#include <string_view>
+
+/**
+ * The measures of each platform's own navigation: the bar at the bottom of
+ * Android and iOS, the pane of Windows, the large title of iOS, in logical
+ * pixels (docs/profiles.md, "Navigation"). No window needed: the drawing is in
+ * views/sidebar.cpp and views/applet_frame.cpp, and `ctest -R
+ * host_profile_reference` compares these with the platforms' reference tables
+ * (tests/references/guides).
+ */
+namespace aurore
+{
+
+/// The `sidebar` variants a platform's toolkit draws
+enum class NavigationKit
+{
+    NONE, ///< no such slot, or one of Aurore's own forms (list, rail, tabbar)
+    MATERIAL, ///< "navigation-bar": Android (Material 3)
+    UIKIT, ///< "tab-bar-bottom": iOS 26's floating bar
+    FLUENT, ///< "navigation-view": Windows (WinUI's NavigationView)
+};
+
+/// The kit a profile names, NONE for anything else
+NavigationKit parseNavigationKit(std::string_view name);
+
+/// A bar at the bottom of the window. The tops and the indicator are counted
+/// from the top of the bar.
+struct BottomBarSpec
+{
+    float height;
+    float margin; ///< left free around the bar, at the window's sides and bottom
+    float padding; ///< between the bar's edge and its items, on all sides
+    float gap; ///< between two items; below 0 they overlap
+    float indicatorWidth; ///< the mark of the active item, 0: as wide as the item
+    float indicatorHeight, indicatorTop;
+    float icon, iconTop;
+    float labelTop, labelSize, labelLine;
+    int labelWeight, labelWeightActive;
+    bool beside; ///< the label at the right of the icon, and the bar as wide as its items
+    float iconLeft, labelLeft, labelRight; ///< with `beside`: from the item's edges
+};
+
+/// `wide`: the window is not a phone's held upright (iOS puts the labels beside the icons)
+const BottomBarSpec& bottomBarSpec(NavigationKit kit, bool wide);
+
+/// Windows' pane
+struct PaneSpec
+{
+    float itemHeight;
+    float itemMarginSides, itemMarginTop; ///< around an item, the second above and below it
+    float radius;
+    float icon, iconColumn; ///< the icon's side, and the room it is centred in
+    float labelLeft; ///< after the icon's room
+    float labelAlone; ///< from the item's edge when it has no icon
+    float labelRight, labelSize;
+    float indicatorWidth, indicatorHeight, indicatorRadius;
+    float separatorTop, separatorBottom; ///< above and below a rule of 1
+    float paddingTop;
+    float duration; ///< ms the indicator takes from one item to another
+};
+
+const PaneSpec& paneSpec();
+
+struct PaneIndicator
+{
+    float top, height;
+};
+
+/// The indicator `ms` after it left the item where its top was `from` for the
+/// one where it will be `to`: it first stretches over both, then leaves the
+/// first (NavigationView::PlayIndicatorAnimations).
+PaneIndicator paneIndicatorAt(const PaneSpec& spec, float from, float to, float ms);
+
+/// The `header = large-title` variant: iOS's navigation bar and the large
+/// title under it, which leaves with the page
+struct LargeTitleSpec
+{
+    float barHeight; ///< the row of buttons and the room under it
+    float buttonRow; ///< the row, where the small title is centred
+    float largeHeight; ///< what the large title adds under the bar
+    float titleTop; ///< its line, from the bottom of the bar
+    float titleLine, titleSize;
+    int titleWeight;
+    float inset; ///< from the sides
+    float smallSize;
+    int smallWeight;
+};
+
+const LargeTitleSpec& largeTitleSpec();
+
+/// The page scrolled by `offset`: whether the large title is gone under the
+/// bar, which then says the title
+bool largeTitleHidden(const LargeTitleSpec& spec, float offset);
+
+} // namespace aurore
