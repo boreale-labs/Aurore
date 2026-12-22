@@ -4,7 +4,7 @@ Labels are drawn with nanovg's fontstash: a font for the text, and fallback font
 
 ## On the Switch
 
-The system's shared fonts, mapped by `pl`: the standard one (Latin, Japanese), Simplified and Traditional Chinese, Korean, and the button symbols (`NintendoExt`). Nothing is bundled but the Material icons (`resources/material`) and Cadran's Sora. An app's build may leave out the desktop fonts below from its romfs (`font/aurore_text.ttf`, `font/aurore_buttons.ttf`), as the demo and the template do.
+The system's shared fonts, mapped by `pl`: the standard one (Latin, Japanese), Simplified and Traditional Chinese, Korean, and the button symbols (`NintendoExt`). Nothing is bundled but the Material icons (`resources/material`), Cadran's Sora and the bold behind it (below). An app's build may leave out the desktop fonts below from its romfs (`font/aurore_text.ttf`, `font/aurore_buttons.ttf`), as the demo and the template do.
 
 ## Everywhere else
 
@@ -43,13 +43,13 @@ The buttons come before the other fallbacks: their code points are in the privat
 
 The other glyph sets of the hints ([profiles.md](profiles.md), `[behavior] glyphs`) sit in the same font at the Switch's code point plus an offset: PlayStation +0x200 (U+E2E0 is ✕), Xbox +0x400 (U+E4E0 is A), keyboard +0x600 (U+E6E0 is Enter). Only the buttons that differ are there (`SET_BUTTONS`); the others use the Switch's. `glyphFor()` (`aurore/core/glyphs.hpp`) and `SET_OFFSETS` agree on the offsets.
 
-The table is `BUTTONS` in `tools/gen/make_fonts.py`, which makes both fonts from Inter's and PromptFont's releases:
+The table is `BUTTONS` in `tools/gen/make_fonts.py`, which makes the fonts from Inter's and PromptFont's releases:
 
 ```sh
 python3 tools/gen/make_fonts.py Inter[opsz,wght].ttf promptfont.ttf resources/font
 ```
 
-Both have the vertical metrics of the Switch's fonts (ascender 0.88 em, descender 0.12 em): fontstash places the baseline from them, so a line sits where it does on the console. A code point not in the table falls through to the next fonts (the Material icons have some of the same code points): add it there, from PromptFont's glyphs, and make the font again.
+They have the vertical metrics of the Switch's fonts (ascender 0.88 em, descender 0.12 em): fontstash places the baseline from them, so a line sits where it does on the console. A code point not in the table falls through to the next fonts (the Material icons have some of the same code points): add it there, from PromptFont's glyphs, and make the font again.
 
 ### Chinese, Japanese and Korean
 
@@ -87,9 +87,14 @@ A label has a weight, 100 to 900 (`Label::setFontWeight()`, XML `fontWeight="600
 
 1. **A static face the platform registered** for that weight (`Application::loadFontWeight()`). The desktop loader does it for the system fonts that have a file per weight: Segoe UI (`segoeuil`, `seguisb`, `segoeuib`, `seguibl`), Roboto on Android (`Roboto-Medium`, `-Bold`...), fontconfig's pick for `sans-serif:weight=...` on Linux.
 2. **A variable font's `wght` axis** set to the weight (Segoe UI Variable, SF, Roboto's variable file, a Linux system font that is variable): one more face made from the same bytes at the first request, with the fallbacks of the font. The axis is clamped to its range (a font from 300 to 700 asked for 900 gives 700), the other axes stay at their default. **Needs FreeType** (`-DAURORE_FREETYPE=ON`): stb_truetype cannot vary a font.
-3. **The font as it is.** A font with one weight (the bundled Inter, the console's shared fonts, a build without FreeType) is drawn at that weight whatever the label asks: nothing is smeared to look bolder.
+3. **The nearest static face**, as CSS picks one: a font with a regular and a bold draws 600 and 800 in bold, not in regular; 500 stays regular; a light text takes the lighter faces first.
+4. **The font as it is.** A font with one weight (the bundled Inter, the console's shared fonts, a build without FreeType) is drawn at that weight whatever the label asks: nothing is smeared to look bolder.
 
-The loader says at Info level which of the three each system font has. `tests/unit/font_weight_tests.cpp` covers the three with `tests/fonts/aurore_variable_test.ttf`, a font of boxes made by `tools/gen/make_test_variable_font.py` (nothing of a real font), whose bars widen with the weight; the axes part runs in CI's `fonts` variant (FreeType).
+The loader says at Info level what each system font has. `tests/unit/font_weight_tests.cpp` covers them with `tests/fonts/aurore_variable_test.ttf`, a font of boxes made by `tools/gen/make_test_variable_font.py` (nothing of a real font), whose bars widen with the weight; the axes part runs in CI's `fonts` variant (FreeType).
+
+**What the face lacks is as bold as the rest.** The fallbacks of a font follow it at the same weight where they have one (the axis or a static face), so a bold title in Japanese is not half bold. The bold of the system's Chinese, Japanese and Korean fonts is looked for at the first bold text, not at start (`FontLoader::loadWeight()`): fontconfig's pick on Linux, `YuGothB`, `malgunbd`, `msyhbd`, `msjhbd` on Windows, Hiragino Sans W6, Apple SD Gothic Neo Bold and PingFang Semibold on macOS. It takes as much memory as the regular, about 20 MB for Noto Sans CJK, which has the four languages. When the text font itself has no bold, its fallbacks stay regular too.
+
+**Cadran's titles** (`cadran::kit::display()`) are in Sora Bold, which only has Latin. `font/aurore_text_bold.ttf` (Inter's bold, 92 KB, made by `make_fonts.py`) draws the accented letters, the Greek, the Cyrillic and the curly quotes it lacks, on the Switch too. A title in Chinese, Japanese or Korean takes the system's bold; where there is none, as with the console's shared fonts, the whole title is drawn in the text font, in one weight.
 
 macOS and iOS have no static faces to register: SF is a variable font there, so its axis serves. Not verified on a Windows 11, macOS or Android machine: the profiles check it on captures (the maintainer's readings).
 

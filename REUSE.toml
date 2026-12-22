@@ -43,7 +43,7 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 
 # Fonts and pictures made elsewhere
 [[annotations]]
-path = ["resources/font/aurore_text.ttf", "resources/font/OFL-Inter.txt"]
+path = ["resources/font/aurore_text.ttf", "resources/font/aurore_text_bold.ttf", "resources/font/OFL-Inter.txt"]
 precedence = "override"
 SPDX-FileCopyrightText = "2020 The Inter Project Authors"
 SPDX-License-Identifier = "OFL-1.1"

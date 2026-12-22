@@ -171,9 +171,7 @@ static Label* makeLine(const std::string& text, const TextSpec& line, bool centr
     label->setText(text);
     label->setFontSize(line.size);
     label->setLineHeight(line.line / line.size);
-    // A font with a bold and no semibold nor extra bold: its bold, not its regular
-    const int font = label->getFont();
-    label->setFontWeight(line.weight >= 600 && Application::getFontForWeight(font, line.weight) == font ? 700 : line.weight);
+    label->setFontWeight(line.weight);
     label->setSingleLine(false);
     label->setHorizontalAlign(centred ? HorizontalAlign::CENTER : HorizontalAlign::LEFT);
     const float around = (line.line - line.size) / 2;

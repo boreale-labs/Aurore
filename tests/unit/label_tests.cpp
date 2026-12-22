@@ -5,6 +5,7 @@
 // letter whatever the alignment, and never over the views beside it.
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <aurore.hpp>
 #include <aurore/cadran/ui/ui.hpp>
@@ -184,6 +185,39 @@ AURORE_TEST(slider_value_is_left_whole)
         AURORE_CHECK(!cell->detail->isTruncated());
     }
     aurore::Application::setTextScale(1.0f);
+}
+
+// A text on several lines: each in the middle of the label, or against its right
+// side (the space and the letter after a cut were counted in its line)
+AURORE_TEST(wrapped_lines_are_aligned)
+{
+    Harness h;
+    for (auto align : { aurore::HorizontalAlign::CENTER, aurore::HorizontalAlign::RIGHT })
+    {
+        auto* label = labelOf("Hum mum hem hum mum hem Hum mum hem hum mum hem Hum", align);
+        label->setSingleLine(false);
+        auto* box = blackScreen();
+        box->addView(label);
+        h.push(new aurore::Activity(box));
+        h.settle();
+
+        const auto shot  = h.screenshot();
+        const auto frame = label->getFrame();
+        const float line = 28 * label->getLineHeight();
+        const int lines  = (int)std::lround(frame.getHeight() / line);
+        AURORE_CHECK(lines >= 3);
+        for (int i = 0; i < lines; i++)
+        {
+            const Ink ink   = inkOf(shot, aurore::Rect(frame.getMinX(), frame.getMinY() + i * line, frame.getWidth(), line));
+            const int left  = ink.first - MARGIN;
+            const int right = MARGIN + WIDTH - 1 - ink.last;
+            AURORE_CHECK(ink.first >= MARGIN);
+            if (align == aurore::HorizontalAlign::CENTER)
+                AURORE_CHECK(std::abs(left - right) <= 3); // an M has more room on its left than on its right
+            else
+                AURORE_CHECK(right <= 3);
+        }
+    }
 }
 
 // A title longer than the dialog is wide was cut on one line
