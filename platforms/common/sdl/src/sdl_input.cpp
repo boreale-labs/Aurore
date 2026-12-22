@@ -1021,6 +1021,23 @@ void SDLInputManager::updateKeyboardState(SDL_KeyboardEvent event)
     state.mods |= mod & SDL_KMOD_GUI ? AURORE_KBD_MODIFIER_META : 0;
 
     self->getKeyboardKeyStateChanged()->fire(state);
+
+    // SDL makes no text of the keys out of a text field (SDL2: once one was
+    // left): the key's own character then, for the list around the focus
+    if (state.pressed && !(mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)))
+    {
+#ifdef __SDL3__
+        SDL_Window* window  = SDL_GetWindowFromID(event.windowID);
+        const bool texts    = window && SDL_TextInputActive(window);
+        const SDL_Keycode c = SDL_GetKeyFromScancode(scancode, mod, false);
+#else
+        const bool texts    = SDL_IsTextInputActive();
+        const SDL_Keycode c = event.keysym.sym;
+#endif
+        // Above Unicode: a key without a character
+        if (const auto code = (uint32_t)c; !texts && code >= 0x20 && code != 0x7F && code < 0x110000)
+            Application::typeText((char32_t)code);
+    }
     Application::setActiveEvent(true);
 }
 

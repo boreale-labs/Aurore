@@ -779,6 +779,18 @@
       "value": null,
       "status": "documented",
       "source": "a PC has none"
+    },
+    {
+      "key": "type-ahead",
+      "value": "1000 cycle",
+      "status": "documented",
+      "source": "The Old New Thing (Microsoft), 8 April 2024: a Win32 list view goes to the next item for the same letter again, else to the one that starts with the letters; its time is not published, the combo box's stands in. WinUI's ListView searches nothing by itself, read 2026-12-22"
+    },
+    {
+      "key": "type-ahead-dropdown",
+      "value": "1000",
+      "status": "official",
+      "source": "microsoft-ui-xaml, dxaml/xcp/dxaml/lib/ComboBox_Partial.cpp: HasSearchStringTimedOut, 1000 ms; the letters add up, another search starts after the current line, case, accents, kana and width ignored; the same letter again is added like another, read 2026-12-22"
     }
   ],
   "scroll": {

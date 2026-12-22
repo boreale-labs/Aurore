@@ -62,7 +62,7 @@ Dialogs, dropdowns, the text input dialog and context menus are made in code, no
 
 | Tag | Class (header) | What it is |
 | --- | --- | --- |
-| `aurore:RecyclerFrame` | `RecyclerFrame` (`views/recycler.hpp`) | A long vertical list that makes only the cells on screen; rows from a `RecyclerDataSource` in code |
+| `aurore:RecyclerFrame` | `RecyclerFrame` (`views/recycler.hpp`) | A long vertical list that makes only the cells on screen; rows from a `RecyclerDataSource` in code, searched by the letters typed when it has a `textForRow` ([profiles.md](profiles.md#typing-in-a-list)) |
 | `aurore:RecyclingGrid` | `RecyclingGrid` (`views/recycling_grid.hpp`) | The same as a grid: `spanCount` or `columnWidth`, `itemHeight`, `itemSpace`, `preFetchLine` |
 | `aurore:HRecyclerFrame` | `HRecyclerFrame` (`views/recycling_grid.hpp`) | A row of items, scrolled sideways: `itemWidth`, `itemSpace` |
 | `aurore:DetailCell` | `DetailCell` (`views/cells/cell_detail.hpp`) | A line with a `title` and a detail on the right; the base of the cells below. A line that opens a screen of its own (or another tab) shows a chevron "›" at its end: `setOpens(true)`, or `opens="true"` in XML |

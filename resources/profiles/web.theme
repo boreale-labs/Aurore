@@ -13,6 +13,8 @@ variants = light, dark
 
 [behavior]
 pointer = system
+# WebKit's TypeAhead
+type-ahead = 1000 cycle
 
 [providers]
 accent = system

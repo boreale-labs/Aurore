@@ -319,6 +319,25 @@ void Harness::tapKey(AuroreKeyboardScancode key, int times)
     }
 }
 
+void Harness::typeText(const std::string& text, double gap)
+{
+    for (size_t at = 0; at < text.size();)
+    {
+        size_t end = at + 1;
+        while (end < text.size() && ((unsigned char)text[end] & 0xC0) == 0x80)
+            end++;
+        const char c   = text[at];
+        const auto key = (AuroreKeyboardScancode)(c >= 'a' && c <= 'z' ? c - 'a' + AURORE_KBD_KEY_A : (c >= '0' && c <= '9') || c == ' ' ? c
+                                                                                                                                         : AURORE_KBD_KEY_UNKNOWN);
+        pressKey(key);
+        Application::typeText(text.substr(at, end - at));
+        step();
+        releaseKey(key);
+        advance(gap);
+        at = end;
+    }
+}
+
 void Harness::touchDown(float x, float y, int finger)
 {
     headless->getHeadlessInput()->setTouch(finger, true, Point(x, y));

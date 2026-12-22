@@ -386,6 +386,12 @@
       "value": "system",
       "status": "documented",
       "source": "HIG, Playing haptics: switches, sliders and pickers play them by themselves; the strength of each (light, medium) is not published"
+    },
+    {
+      "key": "type-ahead",
+      "value": "none",
+      "status": "documented",
+      "source": "no list of UIKit or of the HIG searches by letters, read 2026-12-22"
     }
   ],
   "scroll": {

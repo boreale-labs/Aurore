@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <aurore/core/application.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/elevated_surface.hpp>
@@ -451,6 +452,15 @@ View* RecyclerFrame::getNextCellFocus(FocusDirection direction, View* currentVie
         return next;
     }
 
+    // With the field of a search open, the rows that start with its text (GtkTreeView)
+    if (this->searchBack != ACTION_NONE && this->contentBox->getAxis() == Axis::COLUMN)
+    {
+        const std::vector<size_t> rows = this->searchedRows();
+        const int next                 = this->search.next(direction == FocusDirection::DOWN ? 1 : -1, (int)rows.size(), this->focusedRow(rows), this->searchedText(rows));
+        this->renewSearch();
+        return next < 0 ? nullptr : this->showRow(rows[next]);
+    }
+
     // Traverse the children
     size_t offset = 1; // which way we are going in the children list
 
@@ -514,6 +524,7 @@ RecyclerFrame::~RecyclerFrame()
     if (this->dataSource && this->deleteDataSource)
         delete dataSource;
 
+    delete this->keptAside;
     for (auto it : queueMap)
     {
         for (auto item : *it.second)
@@ -672,6 +683,13 @@ void RecyclerFrame::selectRowAt(IndexPath indexPath, bool animated)
 
 void RecyclerFrame::queueReusableCell(RecyclerCell* cell)
 {
+    if (this->keepsFocused && !this->keptAside)
+        for (View* view = Application::getCurrentFocus(); view; view = view->hasParent() ? view->getParent() : nullptr)
+            if (view == cell)
+            {
+                this->keptAside = cell;
+                return;
+            }
     queueMap.at(cell->reuseIdentifier)->push_back(cell);
 }
 
@@ -679,6 +697,7 @@ void RecyclerFrame::cacheCellFrames()
 {
     cacheFramesData.clear();
     cacheIndexPathData.clear();
+    cacheEstimated.clear();
     Rect frame = getFrame();
     Point currentOrigin;
 
@@ -692,6 +711,7 @@ void RecyclerFrame::cacheCellFrames()
 
                 float height = row == -1 ? dataSource->heightForHeader(this, section) : dataSource->heightForRow(this, IndexPath(section, row));
 
+                cacheEstimated.push_back(height == -1);
                 if (height == -1)
                     height = estimatedRowHeight;
 
@@ -755,7 +775,7 @@ void RecyclerFrame::cellsRecyclingLoop()
     Rect visibleFrame = getVisibleFrame();
 
     // Rows built, none of them in view: rebuild from the row in view
-    if (visibleMin != UINT_MAX && !cacheFramesData.empty() && !this->contentBox->getChildren().empty() && (renderedFrame.getMaxY() + paddingTop < visibleFrame.getMinY() || renderedFrame.getMinY() + paddingTop > visibleFrame.getMaxY()))
+    if (visibleMin != UINT_MAX && !cacheFramesData.empty() && !this->contentBox->getChildren().empty() && (this->keepsFocused || renderedFrame.getMaxY() + paddingTop < visibleFrame.getMinY() || renderedFrame.getMinY() + paddingTop > visibleFrame.getMaxY()))
         jumpToVisibleRows(visibleFrame);
 
     // The cells given back in this pass, told once (a jump through a long list
@@ -868,6 +888,7 @@ void RecyclerFrame::addCellAt(size_t index, size_t downSide)
 
     renderedFrame.size.height += cellFrame.getHeight();
 
+    cacheEstimated[index] = false;
     if (cellFrame.getHeight() != cacheFramesData[index].height)
     {
         float delta = cellFrame.getHeight() - cacheFramesData[index].height;
@@ -931,8 +952,202 @@ void RecyclerFrame::onLayout()
 
 void RecyclerFrame::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
+    this->releaseCell();
     cellsRecyclingLoop();
     ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
+    if (this->searchBack != ACTION_NONE)
+        this->drawSearch(vg, x, y, width, height, ctx);
+}
+
+// Typing in the list (docs/profiles.md, "Typing in a list")
+
+// Only a drop-down list keeps the lines found alone
+TypeAheadSpec RecyclerFrame::searchSpec()
+{
+    TypeAheadSpec spec = Application::getTypeAhead();
+    if (spec.mode == TypeAheadSpec::Mode::FILTER)
+        spec = { .mode = TypeAheadSpec::Mode::FIELD, .timeout = 5000 };
+    return spec;
+}
+
+static int64_t searchNow()
+{
+    return getCPUTimeUsec() / 1000;
+}
+
+std::vector<size_t> RecyclerFrame::searchedRows() const
+{
+    std::vector<size_t> rows;
+    rows.reserve(this->cacheIndexPathData.size());
+    for (size_t i = 0; i < this->cacheIndexPathData.size(); i++)
+        if (this->cacheIndexPathData[i].row >= 0)
+            rows.push_back(i);
+    return rows;
+}
+
+TypeAhead::TextAt RecyclerFrame::searchedText(const std::vector<size_t>& rows)
+{
+    return [this, &rows](int i)
+    { return this->dataSource->textForRow(this, this->cacheIndexPathData[rows[i]]); };
+}
+
+int RecyclerFrame::focusedRow(const std::vector<size_t>& rows) const
+{
+    for (View* view = Application::getCurrentFocus(); view && view->hasParent(); view = view->getParent())
+        if (view->getParent() == this->contentBox)
+        {
+            const auto at = std::lower_bound(rows.begin(), rows.end(), *(size_t*)view->getParentUserData());
+            return at != rows.end() && *at == *(size_t*)view->getParentUserData() ? (int)(at - rows.begin()) : -1;
+        }
+    return -1;
+}
+
+std::string RecyclerFrame::getTypedText()
+{
+    return this->isTyping() ? this->search.getText() : "";
+}
+
+bool RecyclerFrame::takesTyping()
+{
+    if (!this->dataSource || searchSpec().mode == TypeAheadSpec::Mode::NONE)
+        return false;
+    return std::any_of(this->cacheIndexPathData.begin(), this->cacheIndexPathData.end(), [this](const IndexPath& path)
+        { return path.row >= 0 && !this->dataSource->textForRow(this, path).empty(); });
+}
+
+bool RecyclerFrame::isTyping()
+{
+    return this->search.isActive(searchSpec(), searchNow());
+}
+
+bool RecyclerFrame::erasesTyping()
+{
+    return this->searchBack != ACTION_NONE;
+}
+
+bool RecyclerFrame::typed(const std::string& character)
+{
+    const TypeAheadSpec spec       = searchSpec();
+    const std::vector<size_t> rows = this->searchedRows();
+    const auto textAt              = this->searchedText(rows);
+    const int row                  = character == "\b" ? this->search.erase(spec, searchNow(), (int)rows.size(), textAt)
+                                                       : this->search.type(spec, character, searchNow(), (int)rows.size(), this->focusedRow(rows), textAt);
+    // What is typed may be private: its length only
+    Logger::debug("RecyclerFrame: {} byte(s) typed, row {} of {}", this->search.getText().size(), row, rows.size());
+    if (spec.mode == TypeAheadSpec::Mode::FIELD && !this->search.getText().empty())
+        this->renewSearch();
+    else
+        this->endSearch(); // the last letter was taken back, or the profile has no field
+    if (row < 0)
+        return false;
+    View* focus = this->showRow(rows[row]);
+    if (!focus)
+        return false;
+    Application::giveFocus(focus);
+    this->releaseCell();
+    return true;
+}
+
+void RecyclerFrame::releaseCell()
+{
+    if (!this->keptAside)
+        return;
+    for (View* view = Application::getCurrentFocus(); view; view = view->hasParent() ? view->getParent() : nullptr)
+        if (view == this->keptAside)
+            return;
+    this->queueReusableCell(std::exchange(this->keptAside, nullptr));
+}
+
+View* RecyclerFrame::showRow(size_t index)
+{
+    const auto built = [this, index]() -> View*
+    {
+        for (View* cell : this->contentBox->getChildren())
+            if (*(size_t*)cell->getParentUserData() == index)
+                return cell->getDefaultFocus();
+        return nullptr;
+    };
+    if (View* focus = built())
+        return focus;
+    this->releaseCell();
+    // The cell that has the focus must not come back as this row: it would not gain it
+    this->refineHeights();
+    this->keepsFocused = true;
+    this->selectRowAt(this->cacheIndexPathData[index], false);
+    this->keepsFocused = false;
+    return built();
+}
+
+void RecyclerFrame::refineHeights()
+{
+    float height = 0;
+    for (View* cell : this->contentBox->getChildren())
+        if (this->cacheIndexPathData[*(size_t*)cell->getParentUserData()].row >= 0)
+            height = cell->getHeight();
+    if (height <= 0)
+        return;
+    float delta = 0;
+    for (size_t i = 0; i < this->cacheFramesData.size(); i++)
+        if (this->cacheEstimated[i] && this->cacheIndexPathData[i].row >= 0)
+        {
+            delta += height - this->cacheFramesData[i].height;
+            this->cacheFramesData[i].height = height;
+        }
+    if (delta != 0)
+        this->contentBox->setHeight(this->contentBox->getHeight() + delta);
+}
+
+void RecyclerFrame::renewSearch()
+{
+    if (this->searchBack == ACTION_NONE)
+        this->searchBack = this->registerAction(
+            "", BUTTON_B, [this](View*)
+            {
+            this->endSearch();
+            return true; }, true, false, SOUND_BACK);
+    if (!this->searchEnd)
+    {
+        this->searchEnd = std::make_unique<RepeatingTimer>();
+        this->searchEnd->setCallback([this]()
+            { this->endSearch(); });
+    }
+    this->search.renew(searchNow());
+    this->searchEnd->stop();
+    this->searchEnd->start(searchSpec().timeout);
+    Application::requestRedraw();
+}
+
+void RecyclerFrame::endSearch()
+{
+    if (this->searchBack == ACTION_NONE)
+        return;
+    this->search.reset();
+    this->unregisterAction(this->searchBack);
+    this->searchBack = ACTION_NONE;
+    this->searchEnd->stop();
+    Application::requestRedraw();
+}
+
+// GtkTreeView's search: a popover with an entry at the bottom of the list
+// (gtktreeview.c), dressed as libadwaita's
+void RecyclerFrame::drawSearch(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    static constexpr float INSET = 8, RADIUS = 15, WIDE = 200, OVER = 12;
+    const float inner = std::min(WIDE, width - INSET * 4), entry = fieldSpec(ControlKit::ADWAITA).height;
+    const float across = inner + INSET * 2, tall = entry + INSET * 2;
+    const float left = std::round(x + (width - across) / 2), top = std::round(y + height - tall - OVER);
+
+    const ControlColors c = ControlColors::of(ControlKit::ADWAITA, ctx);
+    const SurfaceShape shape { Rect(left, top, across, tall), { RADIUS, RADIUS, RADIUS, RADIUS } };
+    const ElevationSpec* menu = Elevation::spec(ElevationRole::MENU);
+    static const ElevationSpec PLAIN {};
+    if (menu)
+        drawElevationShadows(vg, *menu, c.dark, shape, ctx->theme["aurore/shadow"], this->getAlpha());
+    else
+        markStrokeRect(vg, left, top, across, tall, RADIUS, 1, this->a(ctx->theme["aurore/dropdown/border"]));
+    drawElevatedBackground(vg, menu ? *menu : PLAIN, c.dark, shape, ctx->theme["aurore/background"], this->getAlpha(), true);
+
+    markSearchEntry(vg, left + INSET, top + INSET, inner, this->search.getText(), false, c, this->getAlpha());
 }
 
 void RecyclerFrame::setPadding(float padding)

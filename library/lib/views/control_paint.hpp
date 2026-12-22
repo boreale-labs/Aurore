@@ -99,6 +99,42 @@ inline float markTextWidth(Label* label)
     return std::ceil(bounds[2] - bounds[0]);
 }
 
+// libadwaita's entry with the focus, for what is typed in a list: the text, its
+// end in sight, and the caret; `icon`: GtkSearchEntry's glass before it
+inline void markSearchEntry(NVGcontext* vg, float x, float y, float w, const std::string& text, bool icon, const ControlColors& c, float alpha)
+{
+    static constexpr float SIZE = 15, GLASS = 16, GAP = 6;
+    const FieldSpec& spec = fieldSpec(ControlKit::ADWAITA);
+    const float h = spec.height, middle = y + h / 2;
+    markFillRect(vg, x, y, w, h, spec.radius, markFade(c.text, 0.1f * alpha));
+    markStrokeRect(vg, x, y, w, h, spec.radius, spec.focusBorder, markFade(c.fill, 0.5f * alpha));
+
+    float from = x + spec.padding;
+    nvgSave(vg);
+    if (icon)
+    {
+        nvgBeginPath(vg);
+        nvgCircle(vg, from + 6.5f, middle - 1.5f, 4.5f);
+        nvgMoveTo(vg, from + 9.8f, middle + 1.8f);
+        nvgLineTo(vg, from + 14, middle + 6);
+        nvgStrokeWidth(vg, 2);
+        nvgStrokeColor(vg, markFade(c.text, 0.7f * alpha));
+        nvgStroke(vg);
+        from += GLASS + GAP;
+    }
+    const float room = x + w - spec.padding - from;
+    nvgFontFaceId(vg, Application::getDefaultFont());
+    nvgFontSize(vg, SIZE);
+    nvgTextLetterSpacing(vg, 0);
+    nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+    const float wide = nvgTextBounds(vg, 0, 0, text.c_str(), nullptr, nullptr), shift = std::min(0.0f, room - wide - spec.caretWidth);
+    nvgIntersectScissor(vg, from, y, room, h);
+    nvgFillColor(vg, markFade(c.text, alpha));
+    nvgText(vg, from + shift, middle, text.c_str(), nullptr);
+    markFillRect(vg, std::round(from + shift + wide), middle - SIZE * 0.6f, spec.caretWidth, SIZE * 1.2f, 0, markFade(c.text, alpha));
+    nvgRestore(vg);
+}
+
 struct MarkPoint
 {
     float x, y;

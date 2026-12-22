@@ -27,6 +27,7 @@ namespace aurore
 namespace
 {
     constexpr float LONGEST_VALUE = 300; // a DetailCell's
+    constexpr float SEARCH_MARGIN = 6; // libadwaita's .dropdown-searchbar
     constexpr float TEXT_LINE     = 20; // what a line of text takes in a line of the list
     constexpr float WINUI_FADE    = 83; // ms the value takes to come back under WinUI's list
     constexpr float WINUI_RISE    = 2; // its paddings: 5 over the text, 7 under it
@@ -382,7 +383,14 @@ DropdownList::DropdownList(ControlKit kit, const std::string& title, const std::
         { this->close(-1); }, TapGestureConfig(false, SOUND_NONE, SOUND_NONE, SOUND_BACK)));
     this->registerAction("hints/back"_i18n, BUTTON_B, [this](View*)
         {
-        this->close(-1);
+        // The search first, as GtkSearchEntry's
+        if (this->filtering)
+        {
+            this->search.reset();
+            this->filter();
+        }
+        else
+            this->close(-1);
         return true; }, false, false, SOUND_BACK);
 
     // A finger's lines are higher: WinUI's, opened by a touch
@@ -406,7 +414,8 @@ DropdownList::DropdownList(ControlKit kit, const std::string& title, const std::
         item->setShrink(0);
         item->registerClickAction([this, i](View*)
             {
-            this->close(i);
+            if (this->items[i]->getVisibility() == Visibility::VISIBLE) // left out by the search otherwise
+                this->close(i);
             return true; });
         // Each line keeps the room of the mark
         const float mark = this->spec.check > 0 ? this->spec.check + this->spec.checkGap : 0.0f;
@@ -430,12 +439,23 @@ void DropdownList::place()
     this->window = Size(Application::contentWidth, Application::contentHeight);
     if (this->link->control)
         this->anchor = this->link->control->getAnchor();
-    this->fit          = placeDropdown(this->spec, { this->anchor.getMinX(), this->anchor.getMinY(), this->anchor.getWidth(), this->anchor.getHeight(), this->window.width, this->window.height },
-                 this->widest, (int)this->items.size(), this->selected, this->itemHeight);
+    // The lines a search leaves, under its field
+    int count = 0, line = 0;
+    for (int i = 0; i < (int)this->items.size(); i++)
+    {
+        if (i == this->selected)
+            line = count;
+        count += this->items[i]->getVisibility() == Visibility::VISIBLE;
+    }
+    DropdownSpec spec = this->spec;
+    const float field = this->filtering ? fieldSpec(ControlKit::ADWAITA).height + SEARCH_MARGIN * 2 : 0.0f;
+    spec.top += field;
+    this->fit          = placeDropdown(spec, { this->anchor.getMinX(), this->anchor.getMinY(), this->anchor.getWidth(), this->anchor.getHeight(), this->window.width, this->window.height },
+                 this->widest, std::max(count, 1), this->filtering ? 0 : line, this->itemHeight);
     const float border = this->spec.border;
     this->frame->setPositionLeft(this->fit.x + border);
-    this->frame->setPositionTop(this->fit.y + border);
-    this->frame->setDimensions(this->fit.width - border * 2, this->fit.height - border * 2);
+    this->frame->setPositionTop(this->fit.y + border + field);
+    this->frame->setDimensions(this->fit.width - border * 2, this->fit.height - border * 2 - field);
     this->frame->setContentOffsetY(this->fit.scroll, false);
     if (Logger::isEnabled(LogLevel::LOG_VERBOSE))
         Logger::verbose("Drop-down list: {} lines, {}x{} at {},{}, scrolled by {}", this->items.size(), this->fit.width, this->fit.height, this->fit.x, this->fit.y, this->fit.scroll);
@@ -443,7 +463,69 @@ void DropdownList::place()
 
 View* DropdownList::getDefaultFocus()
 {
-    return this->items.empty() ? nullptr : this->items[this->selected];
+    if (this->items.empty())
+        return nullptr;
+    if (this->items[this->selected]->getVisibility() == Visibility::VISIBLE)
+        return this->items[this->selected];
+    for (DropdownItem* item : this->items)
+        if (item->getVisibility() == Visibility::VISIBLE)
+            return item;
+    return nullptr;
+}
+
+bool DropdownList::takesTyping()
+{
+    return !this->closing && Application::getTypeAhead(true).mode != TypeAheadSpec::Mode::NONE;
+}
+
+bool DropdownList::isTyping()
+{
+    return this->search.isActive(Application::getTypeAhead(true), getCPUTimeUsec() / 1000);
+}
+
+bool DropdownList::typed(const std::string& character)
+{
+    TypeAheadSpec spec = Application::getTypeAhead(true);
+    if (spec.mode == TypeAheadSpec::Mode::FIELD) // here it has its own
+        spec.mode = TypeAheadSpec::Mode::FILTER;
+    const auto textAt = [this](int i)
+    { return this->items[i]->getLabel()->getFullText(); };
+    const int64_t now = getCPUTimeUsec() / 1000;
+    const int count   = (int)this->items.size();
+    const auto focus  = std::find(this->items.begin(), this->items.end(), Application::getCurrentFocus());
+    const int current = focus == this->items.end() ? this->current : (int)(focus - this->items.begin());
+    const int line    = character == "\b" ? this->search.erase(spec, now, count, textAt) : this->search.type(spec, character, now, count, current, textAt);
+    Logger::debug("Drop-down list: {} byte(s) typed, line {} of {}", this->search.getText().size(), line, count);
+    if (spec.mode == TypeAheadSpec::Mode::FILTER)
+    {
+        if (this->search.getText().empty() && !this->filtering)
+            return false;
+        View* before = Application::getCurrentFocus();
+        this->filter();
+        return Application::getCurrentFocus() != before;
+    }
+    if (line < 0)
+        return false;
+    Application::giveFocus(this->items[line]);
+    return true;
+}
+
+// GtkDropDown's search (enable-search): only the lines that start with the text stay
+void DropdownList::filter()
+{
+    const std::string typed = foldForTypeAhead(this->search.getText());
+    this->filtering         = !typed.empty();
+    for (DropdownItem* item : this->items)
+        item->setVisibility(foldForTypeAhead(item->getLabel()->getFullText()).starts_with(typed) ? Visibility::VISIBLE : Visibility::GONE);
+    this->place();
+    // The first line left, or the chosen one again once all are back
+    View* first = this->filtering ? nullptr : this->getDefaultFocus();
+    for (size_t i = 0; i < this->items.size() && !first; i++)
+        if (this->items[i]->getVisibility() == Visibility::VISIBLE)
+            first = this->items[i];
+    if (first)
+        Application::giveFocus(first);
+    Application::requestRedraw();
 }
 
 float DropdownList::getShowAnimationDuration(TransitionAnimation)
@@ -632,6 +714,9 @@ void DropdownList::draw(NVGcontext* vg, float x, float y, float width, float hei
         this->alpha = std::max(shown, 0.001f); // at 0 it would not be drawn again
 
     this->drawSurface(vg, ctx);
+    if (this->filtering)
+        markSearchEntry(vg, this->fit.x + SEARCH_MARGIN, this->fit.y + SEARCH_MARGIN, this->fit.width - SEARCH_MARGIN * 2, this->search.getText(), true,
+            ControlColors::of(this->kit, ctx), this->getAlpha());
     Box::draw(vg, x, y, width, height, style, ctx);
     nvgRestore(vg);
 }

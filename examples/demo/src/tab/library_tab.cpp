@@ -170,6 +170,12 @@ class ListSource : public aurore::RecyclerDataSource
         return cell;
     }
 
+    // The first letters typed on a keyboard go to the game
+    std::string textForRow(aurore::RecyclerFrame*, aurore::IndexPath path) override
+    {
+        return library::games()[this->sections[path.section][path.row]].title;
+    }
+
     void didSelectRowAt(aurore::RecyclerFrame*, aurore::IndexPath path) override
     {
         openGame(this->sections[path.section][path.row]);

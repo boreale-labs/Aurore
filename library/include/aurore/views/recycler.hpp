@@ -10,6 +10,8 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/bind.hpp>
 #include <aurore/core/controls.hpp>
+#include <aurore/core/timer.hpp>
+#include <aurore/core/type_ahead.hpp>
 #include <aurore/views/control_mark.hpp>
 #include <aurore/views/header.hpp>
 #include <aurore/views/label.hpp>
@@ -217,6 +219,13 @@ class RecyclerDataSource
     virtual std::string titleForHeader(RecyclerFrame* recycler, int section) { return ""; }
 
     /**
+     * Asks the data source for the text letters typed on a keyboard search the
+     * row by, most often its title (docs/profiles.md, "Typing in a list").
+     * Without it (every row's text empty) typing does nothing in the list.
+     */
+    virtual std::string textForRow(RecyclerFrame* recycler, IndexPath index) { return ""; }
+
+    /**
      * Tells the data source a row is selected.
      */
     virtual void didSelectRowAt(RecyclerFrame* recycler, IndexPath index) { }
@@ -239,7 +248,10 @@ class RecyclerContentBox : public Box
 /// scrolls: a long list at the cost of a short one. Its rows come from a
 /// RecyclerDataSource; its cells are registered by a reuse identifier
 /// (registerCell) and taken back with dequeueReusableCell().
-class RecyclerFrame : public ScrollingFrame
+///
+/// Letters typed on a keyboard go to the row that starts with them once the
+/// data source has a RecyclerDataSource::textForRow().
+class RecyclerFrame : public ScrollingFrame, public TypeAheadTarget
 {
   public:
     /// An empty list; give it a data source and register its cells.
@@ -309,6 +321,14 @@ class RecyclerFrame : public ScrollingFrame
         this->defaultCellFocus = indexPath;
     }
 
+    /// What was typed to search the list, empty when no search is under way
+    std::string getTypedText();
+
+    bool takesTyping() override;
+    bool isTyping() override;
+    bool erasesTyping() override;
+    bool typed(const std::string& character) override;
+
     /// Makes a list for XML (`<aurore:RecyclerFrame>`).
     static View* create();
 
@@ -330,6 +350,7 @@ class RecyclerFrame : public ScrollingFrame
     Rect renderedFrame;
     std::vector<Size> cacheFramesData;
     std::vector<IndexPath> cacheIndexPathData;
+    std::vector<bool> cacheEstimated; ///< the heights that are only estimatedRowHeight, until the row is built
     std::map<std::string, std::vector<RecyclerCell*>*> queueMap;
     std::map<std::string, std::function<RecyclerCell*(void)>> allocationMap;
 
@@ -341,6 +362,28 @@ class RecyclerFrame : public ScrollingFrame
     void cellsRecyclingLoop();
     void jumpToVisibleRows(const Rect& visibleFrame);
     void queueReusableCell(RecyclerCell* cell);
+
+    TypeAhead search;
+    ActionIdentifier searchBack = ACTION_NONE; ///< B closes the field of the search
+    std::unique_ptr<RepeatingTimer> searchEnd; ///< closes it when nothing more is typed
+    RecyclerCell* keptAside = nullptr; ///< the cell that has the focus, during showRow()
+    bool keepsFocused       = false; ///< showRow() is building the rows around one
+
+    static TypeAheadSpec searchSpec();
+    /// The places of the rows in the cached data, without the headers
+    std::vector<size_t> searchedRows() const;
+    TypeAhead::TextAt searchedText(const std::vector<size_t>& rows);
+    /// Which of them has the focus, -1 for none
+    int focusedRow(const std::vector<size_t>& rows) const;
+    /// The row at this place of the cached data, scrolled to if it is not built, and what takes its focus
+    View* showRow(size_t index);
+    /// The rows not built yet are most likely as high as those that are: a far one is then where it is looked for
+    void refineHeights();
+    /// The cell kept aside can be used again once it lost the focus
+    void releaseCell();
+    void renewSearch();
+    void endSearch();
+    void drawSearch(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 
     void addCellAt(size_t index, size_t downSide);
     void removeCell(View* view);

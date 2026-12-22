@@ -33,6 +33,7 @@ segmented = material
 caret = 1000
 pointer = hand
 haptics = system
+type-ahead = none
 
 [providers]
 accent = system

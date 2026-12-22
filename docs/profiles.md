@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[colors]`, `[light]` and `[dark]` (see [Colours](#colours-colors-light-dark)), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` and `[providers] rasterizer` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)), `[providers] window` (see [Window material](#window-material-window)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[colors]`, `[light]` and `[dark]` (see [Colours](#colours-colors-light-dark)), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` and `[providers] rasterizer` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)), `[providers] window` (see [Window material](#window-material-window)) and `[providers] sounds`, and `[behavior]` `glyphs`, `confirm`, `caret`, `pointer` and `haptics` ([Feedback](#feedback-behavior)), `type-ahead` and `type-ahead-dropdown` ([Typing in a list](#typing-in-a-list)) are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -344,6 +344,48 @@ An older Android stays still rather than play another pattern, and both systems 
 
 `ctest -R host_feedback` covers the caret's values and curve, the systems' settings and the sounds; `tests/unit/profile_feedback_tests.cpp` the gestures, the pointer and the caret on a screen.
 
+## Typing in a list
+
+With a keyboard, letters typed in a list go to the line that starts with them, as the profile's platform does it. `[behavior] type-ahead` is for a list (`RecyclerFrame`), `type-ahead-dropdown` for an open drop-down list; without the second, it does as the first.
+
+| Value | Does |
+|---|---|
+| `<ms>` | The letters typed less than this apart are the start of the line looked for. Another search starts at the line after the current one, and goes round the end of the list |
+| `<ms> cycle` | The same, but one letter typed again and again goes through the lines that start with it |
+| `<ms> field` | The text shows in a small field at the bottom of the list, and is looked for from its first line. Up and Down go to the other lines found, Backspace takes a letter back, Escape (B) closes the field; it closes by itself after this time. A drop-down list takes it as `filter` |
+| `letter` | Each letter alone: the next line that starts with it |
+| `filter` | A search field comes over the lines of the drop-down list, which keeps those that start with the text. Escape (B) empties it, then closes the list. A list takes it as `5000 field` |
+| `none` | Nothing |
+
+| Profile | `type-ahead` | `type-ahead-dropdown` | Source |
+|---|---|---|---|
+| `windows` | `1000 cycle` | `1000` | documented for the list: Win32's list view (The Old New Thing, 8 April 2024), its time being the combo box's; official for the other: WinUI's `ComboBox_Partial.cpp` |
+| `gnome` | `5000 field` | `filter` | official: `gtktreeview.c`'s interactive search and `gtkdropdown.c`'s `enable-search` |
+| `kde` | `400` | `letter` | official: `QAbstractItemView::keyboardSearch` and its `KeyboardInputInterval`; Qt Quick's `ComboBox` (`keySearch`) |
+| `macos` | `1000` | | unverified: `NSTableView`'s `allowsTypeSelect` is on by default, its time is not published |
+| `web` | `1000 cycle` | | official: WebKit's `TypeAhead.cpp`, the ARIA practices for a listbox |
+| `android`, `ios` | `none` | | no list of these platforms has it |
+| `switch`, `vita`, `ps4`, `3ds` | `none` | | consoles |
+
+`aurore`, and a profile that says nothing, do as `web`. `tests/references/guides/<id>.json` keeps the sources, under `feedback`.
+
+**An app's list** gives the text of its rows, most often their title:
+
+```cpp
+std::string textForRow(aurore::RecyclerFrame*, aurore::IndexPath index) override { return this->games[index.row].title; }
+```
+
+Without `RecyclerDataSource::textForRow` typing does nothing in that list. Every row is searched, those not built included, and the list goes straight to a far one. Drop-down lists, Aurore's own panel included, need nothing.
+
+- The case and the accents do not count, nor do the spaces a line starts with, full-width letters and the two kana.
+- **Keys that are buttons too** ([Keyboard and mouse](input.md)): X, Y, L, R, P or M stays its button while something on the screen answers to it, else it is the first letter of a search. Once a search is under way, and in a drop-down list, every letter is a letter. A space is one only in the middle of a search. A key an app registered an action on stays the app's.
+- Nothing changes while a text is edited, with Ctrl, Alt or the system key held, or without a keyboard.
+- `Application::typeText()` is what a platform calls with the characters typed; GLFW, SDL2 and SDL3 do. `TypeAheadTarget` (`core/type_ahead.hpp`) is for another kind of list.
+
+**Not as the platform, and why.** WinUI's list has no such search of its own: Win32's is taken. GTK's drop-down list has its field only when the app asks for it, and then from the start: here it comes with the first letter, so that the list looks as it does by default. WinUI's and Qt's combo boxes change the value as one types: here the focus moves, and A or Enter chooses. For the same reason typing on a closed one does nothing. A `RecyclingGrid` is not searched.
+
+`ctest -R host_type_ahead` covers the values, the comparison of texts and each rule; `tests/unit/type_ahead_tests.cpp` the lists, the keys and the fields on a screen (`tests/references/type_ahead_*.png`).
+
 ## Controller glyphs and the validate button
 
 The pictures of the controller's buttons in the hints come from a **glyph set**, chosen by the profile's `[behavior] glyphs`:
@@ -380,6 +422,7 @@ dialog  = center
 confirm = a
 caret   = 1060               # the edit caret's cycle, in ms
 pointer = system             # an I-beam over an edited text
+type-ahead = 1000 cycle      # letters typed in a list
 [providers]                  # what to ask the system, in order of preference
 font  = system-ui
 icons = segoe-fluent, material
@@ -560,7 +603,7 @@ On `windows`, `gnome`, `kde` and `android` a `SelectorCell` shows its choice in 
 
 The measures are in `core/controls.cpp` (`dropdownSpec`), and where a list goes in `placeDropdown`; they are under `controls.dropdown` in each guide's table with where each was read. GNOME's and KDE's were compared with a real window of each toolkit; Windows' come from WinUI's sources only, Android's were compared with Compose's own render. `tests/unit/native_dropdown_tests.cpp` drives them with a pad, a mouse and a finger and draws each (`tests/references/native_dropdown_*.png`).
 
-Chosen, for lack of an equivalent: without the platform's icon set the arrow and the check are drawn by Aurore, to the same size; a list with a pad has the lines of the mouse; nothing is searched by typing its first letters.
+Chosen, for lack of an equivalent: without the platform's icon set the arrow and the check are drawn by Aurore, to the same size; a list with a pad has the lines of the mouse. Letters typed on a keyboard search the open list: [Typing in a list](#typing-in-a-list).
 
 ### Navigation
 

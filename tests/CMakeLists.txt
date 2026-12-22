@@ -178,6 +178,11 @@ add_executable(aurore_profile_feedback_tests unit/profile_feedback_tests.cpp)
 target_link_libraries(aurore_profile_feedback_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_feedback_tests)
 
+# Letters typed on a keyboard in the lists and the drop-down lists, by profile
+add_executable(aurore_type_ahead_tests unit/type_ahead_tests.cpp)
+target_link_libraries(aurore_type_ahead_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_type_ahead_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 add_executable(aurore_window_material_tests unit/window_material_tests.cpp)
 target_link_libraries(aurore_window_material_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_window_material_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)

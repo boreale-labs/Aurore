@@ -601,6 +601,12 @@
       "value": "system",
       "status": "official",
       "source": "AOSP, core/java/android/view/HapticFeedbackConstants.java: LONG_PRESS, TOGGLE_ON, TOGGLE_OFF, SEGMENT_TICK, CONFIRM, REJECT; View.java plays LONG_PRESS itself, the others are for the controls to ask, read 2026-12-22"
+    },
+    {
+      "key": "type-ahead",
+      "value": "none",
+      "status": "documented",
+      "source": "no list of the platform or of Material 3 searches by letters, read 2026-12-22"
     }
   ],
   "scroll": {

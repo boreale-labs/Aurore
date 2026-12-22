@@ -33,6 +33,9 @@ dropdown = breeze
 # Plasma: CursorBlinkRate, the user's own read over it
 caret = 1000
 pointer = system
+# QAbstractItemView's KeyboardInputInterval; Qt Quick's ComboBox takes each letter alone
+type-ahead = 400
+type-ahead-dropdown = letter
 
 [providers]
 accent = system
