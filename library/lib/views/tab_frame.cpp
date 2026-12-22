@@ -113,12 +113,12 @@ void TabFrame::draw(NVGcontext* vg, float x, float y, float width, float height,
 {
     // Over a window material the content is a layer with an edge toward the
     // sidebar, which lies on the material itself
-    if (Application::getWindowMaterial() != WindowMaterial::NONE)
+    if (this->activeTab && Application::getWindowMaterial() != WindowMaterial::NONE)
     {
-        const Rect bar     = this->sidebar->getFrame();
+        const Rect tab     = this->activeTab->getFrame();
         const bool onTop   = this->getAxis() == Axis::COLUMN;
-        const float left   = onTop ? x : bar.getMaxX();
-        const float top    = onTop ? bar.getMaxY() : y;
+        const float left   = onTop ? x : tab.getMinX() - this->activeTab->getMarginLeft();
+        const float top    = onTop ? this->sidebar->getFrame().getMaxY() : y;
         const float right  = x + width;
         const float bottom = y + height;
         const float radius = onTop ? 0.0f : style["aurore/tab_frame/layer_radius"];

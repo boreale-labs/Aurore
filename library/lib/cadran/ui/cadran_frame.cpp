@@ -196,7 +196,8 @@ class Glow : public aurore::View
     void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style, aurore::FrameContext* ctx) override
     {
         static const bool off = ui::env_flag("CADRAN_NOGLOW");
-        if (off || !ui::prefs().glow || effects::light())
+        // Part of the background, which is the system's with a window material
+        if (off || !ui::prefs().glow || effects::light() || aurore::Application::getWindowMaterial() != aurore::WindowMaterial::NONE)
             return;
         // The light drifts, slowly (a turn in 24 s, a little wider and
         // narrower on the way): the screen breathes, nothing else moves.
@@ -776,6 +777,16 @@ class RailFold : public aurore::Box
         // it: the picture first, as behind the screens
         if (aurore::Application::hasThemeBackground() && ctx->theme["aurore/sidebar/background"].a < 1.0f)
             aurore::Application::drawThemeBackground(vg, x, y, out, height);
+        // Shut, the rail lies on the window's material; out, it covers the tab
+        if (t > 0.0f && aurore::Application::getWindowMaterial() != aurore::WindowMaterial::NONE)
+        {
+            NVGcolor ground = ctx->theme["aurore/sidebar/background"];
+            ground.a *= std::min(1.0f, t * 4.0f) * this->getAlpha();
+            nvgBeginPath(vg);
+            nvgRect(vg, x, y, out, height);
+            nvgFillColor(vg, ground);
+            nvgFill(vg);
+        }
         aurore::Box::draw(vg, x, y, width, height, style, ctx);
         // The separators, from their left end to as far as the rail is out.
         const NVGcolor line = aurore::Application::getTheme()["aurore/sidebar/separator"];

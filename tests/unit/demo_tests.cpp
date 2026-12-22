@@ -148,6 +148,25 @@ AURORE_TEST(main_screen)
     AURORE_CHECK(h.matchesReference("main_screen"));
 }
 
+// Cadran's frame over the system's material (docs/profiles.md): the rail open
+// over the tab covers it, folded it lies on the material
+AURORE_TEST(main_screen_on_a_window_material)
+{
+    DemoHarness h;
+    auto* video = static_cast<aurore::HeadlessVideoContext*>(h.platform()->getVideoContext());
+    video->setAvailableMaterials({ aurore::WindowMaterial::MICA });
+    aurore::Application::setUserProfile("windows");
+    aurore::Application::refreshProfile();
+    AURORE_CHECK(aurore::Application::getWindowMaterial() == aurore::WindowMaterial::MICA);
+    h.settle();
+    AURORE_CHECK(h.matchesReference("window_material_cadran_rail"));
+    h.tap(aurore::BUTTON_RIGHT);
+    h.settle();
+    AURORE_CHECK(h.matchesReference("window_material_cadran"));
+    aurore::Application::setUserProfile("");
+    aurore::Application::refreshProfile();
+}
+
 AURORE_TEST(missing_reference_fails_in_ci)
 {
     DemoHarness h;
