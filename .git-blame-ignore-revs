@@ -19,3 +19,5 @@ f773613eabdafe86fa27b70a330929babcdd82c4
 33af8435002c4257a5dadd6f295903b2e39ed6b2
 # refactor(layout): the platforms code and headers move under platforms/ (#294)
 a01e10bd1979273f6c6792cb7a0835072926510c
+# refactor(layout): tools/ and tests/ in sub-folders (#295)
+f91cc5f94479a86499116f4505a0e4d4b1d192de

@@ -39,7 +39,7 @@ const flag = (code) => [...(FLAGS[code] || '')].map((c) => String.fromCodePoint(
 const folder = (code) => (code === 'en-US' ? '' : `${code.toLowerCase()}/`);
 const VARIANTS = ['auto', 'light', 'dark'];
 const DEFAULT_VARIANT = 'dark';
-// The consoles of demo/src/simulation.cpp, the desktop's window first.
+// The consoles of examples/demo/src/simulation.cpp, the desktop's window first.
 const DEVICES = ['desktop', 'switch', 'vita', 'ps4', '3ds', 'phone'];
 const DEVICE_NAMES = { switch: 'Switch', vita: 'PS Vita', ps4: 'PS4', '3ds': 'New 3DS' };
 // The settings the panel changes, as the address names them.

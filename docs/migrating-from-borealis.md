@@ -41,7 +41,7 @@ Pin a release rather than following `main`: `git -C library/aurore checkout vX.Y
 
 ## 3. The resources
 
-Aurore's `resources/` has more than borealis': the library's and Cadran's strings in 15 languages (`i18n/<language>/`: `cadran.json`, `hints.json`, `a11y.json`, `themes.json`), the emoji (`img/emoji/`), the fonts (Inter, PromptFont and Sora in `font/`, Material Icons in `material/`), the theme folders (`themes/`). The app's resources go **on top of** Aurore's, at each build: copy Aurore's folder, then the app's over it (the `ASSEMBLE_RESOURCES` step of [`template/CMakeLists.txt`](../template/CMakeLists.txt) does it, and leaves the demo's own files out). A copy made once goes stale at the next update of the submodule.
+Aurore's `resources/` has more than borealis': the library's and Cadran's strings in 15 languages (`i18n/<language>/`: `cadran.json`, `hints.json`, `a11y.json`, `themes.json`), the emoji (`img/emoji/`), the fonts (Inter, PromptFont and Sora in `font/`, Material Icons in `material/`), the theme folders (`themes/`). The app's resources go **on top of** Aurore's, at each build: copy Aurore's folder, then the app's over it (the `ASSEMBLE_RESOURCES` step of [`examples/template/CMakeLists.txt`](../examples/template/CMakeLists.txt) does it, and leaves the demo's own files out). A copy made once goes stale at the next update of the submodule.
 
 ## 4. The look: Cadran
 

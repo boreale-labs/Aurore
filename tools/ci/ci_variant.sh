@@ -14,7 +14,7 @@
 #   fetch      AURORE_FETCH_DEPS: tinyxml2 and GLFW downloaded
 #   fonts      FreeType and FriBidi, and the font weight tests
 #   unity      the unity build, the whole library in one batch, with the tests
-#   template   template/, the app to copy
+#   template   examples/template/, the app to copy
 #
 # Build directories go to $VARIANT_DIR (default: build-variants).
 set -euo pipefail
@@ -69,7 +69,7 @@ unity)
     cmake --build "${out}/unity" -j "${jobs}"
     ;;
 template)
-    cmake -S template -B "${out}/template" "${desktop[@]}"
+    cmake -S examples/template -B "${out}/template" "${desktop[@]}"
     cmake --build "${out}/template" -j "${jobs}"
     test -f "${out}/template/resources/i18n/en-US/app.json"
     test ! -e "${out}/template/resources/themes"
