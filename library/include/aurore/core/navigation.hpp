@@ -156,7 +156,7 @@ struct HeaderBarSpec
     float line; ///< under the bar
     float dividerInset; ///< above and below the line between the pane's part and the page's, 0: the pane's own goes up
     float undershoot; ///< the shade over a page that has scrolled under the bar, 0 for none
-    float titleDrop; ///< what brings a title to the native baseline: nanovg takes the middle of a line of 1 em, above the font's own
+    float titleDrop; ///< how far under the middle of the bar the platform puts a title
 };
 
 /// nullptr for a kit that has no such bar

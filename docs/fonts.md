@@ -2,6 +2,8 @@
 
 Labels are drawn with nanovg's fontstash: a font for the text, and fallback fonts it looks a character up in when the text font has none (one level deep, in the order they were added).
 
+A line is 1 em tall whatever the font, times the label's `lineHeight`, and the font's own height (its ascent and descent) is centred on it, as GTK, Qt and a browser do: a label is laid out the same with every font, and its text sits where the system would put it.
+
 ## On the Switch
 
 The system's shared fonts, mapped by `pl`: the standard one (Latin, Japanese), Simplified and Traditional Chinese, Korean, and the button symbols (`NintendoExt`). Nothing is bundled but the Material icons (`resources/material`), Cadran's Sora and the bold behind it (below). An app's build may leave out the desktop fonts below from its romfs (`font/aurore_text.ttf`, `font/aurore_buttons.ttf`), as the demo and the template do.

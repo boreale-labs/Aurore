@@ -35,9 +35,9 @@ namespace
 
     constexpr LargeTitleSpec LARGE_TITLE = { .barHeight = 54, .buttonRow = 44, .largeHeight = 52, .titleTop = 3, .titleLine = 41, .titleSize = 34, .titleWeight = 700, .inset = 16, .smallSize = 17, .smallWeight = 600 };
 
-    constexpr HeaderBarSpec ADW_HEADER_BAR = { .height = 46, .titleSize = 15, .titleWeight = 700, .centred = true, .titleInset = 12, .margin = 6, .gap = 6, .button = 34, .buttonFill = 34, .buttonRadius = 9, .buttonIcon = 16, .line = 0, .dividerInset = 0, .undershoot = 4, .titleDrop = 1 };
+    constexpr HeaderBarSpec ADW_HEADER_BAR = { .height = 46, .titleSize = 15, .titleWeight = 700, .centred = true, .titleInset = 12, .margin = 6, .gap = 6, .button = 34, .buttonFill = 34, .buttonRadius = 9, .buttonIcon = 16, .line = 0, .dividerInset = 0, .undershoot = 4, .titleDrop = 0 };
     // Its title is a level 1 Heading, 1.35 times the font of 10 pt
-    constexpr HeaderBarSpec TOOL_BAR_HEADER = { .height = 46, .titleSize = 18, .titleWeight = 400, .centred = false, .titleInset = 18, .margin = 6, .gap = 4, .button = 34, .buttonFill = 32, .buttonRadius = 5, .buttonIcon = 22, .line = 1, .dividerInset = 8, .undershoot = 0, .titleDrop = 3 };
+    constexpr HeaderBarSpec TOOL_BAR_HEADER = { .height = 46, .titleSize = 18, .titleWeight = 400, .centred = false, .titleInset = 18, .margin = 6, .gap = 4, .button = 34, .buttonFill = 32, .buttonRadius = 5, .buttonIcon = 22, .line = 1, .dividerInset = 8, .undershoot = 0, .titleDrop = 1 };
 }
 
 NavigationKit parseNavigationKit(std::string_view name)
