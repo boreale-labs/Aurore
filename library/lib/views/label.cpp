@@ -785,14 +785,27 @@ void Label::onLayout()
     }
     this->fittedWidth = required;
 
+    this->cutText();
+
+    this->resetScrollingAnimation(); // either stops it or restarts it with the new text
+}
+
+void Label::cutText()
+{
+    float width = this->getWidth();
+    if (this->horizontalAlign == HorizontalAlign::RIGHT)
+        width += this->roomOnTheLeft;
+
     // Prebake clipping
-    if (!this->fullText.empty() && width < required && !this->isWrapping)
+    if (!this->fullText.empty() && width < this->fittedWidth && !this->isWrapping)
     {
         // Compute the position of the ellipsis (in chars), should the string be truncated
         // Cannot do it in the measure function because the margins are not applied yet there
         auto vg = Application::getNVGContext();
         nvgFontSize(vg, this->getDrawnFontSize());
-        nvgTextAlign(vg, this->getNVGHorizontalAlign() | this->getNVGVerticalAlign());
+        // From the left whatever the label's alignment: aligned right, every
+        // position is negative (half of them centered) and nothing is cut
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
         nvgFontFaceId(vg, this->getFont());
         nvgTextLineHeight(vg, this->lineHeight);
 
@@ -819,8 +832,23 @@ void Label::onLayout()
     {
         this->truncatedText = this->fullText;
     }
+}
 
-    this->resetScrollingAnimation(); // either stops it or restarts it with the new text
+void Label::setRoomOnTheLeft(float room)
+{
+    if (room == this->roomOnTheLeft)
+        return;
+    this->roomOnTheLeft = room;
+    // Its box does not change: nothing to lay out again
+    if (this->getWidth() > 0)
+        this->cutText();
+}
+
+float Label::getDrawnWidth()
+{
+    if (this->isWrapping || this->horizontalAlign != HorizontalAlign::LEFT)
+        return this->getWidth();
+    return std::min(this->getWidth(), this->textWidth());
 }
 
 void Label::setFont(int font)

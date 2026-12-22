@@ -3,6 +3,8 @@
 
 #include "aurore/views/cells/cell_detail.hpp"
 
+#include <algorithm>
+
 namespace aurore
 {
 
@@ -55,6 +57,8 @@ constexpr std::string_view detailCellXML = R"xml(
 DetailCell::DetailCell()
 {
     this->inflateFromXMLString(detailCellXML);
+    // Found now: onLayout() compares them with the children it has then
+    this->built = this->title.getView() && this->detail.getView();
     this->growWithText();
 
     this->chevron->setText(CHEVRON);
@@ -105,6 +109,35 @@ void DetailCell::setDetailText(std::string title)
 void DetailCell::setDetailTextColor(NVGcolor color)
 {
     this->detail->setTextColor(color);
+}
+
+// A detail longer than its box takes the line's free room, up to the title (or
+// what stands between them) before being cut.
+void DetailCell::onLayout()
+{
+    RecyclerCell::onLayout();
+
+    // Not built yet (the layouts made while its XML is read)
+    if (!this->built)
+        return;
+
+    // Where what stands before the detail ends. The detail found among the
+    // children: an app may have moved it in a box of its own.
+    float end = -1;
+    for (View* child : this->getChildren())
+    {
+        if (child == this->detail.getView())
+        {
+            this->detail->setRoomOnTheLeft(end < 0 ? 0.0f : std::max(0.0f, child->getLocalX() - end));
+            return;
+        }
+        if (child->getVisibility() == Visibility::GONE)
+            continue;
+        if (child == this->title.getView())
+            end = child->getLocalX() + this->title->getDrawnWidth() + this->title->getMarginRight();
+        else
+            end = child->getLocalX() + child->getWidth();
+    }
 }
 
 View* DetailCell::create()

@@ -26,9 +26,13 @@ class SliderCell : public DetailCell
 
     View* getDefaultFocus() override;
 
+    void onTextScaleChanged() override;
+
     Slider* slider;
 
   protected:
+    void growDetailWithText(); ///< The value's box, wider with larger text
+
     AccessibilityRole getDefaultAccessibilityRole() override { return AccessibilityRole::SLIDER; }
 };
 
