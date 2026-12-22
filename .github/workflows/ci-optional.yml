@@ -114,6 +114,7 @@ jobs:
   # console (docs/platforms.md). Also compiles the library for AURORE_PLATFORM=PS5,
   # with EGL and with SDL3 (no link: neither ps5-opengl nor PS5_Vulkan is in the image).
   ps5:
+    if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).ps5 == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:

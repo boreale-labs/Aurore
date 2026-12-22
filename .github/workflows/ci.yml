@@ -40,6 +40,7 @@ jobs:
       mode: ${{ steps.plan.outputs.mode }}
       code: ${{ steps.plan.outputs.code }}
       ps4: ${{ steps.plan.outputs.ps4 }}
+      ps5: ${{ steps.plan.outputs.ps5 }}
       webos: ${{ steps.plan.outputs.webos }}
       ctr: ${{ steps.plan.outputs.ctr }}
       web: ${{ steps.plan.outputs.web }}
@@ -100,6 +101,7 @@ jobs:
             if [ "$mode" != pr ] || has "$2"; then flag "$1" true; else flag "$1" false; fi
           }
           single ps4 '^platforms/ps4/'
+          single ps5 '^platforms/ps5/'
           single webos '^platforms/webos/'
           single ctr '^platforms/ctr/'
           single web '^platforms/web/'
