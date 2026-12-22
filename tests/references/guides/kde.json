@@ -375,5 +375,37 @@
       "status": "official",
       "source": "Breeze, read 2026-12-22: the bar has its own place and stays"
     }
+  },
+  "elevation": {
+    "menu": {
+      "value": "0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12",
+      "status": "official",
+      "source": "KDE/breeze, kstyle/breezeshadowhelper.cpp and breeze.kcfg, read 2026-12-22: ShadowLarge, the default, at the default strength; 20 and 10 px of blur, the offsets added up"
+    },
+    "menu_scrim": {
+      "value": "0, 0",
+      "status": "documented",
+      "source": "A menu dims nothing behind it"
+    },
+    "dialog": {
+      "value": "0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12",
+      "status": "official",
+      "source": "KDE/breeze, kstyle/breezeshadowhelper.cpp and breeze.kcfg, read 2026-12-22: ShadowLarge, the default, at the default strength; 20 and 10 px of blur, the offsets added up"
+    },
+    "dialog_scrim": {
+      "value": "0.3, 0.3",
+      "status": "official",
+      "source": "KDE/qqc2-desktop-style, org.kde.desktop/Dialog.qml, read 2026-12-22: Overlay.modal, Qt.rgba(0, 0, 0, 0.3)"
+    },
+    "sheet": {
+      "value": "0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12",
+      "status": "official",
+      "source": "KDE/breeze, kstyle/breezeshadowhelper.cpp and breeze.kcfg, read 2026-12-22: ShadowLarge, the default, at the default strength; 20 and 10 px of blur, the offsets added up"
+    },
+    "sheet_scrim": {
+      "value": "0.3, 0.3",
+      "status": "official",
+      "source": "KDE/qqc2-desktop-style, org.kde.desktop/Dialog.qml, read 2026-12-22: Overlay.modal, Qt.rgba(0, 0, 0, 0.3)"
+    }
   }
 }

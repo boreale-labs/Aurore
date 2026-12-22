@@ -402,7 +402,7 @@ Without a theme file, each variant has the core's defaults, then Cadran's palett
 | `aurore/notification/background`, `aurore/notification/text` | Toasts |
 | `aurore/click_pulse` | A press's flash |
 | `aurore/highlight/background`, `aurore/highlight/color1`, `aurore/highlight/color2`, `aurore/highlight/shadow` | The focus: its fill, its ring pulsing between the two colours, its shadow |
-| `aurore/shadow` | A view's shadow (`shadowType`) |
+| `aurore/shadow` | A view's shadow (`shadowType`, or a profile's [`[elevation]`](profiles.md#elevation-elevation)) |
 | `aurore/applet_frame/separator` | The header's and footer's lines |
 | `aurore/sidebar/background`, `aurore/sidebar/active_item`, `aurore/sidebar/separator` | The sidebar |
 | `aurore/header/border`, `aurore/header/rectangle`, `aurore/header/subtitle` | A list's header |

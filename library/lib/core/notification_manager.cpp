@@ -107,6 +107,7 @@ Notification::Notification(const std::string& text, View* leading)
     auto style = Application::getStyle();
     this->setThemeColor("backgroundColor", "aurore/notification/background");
     this->setCornerRadius(style.getMetric("aurore/notification/corner_radius"));
+    this->setElevation(ElevationRole::TOAST);
     this->setMarginBottom(style.getMetric("aurore/notification/spacing"));
     float padding = style.getMetric("aurore/notification/padding");
     this->setPadding(padding);

@@ -10,6 +10,7 @@
 
 #include "aurore/views/dropdown.hpp"
 #include <aurore/core/motion.hpp>
+#include <aurore/views/elevated_surface.hpp>
 
 #include "aurore/core/application.hpp"
 #include "aurore/views/cells/cell_radio.hpp"
@@ -105,6 +106,20 @@ float min(float a, float b)
     return b;
 }
 
+// The profile's own dim behind the panel, over the theme's
+void Dropdown::applyScrim()
+{
+    const ElevationSpec* spec = Elevation::spec(ElevationRole::SHEET);
+    if (spec && spec->scrim)
+        this->applet->setBackgroundColor(elevationScrim(ElevationRole::SHEET, Application::getTheme()["aurore/backdrop"]));
+}
+
+void Dropdown::onThemeChanged()
+{
+    Box::onThemeChanged();
+    this->applyScrim();
+}
+
 Dropdown::Dropdown(std::string title, std::vector<std::string> values, ValueSelectedEvent::Callback cb, int selected, ValueSelectedEvent::Callback dismissCb)
     : cb(cb)
     , dismissCb(dismissCb)
@@ -113,6 +128,8 @@ Dropdown::Dropdown(std::string title, std::vector<std::string> values, ValueSele
 {
     this->inflateFromXMLString(dropdownFrameXML);
     content->setThemeArea(ThemeArea::DIALOG);
+    content->setElevation(ElevationRole::SHEET);
+    this->applyScrim();
     this->title->setText(title);
 
     recycler->estimatedRowHeight = Application::getStyle()["aurore/dropdown/listItemHeight"];

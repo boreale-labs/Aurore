@@ -389,5 +389,62 @@
       "status": "official",
       "source": "AOSP frameworks/base, core/java/android/view/ViewConfiguration.java, read 2026-12-22: SCROLL_BAR_FADE_DURATION 250"
     }
+  },
+  "elevation": {
+    "menu": {
+      "value": "0 1 2 0 0.3 0.3, 0 2 6 2 0.15 0.15",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-menu, level 2"
+    },
+    "menu_tone": {
+      "value": "-4, 6",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: surface-container, tones 94 and 12, against the background's 98 and 6"
+    },
+    "menu_scrim": {
+      "value": "0, 0",
+      "status": "documented",
+      "source": "A menu dims nothing behind it"
+    },
+    "menu_border": {
+      "value": "none",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-menu has no outline"
+    },
+    "dialog": {
+      "value": "0 1 3 0 0.3 0.3, 0 4 8 3 0.15 0.15",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-dialog, level 3"
+    },
+    "dialog_tone": {
+      "value": "-6, 11",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: surface-container-high, tones 92 and 17, against the background's 98 and 6"
+    },
+    "dialog_scrim": {
+      "value": "0.32, 0.32",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-scrim, 0.32"
+    },
+    "sheet": {
+      "value": "0 1 2 0 0.3 0.3, 0 1 3 1 0.15 0.15",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-sheet-bottom, level 1"
+    },
+    "sheet_tone": {
+      "value": "-2, 4",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: surface-container-low, tones 96 and 10, against the background's 98 and 6"
+    },
+    "sheet_scrim": {
+      "value": "0.32, 0.32",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-scrim, 0.32"
+    },
+    "toast": {
+      "value": "0 1 3 0 0.3 0.3, 0 4 8 3 0.15 0.15",
+      "status": "official",
+      "source": "material-web, tokens/versions/v0_192 and elevation/internal/_elevation.scss, read 2026-12-22: md-comp-snackbar, level 3"
+    }
   }
 }

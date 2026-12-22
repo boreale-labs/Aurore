@@ -75,6 +75,11 @@ add_executable(aurore_focus_tests unit/focus_tests.cpp)
 target_link_libraries(aurore_focus_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_focus_tests)
 
+# What a native profile lifts over the screen: shadows, tones, blur and dim
+add_executable(aurore_elevation_tests unit/elevation_tests.cpp)
+target_link_libraries(aurore_elevation_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_elevation_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The profile's component variants (sidebar, dialog, toast, button, focus)
 add_executable(aurore_variants_tests unit/variants_tests.cpp)
 target_link_libraries(aurore_variants_tests PRIVATE Aurore::test)

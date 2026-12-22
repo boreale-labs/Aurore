@@ -87,6 +87,20 @@ bar_fade = 1000 cubic-out
 bar_fade_in = 1000 cubic-out
 bar_resize = 200 linear
 
+[elevation]
+# What is lifted, and how (docs/profiles.md, "Elevation")
+# libadwaita's stylesheet: popover, floating dialog, dimming; opaque, no blur
+menu = 0 0 0 1 0.05 0.05, 0 1 5 1 0.09 0.09, 0 2 14 3 0.05 0.05
+menu_tone = 1.7, 9.4
+menu_scrim = 0, 0
+menu_border = none
+dialog = 0 0 14 2 0.03 0.03, 0 0 5 2 0.1 0.1, 0 0 0 1 0.05 0.05
+dialog_tone = 0, 9.4
+dialog_scrim = 0.14, 0.5
+sheet = 0 0 14 2 0.03 0.03, 0 0 5 2 0.1 0.1, 0 0 0 1 0.05 0.05
+sheet_tone = 0, 9.4
+sheet_scrim = 0.14, 0.5
+
 [metrics]
 
 # Notification

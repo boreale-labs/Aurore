@@ -42,6 +42,7 @@ struct Profile
     std::map<std::string, std::vector<std::string>> providers; ///< `[providers]`: resource -> choices, in order
     std::map<std::string, std::string> motion; ///< `[motion]`: role -> "duration curve" (core/motion.hpp)
     std::map<std::string, std::string> scroll; ///< `[scroll]`: how a list moves, its bar (core/scroll_physics.hpp)
+    std::map<std::string, std::string> elevation; ///< `[elevation]`: what is lifted -> shadows, tone, material (core/elevation.hpp)
     std::map<std::string, std::string> colors; ///< `[colors]` (a theme's keys)
     std::map<std::string, std::string> metrics; ///< `[metrics]` (a theme's keys)
     std::map<std::string, std::string> type; ///< `[type]`: role -> `size, line, weight` (core/type_scale.hpp)

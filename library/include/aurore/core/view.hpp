@@ -18,6 +18,7 @@
 #include <vector>
 #include <aurore/core/actions.hpp>
 #include <aurore/core/animation.hpp>
+#include <aurore/core/elevation.hpp>
 #include <aurore/core/event.hpp>
 #include <aurore/core/feedback.hpp>
 #include <aurore/core/frame_context.hpp>
@@ -345,6 +346,7 @@ class View
     ShadowType shadowType            = ShadowType::NONE;
     bool showShadow                  = true;
     ThemeArea themeArea              = ThemeArea::NONE;
+    ElevationRole elevation          = ElevationRole::NONE;
 
     std::unordered_map<FocusDirection, std::string> customFocusById;
     std::unordered_map<FocusDirection, View*> customFocusByPtr;
@@ -998,6 +1000,15 @@ class View
      */
     void setThemeArea(ThemeArea area) { this->themeArea = area; }
     ThemeArea getThemeArea() const { return this->themeArea; }
+
+    /**
+     * What this view is lifted as: a profile with an `[elevation]` for that
+     * role gives it its platform's shadows, tone and material, in place of
+     * the shadow type (docs/profiles.md, "Elevation"). Without one, nothing
+     * changes. Its background must be a plain colour.
+     */
+    void setElevation(ElevationRole role) { this->elevation = role; }
+    ElevationRole getElevation() const { return this->elevation; }
 
     /**
      * Sets the view shape shadow type.

@@ -113,28 +113,28 @@ static void test_controls(const std::string& where, const json& ref)
     }
 }
 
-// The profile's `[scroll]` is the guide's table, key by key and in the same
-// words. "chosen": the platform publishes nothing, and `source` says so
-static void test_scroll(const json& ref, const aurore::Profile& profile, const std::string& where)
+// The profile's `[scroll]` and `[elevation]` are the guide's tables, key by key
+// and in the same words. "chosen": the platform publishes nothing, and `source` says so
+static void test_section(const json& ref, const char* section, const std::map<std::string, std::string>& written, const std::string& where)
 {
-    // A console keeps the library's own scrolling: no table, no section
+    // A console keeps the library's own: no table, no section
     if (ref["profile"] == "switch")
     {
-        CHECK(!ref.contains("scroll") && profile.scroll.empty());
+        CHECK(!ref.contains(section) && written.empty());
         return;
     }
-    if (!CHECK(ref.contains("scroll")))
+    if (!CHECK(ref.contains(section)))
         return;
-    CHECK(ref["scroll"].size() == profile.scroll.size());
-    for (const auto& [key, entry] : ref["scroll"].items())
+    CHECK(ref[section].size() == written.size());
+    for (const auto& [key, entry] : ref[section].items())
     {
         const std::string status = entry.value("status", "");
         CHECK(STATUSES.count(status) == 1 || status == "chosen");
         CHECK(!entry.value("source", "").empty());
-        auto wrote = profile.scroll.find(key);
-        if (!CHECK(wrote != profile.scroll.end() && wrote->second == entry.value("value", "")))
-            fprintf(stderr, "  %s: [scroll] %s is \"%s\", the guide says \"%s\"\n", where.c_str(), key.c_str(),
-                wrote == profile.scroll.end() ? "" : wrote->second.c_str(), entry.value("value", "").c_str());
+        auto wrote = written.find(key);
+        if (!CHECK(wrote != written.end() && wrote->second == entry.value("value", "")))
+            fprintf(stderr, "  %s: [%s] %s is \"%s\", the guide says \"%s\"\n", where.c_str(), section, key.c_str(),
+                wrote == written.end() ? "" : wrote->second.c_str(), entry.value("value", "").c_str());
     }
 }
 
@@ -253,7 +253,8 @@ static void test_profile(const std::string& id)
         for (std::string_view role : aurore::type_scale::ROLES)
             CHECK(roles.count(std::string(role)) == 1);
 
-    test_scroll(ref, profile, where);
+    test_section(ref, "scroll", profile.scroll, where);
+    test_section(ref, "elevation", profile.elevation, where);
 
     // The motion data is well formed: positive durations, curves of four
     // numbers whose x stay in [0, 1]

@@ -54,6 +54,7 @@ class Dialog : public Box
     void endMotion(bool finished);
     void fadeBackdrop(float share);
     void applyVariant();
+    void applyScrim();
 
     enum class Shape
     {
@@ -89,6 +90,7 @@ class Dialog : public Box
     ~Dialog();
 
     AppletFrame* getAppletFrame() override;
+    void onThemeChanged() override;
 
     /**
      * Adds a button to this dialog, with a maximum of three
