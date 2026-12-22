@@ -5,11 +5,14 @@
 #include <aurore/core/application.hpp>
 #include <aurore/views/progress_spinner.hpp>
 
+#include "control_paint.hpp"
+
 namespace aurore
 {
 
 ProgressSpinner::ProgressSpinner(ProgressSpinnerSize size)
     : size(size)
+    , kit(parseControlKit(Application::getVariant("progress")))
 {
     AURORE_REGISTER_ENUM_XML_ATTRIBUTE("size", ProgressSpinnerSize, this->setSize,
         {
@@ -31,8 +34,13 @@ void ProgressSpinner::restartAnimation()
         {
         if (done)
             this->restartAnimation(); });
-    float animationLength = size == NORMAL ? 8.0f : 12.0f;
-    this->animationValue.addStep(animationLength, style["aurore/spinner/animation_duration"], EasingFunction::linear);
+    if (this->kit != ControlKit::NONE) // from 0 to 1 of the platform's own loop
+        this->animationValue.addStep(1.0f, (int32_t)spinnerSpec(this->kit).cycle, EasingFunction::linear);
+    else
+    {
+        float animationLength = size == NORMAL ? 8.0f : 12.0f;
+        this->animationValue.addStep(animationLength, style["aurore/spinner/animation_duration"], EasingFunction::linear);
+    }
     this->animationValue.start();
 }
 
@@ -48,8 +56,75 @@ void ProgressSpinner::animate(bool animate)
     }
 }
 
+void ProgressSpinner::setControlKit(ControlKit kit)
+{
+    if (kit == this->kit)
+        return;
+    this->kit = kit;
+    if (this->animationValue.isRunning())
+        this->restartAnimation();
+    this->invalidate();
+}
+
+// The platform's own, at the size it is given: the stroke follows
+void ProgressSpinner::drawKit(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const SpinnerSpec& spec = spinnerSpec(this->kit);
+    const ControlColors c   = ControlColors::of(this->kit, ctx);
+    float side              = std::min(width, height);
+    if (this->kit == ControlKit::ADWAITA) // never larger than its own size
+        side = std::min(side, spec.size);
+    const float stroke = spec.stroke * side / spec.size, r = (side - stroke) / 2;
+    const float cx = x + width / 2, cy = y + height / 2;
+    const float phase = this->animationValue;
+
+    if (spec.spokes > 0)
+    {
+        // The brightest is the one just lit, the others fade behind it
+        NVGcolor ink   = this->customBarColor ? this->barColor : c.dark ? nvgRGB(255, 255, 255)
+                                                                        : nvgRGB(0, 0, 0);
+        ink.a          = 1;
+        const int head = (int)(phase * spec.spokes) % spec.spokes;
+        nvgSave(vg);
+        nvgLineCap(vg, NVG_ROUND);
+        nvgStrokeWidth(vg, stroke);
+        for (int i = 0; i < spec.spokes; i++)
+        {
+            const int behind  = (head - i + spec.spokes) % spec.spokes;
+            const float turn  = 2 * NVG_PI * i / spec.spokes;
+            const float inner = side * 0.21f + stroke / 2, outer = side / 2 - stroke / 2;
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, cx + std::sin(turn) * inner, cy - std::cos(turn) * inner);
+            nvgLineTo(vg, cx + std::sin(turn) * outer, cy - std::cos(turn) * outer);
+            nvgStrokeColor(vg, this->a(markFade(ink, 0.8f - 0.1f * behind)));
+            nvgStroke(vg);
+        }
+        nvgRestore(vg);
+        return;
+    }
+
+    const bool plain     = this->kit == ControlKit::ADWAITA || this->kit == ControlKit::BREEZE; // the text's colour
+    const NVGcolor ink   = this->customBarColor ? this->barColor : plain ? c.text
+                                                                         : c.fill;
+    const SpinnerArc arc = spinnerArc(this->kit, phase);
+    if (this->kit == ControlKit::ADWAITA)
+        markArc(vg, cx, cy, r, 0, 2 * NVG_PI, stroke, this->a(markFade(ink, 0.15f)));
+    else if (this->kit == ControlKit::MATERIAL)
+    {
+        // What the arc leaves of the ring, 4 px short of its round ends
+        const float gap = (4 * side / spec.size + stroke) / r;
+        markArc(vg, cx, cy, r, arc.start + arc.sweep + gap, 2 * NVG_PI - arc.sweep - gap * 2, stroke, this->a(c.container));
+    }
+    markArc(vg, cx, cy, r, arc.start, arc.sweep, stroke, this->a(ink));
+}
+
 void ProgressSpinner::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
+    if (this->kit != ControlKit::NONE)
+    {
+        this->drawKit(vg, x, y, width, height, ctx);
+        return;
+    }
     NVGcolor baseColor = this->customBarColor ? this->barColor : Application::getTheme()["aurore/spinner/bar_color"];
     NVGcolor barColor  = baseColor;
 

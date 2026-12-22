@@ -45,6 +45,7 @@
 #include <aurore/views/applet_frame.hpp>
 #include <aurore/views/button.hpp>
 #include <aurore/views/context_menu.hpp>
+#include <aurore/views/control_field.hpp>
 #include <aurore/views/control_mark.hpp>
 #include <aurore/views/dialog.hpp>
 #include <aurore/views/dropdown.hpp>
@@ -53,11 +54,13 @@
 #include <aurore/views/icon_button.hpp>
 #include <aurore/views/image.hpp>
 #include <aurore/views/label.hpp>
+#include <aurore/views/progress_bar.hpp>
 #include <aurore/views/progress_spinner.hpp>
 #include <aurore/views/rectangle.hpp>
 #include <aurore/views/recycler.hpp>
 #include <aurore/views/recycling_grid.hpp>
 #include <aurore/views/scrolling_frame.hpp>
+#include <aurore/views/segmented_control.hpp>
 #include <aurore/views/sidebar.hpp>
 #include <aurore/views/slider.hpp>
 #include <aurore/views/tab_frame.hpp>

@@ -92,6 +92,7 @@ EditTextDialog::EditTextDialog()
         panel->setThemeArea(ThemeArea::DIALOG);
     if (Application::getPointerStyle() != PointerStyle::NONE)
         this->label->setPointerShape(PointerShape::IBEAM);
+    this->setFieldShown(true);
 
     // submit text
     this->registerAction(
@@ -117,6 +118,10 @@ EditTextDialog::EditTextDialog()
     this->registerAction({ AURORE_KBD_KEY_V, pasteKey }, [this](...)
         {
             this->clipboardEvent.fire(Application::getPlatform()->pasteFromClipboard());
+            return true; });
+    this->registerAction({ AURORE_KBD_KEY_A, pasteKey }, [this](...)
+        {
+            this->selectAll();
             return true; });
 
     // register delete action
@@ -252,6 +257,7 @@ void EditTextDialog::updateUI()
 {
     if (content.empty())
     {
+        label->setSelected(false);
         label->setThemeColor("textColor", "aurore/text_secondary");
         label->setText(hint);
         label->setCursor(std::to_underlying(CursorPosition::START));
@@ -261,6 +267,54 @@ void EditTextDialog::updateUI()
         label->setThemeColor("textColor", "aurore/text");
         label->setText(content);
     }
+}
+
+void EditTextDialog::selectAll()
+{
+    this->label->setSelected(!this->content.empty());
+}
+
+bool EditTextDialog::isAllSelected()
+{
+    return this->label->isSelected();
+}
+
+bool EditTextDialog::takeSelection()
+{
+    const bool selected = this->label->isSelected();
+    this->label->setSelected(false);
+    return selected;
+}
+
+void EditTextDialog::setFieldShown(bool shown)
+{
+    const ControlKit kit = shown ? ControlField::kitOf() : ControlKit::NONE;
+    auto* panel          = dynamic_cast<Box*>(this->getView("aurore/dialog/applet"));
+    if (!panel || (kit != ControlKit::NONE) == (this->field != nullptr))
+        return;
+    Label* text = this->label;
+    if (kit != ControlKit::NONE)
+    {
+        panel->removeView(text, false);
+        this->field = new ControlField(kit);
+        this->field->setAlignSelf(AlignSelf::STRETCH);
+        this->field->setMargins(20, 20, 20, 20);
+        this->field->setPaddingTop(4);
+        this->field->setPaddingBottom(4);
+        this->field->setLabel(text);
+        this->field->setEdited(true);
+        panel->addView(this->field, 0);
+        return;
+    }
+    // As the XML above has it
+    this->field->removeView(text, false);
+    panel->removeView(this->field);
+    this->field = nullptr;
+    text->setWidth(680);
+    text->setMinHeight(30);
+    text->setMargins(20, 20, 20, 20);
+    text->setCursorLook(1);
+    panel->addView(text, 0);
 }
 
 void EditTextDialog::setCursor(int cursor)

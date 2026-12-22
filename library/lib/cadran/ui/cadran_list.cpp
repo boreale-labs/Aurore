@@ -505,6 +505,7 @@ aurore::Box* cadran::List::tiles(const std::vector<std::pair<const char*, const 
         if (!cell)
             continue;
         move_to(cell, row);
+        cell->setFieldShown(false);
         cell->setAxis(aurore::Axis::COLUMN);
         cell->setAlignItems(aurore::AlignItems::STRETCH);
         cell->setJustifyContent(aurore::JustifyContent::FLEX_START);
@@ -712,6 +713,7 @@ void cadran::List::section(aurore::Header* header)
 
 void cadran::List::row(aurore::DetailCell* cell, const char* icon, bool alone)
 {
+    cell->setFieldShown(false); // Cadran's rows show a value as text
     cell->setHeight(aurore::dp(60));
     cell->setPaddingLeft(aurore::dp(ROW_PAD_ICON));
     cell->setPaddingRight(aurore::dp(ROW_PAD_END));

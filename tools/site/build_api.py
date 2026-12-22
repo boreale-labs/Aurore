@@ -57,7 +57,8 @@ THEMES = [
      "The views an app is made of: text, images, buttons, frames that scroll or recycle their cells, "
      "tabs, a sidebar, dialogs and the cells of a settings list.",
      ["aurore::Label", "aurore::Image", "aurore::Button", "aurore::IconButton", "aurore::Rectangle",
-      "aurore::ProgressSpinner", "aurore::Slider", "aurore::ScrollingFrame", "aurore::HScrollingFrame",
+      "aurore::ProgressSpinner", "aurore::ProgressBar", "aurore::Slider", "aurore::SegmentedControl",
+      "aurore::ScrollingFrame", "aurore::HScrollingFrame",
       "aurore::RecyclerFrame", "aurore::RecyclingGrid", "aurore::AppletFrame", "aurore::TabFrame",
       "aurore::Sidebar", "aurore::Header", "aurore::BottomBar", "aurore::Hints", "aurore::Dialog",
       "aurore::Dropdown", "aurore::EditTextDialog", "aurore::ContextMenu", "aurore::DetailCell",

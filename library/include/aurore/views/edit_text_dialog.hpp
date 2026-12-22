@@ -4,6 +4,7 @@
 #pragma once
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/views/control_field.hpp>
 #include <aurore/views/label.hpp>
 
 namespace aurore
@@ -30,13 +31,26 @@ class EditTextDialog : public Box
     Event<std::string>* getClipboardEvent();
     void updateUI();
 
+    /// Ctrl+A (Cmd+A on Apple's systems): the whole text selected
+    void selectAll();
+    bool isAllSelected();
+    /// Whether the text was selected, and it is not any more: what the
+    /// keyboard does next replaces it (typed, pasted) or removes it.
+    bool takeSelection();
+
+    /// The text in the platform's field, on a profile that names one (its
+    /// `field` slot); true by default
+    void setFieldShown(bool shown);
+    ControlField* getField() { return this->field; }
+
   private:
     std::string content;
     std::string hint;
     Event<Point> layoutEvent;
     Event<> backspaceEvent, cancelEvent, summitEvent, clearEvent;
     Event<std::string> clipboardEvent;
-    bool init = false;
+    bool init           = false;
+    ControlField* field = nullptr;
 
     AURORE_BIND(aurore::Label, header, "aurore/dialog/header");
     AURORE_BIND(aurore::Label, label, "aurore/dialog/label");

@@ -20,7 +20,10 @@
     "switch": "appkit",
     "checkbox": "appkit",
     "radio": "appkit",
-    "slider": "appkit"
+    "slider": "appkit",
+    "field": "appkit",
+    "progress": "appkit",
+    "segmented": "appkit"
   },
   "controls": {
     "switch": {
@@ -56,6 +59,38 @@
       "track_radius": 3,
       "thumb_width": 24,
       "thumb_height": 20
+    },
+    "field": {
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: text field with a clipped text (21 high, square corners, half a point of line, text 4 from the side); the caret, the selection and the focus ring are not on it: chosen",
+      "height": 21,
+      "padding": 4,
+      "radius": 0,
+      "radius_bottom": 0,
+      "border": 0.5
+    },
+    "progress": {
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: determinate and indeterminate bars (the light is a third of the bar); its time is not published: chosen",
+      "height": 6,
+      "radius": 3,
+      "track": 6,
+      "track_radius": 3
+    },
+    "spinner": {
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: indeterminate spinner (8 spokes of 2 in 16, from 80 to 10 %); its time is not published: chosen",
+      "size": 16,
+      "stroke": 2,
+      "spokes": 8
+    },
+    "segmented": {
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: segmented control with one choice (22 high, the accent on the selected segment, lines of 14); macOS 26's capsule is only on a reduced window",
+      "height": 22,
+      "radius": 5,
+      "border": 0.5,
+      "divider": 14
     }
   },
   "checks": [
@@ -82,6 +117,12 @@
       "value": 28,
       "status": "measured",
       "source": "42 px of a 1080-high recording (motion.measures)"
+    },
+    {
+      "key": "aurore/menu/corner_radius",
+      "value": 12,
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: menu with a toggled item"
     }
   ],
   "known_gaps": [],
@@ -168,6 +209,9 @@
         "spring": "smooth"
       },
       "radio": {
+        "spring": "smooth"
+      },
+      "segment": {
         "spring": "smooth"
       }
     },

@@ -4053,6 +4053,8 @@ void Application::registerBuiltInXMLViews()
     Application::registerXMLView("aurore:Slider", Slider::create);
     Application::registerXMLView("aurore:BottomBar", BottomBar::create);
     Application::registerXMLView("aurore:ProgressSpinner", ProgressSpinner::create);
+    Application::registerXMLView("aurore:ProgressBar", ProgressBar::create);
+    Application::registerXMLView("aurore:SegmentedControl", SegmentedControl::create);
 
     // Cells
     Application::registerXMLView("aurore:DetailCell", DetailCell::create);

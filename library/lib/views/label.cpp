@@ -215,6 +215,27 @@ void Label::setCursor(int cursor)
     this->cursor_blink = aurore::getCPUTimeUsec();
 }
 
+void Label::setCursorLook(float width, std::optional<NVGcolor> color)
+{
+    this->cursorWidth = width;
+    this->cursorColor = color;
+}
+
+void Label::setSelectionLook(NVGcolor background, std::optional<NVGcolor> ink)
+{
+    this->selectionColor = background;
+    this->selectionInk   = ink;
+}
+
+void Label::setSelected(bool selected)
+{
+    if (this->selected == selected)
+        return;
+    this->selected     = selected;
+    this->cursor_blink = aurore::getCPUTimeUsec();
+    this->invalidate();
+}
+
 Label::Label()
 {
     Style style = Application::getStyle();
@@ -585,9 +606,9 @@ enum NVGalign Label::getNVGHorizontalAlign()
 }
 
 // The edit cursor alone, where nvgTextWithCursor and nvgTextBoxWithCursor put it in a text aligned to
-// the left (`breakWidth` 0: a single line), at an opacity of its own
-static void drawFadedCaret(NVGcontext* vg, float x, float y, float breakWidth, const std::string& text, int position,
-    float fontSize, float lineHeight, NVGcolor color, float alpha)
+// the left (`breakWidth` 0: a single line), with a width, a colour and an opacity of its own
+static void drawOwnCaret(NVGcontext* vg, float x, float y, float breakWidth, const std::string& text, int position,
+    float fontSize, float lineHeight, float caretWidth, NVGcolor color, float alpha)
 {
     const char* start = text.c_str();
     const char* end   = start + text.size();
@@ -628,9 +649,38 @@ static void drawFadedCaret(NVGcontext* vg, float x, float y, float breakWidth, c
     color.a *= alpha;
     nvgFillColor(vg, color);
     nvgBeginPath(vg);
-    nvgRect(vg, pen, y, 1, fontSize);
+    nvgRect(vg, pen, y, caretWidth, fontSize);
     nvgFill(vg);
     nvgRestore(vg);
+}
+
+// Behind the text, on each of its lines
+void Label::drawSelection(NVGcontext* vg, float x, float y, float width)
+{
+    NVGcolor color = this->selectionColor.value_or(this->textColor);
+    if (!this->selectionColor)
+        color.a *= 0.25f;
+    const float align = this->horizontalAlign == HorizontalAlign::LEFT ? 0.0f : this->horizontalAlign == HorizontalAlign::CENTER ? 0.5f
+                                                                                                                                 : 1.0f;
+    float rowHeight   = 0;
+    nvgTextMetrics(vg, nullptr, nullptr, &rowHeight);
+    // As much above the letters as below, where the lines are spaced out
+    y -= rowHeight * (this->lineHeight - 1) / 2;
+    rowHeight *= this->lineHeight;
+
+    nvgBeginPath(vg);
+    const std::string& text = this->isWrapping ? this->fullText : this->truncatedText;
+    const char* rest        = text.c_str();
+    const char* end         = rest + text.size();
+    NVGtextRow row;
+    while (nvgTextBreakLines(vg, rest, end, this->isWrapping ? width : 1e6f, &row, 1))
+    {
+        nvgRect(vg, x + (width - row.width) * align, y, row.width, rowHeight);
+        y += rowHeight;
+        rest = row.next;
+    }
+    nvgFillColor(vg, a(color));
+    nvgFill(vg);
 }
 
 void Label::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
@@ -642,16 +692,26 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
     enum NVGalign vertAlign  = this->getNVGVerticalAlign();
     int cursor_position      = -1;
     float caretAlpha         = 1.0f;
+    const bool ownCaret      = horizAlign == NVG_ALIGN_LEFT && (this->cursorColor || this->cursorWidth != 1.0f);
 
     nvgFontSize(vg, this->getDrawnFontSize());
     nvgTextAlign(vg, horizAlign | vertAlign);
     nvgFontFaceId(vg, this->getFont());
     nvgFontQuality(vg, this->fontQuality);
     nvgTextLineHeight(vg, this->lineHeight);
-    nvgFillColor(vg, a(this->textColor));
+
+    const bool selected = this->selected && !this->fullText.empty() && !this->animating;
+    if (selected)
+    {
+        const float drawn = this->getDrawnFontSize() * this->lineHeight;
+        const float top   = this->isWrapping || vertAlign == NVG_ALIGN_TOP ? y : vertAlign == NVG_ALIGN_BOTTOM ? y + height - drawn
+                                                                                                               : y + (height - drawn) / 2;
+        this->drawSelection(vg, x, top, width);
+    }
+    nvgFillColor(vg, a(selected ? this->selectionInk.value_or(this->textColor) : this->textColor));
 
     // Edit cursor: blinking, or still with the motion reduced
-    if (this->cursor >= std::to_underlying(CursorPosition::END))
+    if (!selected && this->cursor >= std::to_underlying(CursorPosition::END))
     {
         const CaretBlink& blink = Application::getCaretBlink();
         const int64_t elapsed   = aurore::getCPUTimeUsec() - cursor_blink;
@@ -660,7 +720,7 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
         if (!still && blink.movesAfter(elapsed))
             Application::requestRedraw();
         caretAlpha = still ? 1.0f : blink.alphaAt(elapsed);
-        // Faded, it is drawn apart from the text: only where the pen can be followed, from the left
+        // Faded, or with a look of its own, it is drawn apart from the text: only where the pen can be followed, from the left
         if (caretAlpha < 1.0f && horizAlign != NVG_ALIGN_LEFT)
             caretAlpha = caretAlpha < 0.5f ? 0.0f : 1.0f;
         if (caretAlpha > 0.0f)
@@ -676,6 +736,8 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
             }
         }
     }
+
+    const bool apart = caretAlpha < 1.0f || ownCaret;
 
     // Animated text
     if (this->animating)
@@ -699,9 +761,9 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
     else if (this->isWrapping)
     {
         nvgTextAlign(vg, horizAlign | NVG_ALIGN_TOP);
-        nvgTextBoxWithCursor(vg, x, y, width, this->fullText.c_str(), nullptr, caretAlpha < 1.0f ? -1 : cursor_position);
-        if (caretAlpha < 1.0f && cursor_position >= 0)
-            drawFadedCaret(vg, x, y, width, this->fullText, cursor_position, this->getDrawnFontSize(), this->lineHeight, a(this->textColor), caretAlpha);
+        nvgTextBoxWithCursor(vg, x, y, width, this->fullText.c_str(), nullptr, apart ? -1 : cursor_position);
+        if (apart && cursor_position >= 0)
+            drawOwnCaret(vg, x, y, width, this->fullText, cursor_position, this->getDrawnFontSize(), this->lineHeight, this->cursorWidth, a(this->cursorColor.value_or(this->textColor)), caretAlpha);
     }
     // Truncated text
     else
@@ -719,9 +781,9 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
         else if (vertAlign == NVG_ALIGN_BOTTOM)
             textY += height;
 
-        nvgTextWithCursor(vg, textX, textY, this->truncatedText.c_str(), nullptr, caretAlpha < 1.0f ? -1 : cursor_position);
-        if (caretAlpha < 1.0f && cursor_position >= 0)
-            drawFadedCaret(vg, textX, textY, 0, this->truncatedText, cursor_position, this->getDrawnFontSize(), this->lineHeight, a(this->textColor), caretAlpha);
+        nvgTextWithCursor(vg, textX, textY, this->truncatedText.c_str(), nullptr, apart ? -1 : cursor_position);
+        if (apart && cursor_position >= 0)
+            drawOwnCaret(vg, textX, textY, 0, this->truncatedText, cursor_position, this->getDrawnFontSize(), this->lineHeight, this->cursorWidth, a(this->cursorColor.value_or(this->textColor)), caretAlpha);
     }
 }
 

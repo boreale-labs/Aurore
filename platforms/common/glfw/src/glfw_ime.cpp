@@ -18,7 +18,8 @@
 
 namespace aurore
 {
-static int currentIMEStatus = GLFW_FALSE;
+static int currentIMEStatus       = GLFW_FALSE;
+static EditTextDialog* openDialog = nullptr; // where the text is typed
 
 static size_t encode_utf8(char* s, unsigned int ch)
 {
@@ -111,6 +112,12 @@ void GLFWImeManager::char_callback(GLFWwindow* window, unsigned int codepoint)
 {
     if (!showIME)
         return;
+    // Typed over the selected text
+    if (openDialog && openDialog->takeSelection())
+    {
+        textBuffer.clear();
+        cursor = 0;
+    }
     if (cursor < 0 || cursor > (int)textBuffer.size())
         cursor = textBuffer.size();
     textBuffer.insert(textBuffer.begin() + cursor, (char32_t)codepoint);
@@ -143,6 +150,7 @@ void GLFWImeManager::openInputDialog(std::function<void(std::string)> cb, std::s
     showIME     = true;
     textBuffer  = fromUtf8(initialText);
     auto dialog = new EditTextDialog();
+    openDialog  = dialog;
     dialog->setText(initialText);
     cursor = -1;
     dialog->setCursor(cursor);
@@ -156,6 +164,10 @@ void GLFWImeManager::openInputDialog(std::function<void(std::string)> cb, std::s
     dialog->getClipboardEvent()->subscribe([dialog, maxStringLength](const std::string& str)
         {
             if(isEditing || str.empty()) return;
+            if (dialog->takeSelection()) {
+                textBuffer.clear();
+                cursor = 0;
+            }
             if (cursor < 0 || cursor > (int)textBuffer.size()) cursor = textBuffer.size();
             auto left = toUtf8(textBuffer.substr(0, cursor));
             auto right = toUtf8(textBuffer.substr(cursor, textBuffer.size()));
@@ -207,6 +219,7 @@ void GLFWImeManager::openInputDialog(std::function<void(std::string)> cb, std::s
     dialog->getClearEvent()->subscribe([dialog]()
         {
             if (isEditing) return;
+            dialog->takeSelection();
             textBuffer.clear();
             cursor = -1;
             dialog->setCursor(cursor); });
@@ -215,6 +228,12 @@ void GLFWImeManager::openInputDialog(std::function<void(std::string)> cb, std::s
     dialog->getBackspaceEvent()->subscribe([dialog](...)
         {
             if(textBuffer.empty()) return true;
+            if (dialog->takeSelection()) {
+                textBuffer.clear();
+                cursor = 0;
+                dialog->setCursor(cursor);
+                return true;
+            }
             if (cursor < 0 || cursor > (int)textBuffer.size()) cursor = textBuffer.size();
             if (cursor > 0 && cursor <= (int)textBuffer.size()) {
                 textBuffer.erase(cursor - 1, 1);
@@ -227,7 +246,9 @@ void GLFWImeManager::openInputDialog(std::function<void(std::string)> cb, std::s
         "hints/left"_i18n, BUTTON_LEFT, [dialog](...)
         {
             if (isEditing) return true;
-            if (cursor == (int)CursorPosition::END) {
+            if (dialog->takeSelection()) {
+                cursor = 0; // before what was selected
+            } else if (cursor == (int)CursorPosition::END) {
                 cursor = textBuffer.empty() ? 0 : (int)textBuffer.size() - 1;
             } else if (cursor > (int)CursorPosition::START) {
                 cursor--;
@@ -238,7 +259,10 @@ void GLFWImeManager::openInputDialog(std::function<void(std::string)> cb, std::s
         "hints/right"_i18n, BUTTON_RIGHT, [dialog](...)
         {
             if (isEditing) return true;
-            if (cursor >= (int)CursorPosition::START) {
+            if (dialog->takeSelection()) {
+                cursor = textBuffer.size();
+                dialog->setCursor(cursor);
+            } else if (cursor >= (int)CursorPosition::START) {
                 if (cursor < (int)textBuffer.size()) {
                     cursor++;
                     dialog->setCursor(cursor);
@@ -251,14 +275,16 @@ void GLFWImeManager::openInputDialog(std::function<void(std::string)> cb, std::s
         {
             glfwSetInputMode(window, GLFW_IME, GLFW_FALSE);
             Application::getRunLoopEvent()->unsubscribe(eventID);
-            showIME = false; });
+            showIME    = false;
+            openDialog = nullptr; });
 
     // submit
     dialog->getSubmitEvent()->subscribe([this, eventID, cb]()
         {
             glfwSetInputMode(window, GLFW_IME, GLFW_FALSE);
             Application::getRunLoopEvent()->unsubscribe(eventID);
-            showIME = false;
+            showIME    = false;
+            openDialog = nullptr;
             cb(getInputText());
             return true; });
 

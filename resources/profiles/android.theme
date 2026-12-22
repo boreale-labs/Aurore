@@ -21,6 +21,9 @@ switch = material
 checkbox = material
 radio = material
 slider = material
+field = material
+progress = material
+segmented = material
 
 [behavior]
 # The text editor's BLINK, 500 ms on and off; a hand over a button with a mouse (Button.java)
@@ -64,6 +67,7 @@ sheet_out = spring(3800, 1)
 toggle = spring(1400, 0.9)
 check = spring(700, 0.9)
 radio = spring(1400, 0.9)
+segment = spring(1400, 0.9)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): OverScroller, EdgeEffect's stretch, View's scroll bar
@@ -96,6 +100,12 @@ sheet_scrim = 0.32, 0.32
 toast = 0 1 3 0 0.3 0.3, 0 4 8 3 0.15 0.15
 
 [metrics]
+
+# Context menu: Material 3's MenuTokens (CornerExtraSmall), items with square corners
+aurore/menu/corner_radius = 4
+aurore/menu/item_radius = 0
+aurore/menu/padding = 8
+
 # Larger touch targets, rounded shapes
 aurore/button/padding_top_bottom = 14
 aurore/button/padding_sides = 28

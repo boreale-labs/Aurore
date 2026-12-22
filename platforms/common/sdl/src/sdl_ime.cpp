@@ -157,8 +157,14 @@ void SDLImeManager::openInputDialog(
         }
         dialog->setCursor(cursor);
     };
-    auto updateTextAndCursor = [this, updateText, updateTextCursor, maxStringLength](std::string text)
+    auto updateTextAndCursor = [this, dialog, updateText, updateTextCursor, maxStringLength](std::string text)
     {
+        // Typed or pasted over the selected text
+        if (dialog->takeSelection())
+        {
+            this->inputBuffer.clear();
+            this->cursor = -1;
+        }
         size_t prev_n = utf8_len(this->inputBuffer);
         if (prev_n >= maxStringLength)
         {
@@ -229,10 +235,15 @@ void SDLImeManager::openInputDialog(
             } });
 
     dialog->registerAction(
-        "hints/left"_i18n, BUTTON_LEFT, [this, updateTextCursor](...)
+        "hints/left"_i18n, BUTTON_LEFT, [this, dialog, updateTextCursor](...)
         {
                 if (this->isEditing) return true;
-                if (this->cursor == std::to_underlying(CursorPosition::END))
+                if (dialog->takeSelection())
+                {
+                    this->cursor = 0; // before what was selected
+                    updateTextCursor();
+                }
+                else if (this->cursor == std::to_underlying(CursorPosition::END))
                 {
                     this->cursor = utf8_len(this->inputBuffer) - 1;
                     if(this->cursor < 0) this->cursor = 0;
@@ -245,10 +256,15 @@ void SDLImeManager::openInputDialog(
                 }
                 return true; }, true, true);
     dialog->registerAction(
-        "hints/right"_i18n, BUTTON_RIGHT, [this, updateTextCursor](...)
+        "hints/right"_i18n, BUTTON_RIGHT, [this, dialog, updateTextCursor](...)
         {
                 if (this->isEditing) return true;
-                if (this->cursor >= std::to_underlying(CursorPosition::START))
+                if (dialog->takeSelection())
+                {
+                    this->cursor = -1;
+                    updateTextCursor();
+                }
+                else if (this->cursor >= std::to_underlying(CursorPosition::START))
                 {
                     if (this->cursor < utf8_len(this->inputBuffer)) {
                         this->cursor++;
@@ -257,18 +273,27 @@ void SDLImeManager::openInputDialog(
                 }
                 return true; }, true, true);
 
-    dialog->getClearEvent()->subscribe([this, updateText, updateTextCursor]()
+    dialog->getClearEvent()->subscribe([this, dialog, updateText, updateTextCursor]()
         {
             if (this->isEditing) return;
+            dialog->takeSelection();
             this->inputBuffer.clear();
             this->cursor = -1;
             updateTextCursor();
             updateText(); });
 
     // delete text
-    dialog->getBackspaceEvent()->subscribe([this, updateText, updateTextCursor](...)
+    dialog->getBackspaceEvent()->subscribe([this, dialog, updateText, updateTextCursor](...)
         {
             if(inputBuffer.empty()) return true;
+            if (dialog->takeSelection())
+            {
+                inputBuffer.clear();
+                this->cursor = -1;
+                updateTextCursor();
+                updateText();
+                return true;
+            }
             if (this->cursor == std::to_underlying(CursorPosition::START))
                 return true;
             if (this->cursor > std::to_underlying(CursorPosition::START))

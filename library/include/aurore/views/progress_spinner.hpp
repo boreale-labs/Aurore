@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <aurore/core/controls.hpp>
 #include <aurore/core/view.hpp>
 
 namespace aurore
@@ -37,6 +38,11 @@ class ProgressSpinner : public View
 
     void animate(bool animate);
 
+    /// Whose spinner it draws: the one the profile names in its `progress`
+    /// slot (docs/profiles.md), or Aurore's bars with ControlKit::NONE
+    void setControlKit(ControlKit kit);
+    ControlKit getControlKit() const { return this->kit; }
+
     static aurore::View* create();
 
   private:
@@ -49,7 +55,10 @@ class ProgressSpinner : public View
         this->size = size;
     }
 
+    ControlKit kit;
+
     void restartAnimation();
+    void drawKit(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 };
 
 } // namespace aurore
