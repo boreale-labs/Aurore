@@ -147,7 +147,7 @@ Any attribute prefixed with `compact:`, `medium:` or `expanded:` applies on a sc
 | Attribute | Value |
 |---|---|
 | `state` | `disabled` · `enabled` |
-| `style` | `bordered` · `borderless` · `default` · `highlight` · `primary` |
+| `style` | `bordered` · `borderless` · `default` · `highlight` · `primary` · `text` |
 | `textColor` | colour (`#rrggbb`, `@theme/…`) |
 
 ## `<aurore:DetailCell>`

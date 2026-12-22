@@ -53,12 +53,24 @@ class DetailCell : public RecyclerCell
     void onRowForm() override;
     void onRowPressed(float press) override;
 
+    /// The detail is not under the title, even where the platform's rows write
+    /// it there (Android): a row that has something of its own beside them
+    void keepDetailBeside();
+    /// After a change of the detail's text: a row is higher with a line under its title
+    void fitDetail();
+
   private:
+    /// The detail under the title, in `lines`, or back at the end of the row
+    void placeDetail();
+
     /// The mark at the end: the platform's icon on its own row, else the chevron
     void showOpens();
 
     bool opens          = false;
     Label* arrow        = nullptr; ///< that icon
+    Box* lines          = nullptr; ///< the title and the detail under it
+    bool beside         = false;
+    int lineCount       = 0; ///< in `lines`: 1, 2, or 0 before it is known
     bool built          = false; // title and detail found
     ControlField* field = nullptr;
 };

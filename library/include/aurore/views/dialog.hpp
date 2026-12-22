@@ -59,7 +59,7 @@ class Dialog : public Box
     void setUp(Box* content);
     void applyVariant();
 
-    // The profile's own dialog (`fluent`, `adwaita`, `breeze`): its card, its
+    // The profile's own dialog (`fluent`, `adwaita`, `breeze`, `material`): its card, its
     // buttons in its order, and as wide as what is in it
     std::optional<DialogSpec> spec; // its lengths at the density in use
     Box* commands = nullptr; // the buttons, in place of the two rows of the layout
@@ -81,6 +81,7 @@ class Dialog : public Box
     bool motionClosing = false;
     float moveFrom = 0.0f, fadeFrom = 0.0f; // where this movement starts: 0 closed, 1 open
     float moveShown = 1.0f, fadeShown = 1.0f;
+    float slide = 0.0f, slideFrom = 0.0f; // how far down the card is, and was then
     float backdropAlpha = 1.0f; // the backdrop's own
     std::function<void(void)> motionCallback;
     Animatable motionClock; // the last member: destroyed first, its callback uses the others
@@ -152,7 +153,7 @@ class Dialog : public Box
 
     /**
      * The measures of the platform's own dialog, on a profile whose `dialog`
-     * is `fluent`, `adwaita` or `breeze`; nullptr on the others.
+     * is `fluent`, `adwaita`, `breeze` or `material`; nullptr on the others.
      */
     static const DialogSpec* nativeSpec();
 

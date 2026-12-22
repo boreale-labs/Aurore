@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -27,6 +28,9 @@ class StateLayer
     /// Over the shape (x, y, width, height) with corners of `radius`, for the
     /// states of `owner`. `enabled` false: nothing, and what is running stops.
     void draw(NVGcontext* vg, View* owner, float x, float y, float width, float height, float radius, NVGcolor ink, bool enabled = true);
+
+    /// The same with each corner of its own, clockwise from the top left
+    void draw(NVGcontext* vg, View* owner, float x, float y, float width, float height, const std::array<float, 4>& radii, NVGcolor ink, bool enabled = true);
 
     /// Where the next press comes from; without it, the middle (a key, a gamepad)
     void setTouch(Point position) { this->touch = position; }

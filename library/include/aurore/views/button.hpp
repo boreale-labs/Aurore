@@ -124,6 +124,23 @@ inline const ButtonStyle BUTTONSTYLE_BORDERLESS = {
     .disabledBorderColor     = "",
 };
 
+// only text, in the accent: Material's text button, the buttons of its dialogs
+inline const ButtonStyle BUTTONSTYLE_TEXT = {
+    .shadowType              = ShadowType::NONE,
+    .hideHighlightBackground = true,
+
+    .highlightPadding = "",
+    .borderThickness  = "",
+
+    .enabledBackgroundColor = "",
+    .enabledLabelColor      = "aurore/button/highlight_enabled_text",
+    .enabledBorderColor     = "",
+
+    .disabledBackgroundColor = "",
+    .disabledLabelColor      = "aurore/button/highlight_disabled_text",
+    .disabledBorderColor     = "",
+};
+
 enum class ButtonState
 {
     ENABLED = 0, // the user can select and click on the button

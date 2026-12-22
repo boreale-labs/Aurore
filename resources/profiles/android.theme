@@ -1,5 +1,5 @@
 # The Android profile: the look of Material 3, as an inspiration, no asset of
-# Google's: a navigation bar at the bottom, bottom sheets for dialogs, pill buttons, a snackbar
+# Google's: a navigation bar at the bottom, pill buttons, a snackbar
 # at the bottom, and the system's dynamic colours. The text font is Roboto, read
 # from the system.
 schema = 1
@@ -12,7 +12,8 @@ variants = light, dark
 
 [components]
 sidebar = navigation-bar
-dialog = sheet
+dialog = material
+list = material
 page = shift
 toast = snackbar
 button = material
@@ -60,10 +61,11 @@ toast = spring(700, 0.9)
 dropdown = spring(1400, 0.9)
 page_in = 450 emphasized
 page_out = 450 emphasized
-dialog = spring(700, 0.9)
+# Animation.Material.Dialog, a dialog being a window of its own: popup_enter_material, popup_exit_material
+dialog = 220 bezier(0.2, 0, 0, 1)
 sheet = spring(700, 0.9)
-dialog_out = spring(3800, 1)
-dialog_fade = spring(1600, 1)
+dialog_out = 150 bezier(0.3, 0, 1, 1)
+dialog_fade = 220 bezier(0.2, 0, 0, 1)
 sheet_out = spring(3800, 1)
 toggle = spring(1400, 0.9)
 check = spring(700, 0.9)
@@ -234,6 +236,8 @@ aurore/notification/corner_radius = 4
 aurore/notification/margin_top = 16
 aurore/notification/margin_right = 16
 aurore/notification/spacing = 8
+aurore/dialog/motion_offset = 20
+aurore/dialog/motion_offset_out = -10
 aurore/dialog/paddingTopBottom = 36
 aurore/dialog/paddingLeftRight = 48
 aurore/dialog/fontSize = 14

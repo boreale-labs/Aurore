@@ -74,6 +74,8 @@ Header::Header()
     this->title->setFontSize(spec->header.size);
     this->title->setFontWeight(spec->header.weight);
     this->title->setHeight(spec->header.line);
+    if (spec->accentHeader)
+        this->title->setThemeColor("textColor", "aurore/accent");
     this->subtitle->setFontSize(spec->header.size);
     this->subtitle->setHeight(spec->header.line);
 }
@@ -91,6 +93,7 @@ void Header::setPlain()
     this->setLineBottom(1);
     this->setPadding(above, 0, above, 0);
     this->title->setFontWeight(400);
+    this->title->setThemeColor("textColor", "aurore/text");
     for (Label* label : { this->title.getView(), this->subtitle.getView() })
     {
         label->setFontSize(size);

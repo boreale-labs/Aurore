@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 JigSawFr
 // SPDX-License-Identifier: Apache-2.0
 
-// The rows of a list and the titles of their groups as Windows, GNOME and KDE
-// draw them (docs/profiles.md, "Lists"). Their measures are checked against the
+// The rows of a list and the titles of their groups as Windows, GNOME, KDE and
+// Android draw them (docs/profiles.md, "Lists"). Their measures are checked against the
 // guides by host_profile_reference; here, what a window makes of them: which
 // rows share a card, a long list, the way out for a kit, one picture of each.
 
@@ -109,7 +109,7 @@ class Lines : public aurore::RecyclerDataSource
 
 AURORE_TEST(rows_of_each_desktop)
 {
-    for (const char* profile : { "windows", "gnome", "kde" })
+    for (const char* profile : { "windows", "gnome", "kde", "android" })
     {
         Harness h;
         Profile use(profile);
@@ -155,7 +155,7 @@ AURORE_TEST(a_row_that_goes_leaves_its_card_whole)
 
 AURORE_TEST(a_long_list_scrolls_on_its_card)
 {
-    for (const char* kit : { "fluent", "adwaita", "breeze" })
+    for (const char* kit : { "fluent", "adwaita", "breeze", "material" })
     {
         Harness h;
         Slot slot(kit);
@@ -186,7 +186,7 @@ AURORE_TEST(a_long_list_scrolls_on_its_card)
 AURORE_TEST(a_kit_that_dresses_its_rows_gets_the_plain_ones)
 {
     aurore::test::Image plain, cadran;
-    for (const char* kit : { "", "fluent", "adwaita", "breeze" })
+    for (const char* kit : { "", "fluent", "adwaita", "breeze", "material" })
     {
         Slot slot(kit);
         {

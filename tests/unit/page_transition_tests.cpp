@@ -210,7 +210,7 @@ AURORE_TEST(an_overlay_does_not_move_the_page)
 
 AURORE_TEST(a_sheet_slides_from_its_edge)
 {
-    for (const char* profile : { "ios", "android" })
+    for (const char* profile : { "ios" })
     {
         Harness h;
         useProfile(h, profile);
@@ -298,6 +298,28 @@ AURORE_TEST(a_card_comes_from_the_scale_or_the_offset_of_its_platform)
         h.settle();
         checkAtRest(h, first);
     }
+}
+
+AURORE_TEST(an_android_dialog_leaves_by_the_other_side)
+{
+    Harness h;
+    useProfile(h, "android");
+    aurore::Activity* first = page("first");
+    h.push(first);
+    aurore::Dialog* dialog = openDialog();
+    aurore::View* card     = dialog->getAppletFrame();
+    const float start      = card->getY();
+    h.advance(100);
+    AURORE_CHECK(card->getY() < start && dialog->getAlpha() > 0.0f && dialog->getAlpha() < 1.0f);
+    h.settle();
+    const float rest = card->getY();
+    AURORE_CHECK(std::fabs(start - rest - 20.0f) < 0.6f);
+    dialog->close();
+    h.advance(100);
+    AURORE_CHECK_EQ(depth(), (size_t)2);
+    AURORE_CHECK(card->getY() < rest - 2.0f && card->getY() > rest - 10.0f);
+    h.settle();
+    checkAtRest(h, first);
 }
 
 AURORE_TEST(a_dialog_closed_while_it_opens_gives_the_inputs_back)

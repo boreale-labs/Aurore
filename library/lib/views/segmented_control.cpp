@@ -6,6 +6,7 @@
 #include <tinyxml2.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include <aurore/core/application.hpp>
@@ -87,6 +88,8 @@ Segment::Segment(SegmentedControl* control, const std::string& text)
         {
         this->control->select(this);
         return true; });
+    if (kit == ControlKit::MATERIAL)
+        this->layer.follow(this);
     this->addGestureRecognizer(new TapGestureRecognizer(this));
 }
 
@@ -352,7 +355,10 @@ void SegmentedControl::draw(NVGcontext* vg, float x, float y, float width, float
                 break;
             case ControlKit::MATERIAL:
                 markSegment(vg, sx, top, sw, h, spec.radius, i == 0, i + 1 == count, this->a(i == this->selected ? c.container : nvgRGBAf(0, 0, 0, 0)));
-                markSegment(vg, sx, top, sw, h, spec.radius, i == 0, i + 1 == count, this->a(markFade(c.text, std::max(0.08f * hover, 0.1f * press))));
+                {
+                    const float first = i == 0 ? spec.radius : 0.0f, last = i + 1 == count ? spec.radius : 0.0f;
+                    segment->layer.draw(vg, segment, sx, top, sw, h, std::array { first, last, last, first }, i == this->selected ? c.onContainer : c.text);
+                }
                 break;
             case ControlKit::ADWAITA:
                 markFillRect(vg, sx, top, sw, h, spec.selectedRadius, this->a(markFade(c.text, (1 - lit) * markMix(0.07f * hover, 0.16f, press))));

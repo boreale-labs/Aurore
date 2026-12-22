@@ -19,6 +19,7 @@ namespace
 SliderCell::SliderCell()
 {
     this->setFocusable(false);
+    this->keepDetailBeside();
     title->setGrow(0);
     detail->setWidth(DETAIL_WIDTH);
     this->growDetailWithText();
