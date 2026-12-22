@@ -124,6 +124,8 @@ void testCoverage()
         for (int i = 1; i <= 255; i++) // never darker for less coverage
             CHECK(native_text::directWriteCoverage((float)i / 255, 1, tone) >= native_text::directWriteCoverage((float)(i - 1) / 255, 1, tone));
     }
+    // The gamma: light text covers more than dark, whose contrast makes up for part of it
+    CHECK(native_text::directWriteCoverage(0.5f, 1, 0) < native_text::directWriteCoverage(0.5f, 1, 1));
     // Contrast is for dark text; the user may have none
     CHECK(native_text::directWriteCoverage(0.5f, 1, 0) > native_text::directWriteCoverage(0.5f, 0, 0));
     CHECK(native_text::directWriteCoverage(0.5f, 1, 1) == native_text::directWriteCoverage(0.5f, 0, 1));
@@ -209,7 +211,7 @@ void testGlyphs(const std::vector<unsigned char>& bytes)
     CHECK(space.pixels.empty() && space.advance > 0);
 
     if (font.raster.tones > 1)
-        CHECK(font.draw('e', 14, 0, 0).ink() > font.draw('e', 14, 0, 1).ink()); // dark text is thicker
+        CHECK(font.draw('e', 14, 0, 0).ink() < font.draw('e', 14, 0, 1).ink()); // the gamma gives light text more coverage
     else
         CHECK(font.draw('e', 14, 0, 0).ink() == font.draw('e', 14, 0, 1).ink());
 }

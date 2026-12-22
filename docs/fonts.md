@@ -95,11 +95,11 @@ macOS and iOS have no static faces to register: SF is a variable font there, so 
 
 ## The text drawn by the system (`rasterizer`)
 
-The same font does not look the same everywhere: each system has its own way of filling a letter's pixels, of thickening dark text and of placing glyphs between pixels. A profile that lists `[providers] rasterizer = system, aurore` (`windows`, `gnome` and `kde` do) has its text drawn by the system's own rasterizer, through nanovg's `nvgSetFontRasterizer()`. The glyph atlas, the fallback fonts, the layout and the blending stay Aurore's.
+The same font does not look the same everywhere: each system has its own way of filling a letter's pixels, of correcting its edges for the text's colour and of placing glyphs between pixels. A profile that lists `[providers] rasterizer = system, aurore` (`windows`, `gnome` and `kde` do) has its text drawn by the system's own rasterizer, through nanovg's `nvgSetFontRasterizer()`. The glyph atlas, the fallback fonts, the layout and the blending stay Aurore's.
 
 | Platform | Drawn by | With which settings |
 |---|---|---|
-| Windows 10 1703 and later | DirectWrite, in gray | the user's contrast, the gamma DirectWrite corrects (dark text is thicker than light text), the `wght` axis of a variable font without needing FreeType, and its `opsz` axis at the size of the text |
+| Windows 10 1703 and later | DirectWrite, in gray | the user's contrast and DirectWrite's gamma, by the luminance of the text (contrast for dark text, more coverage for light text), the `wght` axis of a variable font without needing FreeType, and its `opsz` axis at the size of the text |
 | Linux, `-DAURORE_FREETYPE=ON` | FreeType | fontconfig's `antialias`, `hinting`, `hintstyle` and `autohint` for `sans-serif`; under `gnome`, GNOME's `font-rendering`, `font-hinting` and `font-antialiasing` first |
 | elsewhere | Aurore's rasterizer | CoreText (macOS, iOS) is not written yet; a Linux build without FreeType keeps stb_truetype |
 
