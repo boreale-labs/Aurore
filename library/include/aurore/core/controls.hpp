@@ -9,8 +9,8 @@
 
 /**
  * The measures of the switch, the check box, the radio button, the slider, the
- * text field, the progress bar and spinner, the segmented control and the
- * dialog of each platform, in logical pixels, as its own toolkit writes them
+ * text field, the progress bar and spinner, the segmented control, the dialog
+ * and the rows of a list of each platform, in logical pixels, as its own toolkit writes them
  * (docs/profiles.md, "Controls"). No window needed: the drawing is in
  * views/control_mark.hpp, and `ctest -R host_profile_reference` compares these
  * with the platforms' reference tables (tests/references/guides).
@@ -19,7 +19,7 @@ namespace aurore
 {
 
 /// Whose controls: the value of the `switch`, `checkbox`, `radio`, `slider`,
-/// `field`, `progress`, `segmented` and `dialog` slots of a profile's `[components]`.
+/// `field`, `progress`, `segmented`, `dialog` and `list` slots of a profile's `[components]`.
 enum class ControlKit
 {
     NONE, ///< no such slot, or an unknown value: Aurore's own look
@@ -152,6 +152,27 @@ struct DialogSpec
     bool layered; ///< the title and the text on a layer of their own, a line above the buttons
 };
 
+/// A row of settings and the card it is on: Windows' SettingsCard, GNOME's boxed
+/// list, KDE's FormCard. The heights are a row's own: a line between two, and an
+/// outline around a joined card, come in addition.
+struct ListSpec
+{
+    float rowHeight;
+    float radioHeight; ///< a row that starts by a radio button
+    float padding; ///< from the row's sides to what is on it
+    float radius; ///< the card's corners
+    float border; ///< its outline: inside a card alone, around a joined one
+    bool joined; ///< the rows that follow each other share a card, else each has its own
+    float gap; ///< between two rows: the line of a joined card, else what is left free
+    float separatorInset; ///< that line, from the card's sides
+    float markGap; ///< after a mark that starts a row, 0: the mark's own gap
+    float arrow, arrowGap; ///< the mark of a row that opens something, and before it
+    float headerTop, headerBottom, headerInset; ///< around the title of a group
+    TextSpec header;
+    float hover, pressed, focus; ///< the text's colour over the row, as a share; 0: a colour of its own, or a ring
+    float fade; ///< ms these take to change
+};
+
 /// The specs of a kit; ControlKit::NONE has none and must not be asked for.
 const SwitchSpec& switchSpec(ControlKit kit);
 const MarkSpec& checkBoxSpec(ControlKit kit);
@@ -165,6 +186,11 @@ const SegmentedSpec& segmentedSpec(ControlKit kit);
 /// The dialog of a kit; nullptr for one whose dialog is not drawn its own way
 /// (macOS, iOS and Android have the `sheet` variants).
 const DialogSpec* dialogSpec(ControlKit kit);
+
+/// The rows of a kit; nullptr for one whose rows are not drawn its own way.
+/// `recycled`: those of a long list (a RecyclerFrame), which Windows draws
+/// without a card.
+const ListSpec* listSpec(ControlKit kit, bool recycled = false);
 
 /// How a dialog fits what is in it
 struct DialogFit

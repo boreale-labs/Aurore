@@ -916,7 +916,9 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
             nvgBeginPath(vg);
             nvgStrokeColor(vg, RGBAf(ring.r, ring.g, ring.b, alpha * this->getAlpha()));
             nvgStrokeWidth(vg, strokeWidth);
-            nvgRoundedRect(vg, x, y, width, height, cornerRadius);
+            const auto& square = this->highlightSquare;
+            nvgRoundedRectVarying(vg, x, y, width, height, square[0] ? 0.0f : cornerRadius, square[1] ? 0.0f : cornerRadius,
+                square[2] ? 0.0f : cornerRadius, square[3] ? 0.0f : cornerRadius);
             nvgStroke(vg);
             if (dual)
             {

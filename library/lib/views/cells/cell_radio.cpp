@@ -111,7 +111,10 @@ RadioCell::RadioCell()
     // A radio button of the platform's shows both states, before its text
     this->kit = this->checkbox->getKit();
     if (this->kit == ControlKit::NONE)
+    {
+        this->dressAsRow(true);
         return;
+    }
     this->checkbox->setOwner(this);
     this->checkbox->setOn(false, false);
     const MarkSpec& spec = radioSpec(this->kit);
@@ -121,25 +124,35 @@ RadioCell::RadioCell()
         CheckBox* mark = this->checkbox;
         this->removeView(mark, false);
         this->addView(mark, 0);
-        mark->setMarginLeft(Application::getStyle()["aurore/listitem/descriptionIndent"]);
-        mark->setMarginRight(0);
-        this->title->setMarginLeft(spec.gap);
     }
+    this->placeMark();
+    this->dressAsRow(true);
+}
+
+void RadioCell::onRowForm() { this->placeMark(); }
+
+void RadioCell::placeMark()
+{
+    // A platform's own row has its paddings, Aurore's leaves them to what is on it
+    const float indent = Application::getStyle()["aurore/listitem/descriptionIndent"], side = this->getRowSpec() ? 0.0f : indent;
+    const bool leading = this->kit != ControlKit::NONE && radioSpec(this->kit).leading;
+    this->checkbox->setMarginLeft(leading ? side : 0);
+    this->checkbox->setMarginRight(leading ? 0 : side);
+    const float own = this->getRowSpec() ? this->getRowSpec()->markGap : 0.0f;
+    this->title->setMarginLeft(leading ? (own > 0.0f ? own : radioSpec(this->kit).gap) : side);
+    this->title->setMarginRight(leading ? side : indent);
 }
 
 void RadioCell::setPlainMark()
 {
     if (this->kit == ControlKit::NONE)
         return;
-    this->kit          = ControlKit::NONE;
-    const float indent = Application::getStyle()["aurore/listitem/descriptionIndent"];
-    CheckBox* mark     = this->checkbox;
+    this->kit      = ControlKit::NONE;
+    CheckBox* mark = this->checkbox;
     this->removeView(mark, false);
     this->addView(mark);
     mark->usePlainMark();
-    mark->setMarginLeft(0);
-    mark->setMarginRight(indent);
-    this->title->setMarginLeft(indent);
+    this->placeMark();
     this->setSelected(this->selected);
 }
 

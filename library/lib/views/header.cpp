@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2019 p-sam
 // SPDX-License-Identifier: Apache-2.0
 
+#include <aurore/core/application.hpp>
+#include <aurore/core/controls.hpp>
 #include <aurore/views/header.hpp>
 
 namespace aurore
@@ -20,6 +22,7 @@ constexpr std::string_view headerXML = R"xml(
         lineColor="@theme/aurore/header/border" >
 
         <aurore:Rectangle
+            id="aurore/header/rectangle"
             width="@style/aurore/header/rectangle_width"
             height="auto"
             color="@theme/aurore/header/rectangle"
@@ -57,6 +60,42 @@ Header::Header()
 
     this->registerStringXMLAttribute("subtitle", [this](std::string value)
         { this->setSubtitle(value); });
+
+    const ListSpec* spec = listSpec(parseControlKit(Application::getVariant("list")));
+    if (!spec)
+        return;
+    // Its bar takes no room rather than go: the compact form says when it is there
+    this->plain = false;
+    this->rectangle->setWidth(0);
+    this->rectangle->setMarginRight(0);
+    this->rectangle->setAlpha(0.0f); // drawn at least a pixel wide
+    this->setLineBottom(0);
+    this->setPadding(spec->headerTop, spec->headerInset, spec->headerBottom, spec->headerInset);
+    this->title->setFontSize(spec->header.size);
+    this->title->setFontWeight(spec->header.weight);
+    this->title->setHeight(spec->header.line);
+    this->subtitle->setFontSize(spec->header.size);
+    this->subtitle->setHeight(spec->header.line);
+}
+
+void Header::setPlain()
+{
+    if (this->plain)
+        return;
+    this->plain       = true;
+    Style style       = Application::getStyle();
+    const float above = style["aurore/header/padding_top_bottom"], size = style["aurore/header/font_size"];
+    this->rectangle->setWidth(style["aurore/header/rectangle_width"]);
+    this->rectangle->setMarginRight(style["aurore/header/rectangle_margin"]);
+    this->rectangle->setAlpha(1.0f);
+    this->setLineBottom(1);
+    this->setPadding(above, 0, above, 0);
+    this->title->setFontWeight(400);
+    for (Label* label : { this->title.getView(), this->subtitle.getView() })
+    {
+        label->setFontSize(size);
+        label->setHeight(View::AUTO);
+    }
 }
 
 void Header::setTitle(std::string title)

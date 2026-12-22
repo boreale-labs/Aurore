@@ -86,9 +86,9 @@ The palette keys (`accent`, `background`, `surface`, `text`, `warning`, `danger`
 
 | Palette key | Keys it sets |
 | --- | --- |
-| `background` | `aurore/background`, `aurore/clear`, `aurore/dialog/background`, `aurore/sidebar/background` |
+| `background` | `aurore/background`, `aurore/clear`, `aurore/dialog/background`, `aurore/sidebar/background`, `aurore/list/background` |
 | `surface` | `cadran/surf`, `cadran/surf2` (5 % toward the text), `aurore/highlight/background`, `aurore/button/default_*_background` |
-| `text` (and `background`) | `aurore/text`, `cadran/text`, `cadran/text2` and `text3` (30 % and 45 % toward the background, at 4.5:1), `aurore/text_disabled`, `aurore/text_secondary` (as `text3`), `aurore/header/subtitle`, `aurore/header/rectangle`, `aurore/list/listItem_value_color`, every separator and line (`aurore/sidebar/separator`, `aurore/header/border`, `aurore/applet_frame/separator`, `aurore/dialog/separator`, `aurore/dialog/border`, `cadran/line`, `cadran/track`, `cadran/border`, `cadran/well`), button text and borders, `aurore/slider/line_empty`, `aurore/spinner/bar_color`, `cadran/key_bg`, `cadran/key_fg` |
+| `text` (and `background`) | `aurore/text`, `cadran/text`, `cadran/text2` and `text3` (30 % and 45 % toward the background, at 4.5:1), `aurore/text_disabled`, `aurore/text_secondary` (as `text3`), `aurore/header/subtitle`, `aurore/header/rectangle`, `aurore/list/listItem_value_color`, every separator and line (`aurore/sidebar/separator`, `aurore/sidebar/edge`, `aurore/list/border`, `aurore/list/separator`, `aurore/header/border`, `aurore/applet_frame/separator`, `aurore/dialog/separator`, `aurore/dialog/border`, `cadran/line`, `cadran/track`, `cadran/border`, `cadran/well`), button text and borders, `aurore/slider/line_empty`, `aurore/spinner/bar_color`, `cadran/key_bg`, `cadran/key_fg` |
 | `accent` | `aurore/accent` and the inks of the active and chosen things (`aurore/sidebar/active_item`, `aurore/button/highlight_*_text`, `cadran/teal`, `cadran/pill_ok_ink`), the fills (`aurore/button/primary_*`, `aurore/slider/line_filled`, `cadran/teal_fill`, `cadran/teal_soft`, `cadran/pill_ok`, `cadran/rail_active`), the focus ring (`aurore/highlight/color1` at 3:1, `color2` lighter, `cadran/hl1`, `cadran/hl2`), `aurore/click_pulse`, `cadran/glow`, `cadran/glow_strong`, and the state shades below |
 | `warning` | `cadran/amber`, `cadran/amber_fill`, `cadran/amber_surf`, `cadran/amber_line` |
 | `danger` | `cadran/coral`, `cadran/coral_fill`, `cadran/coral_line`, `cadran/coral_soft` |
@@ -123,7 +123,7 @@ themes/                      # the folder an app lists (Theme::listThemes)
 | `background_image` | a file in the theme's folder, or `none` | none | A picture behind every screen: PNG or JPEG (not WebP). `none` takes away an inherited one |
 | `background_fit` | `cover`, `contain`, `tile`, `center` | `cover` | `cover` fills the window, centred, cut at the edges; `contain` shows it whole, centred, `aurore/clear` around it; `tile` repeats it from the top left; `center` puts it in the middle as is. `tile` and `center` draw one pixel of the picture per unit of the 1280×720 layout |
 | `background_dim` | 0 to 1 | 0.35 | A veil of `aurore/background` over the picture, so that the text drawn on it reads: 0 shows it as is, 1 hides it |
-| `surface_opacity` | 0 to 1 | 1 | The opacity of the surfaces over the picture: cards and chips (`cadran/surf`, `cadran/surf2`, and the tinted ones: `cadran/amber_surf`, `cadran/teal_soft`, `cadran/coral_soft`, `cadran/pill_ok`), the sidebar (`aurore/sidebar/background`), the focus's fill (`aurore/highlight/background`), the default buttons. 1 keeps them opaque; without a picture it does nothing |
+| `surface_opacity` | 0 to 1 | 1 | The opacity of the surfaces over the picture: cards and chips (`cadran/surf`, `cadran/surf2`, and the tinted ones: `cadran/amber_surf`, `cadran/teal_soft`, `cadran/coral_soft`, `cadran/pill_ok`), the sidebar (`aurore/sidebar/background`), the card of a list (`aurore/list/background`), the focus's fill (`aurore/highlight/background`), the default buttons. 1 keeps them opaque; without a picture it does nothing |
 
 Each key is read at the top (every variant the file styles) or in `[light]`/`[dark]` (one variant), as the colours: a theme can have a night picture and a day one, or a picture in one variant only. A variant the file does not style has no picture.
 
@@ -407,7 +407,8 @@ Without a theme file, each variant has the core's defaults, then Cadran's palett
 | `aurore/highlight/inner` | The line inside the ring of the `ring-double` focus ([profiles](profiles.md#component-variants)) |
 | `aurore/shadow` | A view's shadow (`shadowType`, or a profile's [`[elevation]`](profiles.md#elevation-elevation)) |
 | `aurore/applet_frame/separator` | The header's and footer's lines |
-| `aurore/sidebar/background`, `aurore/sidebar/active_item`, `aurore/sidebar/separator` | The sidebar |
+| `aurore/sidebar/background`, `aurore/sidebar/active_item`, `aurore/sidebar/separator`, `aurore/sidebar/edge` | The sidebar; `edge`, the line at the side of GNOME's and KDE's |
+| `aurore/list/background`, `aurore/list/border`, `aurore/list/separator` | The rows of a [platform's own list](profiles.md#lists) (`fluent`, `adwaita`, `breeze`): their card, its outline, the line between two |
 | `aurore/header/border`, `aurore/header/rectangle`, `aurore/header/subtitle` | A list's header |
 | `aurore/button/{primary,default}_{enabled,disabled}_{background,text}`, `aurore/button/highlight_{enabled,disabled}_text`, `aurore/button/{enabled,disabled}_border_color` | Buttons, by style and state |
 | `aurore/list/listItem_value_color` | A cell's value |

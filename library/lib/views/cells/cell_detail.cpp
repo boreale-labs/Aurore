@@ -4,6 +4,10 @@
 #include "aurore/views/cells/cell_detail.hpp"
 
 #include <algorithm>
+#include <aurore/core/icon_provider.hpp>
+#include <aurore/views/theme_icon.hpp>
+
+#include "../control_paint.hpp"
 
 namespace aurore
 {
@@ -70,11 +74,51 @@ DetailCell::DetailCell()
         { this->title->setText(value); });
     this->registerBoolXMLAttribute("opens", [this](bool value)
         { this->setOpens(value); });
+
+    this->dressAsRow();
+}
+
+void DetailCell::onRowForm()
+{
+    this->showOpens();
+    if (!this->getRowSpec())
+        this->title->setAlpha(1.0f);
+}
+
+void DetailCell::onRowPressed(float press)
+{
+    // WinUI's TextFillColorSecondary
+    const bool dark = Application::getThemeVariant() == ThemeVariant::DARK;
+    this->title->setAlpha(markMix(1.0f, dark ? 0.773f : 0.693f, press));
+}
+
+void DetailCell::showOpens()
+{
+    const ListSpec* spec = this->getRowSpec();
+    if (this->arrow && !spec)
+    {
+        this->removeView(this->arrow);
+        this->arrow = nullptr;
+    }
+    if (spec && this->opens && !this->arrow)
+    {
+        // GNOME's rows have go-next, a chevron in its icons only
+        const bool next = icon_provider::active() == "adwaita";
+        this->arrow     = makeIconLabel(next ? "arrow_forward" : "chevron_right", spec->arrow);
+        this->arrow->setDimensions(spec->arrow, spec->arrow);
+        this->arrow->setShrink(0);
+        this->arrow->setMarginLeft(spec->arrowGap);
+        this->addView(this->arrow);
+    }
+    if (this->arrow)
+        this->arrow->setVisibility(this->opens ? Visibility::VISIBLE : Visibility::GONE);
+    this->chevron->setVisibility(this->opens && !this->arrow ? Visibility::VISIBLE : Visibility::GONE);
 }
 
 void DetailCell::setOpens(bool opens)
 {
-    this->chevron->setVisibility(opens ? Visibility::VISIBLE : Visibility::GONE);
+    this->opens = opens;
+    this->showOpens();
 }
 
 void DetailCell::setFieldShown(bool shown)
@@ -112,7 +156,7 @@ void DetailCell::setFieldShown(bool shown)
 
 bool DetailCell::getOpens()
 {
-    return this->chevron->getVisibility() == Visibility::VISIBLE;
+    return this->opens;
 }
 
 void DetailCell::setText(std::string title)
@@ -198,7 +242,7 @@ std::string DetailCell::getDefaultAccessibilityValue()
     for (View* child : this->getChildren())
     {
         // The chevron of a line that opens something is not read out.
-        if (child == this->title || child == this->chevron || child->isFocusable())
+        if (child == this->title || child == this->chevron || child == this->arrow || child->isFocusable())
             continue;
         std::string text = child->getAccessibilityText();
         size_t chevron;

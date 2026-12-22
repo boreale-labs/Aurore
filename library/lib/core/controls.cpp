@@ -184,6 +184,22 @@ namespace
         .layered        = false,
     };
 
+    // SettingsCard, 4 apart
+    constexpr ListSpec FLUENT_LIST = {
+        .rowHeight = 68, .radioHeight = 68, .padding = 17, .radius = 4, .border = 1, .joined = false, .gap = 4, .separatorInset = 0, .markGap = 0, .arrow = 13, .arrowGap = 14, .headerTop = 30, .headerBottom = 10, .headerInset = 1, .header = { 14, 20, 600 }, .hover = 0, .pressed = 0, .focus = 0, .fade = 83
+    };
+    // ListViewItem
+    constexpr ListSpec FLUENT_ITEMS = {
+        .rowHeight = 40, .radioHeight = 40, .padding = 12, .radius = 4, .border = 0, .joined = false, .gap = 0, .separatorInset = 0, .markGap = 0, .arrow = 13, .arrowGap = 14, .headerTop = 30, .headerBottom = 10, .headerInset = 1, .header = { 14, 20, 600 }, .hover = 0, .pressed = 0, .focus = 0, .fade = 0
+    };
+    constexpr ListSpec ADWAITA_LIST = {
+        .rowHeight = 54, .radioHeight = 54, .padding = 14, .radius = 12, .border = 0, .joined = true, .gap = 1, .separatorInset = 0, .markGap = 0, .arrow = 16, .arrowGap = 6, .headerTop = 30, .headerBottom = 14, .headerInset = 0, .header = { 15, 20, 700 }, .hover = 0.03f, .pressed = 0.08f, .focus = 0, .fade = 200
+    };
+    // The outline is around the rows here: 1 of the 4 and of the 4 under the title is its own
+    constexpr ListSpec BREEZE_LIST = {
+        .rowHeight = 42, .radioHeight = 47, .padding = 12, .radius = 5, .border = 1, .joined = true, .gap = 1, .separatorInset = 8, .markGap = 8, .arrow = 12, .arrowGap = 4, .headerTop = 13, .headerBottom = 5, .headerInset = 3, .header = { 13, 18, 600 }, .hover = 0.07f, .pressed = 0.2f, .focus = 0.1f, .fade = 100
+    };
+
     constexpr std::string_view KITS[] = { "fluent", "appkit", "uikit", "material", "adwaita", "breeze" };
 
     static_assert(std::size(SWITCHES) == std::size(KITS) && std::size(CHECK_BOXES) == std::size(KITS)
@@ -234,6 +250,21 @@ const DialogSpec* dialogSpec(ControlKit kit)
             return &ADWAITA_DIALOG;
         case ControlKit::BREEZE:
             return &BREEZE_DIALOG;
+        default:
+            return nullptr;
+    }
+}
+
+const ListSpec* listSpec(ControlKit kit, bool recycled)
+{
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+            return recycled ? &FLUENT_ITEMS : &FLUENT_LIST;
+        case ControlKit::ADWAITA:
+            return &ADWAITA_LIST;
+        case ControlKit::BREEZE:
+            return &BREEZE_LIST;
         default:
             return nullptr;
     }

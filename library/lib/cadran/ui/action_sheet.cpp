@@ -298,6 +298,7 @@ namespace
         aurore::DetailCell* tile(const Line& l, size_t index)
         {
             auto* cell = new aurore::DetailCell();
+            cell->setPlainRow();
             cell->setText(l.label);
             cell->setDetailText("");
             cell->detail->setVisibility(aurore::Visibility::GONE);

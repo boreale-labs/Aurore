@@ -12,6 +12,8 @@
 #include <aurore/views/sidebar.hpp>
 #include <aurore/views/theme_icon.hpp>
 
+#include "control_paint.hpp"
+
 using namespace aurore::literals;
 
 namespace aurore
@@ -154,7 +156,8 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
     this->setHighlightCornerRadius(style["aurore/highlight/corner_radius"]);
     this->setHideHighlightBackground(this->kit != NavigationKit::NONE); // it has its own marks
     // Material's focus is a state layer on the pill (dress()), not a fill of the item
-    this->setHideHighlight(this->kit == NavigationKit::MATERIAL && focusFills());
+    // and Breeze's is a lighter fill of the one chosen
+    this->setHideHighlight((this->kit == NavigationKit::MATERIAL && focusFills()) || this->kit == NavigationKit::BREEZE);
     this->accent->setWidth(style["aurore/sidebar/item_accent_rect_width"]);
     this->accent->setMargins(margin, side, margin, side);
     this->accent->setVisibility(this->active ? Visibility::VISIBLE : Visibility::INVISIBLE);
@@ -197,9 +200,9 @@ void SidebarItem::setForm(const std::string& variant, bool wide)
     this->mark.set(this->active ? 1.0f : 0.0f);
     this->lit.set(this->active ? 1.0f : 0.0f);
 
-    if (this->kit == NavigationKit::FLUENT)
+    if (isPane(this->kit))
     {
-        const PaneSpec& spec = paneSpec();
+        const PaneSpec& spec = paneSpec(this->kit);
         this->setHeight(spec.itemHeight);
         this->setMargins(spec.itemMarginTop, spec.itemMarginSides, spec.itemMarginTop, spec.itemMarginSides);
         this->setHighlightCornerRadius(spec.radius);
@@ -339,6 +342,39 @@ void SidebarItem::dress(NVGcontext* vg, float x, float y, float width, float hei
             weight      = this->active ? spec.labelWeightActive : spec.labelWeight;
             break;
         }
+        case NavigationKit::ADWAITA:
+        {
+            // _sidebars.scss and _common.scss: a share of the text's colour, at once
+            const NVGcolor text = ControlColors::of(ControlKit::ADWAITA, ctx).text;
+            const float share   = this->active ? (press ? 0.19f : hover ? 0.13f
+                                                                        : 0.1f)
+                                               : (press ? 0.16f : hover ? 0.07f
+                                                                        : 0.0f);
+            navigationRect(vg, x, y, width, height, paneSpec(this->kit).radius, a(markFade(text, share)));
+            ink = label = text;
+            break;
+        }
+        case NavigationKit::BREEZE:
+        {
+            // Breeze's drawPanelItemViewItemPrimitive: the highlight for the one chosen or
+            // pressed, a tint of it under the pointer, and QColor::lighter(110) for both
+            const ControlColors c = ControlColors::of(ControlKit::BREEZE, ctx);
+            const float radius    = paneSpec(this->kit).radius;
+            const bool focus      = this->isFocused() && Application::getInputType() != InputType::TOUCH;
+            NVGcolor bright       = c.fill;
+            for (float* channel : { &bright.r, &bright.g, &bright.b })
+                *channel = std::min(1.0f, *channel * 1.1f);
+            if (this->active || press)
+                navigationRect(vg, x, y, width, height, radius, a(hover || press || focus ? bright : c.fill));
+            else if (hover)
+            {
+                // The fill ends in the middle of the outline
+                navigationRect(vg, x + 0.5f, y + 0.5f, width - 1, height - 1, radius - 0.5f, a(markFade(c.fill, 0.3f)));
+                markStrokeRect(vg, x, y, width, height, radius, 1, a(markFade(c.fill, 0.8f)));
+            }
+            ink = label = this->active || press ? c.onFill : c.text;
+            break;
+        }
         default:
         {
             // NavigationViewItem: the subtle fills, the same for the one chosen
@@ -346,7 +382,7 @@ void SidebarItem::dress(NVGcontext* vg, float x, float y, float width, float hei
             const auto secondary = navigationInk(dark, 0.035f, 0.059f), tertiary = navigationInk(dark, 0.024f, 0.039f);
             const bool strong = this->active ? !hover || press : hover && !press;
             if (this->active || hover || press)
-                navigationRect(vg, x, y, width, height, paneSpec().radius, a(strong ? secondary : tertiary));
+                navigationRect(vg, x, y, width, height, paneSpec(this->kit).radius, a(strong ? secondary : tertiary));
             ink = label = press ? navigationInk(dark, 0.62f, 0.773f) : navigationInk(dark, 0.894f, 1.0f);
             break;
         }
@@ -443,8 +479,8 @@ void Sidebar::applyForm()
         this->contentBox->setJustifyContent(JustifyContent::CENTER);
         this->setHeight(this->getBarHeight());
     }
-    else if (this->kit == NavigationKit::FLUENT)
-        this->contentBox->setPadding(paneSpec().paddingTop, 0, paneSpec().paddingTop, 0);
+    else if (isPane(this->kit))
+        this->contentBox->setPadding(paneSpec(this->kit).paddingTop, 0, paneSpec(this->kit).paddingTop, 0);
     else
         this->contentBox->setPadding(
             style["aurore/sidebar/padding_top"],
@@ -456,7 +492,7 @@ void Sidebar::applyForm()
     for (View* child : this->contentBox->getChildren())
     {
         if (auto* separator = dynamic_cast<SidebarSeparator*>(child))
-            separator->setPane(this->kit == NavigationKit::FLUENT);
+            separator->setPane(this->kit);
         auto* item = dynamic_cast<SidebarItem*>(child);
         if (!item)
             continue;
@@ -535,7 +571,7 @@ void Sidebar::followActive(float x)
     if (this->kit == NavigationKit::UIKIT)
         this->travel.to(1.0f, Motion::duration(MotionRole::TOGGLE, 300), Motion::curve(MotionRole::TOGGLE, EasingFunction::cubicOut));
     else
-        this->travel.to(1.0f, Motion::scaled(paneSpec().duration), EasingFunction::linear);
+        this->travel.to(1.0f, Motion::scaled(paneSpec(this->kit).duration), EasingFunction::linear);
 }
 
 // The bar at the bottom, and iOS's mark, behind the items
@@ -579,13 +615,24 @@ void Sidebar::drawBar(NVGcontext* vg, float x, float y, float width, FrameContex
     navigationRect(vg, x + at, y + spec.indicatorTop, w, spec.indicatorHeight, spec.indicatorHeight / 2, a(dark ? nvgRGB(56, 56, 59) : nvgRGB(226, 226, 227)));
 }
 
+// AdwNavigationSplitView's sidebar and Kirigami's drawer: a surface of their own
+// (Kirigami's is the View colour, a list's) and, inside, the line toward the content
+void Sidebar::drawPane(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    // As Aurore's own list, it lies on the window's material itself
+    if (Application::getWindowMaterial() == WindowMaterial::NONE)
+        navigationRect(vg, x, y, width, height, 0, a(ctx->theme[this->kit == NavigationKit::BREEZE ? "aurore/list/background" : "aurore/sidebar/background"]));
+    const float edge = paneSpec(this->kit).edge;
+    navigationRect(vg, x + width - edge, y, edge, height, 0, a(ctx->theme["aurore/sidebar/edge"]));
+}
+
 // Windows' mark at the left of the item chosen, over the items
 void Sidebar::drawPaneIndicator(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
 {
     this->followActive(x);
     if (!this->marked)
         return;
-    const PaneSpec& spec = paneSpec();
+    const PaneSpec& spec = paneSpec(this->kit);
     const auto topOf     = [&spec](View* item)
     { return item->getFrame().getMidY() - spec.indicatorHeight / 2; };
     const float to          = topOf(this->marked);
@@ -602,6 +649,8 @@ void Sidebar::draw(NVGcontext* vg, float x, float y, float width, float height, 
 {
     if (this->isBottomBar())
         this->drawBar(vg, x, y, width, ctx);
+    else if (isPane(this->kit) && paneSpec(this->kit).edge > 0.0f)
+        this->drawPane(vg, x, y, width, height, ctx);
     ScrollingFrame::draw(vg, x, y, width, height, style, ctx);
     if (this->kit == NavigationKit::FLUENT)
         this->drawPaneIndicator(vg, x, y, width, height, ctx);
@@ -641,7 +690,7 @@ void Sidebar::addSeparator()
     if (this->horizontal)
         return; // a row of tabs has no rule between groups
     auto* separator = new SidebarSeparator();
-    separator->setPane(this->kit == NavigationKit::FLUENT);
+    separator->setPane(this->kit);
     this->contentBox->addView(separator);
 }
 
@@ -680,21 +729,26 @@ void SidebarItemGroup::clear()
 
 SidebarSeparator::SidebarSeparator()
 {
-    this->setPane(false);
+    this->setPane(NavigationKit::NONE);
 }
 
-void SidebarSeparator::setPane(bool pane)
+void SidebarSeparator::setPane(NavigationKit kit)
 {
-    this->pane = pane;
-    this->setHeight(pane ? paneSpec().separatorTop + 1 + paneSpec().separatorBottom : Application::getStyle()["aurore/sidebar/separator_height"]);
+    this->kit = kit;
+    this->setHeight(isPane(kit) ? paneSpec(kit).separatorTop + 1 + paneSpec(kit).separatorBottom : Application::getStyle()["aurore/sidebar/separator_height"]);
 }
 
 void SidebarSeparator::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
-    if (this->pane)
+    if (isPane(this->kit))
     {
-        const bool dark = ControlColors::of(ControlKit::FLUENT, ctx).dark;
-        navigationRect(vg, x, y + paneSpec().separatorTop, width, 1, 0, a(navigationInk(dark, 0.059f, 0.082f)));
+        const PaneSpec& spec = paneSpec(this->kit);
+        NVGcolor line        = ctx->theme["aurore/sidebar/separator"];
+        if (this->kit == NavigationKit::FLUENT)
+            line = navigationInk(ControlColors::of(ControlKit::FLUENT, ctx).dark, 0.059f, 0.082f);
+        else if (this->kit == NavigationKit::BREEZE)
+            line = ctx->theme["aurore/dialog/border"]; // a line on the View colour
+        navigationRect(vg, x + spec.separatorSides, y + spec.separatorTop, width - spec.separatorSides * 2, 1, 0, a(line));
         return;
     }
     float midY = y + height / 2;

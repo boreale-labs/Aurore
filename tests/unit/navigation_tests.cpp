@@ -229,9 +229,50 @@ AURORE_TEST(navigation_view_marks_the_item)
     AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
 }
 
+AURORE_TEST(panes_of_gnome_and_kde)
+{
+    for (const char* profile : { "gnome", "kde" })
+    {
+        Harness h;
+        aurore::Application::forceProfile(profile);
+        aurore::Application::refreshProfile();
+        auto* tabs = makeTabs();
+        h.push(new aurore::Activity(tabs));
+        h.settle();
+        aurore::Sidebar* pane = sidebarOf(tabs);
+        pane->addSeparator();
+        pane->addItem("About", "info", [](aurore::View*) {});
+        h.settle();
+        const aurore::PaneSpec& spec = aurore::paneSpec(pane->getNavigationKit());
+        AURORE_CHECK(aurore::isPane(pane->getNavigationKit()) && !pane->isBottomBar());
+        AURORE_CHECK(near(pane->getItem(0)->getX(), spec.itemMarginSides) && near(pane->getItem(0)->getY(), spec.paddingTop + spec.itemMarginTop));
+        AURORE_CHECK(near(pane->getItem(1)->getY() - pane->getItem(0)->getY(), spec.itemHeight + spec.itemMarginTop * 2));
+        // A quarter of the window, 280 at most, or the profile's width
+        AURORE_CHECK(near(pane->getWidth(), spec.widthPercent > 0 ? 280 : aurore::Application::getStyle()["aurore/tab_frame/sidebar_width"]));
+        aurore::Application::giveFocus(pane->getItem(1));
+        h.settle();
+        AURORE_CHECK(h.matchesReference(std::string("navigation_pane_") + profile));
+        const aurore::Rect at = pane->getItem(2)->getFrame();
+        h.mouseMove(at.getMidX(), at.getMidY());
+        h.settle();
+        AURORE_CHECK(h.matchesReference(std::string("navigation_pane_") + profile + "_hover"));
+        // Out of the pane, and back to the plain list for a kit
+        h.tap(aurore::BUTTON_LEFT); // the first key after the mouse only shows the focus
+        aurore::Application::giveFocus(pane->getItem(1));
+        h.tap(aurore::BUTTON_RIGHT);
+        h.settle();
+        AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
+        tabs->useList();
+        h.settle();
+        AURORE_CHECK(near(pane->getWidth(), aurore::Application::getStyle()["aurore/tab_frame/sidebar_width"]));
+        aurore::Application::forceProfile("");
+        aurore::Application::refreshProfile();
+    }
+}
+
 AURORE_TEST(labels_alone_when_there_is_no_icon)
 {
-    for (const char* form : { "navigation-bar", "tab-bar-bottom", "navigation-view" })
+    for (const char* form : { "navigation-bar", "tab-bar-bottom", "navigation-view", "navigation-sidebar", "global-drawer" })
     {
         Harness h;
         Variant variant(std::string("sidebar = ") + form);
@@ -336,7 +377,7 @@ AURORE_TEST(cadran_dresses_a_screen_as_it_does_without_the_forms)
 {
     // Its rail and its header, whatever the profile's
     aurore::test::Image plain;
-    for (const char* slots : { "toast = top-right", "sidebar = navigation-bar\nheader = large-title", "sidebar = tab-bar-bottom", "sidebar = navigation-view" })
+    for (const char* slots : { "toast = top-right", "sidebar = navigation-bar\nheader = large-title", "sidebar = tab-bar-bottom", "sidebar = navigation-view", "sidebar = navigation-sidebar", "sidebar = global-drawer" })
     {
         Harness h;
         Variant variant(slots);

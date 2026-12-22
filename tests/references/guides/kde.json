@@ -11,7 +11,7 @@
   "unit": "1 logical px (dp, pt) at 100 % scale",
   "note": "",
   "components": {
-    "sidebar": "list",
+    "sidebar": "global-drawer",
     "dialog": "breeze",
     "toast": "bottom-right",
     "button": "breeze",
@@ -23,7 +23,8 @@
     "slider": "breeze",
     "field": "breeze",
     "progress": "breeze",
-    "segmented": "breeze"
+    "segmented": "breeze",
+    "list": "breeze"
   },
   "controls": {
     "switch": {
@@ -128,6 +129,62 @@
       "commands_top": 8,
       "commands_sides": 8,
       "commands_bottom": 7
+    },
+    "list": {
+      "status": "official",
+      "source": "KDE kirigami-addons, src/formcard (FormCard.qml, AbstractFormDelegate.qml, FormDelegateBackground.qml, FormDelegateSeparator.qml, FormHeader.qml, FormCardBackground.qml), read 2026-12-22 and measured on its own render (1.16.1): rows of 42, 47 with a radio button, a line of 1 between 8, an outline of 1 around, of which the title's 4 are counted from the outside",
+      "row_height": 42,
+      "radio_height": 47,
+      "padding": 12,
+      "radius": 5,
+      "border": 1,
+      "gap": 1,
+      "separator_inset": 8,
+      "mark_gap": 8,
+      "arrow": 12,
+      "arrow_gap": 4,
+      "header_top": 13,
+      "header_bottom": 5,
+      "header_inset": 3,
+      "header_size": 13,
+      "header_line": 18,
+      "header_weight": 600,
+      "hover": 0.07,
+      "pressed": 0.2,
+      "focus": 0.1,
+      "fade_ms": 100
+    }
+  },
+  "navigation": {
+    "pane": {
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/GlobalDrawer.qml and private/GlobalDrawerActionItem.qml, qqc2-desktop-style's ItemDelegate and Breeze's drawPanelItemViewItemPrimitive (breezestyle.cpp), read 2026-12-22 and measured on their own render (Kirigami 6.30.0, Breeze 6.7.5): a fill of 28 every 36, 4 from the sides, the icon of 22 at 10 and the text at 40. The app sets a drawer's width: the profile's is chosen",
+      "item_height": 28,
+      "item_margin_sides": 4,
+      "item_margin_top": 4,
+      "radius": 5,
+      "icon": 22,
+      "icon_column": 34,
+      "label_left": 2,
+      "label_alone": 36,
+      "label_right": 6,
+      "label_size": 13,
+      "indicator_width": 0,
+      "indicator_height": 0,
+      "indicator_radius": 0,
+      "separator_top": 7,
+      "separator_bottom": 7,
+      "separator_sides": 10,
+      "padding_top": 3,
+      "edge": 1,
+      "width_percent": 0,
+      "min_width": 0,
+      "max_width": 0,
+      "duration_ms": 0
+    },
+    "motion": {
+      "status": "official",
+      "source": "qqc2-desktop-style's ItemDelegate and Breeze, read 2026-12-22: the fills change at once and no mark goes from one item to another"
     }
   },
   "checks": [
@@ -815,6 +872,34 @@
       "dark": "#3b3f43",
       "status": "official",
       "source": "KDE Kirigami, src/dialogs/Dialog.qml, and KDE Breeze's colour schemes, rendered 2026-12-22: the View background and its text mixed by frameContrast (0.2)"
+    },
+    {
+      "key": "aurore/list/background",
+      "light": "#ffffff",
+      "dark": "#141618",
+      "status": "official",
+      "source": "BreezeLight.colors and BreezeDark.colors: BackgroundNormal of [Colors:View], as FormCardBackground.qml and OverlayDrawer.qml take it, 2026-12-22"
+    },
+    {
+      "key": "aurore/list/border",
+      "light": "#dadcdf",
+      "dark": "#111214",
+      "status": "official",
+      "source": "kirigami-addons, FormCardBackground.qml: the text at 15 % in the background, dark: the background darkened by 1.2; measured on its own render, 2026-12-22"
+    },
+    {
+      "key": "aurore/list/separator",
+      "light": "#e7e9ea",
+      "dark": "#282b2f",
+      "status": "official",
+      "source": "kirigami-addons, FormDelegateSeparator.qml: Kirigami's separator at 50 %; measured on its own render, 2026-12-22"
+    },
+    {
+      "key": "aurore/sidebar/edge",
+      "light": "#b5b9bd",
+      "dark": "#4e5359",
+      "status": "official",
+      "source": "Kirigami, OverlayDrawer.qml: the drawer's separator; measured on its own render, 2026-12-22"
     }
   ]
 }
