@@ -14,8 +14,8 @@
     "sidebar": "list",
     "dialog": "center",
     "toast": "bottom-right",
-    "button": "rect",
-    "focus": "ring-thin",
+    "button": "breeze",
+    "focus": "frame",
     "page": "slide-fade",
     "switch": "breeze",
     "checkbox": "breeze",
@@ -141,9 +141,9 @@
     },
     {
       "key": "aurore/button/padding_top_bottom",
-      "value": 6,
+      "value": 10.5,
       "status": "official",
-      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Button_MarginWidth 6"
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h, Button_MarginWidth 6 and the outline of 1 around a line of 20 (34 high, measured on Breeze 5.27 under Qt); a label is as high as its font size, 13, so 7 more"
     },
     {
       "key": "aurore/dialog/motion_scale",
@@ -162,6 +162,96 @@
       "value": 5,
       "status": "official",
       "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h, Frame_FrameRadius"
+    },
+    {
+      "key": "aurore/button/padding_sides",
+      "value": 7,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h, Button_MarginWidth 6 and the outline of 1"
+    },
+    {
+      "key": "aurore/highlight/stroke_width",
+      "value": 1,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h, PenWidth::Frame"
+    },
+    {
+      "key": "aurore/menu/padding",
+      "value": 4,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: MenuItem_HighlightGap 4"
+    },
+    {
+      "key": "aurore/menu/item_radius",
+      "value": 5,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: Frame_FrameRadius 5"
+    },
+    {
+      "key": "aurore/menu/item_height",
+      "value": 29,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: a line, arrow and check box of 20, 1, MenuItem_MarginHeight 4 above and below"
+    },
+    {
+      "key": "aurore/menu/item_padding",
+      "value": 14,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: MenuItem_MarginWidth 4, MenuItem_TextLeftMargin 8, and 2 left of the icon in its column of 20"
+    },
+    {
+      "key": "aurore/menu/item_gap",
+      "value": 0,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: items touch"
+    },
+    {
+      "key": "aurore/menu/item_text_size",
+      "value": 13,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px (documented)"
+    },
+    {
+      "key": "aurore/menu/icon_size",
+      "value": 16,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: PM_SmallIconSize"
+    },
+    {
+      "key": "aurore/menu/icon_gap",
+      "value": 4,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: 2 right of the icon in its column of 20, MenuItem_ItemSpacing 2"
+    },
+    {
+      "key": "aurore/menu/separator_margin",
+      "value": 2,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: MenuItem_MarginHeight 4 around the line of 1"
+    },
+    {
+      "key": "aurore/menu/separator_inset",
+      "value": 4,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: MenuItem_MarginWidth 4"
+    },
+    {
+      "key": "aurore/menu/title_text_size",
+      "value": 13,
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), read 2026-12-22: breezemetrics.h and menuItemSizeFromContents, drawMenuItemControl in breezestyle.cpp: a section's title is in the menu's font (bold there, not here)"
+    },
+    {
+      "key": "aurore/menu/width",
+      "value": 240,
+      "status": "chosen",
+      "source": "a menu is as wide as its longest item there; fixed here"
+    },
+    {
+      "key": "aurore/notification/corner_radius",
+      "value": 5,
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/private/PassiveNotificationsManager.qml, master, read 2026-12-22: cornerRadius, 5"
     }
   ],
   "known_gaps": [],
@@ -461,6 +551,228 @@
       "value": "0.3, 0.3",
       "status": "official",
       "source": "KDE/qqc2-desktop-style, org.kde.desktop/Dialog.qml, read 2026-12-22: Overlay.modal, Qt.rgba(0, 0, 0, 0.3)"
+    },
+    "menu_tone": {
+      "value": "1.8, -1.9",
+      "status": "official",
+      "source": "Breeze (plasma/breeze master), breezehelper.cpp, frameBackgroundColor, read 2026-12-22: 30 % of the View colour in the Window's, #f4f5f5 and #1c1f22, measured on Breeze 5.27 under Qt, against #eff0f1 and #202326"
+    },
+    "toast": {
+      "value": "0 2 9 0 0.4 0.4",
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/private/PassiveNotificationsManager.qml, master, read 2026-12-22: size gridUnit / 2, yOffset 2, 40 % of black"
     }
-  }
+  },
+  "colors": [
+    {
+      "key": "accent",
+      "light": "#3daee9",
+      "dark": "#3daee9",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Selection BackgroundNormal"
+    },
+    {
+      "key": "background",
+      "light": "#eff0f1",
+      "dark": "#202326",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Window BackgroundNormal"
+    },
+    {
+      "key": "surface",
+      "light": "#ffffff",
+      "dark": "#141618",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:View BackgroundNormal"
+    },
+    {
+      "key": "text",
+      "light": "#232629",
+      "dark": "#fcfcfc",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Window ForegroundNormal"
+    },
+    {
+      "key": "warning",
+      "light": "#f67400",
+      "dark": "#f67400",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: ForegroundNeutral"
+    },
+    {
+      "key": "danger",
+      "light": "#da4453",
+      "dark": "#da4453",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: ForegroundNegative"
+    },
+    {
+      "key": "cadran/surf2",
+      "light": "#f7f7f7",
+      "dark": "#1d1f22",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:View BackgroundAlternate"
+    },
+    {
+      "key": "aurore/text_secondary",
+      "light": "#56595b",
+      "dark": "#c5c6c7",
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/ListSectionHeader.qml, master, read 2026-12-22: the text at 75 %, over the window"
+    },
+    {
+      "key": "aurore/header/subtitle",
+      "light": "#56595b",
+      "dark": "#c5c6c7",
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/ListSectionHeader.qml, master, read 2026-12-22: the text at 75 %, over the window"
+    },
+    {
+      "key": "aurore/list/listItem_value_color",
+      "light": "#56595b",
+      "dark": "#c5c6c7",
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/ListSectionHeader.qml, master, read 2026-12-22: the text at 75 %, over the window"
+    },
+    {
+      "key": "cadran/text2",
+      "light": "#56595b",
+      "dark": "#c5c6c7",
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/ListSectionHeader.qml, master, read 2026-12-22: the text at 75 %, over the window"
+    },
+    {
+      "key": "cadran/text3",
+      "light": "#56595b",
+      "dark": "#c5c6c7",
+      "status": "official",
+      "source": "KDE Kirigami, src/controls/ListSectionHeader.qml, master, read 2026-12-22: the text at 75 %, over the window"
+    },
+    {
+      "key": "aurore/text_disabled",
+      "light": "#a0a1a3",
+      "dark": "#686a6c",
+      "status": "official",
+      "source": "the same schemes through KColorScheme (its disabled effect), read from Qt's palette under the Breeze style 5.27, 2026-12-22: WindowText"
+    },
+    {
+      "key": "cadran/text_off",
+      "light": "#a0a1a3",
+      "dark": "#686a6c",
+      "status": "official",
+      "source": "the same schemes through KColorScheme (its disabled effect), read from Qt's palette under the Breeze style 5.27, 2026-12-22: WindowText"
+    },
+    {
+      "key": "aurore/sidebar/separator",
+      "light": "#c6c8c9",
+      "dark": "#4c4e51",
+      "status": "official",
+      "source": "Breeze kstyle/breezehelper.cpp (master), separatorColor and frameOutlineColor, read 2026-12-22: the text at 20 % (Plasma's default frame contrast) in the window's colour"
+    },
+    {
+      "key": "aurore/applet_frame/separator",
+      "light": "#c6c8c9",
+      "dark": "#4c4e51",
+      "status": "official",
+      "source": "Breeze kstyle/breezehelper.cpp (master), separatorColor and frameOutlineColor, read 2026-12-22: the text at 20 % (Plasma's default frame contrast) in the window's colour"
+    },
+    {
+      "key": "aurore/header/border",
+      "light": "#c6c8c9",
+      "dark": "#4c4e51",
+      "status": "official",
+      "source": "Breeze kstyle/breezehelper.cpp (master), separatorColor and frameOutlineColor, read 2026-12-22: the text at 20 % (Plasma's default frame contrast) in the window's colour"
+    },
+    {
+      "key": "cadran/line",
+      "light": "#c6c8c9",
+      "dark": "#4c4e51",
+      "status": "official",
+      "source": "Breeze kstyle/breezehelper.cpp (master), separatorColor and frameOutlineColor, read 2026-12-22: the text at 20 % (Plasma's default frame contrast) in the window's colour"
+    },
+    {
+      "key": "aurore/button/default_enabled_background",
+      "light": "#fcfcfc",
+      "dark": "#292c30",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Button BackgroundNormal"
+    },
+    {
+      "key": "aurore/button/default_disabled_background",
+      "light": "#f0f0f0",
+      "dark": "#272a2e",
+      "status": "official",
+      "source": "the same schemes through KColorScheme (its disabled effect), read from Qt's palette under the Breeze style 5.27, 2026-12-22: Button"
+    },
+    {
+      "key": "aurore/button/default_disabled_text",
+      "light": "#a8a9aa",
+      "dark": "#6d6f72",
+      "status": "official",
+      "source": "the same schemes through KColorScheme (its disabled effect), read from Qt's palette under the Breeze style 5.27, 2026-12-22: ButtonText"
+    },
+    {
+      "key": "aurore/button/primary_disabled_background",
+      "light": "#e3e5e7",
+      "dark": "#1f2124",
+      "status": "official",
+      "source": "the same schemes through KColorScheme (its disabled effect), read from Qt's palette under the Breeze style 5.27, 2026-12-22: Highlight"
+    },
+    {
+      "key": "aurore/button/primary_disabled_text",
+      "light": "#a8a9aa",
+      "dark": "#6d6f72",
+      "status": "official",
+      "source": "the same schemes through KColorScheme (its disabled effect), read from Qt's palette under the Breeze style 5.27, 2026-12-22: ButtonText"
+    },
+    {
+      "key": "aurore/button/enabled_border_color",
+      "light": "#d1d1d2",
+      "dark": "#535659",
+      "status": "official",
+      "source": "Breeze kstyle/breezehelper.cpp (master), renderButtonFrame, read 2026-12-22: the button's text at 20 % in its colour"
+    },
+    {
+      "key": "aurore/button/disabled_border_color",
+      "light": "#e2e2e2",
+      "dark": "#35383c",
+      "status": "official",
+      "source": "the same, with the disabled colours"
+    },
+    {
+      "key": "aurore/notification/background",
+      "light": "#2a2e32",
+      "dark": "#202326",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Complementary BackgroundNormal, that of Kirigami's PassiveNotificationsManager.qml"
+    },
+    {
+      "key": "aurore/notification/text",
+      "light": "#fcfcfc",
+      "dark": "#fcfcfc",
+      "status": "official",
+      "source": "Breeze colour schemes (plasma/breeze master, colors/BreezeLight.colors and BreezeDark.colors), read 2026-12-22: Colors:Complementary ForegroundNormal"
+    },
+    {
+      "key": "cadran/glow",
+      "light": "#00000000",
+      "dark": "#00000000",
+      "status": "chosen",
+      "source": "Plasma's apps have no glow behind the page"
+    },
+    {
+      "key": "cadran/bar",
+      "light": "#898b8d",
+      "dark": "#8e9091",
+      "status": "chosen",
+      "source": "no chart in Breeze: the text at half strength over the window"
+    },
+    {
+      "key": "cadran/bar_today",
+      "light": "#56595b",
+      "dark": "#c5c6c7",
+      "status": "chosen",
+      "source": "the same, in the quiet text"
+    }
+  ]
 }

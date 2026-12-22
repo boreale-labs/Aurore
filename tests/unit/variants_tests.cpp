@@ -4,7 +4,7 @@
 // The profile's component variants (docs/profiles.md): sidebar (list, rail,
 // tabbar), dialog (center, sheet, sheet-top), toast (top-right, bottom-center,
 // bottom-right), button (rect, pill), focus (ring, ring-thin, ring-double,
-// ring-inset, fill, hover),
+// ring-inset, frame, fill, hover),
 // switch, checkbox, radio, slider, field, progress and segmented (a platform's
 // own controls).
 // Each is picked by a registered profile; an unknown variant, or none, is the
@@ -178,7 +178,7 @@ AURORE_TEST(button_pill_rounds_fully)
 
 AURORE_TEST(focus_variants_draw_differently)
 {
-    for (const char* variant : { "ring", "ring-thin", "ring-double", "ring-inset", "fill", "hover" })
+    for (const char* variant : { "ring", "ring-thin", "ring-double", "ring-inset", "frame", "fill", "hover" })
     {
         Harness h;
         useVariant("focus", variant);

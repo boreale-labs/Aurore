@@ -282,6 +282,12 @@
       "source": "WinUI 3 default styles, Themes/generic.xaml of the Microsoft.WindowsAppSDK.WinUI 2.7.2 package, read 2026-12-22: MenuFlyoutItem's icon, 16 by 16"
     },
     {
+      "key": "aurore/menu/icon_gap",
+      "value": 11,
+      "status": "chosen",
+      "source": "Chosen: the side padding of the item, as before the key existed"
+    },
+    {
       "key": "aurore/menu/separator_inset",
       "value": -4,
       "status": "official",

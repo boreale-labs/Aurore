@@ -217,6 +217,7 @@ aurore/menu/item_gap = 4
 aurore/menu/item_text_size = 14
 aurore/menu/title_text_size = 12
 aurore/menu/icon_size = 16
+aurore/menu/icon_gap = 11
 aurore/menu/separator_margin = 0
 aurore/menu/separator_inset = -4
 

@@ -78,7 +78,7 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
     {
         const float size = style["aurore/menu/icon_size"];
         icon->setDimensions(size, size);
-        icon->setMarginRight(padding);
+        icon->setMarginRight(style["aurore/menu/icon_gap"]);
         icon->setShrink(0);
         this->addView(icon);
     }
