@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <aurore/core/application.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/elevated_surface.hpp>

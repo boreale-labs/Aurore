@@ -526,6 +526,7 @@ bool Application::internalMainLoop()
     if (restSkipsInput)
     {
         // nothing: read by the rest itself
+        Application::typedText.clear();
     }
     else if (Application::blockInputsTokens == 0)
     {
@@ -534,6 +535,7 @@ bool Application::internalMainLoop()
     else
     {
         Logger::verbose("input blocked (tokens={})", Application::blockInputsTokens);
+        Application::typedText.clear();
         if (!muteSounds)
             Application::getAudioPlayer()->play(Sound::SOUND_CLICK_ERROR);
     }
