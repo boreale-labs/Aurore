@@ -24,6 +24,9 @@ class CadranDigits : public aurore::View
     /// In the text's font at this weight, spaced as it is, rather than in the display
     /// face: what a platform's own chip says.
     void setTextFont(int weight);
+    /// In the font registered as `name` (Application::loadFontFromFile), its letters
+    /// `spacing` ems apart; false, and nothing changed, when there is none.
+    bool setFace(const std::string& name, float spacing = 0.0f);
     void setTextColor(NVGcolor color);
     /// "textColor" (setThemeColor, XML textColor="@theme/…")
     bool getStyleProperty(const std::string& name, aurore::StyleValue* value) override;

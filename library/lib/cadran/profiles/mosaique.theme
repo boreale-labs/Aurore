@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 JigSawFr
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The Mosaïque profile: Cadran's screens in large uneven tiles, on a deeper
+# night blue, with a white focus ring over a light of the accent
+# (docs/profiles.md, "The mosaic look"). An app offers it as an "Appearance"; none
+# wears it by itself. The pieces are in cadran/ui/mosaic.hpp.
+schema = 1
+name = Mosaïque
+inherit = builtin:boreale
+
+[profile]
+id = mosaique
+variants = light, dark
+
+[components]
+# The app's main screen is a mosaic of tiles (cadran::mosaic::wanted())
+home = mosaic
+# A value is chosen in a sheet at the right of the screen (ui::pick)
+picker = side
+focus = ring-halo
+
+# The mint is what an app gets; its own is given by Application::setProfileAccent.
+# What follows from the accent is derived: naming it here would hold it back.
+[colors]
+accent = #2be0ae
+warning = #ffbe5c
+danger = #ff8b86
+
+[dark]
+background = #0b1322
+surface = #1a2438
+text = #f3f6fc
+cadran/surf2 = #25314a
+cadran/text2 = #b4c0d6
+cadran/text3 = #9aa8c2
+aurore/text_secondary = #9aa8c2
+aurore/list/listItem_value_color = #b4c0d6
+aurore/button/default_enabled_background = #334160
+aurore/button/default_disabled_background = #334160
+aurore/backdrop = #050912b8
+aurore/notification/background = #25314afa
+aurore/notification/text = #f3f6fc
+aurore/notification/action = #f3f6fc
+aurore/highlight/color1 = #ffffff
+aurore/highlight/color2 = #ffffff
+
+[light]
+background = #edf1f7
+surface = #ffffff
+text = #0d1830
+cadran/surf2 = #f3f6fa
+cadran/text2 = #495873
+cadran/amber = #8a5200
+cadran/coral = #b3261e
+aurore/list/listItem_value_color = #495873
+aurore/button/default_enabled_background = #dce4f0
+aurore/button/default_disabled_background = #dce4f0
+aurore/backdrop = #0d1830a0
+aurore/highlight/color1 = #0d1830
+aurore/highlight/color2 = #0d1830
+
+[metrics]
+aurore/highlight/stroke_width = 4

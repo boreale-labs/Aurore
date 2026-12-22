@@ -14,6 +14,7 @@
 #include <aurore/cadran/ui/format_text.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
 #include <aurore/cadran/ui/live_prefs.hpp>
+#include <aurore/cadran/ui/mosaic.hpp>
 #include <aurore/cadran/ui/motion.hpp>
 #include <aurore/cadran/ui/prefs.hpp>
 #include <aurore/cadran/ui/text_size.hpp>

@@ -211,6 +211,7 @@ class Application
     inline static bool presetChosen     = false; ///< usePreset() called by the app
     inline static std::string appProfile; ///< setProfile(): the app's
     inline static std::string userProfile; ///< setUserProfile(): the user's preference
+    inline static std::map<std::string, std::pair<std::string, std::string>> profileAccents; ///< setProfileAccent(): the app's and its light ink, by profile
     inline static std::string forcedProfile; ///< forceProfile(): --profile
     inline static std::string profileId = PROFILE_NEUTRAL; ///< the one in use
     inline static ProfileRegistry profileRegistry;
@@ -419,6 +420,17 @@ class Application
      */
     static void setProfile(const std::string& id) { appProfile = id; }
     static void setUserProfile(const std::string& id) { userProfile = id; }
+    /**
+     * The app's own accent under the profile `id`, "#rrggbb": what the
+     * profile derives from its `accent` follows it (docs/profiles.md,
+     * "An app's own accent"), the other profiles keep theirs. For an app that
+     * has its tint in one look only. "" takes it back; a text that is no
+     * colour is refused (false, logged). `lightInk` is the accent as the
+     * light variant writes it (a text, an icon), "" for the one derived: as
+     * near to the accent as reads on that variant's surfaces. Before init(),
+     * or call refreshProfile() after.
+     */
+    static bool setProfileAccent(const std::string& id, const std::string& color, const std::string& lightInk = "");
     /// The profile that looks like the desktop the app runs on ("windows", "macos", "gnome"), empty when none
     /// (Platform::getSystemProfile()). For an "Appearance: Native" choice: `setUserProfile(getSystemProfile())`.
     static std::string getSystemProfile() { return platform ? platform->getSystemProfile() : std::string(); }

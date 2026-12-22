@@ -733,6 +733,11 @@ void View::setHighlightGlide(bool glide)
 
 // The width of the inner line of the "ring-double" focus variant
 static constexpr float DUAL_RING_INNER = 1.0f;
+// The "ring-halo" focus variant: the band of accent between the view and the ring, how far
+// past the ring its light starts to fade, and over how much
+static constexpr float HALO_BAND   = 4.0f;
+static constexpr float HALO_SPREAD = 6.0f;
+static constexpr float HALO_FADE   = 46.0f;
 
 // The "fill" and "hover" focus variants mark the focus by the background alone.
 // ("frame" tints it too, but not that of a view with a fill of its own.)
@@ -754,14 +759,16 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
     // core's pulsing ring; "ring-thin" a thin solid ring;
     // "ring-double" a solid ring with a lighter line inside it; "ring-inset" a
     // translucent one inside the view's own edge; "frame" an outline on
-    // that edge, over a tint of the accent; "ring-material" two lines inside it; "fill" a filled background only;
+    // that edge, over a tint of the accent; "ring-halo" a solid ring over a band
+    // and a light of the accent; "ring-material" two lines inside it; "fill" a filled background only;
     // "hover" a light fill only, like a pointer hover
     const std::string& focusVariant = Application::getVariant("focus");
     const bool material             = focusVariant == "ring-material"; // Material 3's inset ring: two lines inside the edge
     const bool dual                 = focusVariant == "ring-double";
     const bool inset                = focusVariant == "ring-inset";
     const bool frame                = focusVariant == "frame";
-    const bool thin                 = focusVariant == "ring-thin" || dual || inset || frame || material;
+    const bool halo                 = focusVariant == "ring-halo";
+    const bool thin                 = focusVariant == "ring-thin" || dual || inset || frame || material || halo;
     const bool fillOnly             = focusVariant == "fill" || focusVariant == "hover";
     if (fillOnly && !background)
         return nvgRestore(vg);
@@ -781,6 +788,11 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
         padding += from + (-width - from) * alpha;
         strokeWidth  = width * alpha;
         cornerRadius = std::max(0.0f, cornerRadius + padding + strokeWidth / 2);
+    }
+    else if (halo)
+    {
+        padding += HALO_BAND;
+        cornerRadius += HALO_BAND + strokeWidth / 2;
     }
     else if (thin && !dual && !frame)
         strokeWidth = std::max(1.5f, strokeWidth * 0.4f);
@@ -928,6 +940,26 @@ void View::drawHighlight(NVGcontext* vg, Theme theme, float alpha, Style style, 
                 ring = theme["aurore/button/primary_enabled_background"];
                 if (!this->hideHighlightBackground)
                     ring = nvgLerpRGBA(ring, theme["aurore/text"], 0.15f);
+            }
+            if (halo)
+            {
+                const NVGcolor accent = theme["aurore/button/primary_enabled_background"];
+                const float shown     = alpha * this->getAlpha();
+                // The light, around the ring only
+                const float reach = HALO_SPREAD + HALO_FADE / 2;
+                nvgBeginPath(vg);
+                nvgRect(vg, x - reach, y - reach, width + reach * 2, height + reach * 2);
+                nvgRoundedRect(vg, x, y, width, height, cornerRadius);
+                nvgPathWinding(vg, NVG_HOLE);
+                nvgFillPaint(vg, nvgBoxGradient(vg, x - HALO_SPREAD, y - HALO_SPREAD, width + HALO_SPREAD * 2, height + HALO_SPREAD * 2, cornerRadius + HALO_SPREAD, HALO_FADE, RGBAf(accent.r, accent.g, accent.b, 0.45f * shown), RGBAf(accent.r, accent.g, accent.b, 0.0f)));
+                nvgFill(vg);
+                // The band, between the view and the ring
+                const float inside = (strokeWidth + HALO_BAND) / 2;
+                nvgBeginPath(vg);
+                nvgRoundedRect(vg, x + inside, y + inside, width - inside * 2, height - inside * 2, std::max(0.0f, cornerRadius - inside));
+                nvgStrokeColor(vg, RGBAf(accent.r, accent.g, accent.b, 0.6f * shown));
+                nvgStrokeWidth(vg, HALO_BAND);
+                nvgStroke(vg);
             }
             nvgBeginPath(vg);
             nvgStrokeColor(vg, RGBAf(ring.r, ring.g, ring.b, alpha * this->getAlpha()));

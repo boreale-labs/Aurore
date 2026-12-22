@@ -99,6 +99,11 @@ add_executable(aurore_cadran_native_tests unit/cadran_native_tests.cpp)
 target_link_libraries(aurore_cadran_native_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_cadran_native_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
+# The mosaique profile: its tiles, tabs, column, side sheet and colours
+add_executable(aurore_mosaic_tests unit/mosaic_tests.cpp)
+target_link_libraries(aurore_mosaic_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_mosaic_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # The header bar of GNOME and KDE
 add_executable(aurore_native_header_tests unit/native_header_tests.cpp)
 target_link_libraries(aurore_native_header_tests PRIVATE Aurore::test)
