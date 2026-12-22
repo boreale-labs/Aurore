@@ -13,6 +13,7 @@ namespace aurore
 InputCell::InputCell()
 {
     detail->setThemeColor("textColor", "aurore/list/listItem_value_color");
+    this->setFieldShown(true);
 
     this->registerClickAction([this](View* view)
         {
@@ -86,7 +87,7 @@ void InputCell::updateUI()
         {
             this->detail->setText(value);
         }
-        this->detail->setThemeColor("textColor", "aurore/list/listItem_value_color");
+        this->detail->setThemeColor("textColor", this->getField() ? "aurore/text" : "aurore/list/listItem_value_color");
     }
 }
 
@@ -98,6 +99,7 @@ View* InputCell::create()
 InputNumericCell::InputNumericCell()
 {
     detail->setThemeColor("textColor", "aurore/list/listItem_value_color");
+    this->setFieldShown(true);
 
     this->registerClickAction([this](View* view)
         {
@@ -130,7 +132,7 @@ void InputNumericCell::setValue(long value)
 void InputNumericCell::updateUI()
 {
     this->detail->setText(std::to_string(value));
-    this->detail->setThemeColor("textColor", "aurore/list/listItem_value_color");
+    this->detail->setThemeColor("textColor", this->getField() ? "aurore/text" : "aurore/list/listItem_value_color");
 }
 
 View* InputNumericCell::create()

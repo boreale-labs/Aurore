@@ -20,7 +20,10 @@
     "checkbox": "uikit",
     "radio": "uikit",
     "slider": "uikit",
-    "header": "large-title"
+    "header": "large-title",
+    "field": "uikit",
+    "progress": "uikit",
+    "segmented": "uikit"
   },
   "controls": {
     "switch": {
@@ -54,6 +57,34 @@
       "track_radius": 3,
       "thumb_width": 39,
       "thumb_height": 24
+    },
+    "field": {
+      "status": "measured",
+      "source": "UIKit's rounded field, 34 high around a line of Body (17/22, HIG typography); no figure of the HIG shows one: its corners, line, caret and selection are chosen",
+      "height": 34
+    },
+    "progress": {
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: determinate and indeterminate bars; its time is not published: chosen",
+      "height": 6,
+      "radius": 3,
+      "track": 6,
+      "track_radius": 3
+    },
+    "spinner": {
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: indeterminate spinner and refresh control (8 spokes, from 80 to 10 %); its time is not published: chosen",
+      "size": 16,
+      "stroke": 2,
+      "spokes": 8
+    },
+    "segmented": {
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: new event of Calendar and charts of Activity, a screen of 393 reduced to 268 (32 high, 3 around the selected segment, capsules)",
+      "height": 32,
+      "inset": 3,
+      "radius": 16,
+      "selected_radius": 13
     }
   },
   "navigation": {
@@ -127,6 +158,12 @@
       "value": 52,
       "status": "measured",
       "source": "Apple HIG figure \"disclosure-indicator-in-list\" (2x), measured 2026-12-22: rows of 104 px (the 44 pt of Layout is the least a touch target takes)"
+    },
+    {
+      "key": "aurore/menu/corner_radius",
+      "value": 12,
+      "status": "measured",
+      "source": "HIG figures at 2x, measured 2026-12-22: menu layouts, 200 wide where a menu is 250"
     }
   ],
   "known_gaps": [],
@@ -211,6 +248,9 @@
       },
       "radio": {
         "spring": "smooth"
+      },
+      "segment": {
+        "spring": "snappy"
       }
     },
     "measures": [

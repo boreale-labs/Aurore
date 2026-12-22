@@ -365,6 +365,46 @@ std::vector<Scene> scenes()
         [](Harness& h)
         { h.press(aurore::BUTTON_NAV_RIGHT); } });
 
+    // What spins while something loads
+    list.push_back({ "spinner", page("<aurore:ProgressSpinner id=\"spinner\" width=\"48\" height=\"48\"/>"), { "spinner" }, nullptr,
+        [](Harness& h)
+        { h.advance(400); } });
+
+    // How far a task is, known or not, and one of several choices
+    const std::vector<std::string> bars = { "bar_40", "bar_busy", "segments", "segments_wide" };
+    const std::string progressBody      = "<aurore:ProgressBar id=\"bar_40\" width=\"400\" value=\"0.4\" marginBottom=\"30\"/>"
+                                          "<aurore:ProgressBar id=\"bar_busy\" width=\"400\" indeterminate=\"true\" marginBottom=\"40\"/>"
+                                          "<aurore:SegmentedControl id=\"segments\" alignSelf=\"flexStart\" marginBottom=\"40\"><aurore:Segment label=\"Day\"/><aurore:Segment label=\"Week\"/><aurore:Segment label=\"Month\"/></aurore:SegmentedControl>"
+                                          "<aurore:SegmentedControl id=\"segments_wide\" width=\"400\" selected=\"1\"><aurore:Segment label=\"All\"/><aurore:Segment label=\"Installed\"/><aurore:Segment label=\"Updates\"/></aurore:SegmentedControl>";
+    list.push_back({ "progress", page(progressBody), bars, [](Harness& h)
+        { h.advance(500); }, nullptr });
+    list.push_back({ "segment-select", page(progressBody), bars, nullptr, [](Harness& h)
+        {
+            if (auto* c = dynamic_cast<aurore::SegmentedControl*>(h.find("segments")))
+                c->setSelected(2);
+        } });
+
+    // A text being edited, and the same selected
+    for (bool selected : { false, true })
+        list.push_back({ selected ? "field-selected" : "field-edit", page(""), {}, [selected](Harness& h)
+            {
+                auto* dialog = new aurore::EditTextDialog();
+                dialog->setHeaderText("Name");
+                dialog->setText("Edited text");
+                // Cadran leaves a dialog that has its mark alone: this is the library's own
+                auto* mark = new aurore::Box();
+                mark->setId("cadran_dialog");
+                mark->setVisibility(aurore::Visibility::GONE);
+                dialog->addView(mark);
+                aurore::Application::pushActivity(new aurore::Activity(dialog), aurore::TransitionAnimation::NONE);
+                h.settle();
+                dialog->setCursor(std::to_underlying(aurore::CursorPosition::END));
+                if (selected)
+                    dialog->selectAll();
+                h.step(1);
+            },
+            nullptr });
+
     // A text being edited: its caret blinks, and fades where the platform's does
     list.push_back({ "caret", page(""), {}, nullptr, [](Harness& h)
         {

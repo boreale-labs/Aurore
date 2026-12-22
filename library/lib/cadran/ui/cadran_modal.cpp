@@ -457,6 +457,7 @@ void cadran::style_edit_text_dialog(aurore::EditTextDialog* dialog)
     auto* card = dialog ? dynamic_cast<aurore::Box*>(dialog->getView("aurore/dialog/applet")) : nullptr;
     if (!card || dialog->getView("cadran_dialog"))
         return;
+    dialog->setFieldShown(false);
     card->setCornerRadius(aurore::dp(kit::RADIUS_MODAL));
     card->setThemeColor("backgroundColor", "cadran/surf");
     card->setThemeColor("borderColor", "cadran/line");
@@ -490,6 +491,7 @@ void cadran::style_button(aurore::Button* button, Emphasis emphasis)
 aurore::Box* cadran::wait_body(const std::string& text)
 {
     auto* spinner = new aurore::ProgressSpinner(aurore::ProgressSpinnerSize::LARGE);
+    spinner->setControlKit(aurore::ControlKit::NONE);
     spinner->setWidth(aurore::dp(60));
     spinner->setHeight(aurore::dp(60));
     spinner->setMarginBottom(aurore::dp(24));

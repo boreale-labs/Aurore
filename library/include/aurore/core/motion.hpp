@@ -41,9 +41,10 @@ enum class MotionRole
     TOGGLE, ///< a switch's knob crosses its track
     CHECK, ///< a check box fills and its check appears
     RADIO, ///< a radio button's dot appears
+    SEGMENT, ///< another segment of a segmented control is selected
 };
 
-inline constexpr int MOTION_ROLE_COUNT = 18;
+inline constexpr int MOTION_ROLE_COUNT = 19;
 
 /// The key of `role` in `[motion]`: "show", "page_in"...
 const char* motionRoleName(MotionRole role);

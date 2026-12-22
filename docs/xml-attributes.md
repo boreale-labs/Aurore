@@ -230,6 +230,13 @@ Any attribute prefixed with `compact:`, `medium:` or `expanded:` applies on a sc
 | `typeRole` | text (`@i18n/…`) |
 | `verticalAlign` | `baseline` · `bottom` · `center` · `top` |
 
+## `<aurore:ProgressBar>`
+
+| Attribute | Value |
+|---|---|
+| `indeterminate` | `true` / `false` |
+| `value` | number |
+
 ## `<aurore:ProgressSpinner>`
 
 | Attribute | Value |
@@ -274,3 +281,9 @@ Any attribute prefixed with `compact:`, `medium:` or `expanded:` applies on a sc
 | Attribute | Value |
 |---|---|
 | `scrollingBehavior` | `centered` · `natural` |
+
+## `<aurore:SegmentedControl>`
+
+| Attribute | Value |
+|---|---|
+| `selected` | number |

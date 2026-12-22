@@ -4,7 +4,8 @@
 // The profile's component variants (docs/profiles.md): sidebar (list, rail,
 // tabbar), dialog (center, sheet, sheet-top), toast (top-right, bottom-center,
 // bottom-right), button (rect, pill), focus (ring, ring-thin, fill, hover),
-// switch, checkbox, radio and slider (a platform's own controls).
+// switch, checkbox, radio, slider, field, progress and segmented (a platform's
+// own controls).
 // Each is picked by a registered profile; an unknown variant, or none, is the
 // core's own look. The screens Cadran dresses (an AppletFrame with a header)
 // keep Cadran's own look for now, so these tests draw the core's views bare.
@@ -12,6 +13,7 @@
 #include <string>
 #include <aurore.hpp>
 #include <aurore/test/harness.hpp>
+#include <aurore/views/edit_text_dialog.hpp>
 
 using aurore::test::Harness;
 
@@ -231,11 +233,11 @@ namespace
 
 const char* const KITS[] = { "fluent", "appkit", "uikit", "material", "adwaita", "breeze" };
 
-// The four controls of one platform
+// The controls of one platform
 void useKit(const std::string& kit)
 {
     std::string slots;
-    for (const char* slot : { "switch", "checkbox", "radio", "slider" })
+    for (const char* slot : { "switch", "checkbox", "radio", "slider", "field", "progress", "segmented" })
         slots += std::string(slot) + " = " + kit + "\n";
     aurore::Application::registerProfile("schema = 1\n[profile]\nid = t-kit-" + kit + "\n[components]\n" + slots);
     aurore::Application::forceProfile("t-kit-" + kit);
@@ -351,4 +353,192 @@ AURORE_TEST(unknown_control_is_the_core_look)
 int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);
+}
+
+namespace
+{
+
+// The field of a row and of the dialog, the bars, the spinner and the segments
+struct Inputs
+{
+    aurore::Box* box                   = new aurore::Box(aurore::Axis::COLUMN);
+    aurore::InputCell* field           = new aurore::InputCell();
+    aurore::ProgressBar* bar           = new aurore::ProgressBar();
+    aurore::ProgressBar* busy          = new aurore::ProgressBar();
+    aurore::ProgressSpinner* spinner   = new aurore::ProgressSpinner();
+    aurore::SegmentedControl* segments = new aurore::SegmentedControl();
+
+    Inputs()
+    {
+        box->setPadding(40);
+        box->setAlignItems(aurore::AlignItems::STRETCH);
+        field->init("Name", "Paper Kingdom");
+        bar->setValue(0.4f);
+        busy->setIndeterminate(true);
+        spinner->setDimensions(48, 48);
+        segments->setAlignSelf(aurore::AlignSelf::FLEX_START);
+        segments->setSegments({ "Day", "Week", "Month" });
+        for (aurore::View* view : std::initializer_list<aurore::View*> { bar, busy, spinner, segments })
+            view->setMarginTop(30);
+        for (aurore::View* view : std::initializer_list<aurore::View*> { field, bar, busy, spinner, segments })
+            box->addView(view);
+    }
+};
+
+} // namespace
+
+AURORE_TEST(fields_progress_and_segments_of_each_platform)
+{
+    for (const char* kit : KITS)
+    {
+        Harness h;
+        useKit(kit);
+        const aurore::ControlKit which = aurore::parseControlKit(kit);
+        Inputs c;
+        h.push(new aurore::Activity(c.box));
+        h.step(1);
+        h.advance(400);
+        AURORE_CHECK((c.field->getField() != nullptr) == aurore::fieldSpec(which).inRow);
+        if (c.field->getField())
+            AURORE_CHECK_EQ(c.field->getField()->getHeight(), aurore::fieldSpec(which).height);
+        AURORE_CHECK_EQ(c.bar->getHeight(), aurore::progressBarSpec(which).height);
+        AURORE_CHECK_EQ(c.segments->getHeight(), aurore::segmentedSpec(which).height);
+        AURORE_CHECK(c.spinner->getControlKit() == which);
+        AURORE_CHECK_EQ(c.field->getAccessibilityValue(), std::string("Paper Kingdom"));
+        AURORE_CHECK(h.matchesReference(std::string("variants_inputs_") + kit));
+        // What spins and what goes on keep moving
+        aurore::test::Image before = h.screenshot();
+        h.advance(230);
+        AURORE_CHECK(aurore::test::compareImages(h.screenshot(), before).differingPixels > 0);
+        resetProfile();
+    }
+}
+
+AURORE_TEST(field_put_back_as_text)
+{
+    Harness h;
+    Inputs plain;
+    h.push(new aurore::Activity(plain.box));
+    h.settle();
+    AURORE_CHECK(!plain.field->getField());
+    const aurore::Rect want = plain.field->detail->getFrame();
+
+    useKit("adwaita");
+    auto* cell = new aurore::InputCell();
+    resetProfile();
+    cell->init("Name", "Paper Kingdom");
+    AURORE_CHECK(cell->getField() && cell->detail->getParent() == cell->getField());
+    cell->setFieldShown(false);
+    AURORE_CHECK(!cell->getField() && cell->detail->getParent() == cell);
+    auto* box = new aurore::Box(aurore::Axis::COLUMN);
+    box->setPadding(40);
+    box->addView(cell);
+    h.push(new aurore::Activity(box));
+    h.settle();
+    AURORE_CHECK(cell->detail->getFrame() == want);
+}
+
+AURORE_TEST(segments_are_selected_by_the_user)
+{
+    for (const char* kit : { "", "uikit", "material" })
+    {
+        Harness h;
+        if (*kit)
+            useKit(kit);
+        auto* control = new aurore::SegmentedControl();
+        control->setSegments({ "Day", "Week", "Month" });
+        std::vector<size_t> fired;
+        control->getSelectedEvent()->subscribe([&fired](size_t index)
+            { fired.push_back(index); });
+        auto* box = new aurore::Box(aurore::Axis::COLUMN);
+        box->setPadding(40);
+        box->setAlignItems(aurore::AlignItems::FLEX_START);
+        box->addView(control);
+        h.push(new aurore::Activity(box));
+        h.settle();
+        // The same width for each
+        AURORE_CHECK_EQ(control->getSegment(0)->getWidth(), control->getSegment(2)->getWidth());
+
+        // Moving the focus selects nothing, A does
+        aurore::Application::giveFocus(control->getSegment(0));
+        h.tap(aurore::BUTTON_NAV_RIGHT);
+        AURORE_CHECK(aurore::Application::getCurrentFocus() == control->getSegment(1));
+        AURORE_CHECK_EQ(control->getSelected(), 0);
+        h.tap(aurore::BUTTON_A);
+        h.settle();
+        AURORE_CHECK_EQ(control->getSelected(), 1);
+        AURORE_CHECK(fired == std::vector<size_t> { 1 });
+        AURORE_CHECK(control->getSegment(1)->isAccessibilitySelected() && !control->getSegment(0)->isAccessibilitySelected());
+        // Again: nothing new; by the app: no event; out of range: ignored
+        h.tap(aurore::BUTTON_A);
+        control->setSelected(2);
+        control->setSelected(7);
+        h.settle();
+        AURORE_CHECK_EQ(control->getSelected(), 2);
+        AURORE_CHECK(fired == std::vector<size_t> { 1 });
+        AURORE_CHECK(control->getDefaultFocus() == control->getSegment(2));
+        resetProfile();
+    }
+}
+
+AURORE_TEST(progress_and_segments_in_xml)
+{
+    Harness h;
+    auto* box = dynamic_cast<aurore::Box*>(aurore::View::createFromXMLString(
+        "<aurore:Box axis=\"column\"><aurore:ProgressBar id=\"bar\" value=\"1.5\"/><aurore:ProgressBar id=\"busy\" indeterminate=\"true\"/>"
+        "<aurore:SegmentedControl id=\"segments\" selected=\"1\"><aurore:Segment label=\"One\"/><aurore:Segment label=\"Two\"/></aurore:SegmentedControl></aurore:Box>"));
+    h.push(new aurore::Activity(box));
+    h.settle();
+    auto* bar      = dynamic_cast<aurore::ProgressBar*>(box->getView("bar"));
+    auto* busy     = dynamic_cast<aurore::ProgressBar*>(box->getView("busy"));
+    auto* segments = dynamic_cast<aurore::SegmentedControl*>(box->getView("segments"));
+    AURORE_CHECK(bar && bar->getValue() == 1.0f);
+    AURORE_CHECK_EQ(bar->getAccessibilityValue(), aurore::accessibilityPercent(1));
+    AURORE_CHECK(busy && busy->isIndeterminate() && busy->getAccessibilityValue().empty());
+    AURORE_CHECK(segments && segments->getSegmentCount() == 2 && segments->getSelected() == 1);
+}
+
+AURORE_TEST(edited_text_is_selected_whole)
+{
+    for (const char* kit : { "", "fluent" })
+    {
+        Harness h;
+        if (*kit)
+            useKit(kit);
+        auto* dialog = new aurore::EditTextDialog();
+        auto* mark   = new aurore::Box(); // Cadran leaves it alone
+        mark->setId("cadran_dialog");
+        mark->setVisibility(aurore::Visibility::GONE);
+        dialog->addView(mark);
+        dialog->selectAll(); // nothing yet
+        AURORE_CHECK(!dialog->isAllSelected());
+        dialog->setText("Paper Kingdom");
+        dialog->setCursor(std::to_underlying(aurore::CursorPosition::END));
+        h.push(new aurore::Activity(dialog));
+        h.settle();
+        AURORE_CHECK((dialog->getField() != nullptr) == (*kit != 0));
+        aurore::test::Image before = h.screenshot();
+        dialog->selectAll();
+        AURORE_CHECK(dialog->isAllSelected());
+        h.step(1);
+        AURORE_CHECK(aurore::test::compareImages(h.screenshot(), before).differingPixels > 500);
+        // Taken once, by the key that replaces it
+        AURORE_CHECK(dialog->takeSelection() && !dialog->takeSelection() && !dialog->isAllSelected());
+        dialog->selectAll();
+        dialog->setText("");
+        AURORE_CHECK(!dialog->isAllSelected());
+        resetProfile();
+    }
+}
+
+AURORE_TEST(menu_corners_follow_the_profile)
+{
+    for (const auto& [profile, corner] : { std::pair { "windows", 8.0f }, { "android", 4.0f }, { "aurore", 16.0f } })
+    {
+        Harness h;
+        aurore::Application::forceProfile(profile);
+        aurore::Application::refreshProfile();
+        AURORE_CHECK_EQ(aurore::Application::getStyle()["aurore/menu/corner_radius"], corner);
+        resetProfile();
+    }
 }

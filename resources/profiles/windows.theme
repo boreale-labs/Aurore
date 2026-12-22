@@ -23,6 +23,9 @@ switch = fluent
 checkbox = fluent
 radio = fluent
 slider = fluent
+field = fluent
+progress = fluent
+segmented = fluent
 
 [behavior]
 glyphs = auto
@@ -67,6 +70,7 @@ sheet_out = 150 bezier(1, 0, 1, 1)
 toggle = 367 bezier(0.1, 0.9, 0.2, 1)
 check = 167 bezier(0, 0, 0, 1)
 radio = 250 bezier(0, 0, 0, 1)
+segment = 167 bezier(0, 0, 0, 1)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): WinUI 3's ScrollBar and InteractionTracker
@@ -105,6 +109,11 @@ sheet_scrim = 0.3, 0.3
 toast = 0 0 2 0 0.12 0.24, 0 4 8 0 0.14 0.28
 
 [metrics]
+
+# Context menu: WinUI 3's OverlayCornerRadius and ControlCornerRadius, items 4 from the sides
+aurore/menu/corner_radius = 8
+aurore/menu/item_radius = 4
+aurore/menu/padding = 4
 
 # Notification
 aurore/notification/width = 320

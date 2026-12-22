@@ -22,6 +22,9 @@ switch = uikit
 checkbox = uikit
 radio = uikit
 slider = uikit
+field = uikit
+progress = uikit
+segmented = uikit
 
 [behavior]
 # UIKit's caret is not published: the core's blink stands in for it
@@ -63,6 +66,7 @@ sheet_out = spring(333, 1)
 toggle = spring-bounce(0.5, 0.15)
 check = spring-bounce(0.5, 0)
 radio = spring-bounce(0.5, 0)
+segment = spring-bounce(0.5, 0.15)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): UIScrollView's deceleration, rubber band and indicator
@@ -95,6 +99,12 @@ sheet_tone = 0, 10.3
 sheet_scrim = 0.2, 0.48
 
 [metrics]
+
+# Context menu: measured on the HIG's figure of the menu layouts
+aurore/menu/corner_radius = 12
+aurore/menu/item_radius = 7
+aurore/menu/padding = 5
+
 aurore/button/padding_top_bottom = 14
 aurore/button/padding_sides = 24
 aurore/button/border_thickness = 1

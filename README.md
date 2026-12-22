@@ -144,7 +144,7 @@ Side by side with borealis, change by change: [aurore.boreale.dev/borealis/](htt
 | Classes of screen width (compact, medium, expanded), and attributes for one of them | `compact:`, `medium:`, `expanded:` (XML) · `Application::getWidthClass` |
 | A small screen's design size, density and text scale in one go | `Application::usePreset(PRESET_SMALL_SCREEN)` · `Platform::getLayoutPreset` · `AURORE_PRESET` |
 | A look per platform as data: components' variants, behavior, system providers | `Application::setProfile` · `Platform::getNativeProfile` · `Application::getSystemProfile` (windows, macos, gnome) · `AURORE_PROFILE` ([docs/profiles.md](docs/profiles.md)) |
-| The platform's own switch, check box, radio button and slider, to its toolkit's measures (WinUI 3, macOS, iOS, Material 3, libadwaita, Breeze) | the `switch`, `checkbox`, `radio` and `slider` slots of a profile · `BooleanCell::setControl` · `control="checkbox"` in XML ([docs/profiles.md](docs/profiles.md#controls)) |
+| The platform's own switch, check box, radio button, slider, text field, progress bar, spinner and segmented control, to its toolkit's measures (WinUI 3, macOS, iOS, Material 3, libadwaita, Breeze) | the `switch`, `checkbox`, `radio`, `slider`, `field`, `progress` and `segmented` slots of a profile · `ProgressBar`, `SegmentedControl` · `BooleanCell::setControl` · `control="checkbox"` in XML ([docs/profiles.md](docs/profiles.md#controls)) |
 | The platform's own navigation: Android's bar and iOS's at the bottom, Windows' pane, iOS's large title that leaves with the page | the `sidebar` and `header` slots of a profile · `TabFrame::addTab(label, icon, …)` · `icon="home"` in XML ([docs/profiles.md](docs/profiles.md#navigation)) |
 | The platform's own motion: a duration and a Bezier or spring curve per role, from each guide's tokens; its page and dialog transitions; the system's "reduce motion" | `[motion]` and `page` in a profile · `Motion::duration` / `Motion::curve` · `Animatable::addStep(…, MotionCurve)` · `AURORE_REDUCE_MOTION` ([docs/profiles.md](docs/profiles.md)) |
 | The platform's own feedback: vibrations, the blink of the edit caret, the mouse pointer's shape, the system's sounds when the user asks | `caret`, `pointer`, `haptics` in a profile · `Application::playHaptic`, `setSystemSounds` · `View::setPointerShape`, `pointer="hand"` (XML) · `on_haptic` ([docs/profiles.md](docs/profiles.md#feedback-behavior)) |
@@ -155,6 +155,7 @@ Side by side with borealis, change by change: [aurore.boreale.dev/borealis/](htt
 | Horizontal gradient background, gradients from code | `background="horizontal_linear"` · `View::setBackgroundLinearGradient` |
 | `imageAlign` honoured for `FIT` and `FILL` | — |
 | Pictures larger than 4096×4096 pixels (or 16384 on a side) refused from their header, before decoding; PNG and JPEG only | `NVG_MAX_IMAGE_PIXELS`, `nvgDecodeImage`, `nvgDecodeImageMem` |
+| A text selected whole in the dialog it is typed in (Ctrl+A, Cmd+A) | `EditTextDialog::selectAll` · `Label::setSelected` |
 | A spinner's own colour | `ProgressSpinner::setColor` |
 | Toasts styled by the theme, with an optional icon | `aurore/notification/background`, `…/text`, `…/corner_radius`, `…/spacing`, `…/margin_top`, `…/margin_right` · `Application::notify(text, leading)` |
 | The footer's clock in hours and minutes | — |

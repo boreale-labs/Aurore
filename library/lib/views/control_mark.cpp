@@ -10,124 +10,13 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/dynamic_color.hpp>
 
+#include "control_paint.hpp"
+
 namespace aurore
 {
 
 namespace
 {
-    float markClamp(float v) { return std::clamp(v, 0.0f, 1.0f); }
-    float markMix(float from, float to, float t) { return from + (to - from) * t; }
-
-    NVGcolor markColor(uint32_t rgb, float alpha = 1.0f)
-    {
-        return nvgRGBAf(((rgb >> 16) & 0xff) / 255.0f, ((rgb >> 8) & 0xff) / 255.0f, (rgb & 0xff) / 255.0f, alpha);
-    }
-
-    NVGcolor markFade(NVGcolor color, float alpha)
-    {
-        color.a *= alpha;
-        return color;
-    }
-
-    NVGcolor markMixColor(NVGcolor from, NVGcolor to, float t) { return nvgLerpRGBA(from, to, markClamp(t)); }
-
-    uint32_t markRgb(NVGcolor color)
-    {
-        auto byte = [](float v)
-        { return (uint32_t)std::lround(markClamp(v) * 255.0f); };
-        return (byte(color.r) << 16) | (byte(color.g) << 8) | byte(color.b);
-    }
-
-    float markLuminance(NVGcolor c) { return 0.299f * c.r + 0.587f * c.g + 0.114f * c.b; }
-
-    void markFillRect(NVGcontext* vg, float x, float y, float w, float h, float r, NVGcolor color)
-    {
-        if (color.a <= 0.0f || w <= 0.0f || h <= 0.0f)
-            return;
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, x, y, w, h, std::min(r, std::min(w, h) / 2));
-        nvgFillColor(vg, color);
-        nvgFill(vg);
-    }
-
-    // An outline of `width` inside the box
-    void markStrokeRect(NVGcontext* vg, float x, float y, float w, float h, float r, float width, NVGcolor color)
-    {
-        if (color.a <= 0.0f || width <= 0.0f)
-            return;
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, x + width / 2, y + width / 2, w - width, h - width, std::max(0.0f, std::min(r, std::min(w, h) / 2) - width / 2));
-        nvgStrokeColor(vg, color);
-        nvgStrokeWidth(vg, width);
-        nvgStroke(vg);
-    }
-
-    // A soft shadow under a shape that covers it
-    void markShadow(NVGcontext* vg, float x, float y, float w, float h, float r, float offset, float blur, float alpha)
-    {
-        r              = std::min(r, std::min(w, h) / 2);
-        NVGpaint paint = nvgBoxGradient(vg, x, y + offset, w, h, r, blur, nvgRGBAf(0, 0, 0, alpha), nvgRGBAf(0, 0, 0, 0));
-        nvgBeginPath(vg);
-        nvgRect(vg, x - blur, y - blur + std::min(0.0f, offset), w + blur * 2, h + blur * 2 + std::fabs(offset));
-        nvgFillPaint(vg, paint);
-        nvgFill(vg);
-    }
-
-    struct MarkPoint
-    {
-        float x, y;
-    };
-
-    // The check, drawn from its start up to `part` of its length
-    void markCheck(NVGcontext* vg, float x, float y, const MarkPoint (&p)[3], float part, float width, NVGlineCap cap, NVGcolor color)
-    {
-        if (part <= 0.0f || color.a <= 0.0f)
-            return;
-        const float first  = std::hypot(p[1].x - p[0].x, p[1].y - p[0].y);
-        const float second = std::hypot(p[2].x - p[1].x, p[2].y - p[1].y);
-        const float length = (first + second) * markClamp(part);
-        const float a = std::min(1.0f, length / first), b = std::max(0.0f, length - first) / second;
-        nvgSave(vg);
-        nvgLineCap(vg, cap);
-        nvgLineJoin(vg, cap == NVG_ROUND ? NVG_ROUND : NVG_MITER);
-        nvgBeginPath(vg);
-        nvgMoveTo(vg, x + p[0].x, y + p[0].y);
-        nvgLineTo(vg, x + markMix(p[0].x, p[1].x, a), y + markMix(p[0].y, p[1].y, a));
-        if (b > 0.0f)
-            nvgLineTo(vg, x + markMix(p[1].x, p[2].x, b), y + markMix(p[1].y, p[2].y, b));
-        nvgStrokeColor(vg, color);
-        nvgStrokeWidth(vg, width);
-        nvgStroke(vg);
-        nvgRestore(vg);
-    }
-
-    // Black on a light page, white on a dark one: how the toolkits tint what is off
-    NVGcolor markTint(const ControlColors& c, float onLight, float onDark)
-    {
-        return c.dark ? nvgRGBAf(1, 1, 1, onDark) : nvgRGBAf(0, 0, 0, onLight);
-    }
-
-    // Breeze's button, and the outline of a control on it (its frame contrast, 20 %)
-    NVGcolor breezeButton(const ControlColors& c) { return markColor(c.dark ? 0x292c30 : 0xfcfcfc); }
-    NVGcolor breezeOutline(const ControlColors& c) { return markMixColor(breezeButton(c), c.text, 0.2f); }
-
-    // The move to and from the hovered and pressed looks, which the toolkits
-    // write beside each control rather than in their motion tokens
-    MotionSpec markStateMotion(ControlKit kit)
-    {
-        switch (kit)
-        {
-            case ControlKit::FLUENT:
-                return { 83, MotionCurve::fromBezier(0, 0, 0, 1) };
-            case ControlKit::MATERIAL:
-                return parseMotionSpec("spring(1400, 0.9)").value();
-            case ControlKit::ADWAITA:
-                return { 200, MotionCurve::fromBezier(0.25f, 0.46f, 0.45f, 0.94f) };
-            default:
-                return { 100, MotionCurve::fromBezier(0.215f, 0.61f, 0.355f, 1) };
-        }
-    }
-
     // Material's roles that no theme key holds, from the accent. Kept: the
     // tones take a search each, and the accent rarely changes.
     struct MaterialInks

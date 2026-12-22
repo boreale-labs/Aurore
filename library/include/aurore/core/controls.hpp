@@ -3,11 +3,13 @@
 
 #pragma once
 
+#include <array>
 #include <string_view>
 
 /**
- * The measures of the switch, the check box, the radio button and the slider
- * of each platform, in logical pixels, as its own toolkit writes them
+ * The measures of the switch, the check box, the radio button, the slider, the
+ * text field, the progress bar and spinner and the segmented control of each
+ * platform, in logical pixels, as its own toolkit writes them
  * (docs/profiles.md, "Controls"). No window needed: the drawing is in
  * views/control_mark.hpp, and `ctest -R host_profile_reference` compares these
  * with the platforms' reference tables (tests/references/guides).
@@ -15,8 +17,8 @@
 namespace aurore
 {
 
-/// Whose controls: the value of the `switch`, `checkbox`, `radio` and `slider`
-/// slots of a profile's `[components]`.
+/// Whose controls: the value of the `switch`, `checkbox`, `radio`, `slider`,
+/// `field`, `progress` and `segmented` slots of a profile's `[components]`.
 enum class ControlKit
 {
     NONE, ///< no such slot, or an unknown value: Aurore's own look
@@ -74,15 +76,91 @@ struct SliderSpec
     float stop; ///< the dot at the end of the track, 0 for none
 };
 
+/// A text field, and the caret and the selection of the text edited in it
+struct FieldSpec
+{
+    float height; ///< with one line of text
+    float padding; ///< between its sides and the text
+    float radius, radiusBottom; ///< its upper and lower corners
+    float border; ///< the outline at rest (Material's: the line under it), 0 for none
+    float focusBorder; ///< what shows that it is edited: a line under it, an outline or a ring
+    float caretWidth;
+    float selection; ///< the opacity of the accent behind the selected text
+    bool inRow; ///< a settings row shows its value in a field, rather than as plain text
+};
+
+/// A progress bar
+struct ProgressBarSpec
+{
+    float height; ///< the bar's
+    float radius;
+    float track, trackRadius; ///< what is left to do, centred in the height
+    float gap; ///< left free between the two
+    float stop; ///< the dot at the end of the track, 0 for none
+    float cycle; ///< ms the bar of an unknown length takes to loop
+};
+
+/// A spinner: what turns while the time left is unknown
+struct SpinnerSpec
+{
+    float size; ///< its own size, the one its stroke is given for
+    float stroke;
+    int spokes; ///< spokes that light up in turn, 0 for an arc
+    float cycle; ///< ms it takes to loop
+};
+
+/// A segmented control: one of several, side by side
+struct SegmentedSpec
+{
+    float height;
+    float inset; ///< around the segments, inside the track
+    float radius; ///< the track's corners
+    float selectedRadius; ///< the corners of the selected segment's mark
+    float border; ///< the outline, 0 for none
+    float padding; ///< on each side of a segment's text
+    float gap; ///< between two segments
+    float divider; ///< the height of the line between two segments, 0 for none
+    float pillWidth, pillHeight; ///< the mark under the selected segment, 0 when it is filled
+    bool slides; ///< the mark goes from one segment to the other
+};
+
 /// The specs of a kit; ControlKit::NONE has none and must not be asked for.
 const SwitchSpec& switchSpec(ControlKit kit);
 const MarkSpec& checkBoxSpec(ControlKit kit);
 const MarkSpec& radioSpec(ControlKit kit);
 const SliderSpec& sliderSpec(ControlKit kit);
+const FieldSpec& fieldSpec(ControlKit kit);
+const ProgressBarSpec& progressBarSpec(ControlKit kit);
+const SpinnerSpec& spinnerSpec(ControlKit kit);
+const SegmentedSpec& segmentedSpec(ControlKit kit);
 
 /// Where the centre of a switch's knob is, from its left edge: `on` from 0 to
 /// 1 (a spring goes past), `width` the knob's at that moment. A knob that
 /// grows when pressed keeps the side it rests against.
 float switchKnobCentre(const SwitchSpec& spec, float on, float width);
+
+/// A piece of a progress bar, from 0 to 1 of its width; empty when `to` <= `from`
+struct ProgressRun
+{
+    float from, to;
+};
+
+/// What is lit of a bar of an unknown length, `phase` from 0 to 1 of its loop.
+/// Breeze's is lit from one end to the other, by stripes that move
+/// (PROGRESS_STRIPE).
+std::array<ProgressRun, 2> progressRuns(ControlKit kit, float phase);
+
+/// The length of one stripe of Breeze's bar: it moves by two in a loop
+inline constexpr float PROGRESS_STRIPE = 14;
+
+/// The arc of a spinner, clockwise from the top, in radians
+struct SpinnerArc
+{
+    float start, sweep;
+};
+
+/// The arc `phase` (0 to 1) into the loop, for a kit with no spokes. Breeze
+/// turns an icon: the arc is that icon's, and only its start moves.
+SpinnerArc spinnerArc(ControlKit kit, float phase);
 
 } // namespace aurore

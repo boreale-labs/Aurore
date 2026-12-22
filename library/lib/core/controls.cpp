@@ -4,8 +4,12 @@
 #include <aurore/core/controls.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <iterator>
+#include <numbers>
+
+#include <aurore/core/curve.hpp>
 
 namespace aurore
 {
@@ -52,10 +56,60 @@ namespace
         { .height = 20, .track = 6, .trackRadius = 3, .thumbWidth = 18, .thumbHeight = 18, .thumbPressedWidth = 18, .gap = 0, .innerCorner = 0, .dot = 0, .dotHover = 0, .dotPressed = 0, .stop = 0 },
     };
 
+    constexpr FieldSpec FIELDS[] = {
+        { .height = 32, .padding = 10, .radius = 4, .radiusBottom = 4, .border = 1, .focusBorder = 2, .caretWidth = 1, .selection = 1, .inRow = true },
+        // A form of macOS or iOS writes the value on the row itself, with no box
+        { .height = 21, .padding = 4, .radius = 0, .radiusBottom = 0, .border = 0.5f, .focusBorder = 3, .caretWidth = 2, .selection = 0.3f, .inRow = false },
+        { .height = 34, .padding = 7, .radius = 6, .radiusBottom = 6, .border = 0.5f, .focusBorder = 0, .caretWidth = 2, .selection = 0.2f, .inRow = false },
+        { .height = 56, .padding = 16, .radius = 4, .radiusBottom = 0, .border = 1, .focusBorder = 2, .caretWidth = 2, .selection = 0.4f, .inRow = false },
+        { .height = 34, .padding = 9, .radius = 9, .radiusBottom = 9, .border = 0, .focusBorder = 2, .caretWidth = 1, .selection = 0.3f, .inRow = true },
+        { .height = 32, .padding = 6, .radius = 5, .radiusBottom = 5, .border = 1, .focusBorder = 1, .caretWidth = 1, .selection = 1, .inRow = true },
+    };
+
+    constexpr ProgressBarSpec PROGRESS_BARS[] = {
+        { .height = 3, .radius = 1.5f, .track = 1, .trackRadius = 0.5f, .gap = 0, .stop = 0, .cycle = 2000 },
+        { .height = 6, .radius = 3, .track = 6, .trackRadius = 3, .gap = 0, .stop = 0, .cycle = 1500 },
+        { .height = 6, .radius = 3, .track = 6, .trackRadius = 3, .gap = 0, .stop = 0, .cycle = 1500 },
+        { .height = 4, .radius = 2, .track = 4, .trackRadius = 2, .gap = 4, .stop = 4, .cycle = 1750 },
+        { .height = 8, .radius = 4, .track = 8, .trackRadius = 4, .gap = 0, .stop = 0, .cycle = 2000 },
+        { .height = 6, .radius = 3, .track = 6, .trackRadius = 3, .gap = 0, .stop = 0, .cycle = 800 },
+    };
+
+    constexpr SpinnerSpec SPINNERS[] = {
+        { .size = 32, .stroke = 4, .spokes = 0, .cycle = 2000 },
+        { .size = 16, .stroke = 2, .spokes = 8, .cycle = 1000 },
+        { .size = 16, .stroke = 2, .spokes = 8, .cycle = 1000 },
+        { .size = 40, .stroke = 4, .spokes = 0, .cycle = 6000 },
+        // 53 turns of 1200 ms: when the turn and the arc's own loop (2.65 pi) meet again
+        { .size = 64, .stroke = 8, .spokes = 0, .cycle = 63600 },
+        { .size = 36, .stroke = 3, .spokes = 0, .cycle = 2000 },
+    };
+
+    constexpr SegmentedSpec SEGMENTED[] = {
+        { .height = 40, .inset = 0, .radius = 4, .selectedRadius = 1.5f, .border = 0, .padding = 12, .gap = 0, .divider = 0, .pillWidth = 16, .pillHeight = 3, .slides = false },
+        { .height = 22, .inset = 0, .radius = 5, .selectedRadius = 0, .border = 0.5f, .padding = 12, .gap = 0, .divider = 14, .pillWidth = 0, .pillHeight = 0, .slides = false },
+        { .height = 32, .inset = 3, .radius = 16, .selectedRadius = 13, .border = 0, .padding = 12, .gap = 0, .divider = 13, .pillWidth = 0, .pillHeight = 0, .slides = true },
+        { .height = 40, .inset = 0, .radius = 20, .selectedRadius = 0, .border = 1, .padding = 12, .gap = 0, .divider = 40, .pillWidth = 0, .pillHeight = 0, .slides = false },
+        { .height = 34, .inset = 3, .radius = 9, .selectedRadius = 6, .border = 0, .padding = 8, .gap = 3, .divider = 22, .pillWidth = 0, .pillHeight = 0, .slides = false },
+        { .height = 36, .inset = 0, .radius = 5, .selectedRadius = 5, .border = 1, .padding = 8, .gap = 4, .divider = 0, .pillWidth = 0, .pillHeight = 0, .slides = true },
+    };
+
     constexpr std::string_view KITS[] = { "fluent", "appkit", "uikit", "material", "adwaita", "breeze" };
 
     static_assert(std::size(SWITCHES) == std::size(KITS) && std::size(CHECK_BOXES) == std::size(KITS)
-        && std::size(RADIOS) == std::size(KITS) && std::size(SLIDERS) == std::size(KITS));
+        && std::size(RADIOS) == std::size(KITS) && std::size(SLIDERS) == std::size(KITS)
+        && std::size(FIELDS) == std::size(KITS) && std::size(PROGRESS_BARS) == std::size(KITS)
+        && std::size(SPINNERS) == std::size(KITS) && std::size(SEGMENTED) == std::size(KITS));
+
+    // How far `ms` is between two times, from 0 to 1, along a curve
+    float controlPart(float ms, float from, float to, const MotionCurve& curve)
+    {
+        return curve.at(std::clamp((ms - from) / (to - from), 0.0f, 1.0f));
+    }
+
+    float controlMix(float from, float to, float t) { return from + (to - from) * t; }
+
+    float controlSine(float t) { return (1 - std::cos(std::numbers::pi_v<float> * std::clamp(t, 0.0f, 1.0f))) / 2; }
 
     size_t controlKitIndex(ControlKit kit)
     {
@@ -75,6 +129,10 @@ const SwitchSpec& switchSpec(ControlKit kit) { return SWITCHES[controlKitIndex(k
 const MarkSpec& checkBoxSpec(ControlKit kit) { return CHECK_BOXES[controlKitIndex(kit)]; }
 const MarkSpec& radioSpec(ControlKit kit) { return RADIOS[controlKitIndex(kit)]; }
 const SliderSpec& sliderSpec(ControlKit kit) { return SLIDERS[controlKitIndex(kit)]; }
+const FieldSpec& fieldSpec(ControlKit kit) { return FIELDS[controlKitIndex(kit)]; }
+const ProgressBarSpec& progressBarSpec(ControlKit kit) { return PROGRESS_BARS[controlKitIndex(kit)]; }
+const SpinnerSpec& spinnerSpec(ControlKit kit) { return SPINNERS[controlKitIndex(kit)]; }
+const SegmentedSpec& segmentedSpec(ControlKit kit) { return SEGMENTED[controlKitIndex(kit)]; }
 
 float switchKnobCentre(const SwitchSpec& spec, float on, float width)
 {
@@ -84,6 +142,84 @@ float switchKnobCentre(const SwitchSpec& spec, float on, float width)
         inset = std::max(0.0f, width - spec.knobPressed) / 2;
     float from = spec.travelStart + inset, to = spec.width - spec.travelStart - inset;
     return from + (to - from) * on;
+}
+
+std::array<ProgressRun, 2> progressRuns(ControlKit kit, float phase)
+{
+    const float ms = std::clamp(phase, 0.0f, 1.0f) * progressBarSpec(kit).cycle;
+    auto run       = [](float from, float to)
+    { return ProgressRun { std::clamp(from, 0.0f, 1.0f), std::clamp(to, 0.0f, 1.0f) }; };
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+        {
+            // Two bars, 40 and 60 % of the width, that cross one after the other
+            static const MotionCurve curve = MotionCurve::fromBezier(0.4f, 0, 0.6f, 1);
+            const float first              = controlMix(-1.0f, 3.0f, controlPart(ms, 0, 1500, curve)) * 0.4f;
+            const float second             = controlMix(-1.5f, 1.66f, controlPart(ms, 750, 2000, curve)) * 0.6f;
+            return { run(first, first + 0.4f), run(second, second + 0.6f) };
+        }
+        case ControlKit::MATERIAL:
+        {
+            static const MotionCurve curve = MotionCurve::fromBezier(0.3f, 0, 0.8f, 0.15f);
+            return { run(controlPart(ms, 250, 1250, curve), controlPart(ms, 0, 1000, curve)),
+                run(controlPart(ms, 900, 1750, curve), controlPart(ms, 650, 1500, curve)) };
+        }
+        case ControlKit::ADWAITA:
+        {
+            // A fifth of the bar, there and back
+            const float there = 1 - std::fabs(2 * phase - 1);
+            return { run(there * 0.8f, there * 0.8f + 0.2f), run(0, 0) };
+        }
+        case ControlKit::BREEZE:
+            return { run(0, 1), run(0, 0) };
+        default:
+        {
+            // The light that crosses it, a third of the bar behind its front
+            const float front = controlMix(0, 4.0f / 3, phase);
+            return { run(front - 1.0f / 3, front), run(0, 0) };
+        }
+    }
+}
+
+SpinnerArc spinnerArc(ControlKit kit, float phase)
+{
+    constexpr float PI = std::numbers::pi_v<float>;
+    const float t      = std::clamp(phase, 0.0f, 1.0f);
+    const float ms     = t * spinnerSpec(kit).cycle;
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+        {
+            // From nothing to half a turn and back, over 450 then 630 degrees
+            const float half = t < 0.5f ? t * 2 : t * 2 - 1;
+            return { t < 0.5f ? 2.5f * PI * half : controlMix(2.5f * PI, 6 * PI, half), PI * (t < 0.5f ? half : 1 - half) };
+        }
+        case ControlKit::MATERIAL:
+        {
+            static const MotionCurve turn = MotionCurve::fromBezier(0.05f, 0.7f, 0.1f, 1);
+            static const MotionCurve grow = MotionCurve::fromBezier(0.2f, 0, 0, 1);
+            const float quarter           = std::min(3.0f, std::floor(ms / 1500));
+            const float extra             = (quarter + controlPart(ms, quarter * 1500, quarter * 1500 + 300, turn)) * PI / 2;
+            const float part              = ms < 3000 ? controlMix(0.1f, 0.87f, controlPart(ms, 0, 3000, grow)) : controlMix(0.87f, 0.1f, (ms - 3000) / 3000);
+            return { 6 * PI * t + extra, part * 2 * PI };
+        }
+        case ControlKit::ADWAITA:
+        {
+            // The front of the arc runs over 1.1 pi, its tail follows over
+            // 1.35 pi, 0.7 pi before the front is there; both rest 0.9 pi.
+            constexpr float LEAST = 0.015f * PI, MOST = 0.9f * PI;
+            constexpr float EXTEND = 1.1f * PI, CONTRACT = 1.35f * PI, OVERLAP = 0.7f * PI, LOOP = 2.65f * PI;
+            const float turned = ms / 1200 * 2 * PI;
+            const float angle  = std::fmod(turned, LOOP);
+            const float front  = controlSine(angle / EXTEND);
+            const float tail   = controlSine((angle - EXTEND + OVERLAP) / CONTRACT);
+            const float start  = turned + 0.35f * PI + (MOST - LEAST) * tail - angle * MOST / LOOP;
+            return { std::fmod(start + PI / 2, 2 * PI), LEAST + (MOST - LEAST) * (front - tail) };
+        }
+        default:
+            return { 2 * PI * t, 1.5f * PI };
+    }
 }
 
 } // namespace aurore

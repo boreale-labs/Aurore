@@ -55,8 +55,9 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
     this->setAlignItems(AlignItems::CENTER);
     this->setPaddingLeft(14);
     this->setPaddingRight(14);
-    this->setCornerRadius(10);
-    this->setHighlightCornerRadius(10);
+    const float corner = Application::getStyle()["aurore/menu/item_radius"];
+    this->setCornerRadius(corner);
+    this->setHighlightCornerRadius(corner);
 
     if (icon)
     {
@@ -92,8 +93,9 @@ ContextMenu::ContextMenu(View* anchor)
     this->panel = new Box(Axis::COLUMN);
     this->panel->setPositionType(PositionType::ABSOLUTE);
     this->panel->setWidth(MENU_WIDTH);
-    this->panel->setPadding(8);
-    this->panel->setCornerRadius(16);
+    Style style = Application::getStyle();
+    this->panel->setPadding(style["aurore/menu/padding"]);
+    this->panel->setCornerRadius(style["aurore/menu/corner_radius"]);
     this->panel->setThemeColor("backgroundColor", "aurore/background");
     this->panel->setThemeColor("borderColor", "aurore/sidebar/separator");
     this->panel->setBorderThickness(1);

@@ -11,6 +11,9 @@ namespace aurore
 namespace
 {
     const std::string CHEVRON = "\u203a";
+
+    // A field's in a row: the value of a setting, a few words
+    constexpr float FIELD_WIDTH = 200;
 }
 
 constexpr std::string_view detailCellXML = R"xml(
@@ -72,6 +75,39 @@ DetailCell::DetailCell()
 void DetailCell::setOpens(bool opens)
 {
     this->chevron->setVisibility(opens ? Visibility::VISIBLE : Visibility::GONE);
+}
+
+void DetailCell::setFieldShown(bool shown)
+{
+    const ControlKit kit = shown ? ControlField::kitOf() : ControlKit::NONE;
+    const bool wanted    = kit != ControlKit::NONE && fieldSpec(kit).inRow;
+    if (wanted == (this->field != nullptr))
+        return;
+    size_t at      = 0;
+    View* standing = this->field ? (View*)this->field : (View*)this->detail.getView();
+    while (at < this->getChildren().size() && this->getChildren()[at] != standing)
+        at++;
+    if (at == this->getChildren().size()) // moved by the app
+        return;
+    if (wanted)
+    {
+        this->removeView(this->detail, false);
+        this->field = new ControlField(kit);
+        this->field->setWidth(FIELD_WIDTH);
+        this->field->setShrink(0);
+        this->field->setLabel(this->detail);
+        this->field->setOwner(this);
+        this->addView(this->field, at);
+        return;
+    }
+    this->field->removeView(this->detail, false);
+    this->removeView(this->field);
+    this->field = nullptr;
+    this->detail->setWidth(View::AUTO);
+    this->detail->setShrink(0);
+    this->detail->setGrow(0);
+    this->detail->setHorizontalAlign(HorizontalAlign::RIGHT);
+    this->addView(this->detail, at);
 }
 
 bool DetailCell::getOpens()

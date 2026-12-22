@@ -22,6 +22,9 @@ switch = adwaita
 checkbox = adwaita
 radio = adwaita
 slider = adwaita
+field = adwaita
+progress = adwaita
+segmented = adwaita
 
 [behavior]
 glyphs = auto
@@ -53,6 +56,7 @@ sheet_out = spring(400, 0.8)
 toggle = 100 bezier(0.215, 0.61, 0.355, 1)
 check = 200 bezier(0.25, 0.46, 0.45, 0.94)
 radio = 200 bezier(0.25, 0.46, 0.45, 0.94)
+segment = 200 bezier(0.25, 0.46, 0.45, 0.94)
 
 [type]
 # libadwaita style classes at 96 dpi (.body 11 pt = 15 px, .caption 9 pt, .heading bold, .title-3/-2/-1
@@ -102,6 +106,11 @@ sheet_tone = 0, 9.4
 sheet_scrim = 0.14, 0.5
 
 [metrics]
+
+# Context menu: libadwaita's $popover_radius, $menu_radius and $menu_margin
+aurore/menu/corner_radius = 15
+aurore/menu/item_radius = 9
+aurore/menu/padding = 6
 
 # Notification
 aurore/notification/width = 340
