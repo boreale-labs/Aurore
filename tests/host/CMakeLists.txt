@@ -76,6 +76,13 @@ aurore_host_test(motion motion_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/
     ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp ${AURORE_PROFILES_SRC})
 target_include_directories(aurore_host_motion PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
 
+# How a list moves: flings, edges and wheel against the platforms' formulas, the
+# `[scroll]` section of a profile and the system's wheel lines
+aurore_host_test(scroll scroll_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/scroll_physics.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/curve.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/motion.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/logger.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp)
+target_include_directories(aurore_host_scroll PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
+
 # The gap test: each native profile against its design guide's reference table
 # (tests/references/guides/<id>.json)
 aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/type_scale.cpp

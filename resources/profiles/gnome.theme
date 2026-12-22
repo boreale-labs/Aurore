@@ -51,6 +51,28 @@ subtitle = 17, 24, 400
 title = 20, 26, 800
 title_large = 27, 34, 800
 
+[scroll]
+# How a list moves and its bar (docs/profiles.md, "Scrolling"): GTK 4's kinetic scrolling, libadwaita's scrollbar
+fling = decay(4)
+overscroll = glow(100, 50)
+bounce = spring(100, 1)
+wheel = page(0.6667)
+wheel_elastic = 1
+bar_width = 3
+bar_width_hover = 8
+bar_margin = 4
+bar_margin_hover = 8
+bar_inset = 9
+bar_min_length = 40
+bar_opacity = 0.2
+bar_opacity_hover = 0.4
+bar_track_opacity = 0.1
+bar_show = pointer
+bar_delay = 2000
+bar_fade = 1000 cubic-out
+bar_fade_in = 1000 cubic-out
+bar_resize = 200 linear
+
 [metrics]
 
 # Notification

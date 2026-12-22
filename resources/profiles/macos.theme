@@ -52,6 +52,24 @@ page_out = spring-bounce(0.5, 0)
 dialog = spring-bounce(0.5, 0.15)
 sheet = spring-bounce(0.5, 0)
 
+[scroll]
+# How a list moves and its bar (docs/profiles.md, "Scrolling"): AppKit's elastic edges and overlay scroller
+fling = decay(2.002)
+overscroll = rubber(0.55)
+bounce = decay(12.5, 0.31)
+wheel = px(10)
+wheel_elastic = 0.05
+bar_width = 7
+bar_width_hover = 11
+bar_margin = 3
+bar_inset = 1
+bar_min_length = 26
+bar_color = ink
+bar_opacity = 0.5
+bar_delay = 500
+bar_fade = 250 bezier(0.42, 0, 0.58, 1)
+bar_resize = 250 bezier(0.42, 0, 0.58, 1)
+
 [metrics]
 
 # Notification

@@ -130,6 +130,11 @@ add_executable(aurore_motion_tests unit/motion_tests.cpp)
 target_link_libraries(aurore_motion_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_motion_tests)
 
+# The platform's own scrolling: wheel, edges, flings and bar (`[scroll]` of a profile)
+add_executable(aurore_scroll_tests unit/scroll_tests.cpp)
+target_link_libraries(aurore_scroll_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_scroll_tests)
+
 # The classes of width: compact:, medium:, expanded: in XML
 add_executable(aurore_width_tests unit/width_tests.cpp)
 target_link_libraries(aurore_width_tests PRIVATE Aurore::test)

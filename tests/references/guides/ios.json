@@ -154,5 +154,77 @@
       "status": "documented",
       "source": "HIG, Typography (iOS built-in text styles): Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34, Large Title 34/41 bold"
     }
-  ]
+  ],
+  "scroll": {
+    "fling": {
+      "value": "decay(2.002)",
+      "status": "documented",
+      "source": "UIScrollView.DecelerationRate.normal, 0.998 a millisecond (Apple's documentation)"
+    },
+    "overscroll": {
+      "value": "rubber(0.55)",
+      "status": "documented",
+      "source": "UIScrollView's rubber band, coefficient 0.55 (measured by third parties, not published by Apple)"
+    },
+    "bounce": {
+      "value": "decay(9.902)",
+      "status": "documented",
+      "source": "Flutter, scroll_simulation.dart, read 2026-12-22: the speed halves every 0.07 s"
+    },
+    "wheel": {
+      "value": "px(10)",
+      "status": "documented",
+      "source": "A pointer's deltas are points; 10 a line, as on macOS"
+    },
+    "wheel_elastic": {
+      "value": "0.05",
+      "status": "documented",
+      "source": "As on macOS"
+    },
+    "bar_width": {
+      "value": "3",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 3"
+    },
+    "bar_margin": {
+      "value": "3",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 3"
+    },
+    "bar_inset": {
+      "value": "3",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 3"
+    },
+    "bar_min_length": {
+      "value": "36",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 36"
+    },
+    "bar_color": {
+      "value": "ink",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: black on light, white on dark"
+    },
+    "bar_opacity": {
+      "value": "0.35, 0.5",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 0x59000000 (light), 0x80FFFFFF (dark)"
+    },
+    "bar_delay": {
+      "value": "1200",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 1200 ms"
+    },
+    "bar_fade": {
+      "value": "250 bezier(0.4, 0, 0.2, 1)",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 250 ms, fastOutSlowIn"
+    },
+    "bar_fade_in": {
+      "value": "250 bezier(0.4, 0, 0.2, 1)",
+      "status": "documented",
+      "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 250 ms, fastOutSlowIn"
+    }
+  }
 }

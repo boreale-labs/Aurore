@@ -247,5 +247,102 @@
       "status": "official",
       "source": "Fluent 2 type ramp (fluent2.microsoft.design, Typography), WinUI 3 TextBlock styles: Caption 12/16, Body 14/20, BodyStrong 14/20 semibold, Subtitle 20/28 semibold, Title 28/36 semibold, TitleLarge 40/52 semibold (documented)"
     }
-  ]
+  ],
+  "scroll": {
+    "fling": {
+      "value": "decay(2.996)",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/ScrollPresenter/ScrollPresenter.cpp (microsoft-ui-xaml), read 2026-12-22: the InteractionTracker's default position inertia decay rate 0.95, v(t) = v0 * 0.05^t, so ln 20 a second"
+    },
+    "overscroll": {
+      "value": "none",
+      "status": "documented",
+      "source": "The content of a ScrollViewer stops at its edges with a mouse and a touchpad"
+    },
+    "wheel": {
+      "value": "lines(16)",
+      "status": "documented",
+      "source": "48 px for the default 3 lines a notch; the lines come from SPI_GETWHEELSCROLLLINES"
+    },
+    "wheel_motion": {
+      "value": "250 bezier(0, 0, 0, 1)",
+      "status": "chosen",
+      "source": "The wheel is animated, its duration is not published: this profile's `scroll` token of Fluent 2, until it is measured"
+    },
+    "bar_width": {
+      "value": "2",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: a thumb of 8 with a transparent stroke of 6 at rest"
+    },
+    "bar_width_hover": {
+      "value": "6",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: ScrollBarThumbStrokeThickness 6, the expanded thumb"
+    },
+    "bar_margin": {
+      "value": "3",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: the thumb in its ScrollBarSize of 12"
+    },
+    "bar_inset": {
+      "value": "12",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: the line buttons, ScrollBarSize 12 each, keep their place"
+    },
+    "bar_min_length": {
+      "value": "30",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: ScrollBarVerticalThumbMinHeight 30"
+    },
+    "bar_radius": {
+      "value": "3",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: ScrollBarCornerRadius 3"
+    },
+    "bar_color": {
+      "value": "ink",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: ControlStrongFillColorDefault, black on light and white on dark"
+    },
+    "bar_opacity": {
+      "value": "0.447, 0.545",
+      "status": "official",
+      "source": "WinUI 3, Common_themeresources_any.xaml, read 2026-12-22: ControlStrongFillColorDefault #72000000 (light), #8BFFFFFF (dark)"
+    },
+    "bar_show": {
+      "value": "pointer",
+      "status": "documented",
+      "source": "The mouse indicator shows when the pointer moves over the view"
+    },
+    "bar_delay": {
+      "value": "2000",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: ScrollBarContractDelay 2 s"
+    },
+    "bar_fade": {
+      "value": "83 linear",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: opacity changes over 83 ms"
+    },
+    "bar_fade_in": {
+      "value": "83 linear",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: opacity changes over 83 ms"
+    },
+    "bar_resize": {
+      "value": "167 bezier(0, 0, 0, 1)",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: 167 ms, KeySpline 0,0,0,1"
+    },
+    "bar_hover_delay": {
+      "value": "400",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: ScrollBarExpandBeginTime 0.40 s"
+    },
+    "bar_leave_delay": {
+      "value": "500",
+      "status": "official",
+      "source": "WinUI 3, controls/dev/CommonStyles/ScrollBar_themeresources.xaml (microsoft-ui-xaml), read 2026-12-22: ScrollBarContractBeginTime 0.50 s"
+    }
+  }
 }

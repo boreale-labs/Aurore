@@ -7,6 +7,7 @@
 #include <aurore/core/motion.hpp>
 #include <aurore/core/touch/scroll_gesture.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
+#include <aurore/views/native_scroll.hpp>
 #include <aurore/views/scrolling_frame.hpp>
 
 namespace aurore
@@ -30,6 +31,14 @@ ScrollingFrame::ScrollingFrame()
 
     addGestureRecognizer(new ScrollGestureRecognizer([this](PanGestureStatus state, Sound* soundToPlay)
         {
+        if (NativeScroll* native = this->nativeScroll())
+        {
+            if (state.state == GestureState::START && Application::getInputType() != InputType::TOUCH)
+                Application::giveFocus(this);
+            native->gesture(state);
+            return;
+        }
+
         if (state.state == GestureState::FAILED || state.state == GestureState::UNSURE || state.state == GestureState::INTERRUPTED)
         {
             // When a second finger is placed during a rubber-band drag the pan recognizer
@@ -160,6 +169,37 @@ ScrollingFrame::ScrollingFrame()
     setHideHighlightBorder(true);
 }
 
+NativeScroll* ScrollingFrame::nativeScroll()
+{
+    if (!NativeScroll::active())
+    {
+        if (this->native)
+        {
+            // Another profile: back to the usual scrolling
+            this->native.reset();
+            this->isRubberBanding = false;
+        }
+        return nullptr;
+    }
+    if (!this->native)
+        this->native = std::make_unique<NativeScroll>(NativeScroll::Host {
+            .view     = this,
+            .vertical = true,
+            .content  = [this]
+            { return this->getContentHeight(); },
+            .offset = [this]
+            { return (float)this->contentOffsetY; },
+            .move = [this](float offset, float over)
+            {
+                this->contentOffsetY.setEndCallback([](bool) {});
+                this->contentOffsetY.stop();
+                this->isRubberBanding = over != 0.0f;
+                this->contentOffsetY = offset + over;
+                this->scrollAnimationTick(); },
+        });
+    return this->native.get();
+}
+
 void ScrollingFrame::setupScrollingIndicator()
 {
     scrollingIndicator = new Rectangle();
@@ -199,6 +239,8 @@ void ScrollingFrame::updateScrollingIndicatior()
     float alpha = 0.3f;
     if (showsFocus)
         alpha = 1.0f;
+    else if (NativeScroll::active())
+        alpha = 0; // the platform's own bar is drawn over the content
     else if (autoHideScrollingIndicator && effects::still())
     {
         // The screenshots that compare: a frame taken before or after the
@@ -246,7 +288,7 @@ void ScrollingFrame::draw(NVGcontext* vg, float x, float y, float width, float h
     // active rubber-band drag, snap it back instantly.  This recovers from cases
     // where a running snap-back animation was killed by a tap gesture UNSURE event
     // that was then followed by a FAILED gesture (e.g., the user just tapped).
-    if (this->contentView && !isRubberBanding && !this->contentOffsetY.isRunning())
+    if (this->contentView && !isRubberBanding && !this->contentOffsetY.isRunning() && !(this->native && this->native->isBusy()))
     {
         float contentH  = getContentHeight();
         float btmLimit  = contentH - getScrollingAreaHeight();
@@ -267,8 +309,18 @@ void ScrollingFrame::draw(NVGcontext* vg, float x, float y, float width, float h
     float scrollingHeight = this->getScrollingAreaHeight();
     nvgIntersectScissor(vg, x, scrollingTop, this->getWidth(), scrollingHeight);
 
-    // Draw children
-    Box::draw(vg, x, y, width, height, style, ctx);
+    // Draw children, and what the platform draws at the edges and over them
+    if (NativeScroll* native = this->nativeScroll())
+    {
+        const Rect frame(x, y, width, height);
+        nvgSave(vg);
+        native->beforeContent(vg, frame);
+        Box::draw(vg, x, y, width, height, style, ctx);
+        nvgRestore(vg);
+        native->afterContent(vg, frame, showScrollingIndicator && !indicatorShowsFocus, autoHideScrollingIndicator);
+    }
+    else
+        Box::draw(vg, x, y, width, height, style, ctx);
 
     // Disable scissoring
     nvgRestore(vg);
@@ -490,6 +542,13 @@ void ScrollingFrame::prebakeScrolling()
 
 void ScrollingFrame::startScrolling(bool animated, float newScroll)
 {
+    if (this->native && this->native->isBusy())
+    {
+        // The focus or the app scrolls: the fling, or the edge, lets go
+        this->native->cancel();
+        this->isRubberBanding = false;
+    }
+
     if (newScroll == this->contentOffsetY)
         return;
 

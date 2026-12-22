@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <memory>
+
 #include <aurore/core/time.hpp>
 
 #include <aurore/core/animation.hpp>
@@ -12,6 +14,8 @@
 
 namespace aurore
 {
+
+class NativeScroll;
 
 /// How a ScrollingFrame follows the focus.
 enum class ScrollingBehavior
@@ -132,6 +136,10 @@ class ScrollingFrame : public Box
     void naturalScrollingBehaviour();
     void naturalScrollingButtonProcessing(FocusDirection focusDirection, bool* repeat);
     View* findTopMostFocusableView();
+
+    /// The platform's own scrolling (`[scroll]` of the profile), nullptr without one
+    NativeScroll* nativeScroll();
+    std::unique_ptr<NativeScroll> native;
 
     void setupScrollingIndicator();
     void updateScrollingIndicatior();
