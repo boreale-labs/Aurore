@@ -12,6 +12,7 @@ id = kde
 variants = light, dark
 
 [components]
+header = breeze
 sidebar = global-drawer
 dialog = breeze
 page = slide-fade
@@ -152,6 +153,8 @@ aurore/list/border = #dadcdf
 aurore/list/separator = #e7e9ea
 aurore/sidebar/edge = #b5b9bd
 aurore/dropdown/border = #c2c5c9
+# The bar over the pages: the Header set
+aurore/applet_frame/header_background = #dee0e2
 
 [dark]
 # The same keys, dark
@@ -192,6 +195,7 @@ aurore/list/border = #111214
 aurore/list/separator = #282b2f
 aurore/sidebar/edge = #4e5359
 aurore/dropdown/border = #474c51
+aurore/applet_frame/header_background = #292c30
 
 [metrics]
 

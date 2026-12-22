@@ -10,11 +10,16 @@
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/logger.hpp>
 #include <aurore/core/top_screen.hpp>
+#include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/core/util.hpp>
 #include <aurore/views/applet_frame.hpp>
 #include <aurore/views/dialog.hpp>
 #include <aurore/views/hint.hpp>
 #include <aurore/views/sidebar.hpp>
+#include <aurore/views/tab_frame.hpp>
+#include <aurore/views/theme_icon.hpp>
+
+#include "control_paint.hpp"
 
 using namespace aurore::literals;
 
@@ -103,6 +108,65 @@ class AppletFrame::LargeTitle : public Label
     }
 };
 
+// The way back of a platform's own bar: for the mouse and the finger. The pad
+// has its button for it, and does not stop here
+class AppletFrame::BackButton : public Box
+{
+  public:
+    BackButton(const HeaderBarSpec& spec, ControlKit kit, std::function<void()> tapped)
+        : Box(Axis::ROW)
+        , spec(spec)
+        , kit(kit)
+        , icon(makeIconLabel("arrow_back", spec.buttonIcon))
+    {
+        this->setId("aurore/applet_frame/back");
+        this->setAccessibilityRole(AccessibilityRole::BUTTON);
+        this->setAccessibilityLabel("hints/back"_i18n);
+        this->setDimensions(spec.button, spec.button);
+        this->setJustifyContent(JustifyContent::CENTER);
+        this->setAlignItems(AlignItems::CENTER);
+        this->setTracksPointer(true);
+        icon->setDimensions(spec.buttonIcon, spec.buttonIcon);
+        icon->setHorizontalAlign(HorizontalAlign::CENTER);
+        this->addView(icon);
+        this->addGestureRecognizer(new TapGestureRecognizer(this, tapped, TapGestureConfig(false, SOUND_NONE, SOUND_NONE, SOUND_BACK)));
+    }
+
+    // View::hitTest() leaves out what cannot take the focus
+    View* hitTest(Point point) override
+    {
+        if (this->getAlpha() == 0.0f || this->getVisibility() != Visibility::VISIBLE)
+            return nullptr;
+        return this->getFrame().pointInside(point) ? this : nullptr;
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override
+    {
+        const ControlColors c   = ControlColors::of(this->kit, ctx);
+        const MotionSpec motion = markStateMotion(this->kit);
+        this->hover.to(this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, Motion::scaled(motion.duration), motion.curve);
+        this->press.to(this->hasStyleState(StyleState::PRESSED) ? 1.0f : 0.0f, Motion::scaled(motion.duration), motion.curve);
+        const float over = markClamp(this->hover.get()), down = markClamp(this->press.get());
+        const float side = spec.buttonFill, left = x + (width - side) / 2, top = y + (height - side) / 2;
+        if (this->kit == ControlKit::BREEZE)
+        {
+            // A flat tool button: the outline comes with the pointer, a third of the accent with the press
+            markFillRect(vg, left, top, side, side, spec.buttonRadius, a(markFade(c.fill, 0.3f * down)));
+            markStrokeRect(vg, left, top, side, side, spec.buttonRadius, 1, a(markFade(c.fill, std::max(over, down))));
+        }
+        else
+            markFillRect(vg, left, top, side, side, spec.buttonRadius, a(markFade(c.text, markMix(0.07f * over, 0.16f, down))));
+        icon->setTextColor(c.text);
+        Box::draw(vg, x, y, width, height, style, ctx);
+    }
+
+  private:
+    const HeaderBarSpec& spec;
+    ControlKit kit;
+    Label* icon;
+    ControlTransition hover, press;
+};
+
 AppletFrame::AppletFrame()
 {
     this->inflateFromXMLString(appletFrameXML);
@@ -155,6 +219,8 @@ AppletFrame::AppletFrame()
 
     if (Application::getVariant("header") == "large-title")
         this->useLargeTitle();
+    else
+        this->useHeaderBar(parseControlKit(Application::getVariant("header")));
 }
 
 void AppletFrame::useLargeTitle()
@@ -200,11 +266,26 @@ void AppletFrame::useLargeTitle()
 
 void AppletFrame::useRegularHeader()
 {
-    if (!largeTitle)
+    if (!largeTitle && !bar)
         return;
-    this->setTitleList(nullptr);
-    this->removeView(largeTitle);
-    largeTitle = nullptr;
+    if (largeTitle)
+    {
+        this->setTitleList(nullptr);
+        this->removeView(largeTitle);
+        largeTitle = nullptr;
+    }
+    if (bar)
+    {
+        this->removeView(backButton);
+        this->removeView(pageTitle);
+        backButton = nullptr;
+        pageTitle  = nullptr;
+        bar        = nullptr;
+        icon->setDimensions(View::AUTO, View::AUTO);
+        title->setHeight(View::AUTO);
+        title->setTranslationY(0);
+        title->getParent()->setWidth(View::AUTO);
+    }
 
     Style appStyle    = Application::getStyle();
     const float inset = appStyle["aurore/applet_frame/header_padding_sides"], side = appStyle["aurore/applet_frame/padding_sides"];
@@ -292,11 +373,222 @@ void AppletFrame::updateLargeTitle()
     title->setAlpha(std::clamp(this->smallTitle.get(), 0.0f, 1.0f));
 }
 
+void AppletFrame::useHeaderBar(ControlKit kit)
+{
+    bar = headerBarSpec(kit);
+    if (!bar)
+        return;
+    barKit = kit;
+
+    header->setHeight(bar->height);
+    header->setMargins(0, 0, 0, 0);
+    header->setPaddingLeft(bar->margin);
+    header->setPaddingRight(bar->margin);
+    header->setLineBottom(0);
+    const float room = bar->height - bar->line;
+
+    // Placed by updateHeaderBar()
+    Box* row = title->getParent();
+    row->setPositionType(PositionType::ABSOLUTE);
+    row->setHeight(room);
+    row->setPaddingTop(0);
+    row->setPaddingBottom(0);
+    row->setAlignItems(AlignItems::CENTER);
+    title->setMarginTop(0);
+    title->setFontSize(bar->titleSize);
+    title->setFontWeight(bar->titleWeight);
+    title->setSingleLine(true);
+    title->setShrink(1);
+    title->setHeight(room); // its line in the middle, whatever the font
+    title->setTranslationY(bar->titleDrop);
+    icon->setDimensions(24, 24);
+    hintBox->setMarginTop(0);
+    hintBox->setMarginLeft(View::AUTO);
+    hintBox->setHeight(room);
+    hintBox->setAlignItems(AlignItems::CENTER);
+
+    pageTitle = new Label();
+    pageTitle->setId("aurore/applet_frame/page_title");
+    pageTitle->detach();
+    pageTitle->setFontSize(bar->titleSize);
+    pageTitle->setFontWeight(bar->titleWeight);
+    pageTitle->setSingleLine(true);
+    pageTitle->setHeight(room);
+    pageTitle->setVisibility(Visibility::INVISIBLE);
+    this->addView(pageTitle);
+
+    backButton = new BackButton(*bar, kit, [this]()
+        { this->goBack(); });
+    backButton->detach();
+    backButton->setVisibility(Visibility::INVISIBLE);
+    this->addView(backButton);
+}
+
+// The pane at the left of the content and as high as it, which the bar covers too
+static Sidebar* paneAtTop(View* view, const Rect& content)
+{
+    if (!view || view->getVisibility() == Visibility::GONE || view->isDetached())
+        return nullptr;
+    const Rect frame = view->getFrame();
+    if (std::fabs(frame.getMinY() - content.getMinY()) > 1.0f || std::fabs(frame.getMinX() - content.getMinX()) > 1.0f)
+        return nullptr;
+    if (auto* sidebar = dynamic_cast<Sidebar*>(view))
+        return isPane(sidebar->getNavigationKit()) && paneSpec(sidebar->getNavigationKit()).edge > 0.0f ? sidebar : nullptr;
+    if (dynamic_cast<ScrollingFrame*>(view))
+        return nullptr;
+    if (auto* box = dynamic_cast<Box*>(view))
+        for (View* child : box->getChildren())
+            if (Sidebar* sidebar = paneAtTop(child, content))
+                return sidebar;
+    return nullptr;
+}
+
+Sidebar* AppletFrame::paneUnderBar()
+{
+    return contentView ? paneAtTop(contentView, contentView->getFrame()) : nullptr;
+}
+
+// What the page beside a pane is called: by its own title, else by its tab
+static std::string pageName(Sidebar* pane)
+{
+    if (auto* tabs = dynamic_cast<TabFrame*>(pane->getParent()))
+        for (View* child : tabs->getChildren())
+            if (child != pane && !child->getAppletFrameItem()->title.empty())
+                return child->getAppletFrameItem()->title;
+    SidebarItem* item = pane->getActiveItem();
+    auto* label       = item ? dynamic_cast<Label*>(item->getView("aurore/sidebar/item_label")) : nullptr;
+    return label ? label->getFullText() : "";
+}
+
+// Only on a change: setVisibility() has the view appear again each time
+static void showIf(View* view, bool shown)
+{
+    const Visibility visibility = shown ? Visibility::VISIBLE : Visibility::INVISIBLE;
+    if (view->getVisibility() != visibility)
+        view->setVisibility(visibility);
+}
+
+void AppletFrame::updateHeaderBar(bool shown)
+{
+    const Rect all  = header->getFrame();
+    Sidebar* pane   = shown ? this->paneUnderBar() : nullptr;
+    const float top = all.getMinY() + header->getSafeAreaPadding().top;
+    const bool back = shown && this->canGoBack();
+    showIf(backButton, back);
+    backButton->setDetachedPosition(all.getMinX() - this->getX() + bar->margin, top - this->getY() + (bar->height - bar->button) / 2);
+    const float start = back ? bar->margin + bar->button : 0.0f;
+
+    // What the page or the app put at the other end
+    float end = 0;
+    for (View* child : header->getChildren())
+        if (child != title->getParent() && child->getVisibility() != Visibility::GONE && child->getWidth() > 0.0f)
+            end = std::max(end, all.getMaxX() - child->getFrame().getMinX());
+
+    Box* row    = title->getParent();
+    float width = title->getFullText().empty() ? 0.0f : markTextWidth(title);
+    if (icon->getVisibility() == Visibility::VISIBLE)
+        width += icon->getWidth() + icon->getMarginRight();
+    const float split      = pane ? pane->getFrame().getMaxX() : all.getMaxX();
+    HeaderTitlePlace place = placeHeaderTitle(*bar, all.getMinX(), split, start, pane ? 0.0f : end, width);
+    place.left -= all.getMinX();
+    if (place.left != titlePlace.left || place.width != titlePlace.width)
+    {
+        row->setPositionLeft(place.left);
+        row->setWidth(place.width);
+        titlePlace = place;
+    }
+
+    const std::string name = pane ? pageName(pane) : "";
+    showIf(pageTitle, !name.empty());
+    if (name.empty())
+        return;
+    if (pageTitle->getFullText() != name)
+        pageTitle->setText(name);
+    const HeaderTitlePlace page = placeHeaderTitle(*bar, split, all.getMaxX(), 0.0f, end, markTextWidth(pageTitle));
+    if (pageTitle->getWidth() != page.width)
+        pageTitle->setWidth(page.width);
+    pageTitle->setDetachedPosition(page.left - this->getX(), top - this->getY() + bar->titleDrop);
+}
+
+// Under what is in the bar
+void AppletFrame::drawHeaderBar(NVGcontext* vg, FrameContext* ctx)
+{
+    const Rect all     = header->getFrame();
+    Sidebar* pane      = this->paneUnderBar();
+    const float bottom = all.getMinY() + header->getSafeAreaPadding().top + bar->height;
+    const float split  = pane ? pane->getFrame().getMaxX() : all.getMinX();
+    const float edge   = pane ? paneSpec(pane->getNavigationKit()).edge : 0.0f;
+    const NVGcolor ink = a(ctx->theme["aurore/sidebar/edge"]);
+
+    markFillRect(vg, all.getMinX(), all.getMinY(), all.getWidth(), bottom - all.getMinY(), 0, a(ctx->theme["aurore/applet_frame/header_background"]));
+    if (pane && bar->dividerInset <= 0.0f)
+    {
+        // libadwaita's pane has a bar of its own: its colour and its edge go up
+        if (Application::getWindowMaterial() == WindowMaterial::NONE)
+            markFillRect(vg, all.getMinX(), all.getMinY(), split - all.getMinX(), bottom - all.getMinY(), 0, a(ctx->theme["aurore/sidebar/background"]));
+        markFillRect(vg, split - edge, all.getMinY(), edge, bottom - all.getMinY(), 0, ink);
+    }
+    else if (pane)
+        markFillRect(vg, split - edge, bottom - bar->height + bar->dividerInset, edge, bar->height - bar->dividerInset * 2, 0, ink);
+    markFillRect(vg, all.getMinX(), bottom - bar->line, all.getWidth(), bar->line, 0, ink);
+}
+
+// libadwaita's `undershoot` (_drawing.scss): a line and a short shade, over the
+// list, or the pane, that has rows above
+void AppletFrame::drawUndershoot(NVGcontext* vg, FrameContext* ctx)
+{
+    if (bar->undershoot <= 0.0f || !contentView)
+        return;
+    const NVGcolor shade = nvgRGBAf(0, 0, 6.0f / 255, ControlColors::of(barKit, ctx).dark ? 0.1875f : 0.0525f);
+    ScrollingFrame* pane = this->paneUnderBar();
+    for (ScrollingFrame* list : { pane, listAtTop(contentView, contentView->getFrame()) })
+    {
+        if (!list || list->getDrawnOffsetY() < 1.0f)
+            continue;
+        const Rect at = list->getFrame();
+        markFillRect(vg, at.getMinX(), at.getMinY(), at.getWidth(), 1, 0, a(shade));
+        nvgBeginPath(vg);
+        nvgRect(vg, at.getMinX(), at.getMinY(), at.getWidth(), bar->undershoot);
+        nvgFillPaint(vg, a(nvgLinearGradient(vg, 0, at.getMinY(), 0, at.getMinY() + bar->undershoot, shade, markFade(shade, 0))));
+        nvgFill(vg);
+    }
+}
+
+// A page under this one, or a screen
+bool AppletFrame::canGoBack()
+{
+    if (contentViewStack.size() > 1)
+        return true;
+    Activity* own    = this->getParentActivity();
+    const auto stack = Application::getActivitiesStack();
+    return own && !stack.empty() && stack.front() != own;
+}
+
+// What the pad's button does on the page itself: the first of the page and
+// what holds it that answers to it
+void AppletFrame::goBack()
+{
+    for (View* view = contentView ? contentView : this; view; view = view->getParent())
+    {
+        const auto actions = view->getActions(); // a copy: an action may free the view
+        for (const auto& action : actions)
+            if (*action == BUTTON_B && action->isAvailable() && action->getActionListener()(view))
+                return;
+    }
+}
+
 void AppletFrame::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     if (largeTitle)
         this->updateLargeTitle();
+    const bool barShown = bar && header->getVisibility() != Visibility::GONE;
+    if (bar)
+        this->updateHeaderBar(barShown);
+    if (barShown)
+        this->drawHeaderBar(vg, ctx);
     Box::draw(vg, x, y, width, height, style, ctx);
+    if (barShown)
+        this->drawUndershoot(vg, ctx);
 }
 
 AppletFrame::AppletFrame(View* contentView)
@@ -322,6 +614,17 @@ void AppletFrame::setIcon(std::string path)
 AppletFrame::~AppletFrame()
 {
     TopScreen::getAvailabilityChanged()->unsubscribe(this->topScreenSubscription);
+    // The pages under the one shown are no longer children: they go with the
+    // frame, or the focus one of them kept would outlive it
+    for (size_t i = 0; i + 1 < contentViewStack.size(); i++)
+        if (View* page = contentViewStack[i]; page && page != contentView)
+        {
+            page->setParent(nullptr);
+            if (page->isPtrLocked())
+                page->freeView();
+            else
+                delete page;
+        }
     if (aurore::Logger::isEnabled(aurore::LogLevel::LOG_DEBUG))
         aurore::Logger::debug("delete AppletFrame {}", this->describe());
 }
@@ -518,8 +821,8 @@ void AppletFrame::setHeaderStyle(HeaderStyle style)
     switch (style)
     {
         case HeaderStyle::REGULAR:
-            if (largeTitle)
-                break; // updateLargeTitle()
+            if (largeTitle || bar)
+                break; // updateLargeTitle(), useHeaderBar()
             header->setHeight(appStyle["aurore/applet_frame/header_height"]);
             title->setFontSize(appStyle["aurore/applet_frame/header_title_font_size"]);
             break;

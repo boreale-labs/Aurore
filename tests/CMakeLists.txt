@@ -94,6 +94,11 @@ add_executable(aurore_native_dropdown_tests unit/native_dropdown_tests.cpp)
 target_link_libraries(aurore_native_dropdown_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_native_dropdown_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
+# The header bar of GNOME and KDE
+add_executable(aurore_native_header_tests unit/native_header_tests.cpp)
+target_link_libraries(aurore_native_header_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_native_header_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # XML layouts: bounds, errors
 add_executable(aurore_parser_tests unit/parser_tests.cpp)
 target_link_libraries(aurore_parser_tests PRIVATE Aurore::test)

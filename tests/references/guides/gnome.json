@@ -12,6 +12,7 @@
   "note": "",
   "components": {
     "sidebar": "navigation-sidebar",
+    "header": "adwaita",
     "dialog": "adwaita",
     "toast": "bottom-pill",
     "button": "adwaita",
@@ -214,6 +215,24 @@
       "min_width": 180,
       "max_width": 280,
       "duration_ms": 0
+    },
+    "header_bar": {
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_header-bar.scss, _toolbars.scss (toolbarview, %headerbar-inline), _buttons.scss (flat) and _drawing.scss (undershoot), read 2026-12-22 and measured on GTK's own render (AdwHeaderBar in an AdwToolbarView, in an AdwNavigationSplitView and an AdwNavigationView, libadwaita 1.10.0): 46 high, no line, the title bold and centred, a flat button of 34, a line and a shade of 4 over a page that has scrolled",
+      "height": 46,
+      "title_size": 15,
+      "title_weight": 700,
+      "centred": true,
+      "title_inset": 12,
+      "margin": 6,
+      "gap": 6,
+      "button": 34,
+      "button_fill": 34,
+      "button_radius": 9,
+      "button_icon": 16,
+      "line": 0,
+      "divider_inset": 0,
+      "undershoot": 4
     },
     "motion": {
       "status": "official",
