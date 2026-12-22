@@ -43,7 +43,7 @@ struct Slot : Profile
     static std::string made(const std::string& list)
     {
         const std::string id = "t-list-" + (list.empty() ? "none" : list);
-        aurore::Application::registerProfile("schema = 1\n[profile]\nid = " + id + "\n[components]\nfocus = ring-thin\n" + (list.empty() ? "" : "list = " + list + "\n"));
+        aurore::Application::registerProfile("schema = 1\ninherit = builtin:boreale\n[profile]\nid = " + id + "\n[components]\nfocus = ring-thin\n" + (list.empty() ? "" : "list = " + list + "\n"));
         return id;
     }
 };

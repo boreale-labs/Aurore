@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 JigSawFr
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The Boréale profile: Cadran's look (docs/cadran.md), the one an app wears
+# when neither it nor its user chose another. Its form is `screens = cadran`:
+# the icon rail, the header with the app's mark, the lists in cards, the
+# dialogs as cards, and the sizes that go with them (cadran_frame.cpp: they
+# depend on the screen's width). The rest is the neutral profile's.
+schema = 1
+name = Boréale
+inherit = builtin:aurore
+
+[profile]
+id = boreale
+variants = light, dark
+
+[components]
+screens = cadran

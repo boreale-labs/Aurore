@@ -12,6 +12,7 @@ id = macos
 variants = light, dark
 
 [components]
+screens = cadran
 sidebar = list
 dialog = sheet-top
 page = cut

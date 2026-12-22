@@ -276,12 +276,22 @@ void StyleValues::setProfileLayer(const std::unordered_map<std::string, float>& 
     this->rebuild();
 }
 
+void StyleValues::setLookLayer(const std::unordered_map<std::string, float>& layer)
+{
+    this->revision++;
+    this->look.clear();
+    this->look.insert(layer.begin(), layer.end());
+    this->rebuild();
+}
+
 void StyleValues::rebuild()
 {
     this->values = this->base;
     for (auto& [name, metric] : this->profile)
         this->values[name] = metric;
-    // What the code or the app set on purpose (Cadran's sizes...) wins over the profile
+    for (auto& [name, metric] : this->look)
+        this->values[name] = metric;
+    // What the code or the app set on purpose wins over the profile
     for (auto& [name, metric] : this->added)
         this->values[name] = metric;
     for (auto& [name, metric] : this->overlay)

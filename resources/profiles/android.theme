@@ -11,6 +11,7 @@ id = android
 variants = light, dark
 
 [components]
+screens = cadran
 sidebar = navigation-bar
 dialog = material
 list = material

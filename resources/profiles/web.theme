@@ -11,6 +11,9 @@ inherit = builtin:aurore
 id = web
 variants = light, dark
 
+[components]
+screens = cadran
+
 [behavior]
 pointer = system
 # WebKit's TypeAhead

@@ -12,6 +12,7 @@ id = kde
 variants = light, dark
 
 [components]
+screens = cadran
 header = breeze
 sidebar = global-drawer
 dialog = breeze

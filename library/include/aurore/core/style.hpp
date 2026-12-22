@@ -96,6 +96,8 @@ class StyleValues
     void setOverlay(const std::unordered_map<std::string, float>& overlay);
     /// The platform profile's metrics: over the base's table, under what the code adds (addMetric) and the theme file's.
     void setProfileLayer(const std::unordered_map<std::string, float>& layer);
+    /// The metrics of the kit that dresses the screens (Cadran's): over the profile's, under what the code adds. Empty: none.
+    void setLookLayer(const std::unordered_map<std::string, float>& layer);
 
     /// These metrics with `overrides` over them (a name unknown here is added, of kind OTHER).
     StyleValues derive(const std::unordered_map<std::string, float>& overrides) const;
@@ -107,9 +109,10 @@ class StyleValues
     void rebuild();
     StringMap<float> base;
     StringMap<float> profile;
+    StringMap<float> look;
     StringMap<float> added; ///< addMetric/addLength after construction
     StringMap<float> overlay;
-    StringMap<float> values; ///< base, profile, added, then overlay
+    StringMap<float> values; ///< base, profile, look, added, then overlay
     StringMap<MetricKind> kinds; ///< the lengths only
     std::uint32_t revision = 0;
 };

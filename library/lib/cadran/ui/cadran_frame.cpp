@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
@@ -61,7 +62,60 @@ constexpr float RAIL_SHUT_ITEM = RAIL_ITEM_PAD * 2 + RAIL_ICON;
 // How open the rail is now, 0 (its icons) to 1 (its names): what the active
 // tab's pill and the badges are drawn by (RailFold sets it each frame).
 float s_rail_open = 1.0f;
+// The window is there (install_theme): the profile's screens can be sized.
+bool s_started = false;
 } // namespace
+
+// The core's metrics as Cadran's screens have them, over the profile's
+static std::unordered_map<std::string, float> frame_sizes()
+{
+    // A compact screen keeps its room for the content: a lower header and
+    // footer (the footer's 73 as it is on a wider one)
+    const bool compact                           = aurore::Application::getWidthClass() == aurore::WidthClass::COMPACT;
+    std::unordered_map<std::string, float> sizes = {
+        { "aurore/applet_frame/header_height", compact ? 60.0f : 84.0f },
+        // 232 px, not the boards' 196: the console's font is wider than the
+        // boards' (Nunito Sans), and the longest names must stay whole
+        // (PlayGuard's "Tiempo de juego", "Einschränkungen" and their badges).
+        { "aurore/tab_frame/sidebar_width", RAIL_OPEN },
+        // A tab's own content (@style/aurore/tab_frame/content_padding_*): the
+        // margins of Cadran's pages, the cards' edges
+        { "aurore/tab_frame/content_padding_sides", compact ? 20.0f : 40.0f },
+        { "aurore/tab_frame/content_padding_top_bottom", compact ? 16.0f : 28.0f },
+        { "aurore/sidebar/padding_top", 6.0f },
+        { "aurore/sidebar/padding_right", 8.0f },
+        { "aurore/sidebar/padding_bottom", 10.0f },
+        { "aurore/sidebar/padding_left", rail_edge() },
+        { "aurore/sidebar/item_height", 52.0f },
+        // The pickers' rows inside their card (cadran_modal), the toasts as
+        // cards under the header
+        { "aurore/dropdown/listPadding", 14.0f },
+        { "aurore/dropdown/listPaddingSides", 20.0f },
+        { "aurore/notification/width", 400.0f },
+        { "aurore/notification/padding", 18.0f },
+        { "aurore/notification/corner_radius", 16.0f },
+        { "aurore/notification/margin_top", 96.0f },
+        { "aurore/notification/margin_right", 32.0f },
+        { "aurore/notification/spacing", 10.0f },
+    };
+    if (compact)
+        sizes["aurore/applet_frame/footer_height"] = 56.0f;
+    return sizes;
+}
+
+bool cadran::dresses_screens()
+{
+    return aurore::Application::getVariant("screens") == "cadran";
+}
+
+void cadran::follow_profile()
+{
+    if (!s_started)
+        return; // not the window's size yet: start_window() calls it again
+    const bool on = dresses_screens();
+    aurore::Logger::debug("cadran: the profile \"{}\" {} its screens", aurore::Application::getProfileId(), on ? "wants" : "does without");
+    aurore::getStyle().getValues()->setLookLayer(on ? frame_sizes() : std::unordered_map<std::string, float>());
+}
 
 void cadran::install_theme()
 {
@@ -119,35 +173,9 @@ void cadran::install_theme()
     style.addLength("cadran/radius/modal", kit::corner(kit::RADIUS_MODAL));
     // The gap between a filled button and the focus ring around it
     style.addLength("cadran/ring_gap", 4.0f);
-    // A compact screen keeps its room for the content: a lower header and
-    // footer (the footer's 73 as it is on a wider one)
-    const bool compact = aurore::Application::getWidthClass() == aurore::WidthClass::COMPACT;
-    style.addMetric("aurore/applet_frame/header_height", compact ? 60.0f : 84.0f);
-    if (compact)
-        style.addMetric("aurore/applet_frame/footer_height", 56.0f);
-    // 232 px, not the boards' 196: the console's font is wider than the
-    // boards' (Nunito Sans), and the longest names must stay whole
-    // (PlayGuard's "Tiempo de juego", "Einschränkungen" and their badges).
-    style.addMetric("aurore/tab_frame/sidebar_width", RAIL_OPEN);
-    // A tab's own content (@style/aurore/tab_frame/content_padding_*): the
-    // margins of Cadran's pages, the cards' edges
-    style.addMetric("aurore/tab_frame/content_padding_sides", compact ? 20.0f : 40.0f);
-    style.addMetric("aurore/tab_frame/content_padding_top_bottom", compact ? 16.0f : 28.0f);
-    style.addMetric("aurore/sidebar/padding_top", 6.0f);
-    style.addMetric("aurore/sidebar/padding_right", 8.0f);
-    style.addMetric("aurore/sidebar/padding_bottom", 10.0f);
-    style.addMetric("aurore/sidebar/padding_left", rail_edge());
-    style.addMetric("aurore/sidebar/item_height", 52.0f);
-    // The pickers' rows inside their card (cadran_modal), the toasts as
-    // cards under the header, and the pills' hairline.
-    style.addMetric("aurore/dropdown/listPadding", 14.0f);
-    style.addMetric("aurore/dropdown/listPaddingSides", 20.0f);
-    style.addMetric("aurore/notification/width", 400.0f);
-    style.addMetric("aurore/notification/padding", 18.0f);
-    style.addMetric("aurore/notification/corner_radius", 16.0f);
-    style.addMetric("aurore/notification/margin_top", 96.0f);
-    style.addMetric("aurore/notification/margin_right", 32.0f);
-    style.addMetric("aurore/notification/spacing", 10.0f);
+    s_started = true;
+    follow_profile();
+    // The pills' hairline
     style.addMetric("cadran/hairline", 1.0f);
     // The boards' display face for the figures (Sora Bold, OFL).
     if (!aurore::Application::loadFontFromFile("cadran/digits", AURORE_ASSET("font/sora_bold_latin.ttf")))
@@ -354,11 +382,30 @@ class RailPill : public aurore::View
 
 namespace
 {
+// The main screen's pill (style_frame): its label and icon, and the pill for
+// hiding and colouring it.
+cadran::native::Badge* s_main_pill = nullptr;
+// What a tap on it opens now (the app's mode's), nullptr: nothing.
+std::function<void()> s_pill_tap;
+aurore::Label* s_main_pill_label = nullptr;
+CadranIcon* s_main_pill_icon     = nullptr;
+
 // The header's pill: not focusable, but a tap reaches it (aurore::View::hitTest
 // skips a view that cannot take the focus).
 class HeaderPill : public cadran::native::Badge
 {
   public:
+    // The main screen goes, and the next one may have no pill (another
+    // profile's): refresh_pill() then has nothing to write on
+    ~HeaderPill() override
+    {
+        if (s_main_pill != this)
+            return;
+        s_main_pill       = nullptr;
+        s_main_pill_label = nullptr;
+        s_main_pill_icon  = nullptr;
+    }
+
     aurore::View* hitTest(aurore::Point point) override
     {
         if (this->getAlpha() == 0.0f || this->getVisibility() != aurore::Visibility::VISIBLE)
@@ -367,13 +414,6 @@ class HeaderPill : public cadran::native::Badge
     }
 };
 
-// The main screen's pill (style_frame): its label and icon, and the pill for
-// hiding and colouring it.
-cadran::native::Badge* s_main_pill = nullptr;
-// What a tap on it opens now (the app's mode's), nullptr: nothing.
-std::function<void()> s_pill_tap;
-aurore::Label* s_main_pill_label = nullptr;
-CadranIcon* s_main_pill_icon     = nullptr;
 // What the screen shown last asked the pill to say.
 std::string s_pill_text;
 std::string s_pill_glyph = "check";
@@ -580,10 +620,10 @@ void add_crumb(aurore::AppletFrame* frame)
 // in it) as style_frame() does, rail and all, unless the app styled it
 // already; the others, the header after the boards, and their list in
 // cards; a dialog as a card. Once per screen: the mark it adds says it is
-// done.
+// done. Under a profile without Cadran's screens, nothing.
 void skin_screen_of(aurore::View* focus)
 {
-    if (!focus)
+    if (!focus || !cadran::dresses_screens())
         return;
     while (focus->hasParent())
         focus = focus->getParent();
@@ -1093,6 +1133,11 @@ bool cadran::is_standalone_screen(aurore::View* frame)
 
 void cadran::style_frame(aurore::AppletFrame* frame, aurore::View* tab_frame)
 {
+    if (!dresses_screens())
+    {
+        aurore::Logger::debug("cadran: main screen left to the profile \"{}\"", aurore::Application::getProfileId());
+        return;
+    }
     if (frame)
         frame->addView(make_glow(300.0f, -80.0f, 640.0f, "cadran/glow"), 0);
     style_header(frame, "check", "", true, true);

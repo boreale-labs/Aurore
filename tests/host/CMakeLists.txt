@@ -82,7 +82,8 @@ aurore_host_test(inflate inflate_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/cor
 # Platform profiles: the file format (absent, newer schema, unknown keys),
 # the registry, inheritance and which profile wins
 include(${PROJECT_SOURCE_DIR}/library/cmake/AuroreProfiles.cmake)
-aurore_generate_profiles(AURORE_PROFILES_SRC ${PROJECT_SOURCE_DIR}/resources/profiles)
+aurore_generate_profiles(AURORE_PROFILES_SRC ${PROJECT_SOURCE_DIR}/resources/profiles
+    ${PROJECT_SOURCE_DIR}/library/lib/cadran/profiles)
 aurore_host_test(profile profile_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
 
 # The motion engine: Bezier and spring curves, the text a profile writes them in,

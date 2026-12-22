@@ -8,8 +8,8 @@
 // switch, checkbox, radio, slider, field, progress and segmented (a platform's
 // own controls).
 // Each is picked by a registered profile; an unknown variant, or none, is the
-// core's own look. The screens Cadran dresses (an AppletFrame with a header)
-// keep Cadran's own look for now, so these tests draw the core's views bare.
+// core's own look. They are added to `boreale`, whose screens Cadran dresses (an
+// AppletFrame with a header), so these tests draw the core's views bare.
 
 #include <cmath>
 #include <string>
@@ -25,7 +25,7 @@ namespace
 // A profile that picks one variant for one slot
 void useVariant(const std::string& slot, const std::string& variant)
 {
-    aurore::Application::registerProfile("schema = 1\n[profile]\nid = t-" + slot + "-" + variant + "\n[components]\n" + slot + " = " + variant + "\n");
+    aurore::Application::registerProfile("schema = 1\ninherit = builtin:boreale\n[profile]\nid = t-" + slot + "-" + variant + "\n[components]\n" + slot + " = " + variant + "\n");
     aurore::Application::forceProfile("t-" + slot + "-" + variant);
     aurore::Application::refreshProfile();
 }
@@ -321,7 +321,7 @@ AURORE_TEST(default_look_is_the_same_with_or_without_the_default_names)
         Harness h;
         if (*named)
         {
-            aurore::Application::registerProfile(std::string("schema = 1\n[profile]\nid = t-core\n[components]\n")
+            aurore::Application::registerProfile(std::string("schema = 1\ninherit = builtin:boreale\n[profile]\nid = t-core\n[components]\n")
                 + "sidebar = list\ndialog = center\ntoast = top-right\nbutton = rect\nfocus = ring\n");
             aurore::Application::forceProfile("t-core");
             aurore::Application::refreshProfile();
@@ -353,7 +353,7 @@ void useKit(const std::string& kit)
     std::string slots;
     for (const char* slot : { "switch", "checkbox", "radio", "slider", "field", "progress", "segmented" })
         slots += std::string(slot) + " = " + kit + "\n";
-    aurore::Application::registerProfile("schema = 1\n[profile]\nid = t-kit-" + kit + "\n[components]\n" + slots);
+    aurore::Application::registerProfile("schema = 1\ninherit = builtin:boreale\n[profile]\nid = t-kit-" + kit + "\n[components]\n" + slots);
     aurore::Application::forceProfile("t-kit-" + kit);
     aurore::Application::refreshProfile();
 }

@@ -100,18 +100,17 @@ class Platform
 
     /**
      * The id of the profile that looks like this platform's own interface
-     * ("switch", "windows", "macos"...), "aurore" (the neutral one) when it has
-     * none. Application::init() uses it unless the app, the user or
-     * AURORE_PROFILE chose; an id with no registered profile is skipped.
+     * ("switch", "vita", "3ds", "ps4"), "aurore" (the neutral one) when it has
+     * none. Never applied by itself: what an app's "Appearance: Native" choice
+     * passes to Application::setUserProfile() on a console.
      */
     virtual std::string getNativeProfile() { return "aurore"; }
 
     /**
      * The profile that looks like the desktop the app runs on ("windows",
-     * "macos", "gnome"), empty when there is none. Unlike getNativeProfile() it
-     * is never applied by itself: it is what an app's "Appearance: Native"
-     * choice passes to Application::setUserProfile()
-     * (Application::getSystemProfile()), so the default stays the neutral profile.
+     * "macos", "gnome"), empty when there is none. As getNativeProfile(), never
+     * applied by itself: it is what an app's "Appearance: Native" choice passes
+     * to Application::setUserProfile() (Application::getSystemProfile()).
      */
     virtual std::string getSystemProfile() { return ""; }
 
