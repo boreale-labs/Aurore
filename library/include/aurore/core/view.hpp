@@ -270,6 +270,8 @@ class View
     float scaleY          = 1.0f;
 
     void applyScale(NVGcontext* vg, const Rect& frame);
+    // The scale of the views above this one: the focus ring is drawn on its own
+    void applyParentsScale(NVGcontext* vg);
 
     std::vector<std::shared_ptr<Action>> actions;
     std::vector<GestureRecognizer*> gestureRecognizers;
@@ -2015,6 +2017,7 @@ class View
 
   private:
     friend class Application;
+    friend class PageTransition;
     std::shared_ptr<void> alive; ///< see aliveToken()
     struct Extras;
     struct ExtrasDeleter

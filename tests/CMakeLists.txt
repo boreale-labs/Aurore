@@ -95,6 +95,12 @@ add_executable(aurore_profile_hardware_tests unit/profile_hardware_tests.cpp)
 target_link_libraries(aurore_profile_hardware_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_profile_hardware_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
+# Font weights (a variable font's axis, a static face per weight) and a profile's type roles
+add_executable(aurore_font_weight_tests unit/font_weight_tests.cpp)
+target_link_libraries(aurore_font_weight_tests PRIVATE Aurore::test)
+target_compile_definitions(aurore_font_weight_tests PRIVATE AURORE_TEST_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/fonts/")
+aurore_add_tests(aurore_font_weight_tests)
+
 # The kde, android, ios and web profiles: forms, metrics, a drawn screen and dialog
 add_executable(aurore_profile_kde_android_ios_web_tests unit/profile_kde_android_ios_web_tests.cpp)
 target_link_libraries(aurore_profile_kde_android_ios_web_tests PRIVATE Aurore::test)
@@ -123,6 +129,11 @@ aurore_add_tests(aurore_profile_sounds_tests)
 add_executable(aurore_motion_tests unit/motion_tests.cpp)
 target_link_libraries(aurore_motion_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_motion_tests)
+
+# Pages and dialogs that move as the profile's platform does, and what interrupts them
+add_executable(aurore_page_transition_tests unit/page_transition_tests.cpp)
+target_link_libraries(aurore_page_transition_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_page_transition_tests)
 
 # The classes of width: compact:, medium:, expanded: in XML
 add_executable(aurore_width_tests unit/width_tests.cpp)
@@ -216,4 +227,7 @@ if(Python3_Interpreter_FOUND)
     # refcompare's arithmetic (needs numpy; skipped where it is missing)
     add_test(NAME refcompare_selftest COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/refcompare/refcompare.py selftest)
     set_tests_properties(refcompare_selftest PROPERTIES SKIP_RETURN_CODE 77)
+    # curvefit finds known curves again (needs numpy as well, not ffmpeg)
+    add_test(NAME curvefit_selftest COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/refcompare/curvefit.py selftest)
+    set_tests_properties(curvefit_selftest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 endif()

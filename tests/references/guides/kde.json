@@ -15,7 +15,8 @@
     "dialog": "center",
     "toast": "bottom-right",
     "button": "rect",
-    "focus": "ring-thin"
+    "focus": "ring-thin",
+    "page": "slide-fade"
   },
   "checks": [
     {
@@ -41,37 +42,39 @@
       "value": 3,
       "status": "official",
       "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: TabBar_ActiveEffectSize 3"
-    }
-  ],
-  "known_gaps": [
+    },
     {
       "key": "aurore/label/default_font_size",
-      "guide": 13,
-      "current": 18,
+      "value": 13,
       "status": "documented",
-      "source": "Plasma's default font is 10 pt, about 13 px (documented)",
-      "why": "drawn at the console scale like android and ios; the type scale by role (M4) brings it to 100 %",
-      "lot": "M4"
+      "source": "Plasma's default font is 10 pt, about 13 px (documented)"
     },
     {
       "key": "aurore/button/text_size",
-      "guide": 13,
-      "current": 16,
+      "value": 13,
       "status": "documented",
-      "source": "same",
-      "why": "same",
-      "lot": "M4"
+      "source": "same"
     },
     {
       "key": "aurore/button/padding_top_bottom",
-      "guide": 6,
-      "current": 9,
+      "value": 6,
       "status": "official",
-      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Button_MarginWidth 6",
-      "why": "same",
-      "lot": "M4"
+      "source": "Breeze style metrics (plasma/breeze, kstyle/breezemetrics.h), read 2026-12-21: Button_MarginWidth 6"
+    },
+    {
+      "key": "aurore/dialog/motion_scale",
+      "value": 1,
+      "status": "official",
+      "source": "KDE Kirigami, src/dialogs/Dialog.qml (enter, exit, and y moved by 2 grid units of 18), master, read 2026-12-22"
+    },
+    {
+      "key": "aurore/dialog/motion_offset",
+      "value": 36,
+      "status": "official",
+      "source": "KDE Kirigami, src/dialogs/Dialog.qml (enter, exit, and y moved by 2 grid units of 18), master, read 2026-12-22"
     }
   ],
+  "known_gaps": [],
   "motion": {
     "status": "documented",
     "source": "Kirigami.Units (documented)",
@@ -134,17 +137,99 @@
         "curve": "out_cubic"
       },
       "page_out": {
-        "duration": "short",
+        "duration": "long",
         "curve": "out_cubic"
       },
       "dialog": {
         "duration": "long",
-        "curve": "out_cubic"
+        "curve": "in_out_quad"
       },
       "sheet": {
         "duration": "long",
         "curve": "out_cubic"
+      },
+      "dialog_out": {
+        "duration": "long",
+        "curve": "in_out_quad"
+      },
+      "dialog_fade": {
+        "duration": "long",
+        "curve": "in_out_quad"
+      },
+      "sheet_out": {
+        "duration": "long",
+        "curve": "out_cubic"
+      }
+    },
+    "transitions": {
+      "page": {
+        "status": "official",
+        "source": "KDE qqc2-desktop-style, org.kde.desktop/StackView.qml, master, read 2026-12-22",
+        "what": "both pages move by half the width and cross-fade, 200 ms"
+      },
+      "dialog": {
+        "status": "official",
+        "source": "KDE Kirigami, src/dialogs/Dialog.qml (enter, exit, and y moved by 2 grid units of 18), master, read 2026-12-22",
+        "what": "opacity in 200 ms, in-out quad, rising by 36 px on the same curve"
       }
     }
-  }
+  },
+  "type": [
+    {
+      "role": "caption",
+      "size": 11.0,
+      "line": 15.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "label",
+      "size": 13.0,
+      "line": 18.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "body",
+      "size": 13.0,
+      "line": 18.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "body_strong",
+      "size": 13.0,
+      "line": 18.0,
+      "weight": 600,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "subtitle",
+      "size": 16.0,
+      "line": 22.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "title",
+      "size": 18.0,
+      "line": 24.0,
+      "weight": 600,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    },
+    {
+      "role": "title_large",
+      "size": 24.0,
+      "line": 30.0,
+      "weight": 600,
+      "status": "documented",
+      "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
+    }
+  ]
 }

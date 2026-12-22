@@ -167,6 +167,8 @@ ProfileParse parseProfile(std::string_view text)
             p.colors[key] = value;
         else if (section == "metrics")
             p.metrics[key] = value;
+        else if (section == "type")
+            p.type[key] = value;
         else
             p.unknown[section + "." + key] = value; // a section of a later version: kept, not read
     }
@@ -294,6 +296,8 @@ Profile ProfileRegistry::resolve(std::string_view id, std::vector<std::string>* 
             out.colors[k] = v;
         for (const auto& [k, v] : layer.metrics)
             out.metrics[k] = v;
+        for (const auto& [k, v] : layer.type)
+            out.type[k] = v;
         for (const auto& [k, v] : layer.unknown)
             out.unknown[k] = v;
         if (!layer.variants.empty())

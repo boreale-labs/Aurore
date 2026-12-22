@@ -15,7 +15,8 @@
     "dialog": "sheet-top",
     "toast": "top-right",
     "button": "pill",
-    "focus": "ring-thin"
+    "focus": "ring-thin",
+    "page": "cut"
   },
   "checks": [
     {
@@ -35,6 +36,12 @@
       "value": 13,
       "status": "documented",
       "source": "same"
+    },
+    {
+      "key": "aurore/dialog/motion_offset",
+      "value": 28,
+      "status": "measured",
+      "source": "42 px of a 1080-high recording (motion.measures)"
     }
   ],
   "known_gaps": [],
@@ -43,7 +50,9 @@
     "source": "HIG, Motion (documented)",
     "durations_ms": {
       "short": 250,
-      "long": 350
+      "long": 350,
+      "sheet": 184,
+      "backdrop": 218
     },
     "springs": {
       "smooth": {
@@ -60,7 +69,7 @@
       }
     },
     "reduced_motion": "accessibilityDisplayShouldReduceMotion (documented)",
-    "note": "HIG gives no fixed curves: motion is spring-based; a sheet hangs from the top of the window.",
+    "note": "HIG gives no fixed curves: motion is spring-based; a sheet hangs from the top of the window. Measured: a sheet of System Settings is short and has no rebound; a page of System Settings replaces the other between two images, without a transition (macOS 15).",
     "roles": {
       "show": {
         "spring": "smooth"
@@ -93,11 +102,125 @@
         "spring": "smooth"
       },
       "dialog": {
-        "spring": "snappy"
+        "duration": "sheet",
+        "curve": "sheet"
       },
       "sheet": {
-        "spring": "smooth"
+        "duration": "sheet",
+        "curve": "sheet"
+      },
+      "dialog_out": {
+        "duration": "sheet",
+        "curve": "sheet"
+      },
+      "sheet_out": {
+        "duration": "sheet",
+        "curve": "sheet"
+      },
+      "dialog_fade": {
+        "duration": "backdrop",
+        "curve": "linear"
+      }
+    },
+    "curves": {
+      "sheet": [
+        0.11,
+        0.11,
+        0.74,
+        0.97
+      ],
+      "linear": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "measures": [
+      {
+        "what": "sheet appearing (drops 42 px of 1080 while it fades in)",
+        "roles": [
+          "dialog",
+          "sheet"
+        ],
+        "fit": "184 bezier(0.11, 0.11, 0.74, 0.97)",
+        "sightings": 2,
+        "moving_samples": 5,
+        "rms": 0.0014,
+        "max": 0.0036,
+        "source": "System Settings and Safari settings, macOS Sonoma (MacMost #3048, 1920x1080, 30 images a second; archive.org new-settings-you-can-customize-in-macos-sonoma-macmost-3048)",
+        "note": "It is transparent when it starts: up to one image (33 ms) of the beginning is not seen. The window behind dims evenly over 218 ms."
+      }
+    ],
+    "transitions": {
+      "page": {
+        "status": "measured",
+        "source": "System Settings, macOS 15 (see note)",
+        "what": "a page replaces the other at once, between two images: no transition"
+      },
+      "dialog": {
+        "status": "measured",
+        "source": "System Settings and Safari settings, macOS Sonoma (MacMost #3048, 1920x1080, 30 images a second; archive.org new-settings-you-can-customize-in-macos-sonoma-macmost-3048)",
+        "what": "the sheet drops by 42 px of 1080 (28 of a 720-high screen) while it fades in, the window behind dims over 218 ms; it was not seen closing: the same way back"
       }
     }
-  }
+  },
+  "type": [
+    {
+      "role": "caption",
+      "size": 11.0,
+      "line": 14.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
+    },
+    {
+      "role": "label",
+      "size": 13.0,
+      "line": 16.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
+    },
+    {
+      "role": "body",
+      "size": 13.0,
+      "line": 16.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
+    },
+    {
+      "role": "body_strong",
+      "size": 13.0,
+      "line": 16.0,
+      "weight": 700,
+      "status": "documented",
+      "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
+    },
+    {
+      "role": "subtitle",
+      "size": 15.0,
+      "line": 20.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
+    },
+    {
+      "role": "title",
+      "size": 22.0,
+      "line": 26.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
+    },
+    {
+      "role": "title_large",
+      "size": 26.0,
+      "line": 32.0,
+      "weight": 400,
+      "status": "documented",
+      "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
+    }
+  ]
 }

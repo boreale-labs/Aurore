@@ -259,6 +259,13 @@ Label::Label()
     this->registerFloatXMLAttribute("lineHeight", [this](float value)
         { this->setLineHeight(value); });
 
+    this->registerFloatXMLAttribute("fontWeight", [this](float value)
+        { this->setFontWeight((int)value); });
+
+    // The size, the line height and the weight of a role of the profile's type scale
+    this->registerStringXMLAttribute("typeRole", [this](std::string value)
+        { this->setTypeRole(value); });
+
     this->registerBoolXMLAttribute("animated", [this](bool value)
         { this->setAnimated(value); });
 
@@ -588,7 +595,7 @@ void Label::draw(NVGcontext* vg, float x, float y, float width, float height, St
 
     nvgFontSize(vg, this->getDrawnFontSize());
     nvgTextAlign(vg, horizAlign | vertAlign);
-    nvgFontFaceId(vg, this->font);
+    nvgFontFaceId(vg, this->getFont());
     nvgFontQuality(vg, this->fontQuality);
     nvgTextLineHeight(vg, this->lineHeight);
     nvgFillColor(vg, a(this->textColor));
@@ -759,7 +766,7 @@ void Label::onLayout()
         if (full > floor)
         {
             auto vg = Application::getNVGContext();
-            nvgFontFaceId(vg, this->font);
+            nvgFontFaceId(vg, this->getFont());
             nvgTextLineHeight(vg, this->lineHeight);
             nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
             float bounds[4];
@@ -786,7 +793,7 @@ void Label::onLayout()
         auto vg = Application::getNVGContext();
         nvgFontSize(vg, this->getDrawnFontSize());
         nvgTextAlign(vg, this->getNVGHorizontalAlign() | this->getNVGVerticalAlign());
-        nvgFontFaceId(vg, this->font);
+        nvgFontFaceId(vg, this->getFont());
         nvgTextLineHeight(vg, this->lineHeight);
 
         std::vector<NVGglyphPosition> positions;
@@ -840,7 +847,40 @@ bool Label::setFontFamily(const std::string& name)
 
 int Label::getFont()
 {
-    return this->font;
+    return this->fontWeight == 400 ? this->font : Application::getFontForWeight(this->font, this->fontWeight);
+}
+
+void Label::setFontWeight(int weight)
+{
+    weight = type_scale::clampWeight(weight);
+    if (weight == this->fontWeight)
+        return;
+    this->fontWeight = weight;
+    this->invalidate();
+}
+
+int Label::getFontWeight()
+{
+    return this->fontWeight;
+}
+
+void Label::setTypeRole(const std::string& name)
+{
+    if (!type_scale::isRole(name))
+    {
+        Logger::warning("Label: \"{}\" is not a type role", name);
+        return;
+    }
+    const type_scale::Role role = Application::getTypeRole(name);
+    this->typeRole              = name;
+    this->setFontSize(role.size);
+    this->setLineHeight(role.lineRatio());
+    this->setFontWeight(role.weight);
+}
+
+const std::string& Label::getTypeRole()
+{
+    return this->typeRole;
 }
 
 float Label::getFontSize()

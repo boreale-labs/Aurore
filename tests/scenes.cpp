@@ -50,7 +50,16 @@ aurore::View* findSceneView(Harness& h, const std::string& id)
 {
     if (aurore::View* view = h.find(id))
         return view;
-    return sceneDialog ? sceneDialog->getView(id) : nullptr;
+    // The page under the one on top, during a transition
+    for (aurore::Activity* activity : aurore::Application::getActivitiesStack())
+    {
+        if (aurore::View* view = activity->getView(id))
+            return view;
+        // Only while it is on the stack: once closed, the dialog is destroyed
+        if (sceneDialog && activity->getContentView() == sceneDialog)
+            return sceneDialog->getView(id);
+    }
+    return nullptr;
 }
 
 struct Scene
@@ -96,6 +105,17 @@ std::string button(const char* id, const char* text, const char* style, bool dis
 std::string buttonsRow()
 {
     return "<aurore:Box axis=\"row\" gap=\"16\" height=\"auto\" width=\"auto\">" + button("default", "Default", "default") + button("primary", "Primary", "primary") + button("bordered", "Bordered", "bordered") + button("off", "Disabled", "default", true) + "</aurore:Box>";
+}
+
+// A page that can be told from another: a title and rows of its own
+std::string namedPage(const std::string& id, const std::string& title)
+{
+    std::string rows;
+    for (int i = 1; i <= 4; i++)
+        rows += "<aurore:DetailCell title=\"" + title + ", row " + std::to_string(i) + "\"/>";
+    return "<aurore:Box id=\"" + id + "\" width=\"auto\" height=\"auto\" axis=\"column\" alignItems=\"stretch\" padding=\"32\" gap=\"8\" "
+                                      "backgroundColor=\"@theme/aurore/background\"><aurore:Header title=\""
+        + title + "\"/>" + rows + "</aurore:Box>";
 }
 
 std::string cellsBody()
@@ -180,6 +200,26 @@ std::vector<Scene> scenes()
         },
         nullptr });
 
+    // A list that scrolls by one entry, and a choice list that opens
+    std::string longList;
+    for (int n = 1; n <= 14; n++)
+        longList += "<aurore:DetailCell title=\"Entry " + std::to_string(n) + "\" id=\"entry" + std::to_string(n) + "\"/>";
+    list.push_back({ "list-scroll",
+        page("<aurore:ScrollingFrame scrollingBehavior=\"centered\" width=\"auto\" height=\"416\"><aurore:Box width=\"auto\" height=\"auto\" axis=\"column\">" + longList + "</aurore:Box></aurore:ScrollingFrame>"),
+        { "entry6", "entry7" },
+        [](Harness& h)
+        { focus(h, "entry7"); },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_NAV_DOWN); h.step(1); h.release(aurore::BUTTON_NAV_DOWN); } });
+    list.push_back({ "dropdown-open", page(cellsBody()), {},
+        [](Harness& h)
+        {
+            setupCells(h);
+            focus(h, "selector");
+        },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_A); h.step(1); h.release(aurore::BUTTON_A); } });
+
     // A dialog, and its opening and closing
     auto openDialog = [](Harness& h)
     {
@@ -198,6 +238,29 @@ std::vector<Scene> scenes()
         },
         nullptr });
     list.push_back({ "dialog-open", page(buttonsRow()), dialogIds, nullptr, openDialog });
+
+    // The same dialog, closed by its button
+    list.push_back({ "dialog-close", page(buttonsRow()), dialogIds,
+        [openDialog](Harness& h)
+        {
+            openDialog(h);
+            h.settle();
+        },
+        [](Harness& h)
+        { h.press(aurore::BUTTON_B); } });
+
+    // A page over another, and back: "page" is the one below, "next" the one on top
+    auto pushPage = [](Harness&)
+    { aurore::Application::pushActivity(new aurore::Activity(aurore::View::createFromXMLString(namedPage("next", "Next page")))); };
+    list.push_back({ "page-push", namedPage("page", "First page"), { "page", "next" }, nullptr, pushPage });
+    list.push_back({ "page-pop", namedPage("page", "First page"), { "page", "next" },
+        [pushPage](Harness& h)
+        {
+            pushPage(h);
+            h.settle();
+        },
+        [](Harness&)
+        { aurore::Application::popActivity(); } });
 
     // A toast
     list.push_back({ "toast", page(buttonsRow()), {}, [](Harness& h)

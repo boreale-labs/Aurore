@@ -22,7 +22,7 @@ namespace
     float motionSystemScale = 1.0f;
 
     constexpr const char* MOTION_ROLE_NAMES[MOTION_ROLE_COUNT] = { "show", "hide", "highlight", "press", "collapse", "scroll", "toast", "dropdown",
-        "page_in", "page_out", "dialog", "sheet" };
+        "page_in", "page_out", "dialog", "sheet", "dialog_out", "dialog_fade", "sheet_out" };
 
     struct MotionEasingName
     {
@@ -63,6 +63,7 @@ namespace
         { "backin", EasingFunction::backIn },
         { "backout", EasingFunction::backOut },
         { "backinout", EasingFunction::backInOut },
+        { "emphasized", EasingFunction::emphasized },
     };
 
     std::string motionTrim(std::string_view s)
@@ -105,6 +106,22 @@ namespace
     }
 
 } // namespace
+
+float MotionSpec::progress(float ms) const
+{
+    if (ms >= this->duration)
+        return 1.0f;
+    return ms <= 0.0f ? 0.0f : this->curve.at(ms / this->duration);
+}
+
+float MotionSpec::arrival() const
+{
+    if (this->curve.kind == MotionCurve::Kind::SPRING)
+        for (float ms = 1.0f; ms < this->duration; ms += 1.0f)
+            if (this->progress(ms) >= 1.0f)
+                return ms;
+    return this->duration;
+}
 
 const char* motionRoleName(MotionRole role)
 {

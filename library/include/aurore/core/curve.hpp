@@ -46,6 +46,7 @@ enum class EasingFunction
     backIn,
     backOut,
     backInOut,
+    emphasized, ///< Material's and Android's `fast_out_extra_slow_in`: two Beziers end to end
 };
 
 /// `easing`'s curve at `position` (0 to 1), from 0 to 1: what an Animatable

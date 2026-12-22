@@ -24,7 +24,9 @@
 #include "check.h"
 
 #include <aurore/core/motion.hpp>
+#include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
+#include <aurore/core/type_scale.hpp>
 #include <aurore/extern/nlohmann/json.hpp>
 
 using aurore::parseProfile;
@@ -49,13 +51,21 @@ static bool number(const std::map<std::string, std::string>& metrics, const std:
     return end != it->second.c_str();
 }
 
-static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios" };
+static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios", "switch" };
 static const std::set<std::string> STATUSES { "official", "kit", "documented", "measured" };
 
 static void test_profile(const std::string& id)
 {
     const std::string where = std::string("profile ") + id;
-    json ref                = json::parse(slurp(std::string(AURORE_GUIDE_REFERENCES) + id + ".json"), nullptr, false);
+    const auto withRoles    = [](const Profile& profile)
+    {
+        // What the profile writes in [metrics], and under it what its [type] sets
+        std::map<std::string, std::string> all = profile.metrics;
+        for (const auto& [key, value] : aurore::type_scale::derivedMetrics(aurore::type_scale::read(profile.type)))
+            all.emplace(key, std::to_string(value));
+        return all;
+    };
+    json ref = json::parse(slurp(std::string(AURORE_GUIDE_REFERENCES) + id + ".json"), nullptr, false);
     if (!CHECK(!ref.is_discarded()))
         return;
     CHECK(ref.value("schema", 0) == 1);
@@ -67,7 +77,8 @@ static void test_profile(const std::string& id)
     aurore::ProfileParse parsed = parseProfile(slurp(std::string(AURORE_SOURCE_RESOURCES) + "profiles/" + id + ".theme"));
     if (!CHECK(parsed.ok))
         return;
-    const Profile& profile = parsed.profile;
+    const Profile& profile                          = parsed.profile;
+    const std::map<std::string, std::string> values = withRoles(profile);
 
     for (const auto& [slot, variant] : ref["components"].items())
     {
@@ -87,7 +98,7 @@ static void test_profile(const std::string& id)
         CHECK(STATUSES.count(entry.value("status", "")) == 1);
         CHECK(!entry.value("source", "").empty());
         double got = 0;
-        if (!CHECK(number(profile.metrics, key, &got)))
+        if (!CHECK(number(values, key, &got)))
         {
             fprintf(stderr, "  %s: %s is not written by the profile\n", where.c_str(), key.c_str());
             continue;
@@ -104,7 +115,7 @@ static void test_profile(const std::string& id)
         CHECK(!gap.value("why", "").empty());
         CHECK(!gap.value("lot", "").empty());
         double got = 0;
-        if (!CHECK(number(profile.metrics, key, &got)))
+        if (!CHECK(number(values, key, &got)))
         {
             fprintf(stderr, "  %s: known gap %s is not written by the profile\n", where.c_str(), key.c_str());
             continue;
@@ -114,6 +125,30 @@ static void test_profile(const std::string& id)
         if (!CHECK(std::fabs(got - gap.value("guide", 0.0)) >= 0.001))
             fprintf(stderr, "  %s: %s now matches the guide, move it to checks\n", where.c_str(), key.c_str());
     }
+
+    // The type scale: each role the guide lists is the profile's, size, line height and weight
+    const auto roles = aurore::type_scale::read(profile.type);
+    CHECK(roles.size() == profile.type.size()); // none rejected
+    for (const json& entry : ref["type"])
+    {
+        const std::string name = entry.value("role", "");
+        CHECK(STATUSES.count(entry.value("status", "")) == 1);
+        CHECK(!entry.value("source", "").empty());
+        auto it = roles.find(name);
+        if (!CHECK(it != roles.end()))
+        {
+            fprintf(stderr, "  %s: type role %s is not written\n", where.c_str(), name.c_str());
+            continue;
+        }
+        if (!CHECK(std::fabs(it->second.size - entry.value("size", 0.0)) < 0.001 && std::fabs(it->second.line - entry.value("line", 0.0)) < 0.001
+                && it->second.weight == entry.value("weight", 0)))
+            fprintf(stderr, "  %s: type role %s is %g/%g at %d, the guide says %g/%g at %d\n", where.c_str(), name.c_str(), it->second.size,
+                it->second.line, it->second.weight, entry.value("size", 0.0), entry.value("line", 0.0), entry.value("weight", 0));
+    }
+    // A profile with a type scale has every role
+    if (!profile.type.empty())
+        for (std::string_view role : aurore::type_scale::ROLES)
+            CHECK(roles.count(std::string(role)) == 1);
 
     // The motion data is well formed: positive durations, curves of four
     // numbers whose x stay in [0, 1]
@@ -132,14 +167,46 @@ static void test_profile(const std::string& id)
             CHECK(curve[2].get<double>() >= 0 && curve[2].get<double>() <= 1);
         }
 
+    // How a page and a dialog move: what was read, where, or that nobody could yet
+    for (const char* moved : { "page", "dialog" })
+    {
+        const json& transition   = motion["transitions"][moved];
+        const std::string status = transition.value("status", "");
+        CHECK(STATUSES.count(status) == 1 || status == "unverified");
+        CHECK(!transition.value("source", "").empty() && !transition.value("what", "").empty());
+    }
+    CHECK(aurore::parsePageVariant(ref["components"].value("page", "")) != aurore::PageVariant::NONE);
+
+    // What was measured on a recording (tools/refcompare/curvefit.py): the curve is
+    // within the bench's threshold, and says so when too few images draw its shape
+    if (motion.contains("measures"))
+        for (const json& measure : motion["measures"])
+        {
+            CHECK(!measure.value("what", "").empty() && !measure.value("source", "").empty());
+            CHECK(aurore::parseMotionSpec(measure.value("fit", "")).has_value());
+            CHECK(measure.value("sightings", 0) >= 1);
+            CHECK(measure.value("rms", 1.0) <= 0.02);
+            CHECK(measure.value("moving_samples", 0) >= 5 || !measure.value("note", "").empty());
+            for (const json& role : measure["roles"])
+                CHECK(motion["roles"].contains(role.get<std::string>()));
+        }
+
     // The profile's `[motion]` is the guide's own tokens: every role names a duration
     // token and a curve token (or a spring token) of this table, and the profile writes
     // exactly those values
-    if (!CHECK(motion.contains("roles") && motion["roles"].size() == (size_t)aurore::MOTION_ROLE_COUNT))
+    // A `partial` table (a console measured on a recording) names only the roles it
+    // knows, and the profile writes no other
+    const bool partial = motion.value("partial", false);
+    if (!CHECK(motion.contains("roles") && (partial || motion["roles"].size() == (size_t)aurore::MOTION_ROLE_COUNT)))
         return;
     for (int r = 0; r < aurore::MOTION_ROLE_COUNT; r++)
     {
         const std::string role = aurore::motionRoleName((aurore::MotionRole)r);
+        if (partial && !motion["roles"].contains(role))
+        {
+            CHECK(profile.motion.count(role) == 0);
+            continue;
+        }
         if (!CHECK(motion["roles"].contains(role)))
             continue;
         const json& want = motion["roles"][role];
@@ -160,6 +227,14 @@ static void test_profile(const std::string& id)
                 : aurore::Spring::makeByDuration(spring["duration_s"].get<float>(), spring["bounce"].get<float>());
             expected            = aurore::MotionCurve::fromSpring(made);
             duration            = std::round(expected.settleMs());
+        }
+        else if (want.contains("easing"))
+        {
+            auto easing = aurore::parseMotionCurve(want["easing"].get<std::string>());
+            if (!CHECK(easing.has_value()))
+                continue;
+            expected = *easing;
+            duration = motion["durations_ms"][want["duration"].get<std::string>()].get<float>();
         }
         else
         {

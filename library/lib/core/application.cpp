@@ -23,12 +23,14 @@
 #include <string>
 #include <aurore/core/application.hpp>
 #include <aurore/core/font.hpp>
+#include <aurore/core/font_provider.hpp>
 #include <aurore/core/hook_types.hpp>
 #include <aurore/core/hooks.hpp>
 #include <aurore/core/hot_reload.hpp>
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/inspector.hpp>
 #include <aurore/core/motion.hpp>
+#include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
 #include <aurore/core/profiler.hpp>
 #include <aurore/core/service_failures.hpp>
@@ -1457,6 +1459,7 @@ void Application::frame(bool present)
     for (size_t i = 0; i < viewsToDraw.size(); i++)
     {
         View* view = viewsToDraw[viewsToDraw.size() - 1 - i];
+        PageTransition::drawUnder(&frameContext, view);
         view->frame(&frameContext);
     }
 
@@ -2174,7 +2177,24 @@ void Application::applyProfileMetrics()
         }
         layer[name] = value;
     }
-    Logger::verbose("Profile \"{}\": {} metric(s) over the core's table", Application::profileId, layer.size());
+
+    // The type scale: its roles set the text metrics the profile does not write itself
+    std::vector<std::string> rejected;
+    Application::currentRoles = type_scale::read(Application::currentProfile.type, &rejected);
+    for (const std::string& entry : rejected)
+        Logger::warning("Profile \"{}\": [type] {} is not a role with \"size, line, weight\", skipped", Application::profileId, entry);
+    size_t derived = 0;
+    for (const auto& [name, value] : type_scale::derivedMetrics(Application::currentRoles))
+        if (!Application::currentProfile.metrics.contains(name))
+        {
+            layer[name] = value;
+            derived++;
+        }
+    for (const auto& [name, role] : Application::currentRoles)
+        Logger::debug("Profile \"{}\": type role {} is {}/{} at weight {}", Application::profileId, name, role.size, role.line, role.weight);
+    // Faces made for another profile's weights stay valid: they depend on the font, not on the profile
+    Logger::verbose("Profile \"{}\": {} metric(s) over the core's table, {} of them from {} type role(s)", Application::profileId,
+        layer.size(), derived, Application::currentRoles.size());
     getStyle().getValues()->setProfileLayer(layer);
 }
 
@@ -2528,6 +2548,8 @@ static TransitionAnimation resolveTransition(const Navigation& navigation)
 
 bool Application::popActivity(TransitionAnimation animation, std::function<void(void)> cb, bool free)
 {
+    PageTransition::finish();
+
     if (Application::activitiesStack.size() <= 1) // never pop the first activity
         return false;
 
@@ -2542,13 +2564,15 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
                 Logger::debug("Pop refused by the app: {} stays on the stack", describeActivity(last));
             return false;
         }
-        animation = resolveTransition(navigation);
+        animation = PageTransition::resolve(last, resolveTransition(navigation));
     }
 
     Application::blockInputs();
 
     last->willDisappear(true);
 
+    // Asked before the fade makes it translucent, as an overlay is
+    const bool moves = PageTransition::handles(last, animation);
     last->setInFadeAnimation(true);
 
     bool fade = animation == TransitionAnimation::FADE;
@@ -2592,8 +2616,8 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
     }
 
     // Hide animation (and show previous activity, if any)
-    last->hide([last, cb, free]()
-        {
+    auto hidden = [last, cb, free]()
+    {
         // last is not always the top of the stack, for example, during the animation, another activity is pushed
         for (auto i = activitiesStack.begin(); i != activitiesStack.end(); ++i) {
             if ( *i == last ) {
@@ -2610,8 +2634,12 @@ bool Application::popActivity(TransitionAnimation animation, std::function<void(
         if (free)
             aurore::sync([last]() { delete last; });
 
-        Application::unblockInputs(); },
-        fade, last->getShowAnimationDuration(animation));
+        Application::unblockInputs(); };
+    if (moves)
+        PageTransition::start(true, last, toShow->isTranslucent() ? nullptr : toShow, [last, hidden]()
+            { last->hide(hidden, false, 0); });
+    else
+        last->hide(hidden, fade, last->getShowAnimationDuration(animation));
 
     return true;
 }
@@ -2623,6 +2651,7 @@ std::vector<Activity*> Application::getActivitiesStack()
 
 void Application::pushActivity(Activity* activity, TransitionAnimation animation)
 {
+    PageTransition::finish();
     Activity* top = Application::activitiesStack.empty() ? nullptr : Application::activitiesStack.back();
     animation     = resolveTransition(Navigation { NavigationKind::PUSH, top, activity, animation });
     Application::pushResolved(activity, animation);
@@ -2654,6 +2683,9 @@ void Application::pushResolved(Activity* activity, TransitionAnimation animation
         covered->onPause();
     }
 
+    // Its content is there now: whether it is a page or an overlay is known
+    animation = PageTransition::resolve(activity, animation);
+
     bool fadeIn = animation == TransitionAnimation::FADE || animation == TransitionAnimation::SLIDE_LEFT || animation == TransitionAnimation::SLIDE_RIGHT; // wait for the old activity animation to be done before showing the new one?
 
     if (Application::globalQuitEnabled)
@@ -2671,14 +2703,19 @@ void Application::pushResolved(Activity* activity, TransitionAnimation animation
     }
     else
     {
+        const bool moves = covered && PageTransition::handles(activity, animation);
         activity->hide([]() {}, false, 0);
 
         aurore::Logger::debug("push activity to the stack");
         Application::activitiesStack.push_back(activity);
+        auto shown = []()
+        { Application::unblockInputs(); };
+        if (moves)
+            PageTransition::start(false, activity, covered->isTranslucent() ? nullptr : covered, [activity, shown]()
+                { activity->show(shown, false, 0); });
         float duration = activity->getShowAnimationDuration(animation);
-        activity->show([]()
-            { Application::unblockInputs(); },
-            duration > 0, duration);
+        if (!moves)
+            activity->show(shown, duration > 0, duration);
     }
 
     Logger::debug("Activity pushed ({} on the stack, {})", Application::activitiesStack.size(), covered ? "covering the previous one" : "the first");
@@ -2696,11 +2733,13 @@ void Application::replaceActivity(Activity* activity, TransitionAnimation animat
         return;
     }
 
+    PageTransition::finish();
     Activity* replaced = Application::activitiesStack.back();
     size_t focusDepth  = Application::focusStack.size();
 
     animation = resolveTransition(Navigation { NavigationKind::REPLACE, replaced, activity, animation });
     Application::pushResolved(activity, animation);
+    animation = PageTransition::resolve(activity, animation);
 
     // Nothing will give the focus back to the replaced activity
     if (Application::focusStack.size() > focusDepth)
@@ -2721,6 +2760,8 @@ void Application::replaceActivity(Activity* activity, TransitionAnimation animat
 
     bool animated  = animation == TransitionAnimation::FADE || animation == TransitionAnimation::SLIDE_LEFT || animation == TransitionAnimation::SLIDE_RIGHT;
     float duration = animated ? activity->getShowAnimationDuration(animation) : 0;
+    if (PageTransition::isRunning())
+        duration = PageTransition::duration();
     if (duration > 0)
         aurore::delay((long)duration + 1, remove);
     else
@@ -3621,6 +3662,79 @@ void Application::checkThemeChanged()
 
     Application::themeChangedEvent.fire(variant);
     Application::requestRedraw();
+}
+
+type_scale::Role Application::getTypeRole(std::string_view name)
+{
+    auto it = Application::currentRoles.find(std::string(name));
+    if (it != Application::currentRoles.end())
+        return it->second;
+    if (!type_scale::isRole(name))
+        Logger::warning("Type role \"{}\" is not one of the scale's, using the body", name);
+    return type_scale::neutral(name);
+}
+
+bool Application::loadFontWeight(const std::string& base, int weight, void* data, size_t size, int faceIndex)
+{
+    int font = Application::getFont(base);
+    if (font == FONT_INVALID || !data || size == 0)
+    {
+        Logger::warning("Font weight {}: the font \"{}\" is not loaded, or there is no face", weight, base);
+        return false;
+    }
+    weight                                     = type_scale::clampWeight(weight);
+    Application::staticFaces[{ font, weight }] = { data, size, faceIndex };
+    Application::weightFonts.erase({ font, weight });
+    Logger::debug("Font \"{}\" has a static face at weight {} ({} bytes)", base, weight, size);
+    return true;
+}
+
+int Application::getFontForWeight(int font, int weight)
+{
+    weight = type_scale::clampWeight(weight);
+    if (font == FONT_INVALID || weight == 400)
+        return font;
+    auto found = Application::weightFonts.find({ font, weight });
+    if (found != Application::weightFonts.end())
+        return found->second;
+
+    NVGcontext* vg = Application::getNVGContext();
+    int result     = font;
+    if (auto fixed = Application::staticFaces.find({ font, weight }); fixed != Application::staticFaces.end())
+    {
+        const std::string id = "static@" + std::to_string(font) + "@" + std::to_string(weight);
+        int face             = nvgCreateFontMemAtIndex(vg, id.c_str(), (unsigned char*)fixed->second.data, (int)fixed->second.size, false, fixed->second.faceIndex);
+        if (face != FONT_INVALID)
+        {
+            nvgCopyFallbackFonts(vg, font, face);
+            Application::weightFonts[{ font, weight }] = face;
+            Logger::debug("Font {}: static face at weight {} ({})", font, weight, face);
+            return face;
+        }
+        Logger::warning("Font {}: the static face for weight {} could not be read", font, weight);
+    }
+    int size = 0, index = 0;
+    const unsigned char* data = nvgGetFontData(vg, font, &size, &index);
+    float low = 0, def = 0, high = 0;
+    if (data && font_provider::isVariable(data, (size_t)size) && nvgFontAxis(vg, font, "wght", &low, &def, &high))
+    {
+        // The nearest weight the axis has (a variable font from 300 to 700 asked for 900 gives 700)
+        const float wanted   = std::clamp((float)weight, low, high);
+        const std::string id = "variable@" + std::to_string(font) + "@" + std::to_string(weight);
+        int face             = nvgCreateFontMemAtIndex(vg, id.c_str(), const_cast<unsigned char*>(data), size, false, index);
+        if (face != FONT_INVALID && nvgSetFontVariation(vg, face, "wght", wanted))
+        {
+            nvgCopyFallbackFonts(vg, font, face);
+            result = face;
+            Logger::debug("Font {}: variable face at weight {} (axis {}..{}, asked {})", font, wanted, low, high, weight);
+        }
+        else
+            Logger::warning("Font {}: could not set the weight axis to {}, drawn at its default", font, wanted);
+    }
+    else
+        Logger::verbose("Font {}: one weight only, weight {} is drawn as the font is", font, weight);
+    Application::weightFonts[{ font, weight }] = result;
+    return result;
 }
 
 int Application::getFont(std::string fontName)

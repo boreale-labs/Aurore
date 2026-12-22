@@ -14,6 +14,7 @@ variants = light, dark
 [components]
 sidebar = tabbar
 dialog = sheet
+page = parallax
 button = pill
 focus = ring-thin
 
@@ -21,6 +22,17 @@ focus = ring-thin
 accent = system
 font = system-ui, inter
 icons = phosphor, material
+
+[type]
+# HIG text styles: Caption 1 12/16, Body 17/22, Headline 17/22 semibold, Title 3 20/25, Title 1 28/34,
+# Large Title 34/41 bold.
+caption = 12, 16, 400
+label = 17, 22, 400
+body = 17, 22, 400
+body_strong = 17, 22, 600
+subtitle = 20, 25, 400
+title = 28, 34, 400
+title_large = 34, 41, 700
 
 [motion]
 show = spring-bounce(0.5, 0)
@@ -31,15 +43,17 @@ collapse = spring-bounce(0.5, 0)
 scroll = spring-bounce(0.5, 0)
 toast = spring-bounce(0.5, 0.15)
 dropdown = spring-bounce(0.5, 0.15)
-page_in = spring-bounce(0.5, 0)
-page_out = spring-bounce(0.5, 0)
+page_in = spring(333, 1)
+page_out = spring(333, 1)
 dialog = spring-bounce(0.5, 0.15)
-sheet = spring-bounce(0.5, 0)
+sheet = spring(333, 1)
+dialog_out = spring-bounce(0.5, 0)
+dialog_fade = spring-bounce(0.5, 0)
+sheet_out = spring(333, 1)
 
 [metrics]
 aurore/button/padding_top_bottom = 14
 aurore/button/padding_sides = 24
-aurore/button/text_size = 18
 aurore/button/border_thickness = 1
 aurore/highlight/corner_radius = 10
 aurore/highlight/stroke_width = 2
@@ -48,15 +62,13 @@ aurore/shadow/opacity = 30
 
 aurore/tab_frame/content_padding_top_bottom = 24
 aurore/tab_frame/content_padding_sides = 32
-aurore/label/default_font_size = 20
 aurore/listitem/selectRadius = 10
 aurore/listitem/indent = 20
 aurore/dropdown/listItemHeight = 52
-aurore/dropdown/listItemTextSize = 20
 
 aurore/notification/corner_radius = 14
 aurore/notification/margin_top = 12
 aurore/notification/margin_right = 12
 aurore/dialog/paddingTopBottom = 32
 aurore/dialog/paddingLeftRight = 44
-aurore/dialog/fontSize = 22
+aurore/dialog/fontSize = 13
