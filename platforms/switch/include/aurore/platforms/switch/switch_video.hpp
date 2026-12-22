@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include <nanovg/framework/CMemPool.h>
+#include <framework/CMemPool.h>
 #include <switch.h>
 
 #ifdef __SWITCH2__
@@ -13,7 +13,7 @@
 #else
 #include <deko3d.hpp>
 #endif
-#include <nanovg/dk_renderer.hpp>
+#include <dk_renderer.hpp>
 #include <optional>
 #include <aurore/core/video.hpp>
 

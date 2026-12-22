@@ -1,6 +1,6 @@
 # Platform profiles
 
-A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
+A profile describes how the interface looks and behaves **as a whole**, as data: which variant of each component it uses, a few behavior rules, and which resources it asks the system for. Themes change colors and metrics; a profile changes the *form* (a rail or a side list, a centered dialog or a sheet, a focus ring or a fill). The registry comes first: profiles can be written, registered, chosen and inspected. Of their keys, `[components]` (the first variants), `[metrics]` (the built-in `switch` profile), `[type]` (the type scale, below), `[motion]` (the native profiles: see Motion below), `[scroll]` (the native profiles: see Scrolling below), `[providers] accent`, `[providers] font` (see [fonts](fonts.md)), `[providers] icons` (see [Icons](#icons)) and `[providers] sounds`, and `[behavior]` `glyphs` and `confirm` are read so far (below); the others change no rendering yet. The console profiles `vita`, `3ds` and `ps4` are built in; the other profiles (`windows`, `macos`...) and the rest of the variants they pick come in later parts.
 
 ## Which profile applies
 
@@ -145,6 +145,56 @@ The other profiles (the neutral one, `web`, `vita`, `3ds`, `ps4`) name no `page`
 | GNOME and other Linux | not read yet (`enable-animations` needs GSettings); `AURORE_REDUCE_MOTION=1` |
 
 `AURORE_REDUCE_MOTION=1` asks for no movement by hand ([environment.md](environment.md)). In code, `Motion::duration(role, fallback)` and `Motion::curve(role, fallback)` (`aurore/core/motion.hpp`) give a role's values, and `Animatable::addStep(target, ms, MotionCurve)` takes a Bezier or a spring.
+
+## Scrolling (`[scroll]`)
+
+A list scrolls as on its platform: how far a notch of the wheel goes, how a fling slows down, what the edge does, and what the bar looks like. The six native profiles have a `[scroll]` section; **a profile without one** (`aurore`, `switch`, the consoles, `web`) keeps the scrolling and the indicator Aurore always had, unchanged. It applies to `ScrollingFrame`, `HScrollingFrame` and everything built on them (the recyclers, the sidebar, Cadran's scroll view).
+
+```ini
+[scroll]
+fling = decay(2.002)            # a release slows down as exp(-2.002 t)
+overscroll = rubber(0.55)       # past an edge, the content follows less and less
+bounce = decay(12.5, 0.31)      # and comes back
+wheel = lines(16)               # 16 px a line, the system's lines a notch
+bar_width = 2
+bar_width_hover = 6
+```
+
+| Key | Reads | Default |
+|---|---|---|
+| `fling` | `decay(k)`: the speed falls as exp(-k t); `spline(friction)`: Android's `OverScroller`; `deceleration(px_s2, factor)`: constant, the release speed multiplied first | `decay(4)` |
+| `overscroll` | `none`; `rubber(c)`: the content follows by (1 - 1 / (x c / d + 1)) d; `glow(max, fling_max)`: it stays, a light grows from the edge (libadwaita); `stretch`: it is stretched from the edge (Android 12) | `none` |
+| `bounce` | how the edge gives back: `decay(k, f)`: (x + f v t) exp(-k t); `spring(stiffness, ratio, f)`; `f` is the part of the impact's speed that is kept (1) | `spring(100, 1)` |
+| `wheel` | `lines(px)`: times the system's lines; `px(n)`; `page(e)`: the view's length to the power e | `lines(16)` |
+| `wheel_motion` | `none`, or a duration and a curve as in `[motion]`, shorter for less than a notch | `none` |
+| `wheel_elastic` | how much of the wheel's way past an edge pulls it (`rubber` and `glow`); 0: the wheel stops there | 0 |
+| `bar_width`, `bar_margin`, `bar_opacity` | px; px from the edge; 0 to 1, one value or light and dark ones. With `_hover`: under the pointer (the same when not written) | 4, 2, 0.3 |
+| `bar_inset`, `bar_min_length`, `bar_radius` | px kept free at both ends; the thumb's shortest length; its corners (half the width when not written) | 0, 20, - |
+| `bar_color` | `text`, or `ink` (black on light, white on dark) | `text` |
+| `bar_color_hover` | `same` or `accent` | `same` |
+| `bar_track_opacity` | the track behind the thumb, under the pointer | 0 |
+| `bar_hide`, `bar_show` | `auto` or `never`; shown by a `scroll` only, or by the `pointer` moving over the view too | `auto`, `scroll` |
+| `bar_delay`, `bar_fade`, `bar_fade_in` | ms at rest before it goes; a duration and a curve, or `none` | 600, `300 linear`, `none` |
+| `bar_resize`, `bar_hover_delay`, `bar_leave_delay` | between the two widths; ms before it widens, and thins | `none`, 0, 0 |
+
+A value that cannot be read is skipped with a warning, and the default stands. Every value of the native profiles, with its status and its source, is in the `scroll` table of `tests/references/guides/<id>.json`, and `ctest -R host_profile_reference` checks that the profile says the same. The status `chosen` is for what a platform does not publish.
+
+| Profile | Fling | Edge | A notch | Bar |
+|---|---|---|---|---|
+| `windows` | InteractionTracker's decay rate 0.95 | stops | 48 px (3 lines) | WinUI 3: 2 px, 6 under the pointer after 400 ms, gone after 2 s |
+| `macos` | 0.998 a millisecond | rubber, AppKit's elastic return, by the wheel and the trackpad too | 10 pt | overlay: 7 pt, 11 under the pointer, fades after 500 ms |
+| `ios` | 0.998 a millisecond | rubber, half back in 0.07 s | 10 pt | 3 pt, shorter past an edge, fades after 1.2 s |
+| `android` | `OverScroller`'s spline | Android 12's stretch | 64 dp | 4 dp against the edge, fades after 300 ms |
+| `gnome` | GTK 4's friction 4 | libadwaita's light, 100 px at most | the page to the power 2/3 | 3 px, 8 with its track under the pointer, fades after 2 s |
+| `kde` | Kirigami: 10000 px/s² | stops | 60 px (3 lines) in 200 ms | Breeze: 8 px, always there, in the accent under the pointer |
+
+**The system's setting.** The lines a notch scrolls come from the system (`SystemAppearance::wheelLines`), read with the animation speed: `SPI_GETWHEELSCROLLLINES` on Windows (a page a notch included), `WheelScrollLines` of `[KDE]` in `~/.config/kdeglobals` on KDE, else 3. The drivers give the wheel as the system reports it (`MouseState::wheel`), beside the smoothed pixels of `scroll`.
+
+With reduced motion a list goes straight where it would have ended, and the edges do nothing. With the mouse, the thumb can be dragged. The focus on a frame itself (a long text read with a pad) keeps the usual highlighted indicator on every profile.
+
+What is known to differ: Breeze's bar has a column of its own beside the content, here it lies over the content's margin; Android bends a stretched content a little more near the edge, here the stretch is even (at most 0.5 % of the view apart); the duration of Windows' wheel animation is not published; macOS's knob at rest and iOS's rubber coefficient are documented by third parties, not by Apple. A driver does not say when the fingers leave a trackpad: a momentum is recognised by its shrinking steps.
+
+`aurore/core/scroll_physics.hpp` holds the laws, without a window (`ctest -R host_scroll`); `tests/unit/scroll_tests.cpp` runs them in a list. The bench draws them: the scenes `scroll-bar`, `scroll-bar-hover` and `scroll-pull`, the films `scroll-fling`, `scroll-bounce` and `scroll-wheel` ([reference-bench.md](reference-bench.md)).
 
 ## The system's accent (`accent = system`)
 

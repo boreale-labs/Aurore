@@ -17,6 +17,9 @@ struct PanAcceleration
 
     // times to cover the distance
     Point time;
+
+    // speed at the release, in pixels a second (the content's: against the finger's)
+    Point velocity;
 };
 
 // Current status of gesture
@@ -27,6 +30,8 @@ struct PanGestureStatus
     Point startPosition; // Start X position
     Point delta; // Difference between current and previous positions by X
     bool deltaOnly = false; // If true, current state will contain delta values ONLY
+    Point wheel; // With deltaOnly: the wheel's notches of this frame, as the system reports them
+    bool mouse = false; // The mouse's button, not a finger
 
     // Acceleration info, NOT NULL ONLY from
     // gesture callback and when current state is END
@@ -68,6 +73,7 @@ class PanGestureRecognizer : public GestureRecognizer
 
   private:
     int lastFingerId = 0;
+    bool fromMouse   = false;
     PanGestureEvent panEvent;
     Point position;
     Point startPosition;

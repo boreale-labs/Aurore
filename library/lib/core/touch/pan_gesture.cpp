@@ -40,6 +40,8 @@ GestureState PanGestureRecognizer::recognitionLoop(TouchState touch, MouseState 
         position = mouse.position;
         phase    = mouse.leftButton;
     }
+    if (phase == TouchPhase::START)
+        this->fromMouse = touch.phase == TouchPhase::NONE;
 
     // If not first touch frame and state is
     // INTERRUPTED or FAILED, stop recognition
@@ -139,6 +141,8 @@ GestureState PanGestureRecognizer::recognitionLoop(TouchState touch, MouseState 
                     velocityY *= panFactor;
                 }
 
+                acceleration.velocity = Point(velocityX, velocityY);
+
                 acceleration.time.x = -fabs(velocityX) / PAN_SCROLL_ACCELERATION;
                 acceleration.time.y = -fabs(velocityY) / PAN_SCROLL_ACCELERATION;
 
@@ -177,6 +181,7 @@ PanGestureStatus PanGestureRecognizer::getCurrentStatus()
         .position      = this->position,
         .startPosition = this->startPosition,
         .delta         = this->delta,
+        .mouse         = this->fromMouse,
     };
 }
 

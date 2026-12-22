@@ -113,6 +113,31 @@ static void test_controls(const std::string& where, const json& ref)
     }
 }
 
+// The profile's `[scroll]` is the guide's table, key by key and in the same
+// words. "chosen": the platform publishes nothing, and `source` says so
+static void test_scroll(const json& ref, const aurore::Profile& profile, const std::string& where)
+{
+    // A console keeps the library's own scrolling: no table, no section
+    if (ref["profile"] == "switch")
+    {
+        CHECK(!ref.contains("scroll") && profile.scroll.empty());
+        return;
+    }
+    if (!CHECK(ref.contains("scroll")))
+        return;
+    CHECK(ref["scroll"].size() == profile.scroll.size());
+    for (const auto& [key, entry] : ref["scroll"].items())
+    {
+        const std::string status = entry.value("status", "");
+        CHECK(STATUSES.count(status) == 1 || status == "chosen");
+        CHECK(!entry.value("source", "").empty());
+        auto wrote = profile.scroll.find(key);
+        if (!CHECK(wrote != profile.scroll.end() && wrote->second == entry.value("value", "")))
+            fprintf(stderr, "  %s: [scroll] %s is \"%s\", the guide says \"%s\"\n", where.c_str(), key.c_str(),
+                wrote == profile.scroll.end() ? "" : wrote->second.c_str(), entry.value("value", "").c_str());
+    }
+}
+
 static void test_profile(const std::string& id)
 {
     const std::string where = std::string("profile ") + id;
@@ -210,6 +235,8 @@ static void test_profile(const std::string& id)
     if (!profile.type.empty())
         for (std::string_view role : aurore::type_scale::ROLES)
             CHECK(roles.count(std::string(role)) == 1);
+
+    test_scroll(ref, profile, where);
 
     // The motion data is well formed: positive durations, curves of four
     // numbers whose x stay in [0, 1]

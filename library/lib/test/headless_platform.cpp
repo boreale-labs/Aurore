@@ -309,6 +309,7 @@ void HeadlessInputManager::updateMouseStates(RawMouseState* state)
     // Offsets and scrolling are per frame
     this->mouse.offset = Point();
     this->mouse.scroll = Point();
+    this->mouse.wheel  = Point();
 }
 
 void HeadlessInputManager::setButton(ControllerButton button, bool pressed)
@@ -375,6 +376,9 @@ void HeadlessInputManager::scroll(Point offset)
 {
     this->mouse.scroll.x += offset.x;
     this->mouse.scroll.y += offset.y;
+    // The desktop's own scale: 30 px a notch
+    this->mouse.wheel.x += offset.x / 30.0f;
+    this->mouse.wheel.y += offset.y / 30.0f;
 }
 
 // HeadlessImeManager

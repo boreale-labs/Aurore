@@ -58,6 +58,23 @@ toggle = spring-bounce(0.5, 0.15)
 check = spring-bounce(0.5, 0)
 radio = spring-bounce(0.5, 0)
 
+[scroll]
+# How a list moves and its bar (docs/profiles.md, "Scrolling"): UIScrollView's deceleration, rubber band and indicator
+fling = decay(2.002)
+overscroll = rubber(0.55)
+bounce = decay(9.902)
+wheel = px(10)
+wheel_elastic = 0.05
+bar_width = 3
+bar_margin = 3
+bar_inset = 3
+bar_min_length = 36
+bar_color = ink
+bar_opacity = 0.35, 0.5
+bar_delay = 1200
+bar_fade = 250 bezier(0.4, 0, 0.2, 1)
+bar_fade_in = 250 bezier(0.4, 0, 0.2, 1)
+
 [metrics]
 aurore/button/padding_top_bottom = 14
 aurore/button/padding_sides = 24

@@ -388,7 +388,7 @@ function(gen_dksh romfs_dir)
     if (NOT DEFINED AURORE_LIBRARY)
         message(FATAL_ERROR AURORE_LIBRARY is not defined)
     endif ()
-    set(SHADER_BASE "${AURORE_LIBRARY}/lib/extern/nanovg/deko3d/shaders")
+    set(SHADER_BASE "${AURORE_LIBRARY}/lib/extern/nanovg/shaders/deko3d")
 
     file(MAKE_DIRECTORY "${romfs_dir}")
     execute_process(COMMAND ${NX_UAM_EXE} -s vert -o "${romfs_dir}/fill_vsh.dksh" "${SHADER_BASE}/fill_vsh.glsl" TIMEOUT 5)

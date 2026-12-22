@@ -20,7 +20,7 @@ GestureState ScrollGestureRecognizer::recognitionLoop(TouchState touch, MouseSta
         return PanGestureRecognizer::recognitionLoop(touch, mouse, view, soundToPlay);
 
     GestureState result;
-    if (mouse.scroll.x != 0 || mouse.scroll.y != 0)
+    if (mouse.scroll.x != 0 || mouse.scroll.y != 0 || mouse.wheel.x != 0 || mouse.wheel.y != 0)
     {
         result = GestureState::STAY;
         PanGestureStatus status {
@@ -29,6 +29,7 @@ GestureState ScrollGestureRecognizer::recognitionLoop(TouchState touch, MouseSta
             .startPosition = Point(),
             .delta         = mouse.scroll,
             .deltaOnly     = true,
+            .wheel         = mouse.wheel,
         };
         this->getPanGestureEvent().fire(status, soundToPlay);
     }

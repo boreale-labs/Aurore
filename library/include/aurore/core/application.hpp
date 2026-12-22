@@ -466,6 +466,9 @@ class Application
      */
     static View* getHoveredView() { return Application::hoveredView; }
 
+    /// The mouse, as this frame read it.
+    static const MouseState& getMouseState() { return Application::currentMouseState; }
+
     /// The metrics in use (aurore::getStyle()).
     inline static Style getStyle()
     {

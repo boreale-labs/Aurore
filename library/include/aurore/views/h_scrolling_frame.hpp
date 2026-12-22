@@ -9,6 +9,8 @@
 namespace aurore
 {
 
+class NativeScroll;
+
 // A vertical-only frame that can scroll if its content overflows.
 // This frame can only contain one child view.
 // The content view is detached from the rest of the tree
@@ -100,6 +102,10 @@ class HScrollingFrame : public Box
     void naturalScrollingBehaviour();
     void naturalScrollingButtonProcessing(FocusDirection focusDirection, bool* repeat);
     View* findLeftMostFocusableView();
+
+    /// The platform's own scrolling (`[scroll]` of the profile), nullptr without one
+    NativeScroll* nativeScroll();
+    std::unique_ptr<NativeScroll> native;
 
     void setupScrollingIndicator();
     void updateScrollingIndicatior();

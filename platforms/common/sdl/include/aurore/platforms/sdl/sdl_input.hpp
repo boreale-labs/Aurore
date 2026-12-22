@@ -46,6 +46,7 @@ class SDLInputManager : public InputManager
 
   private:
     Point scrollOffset;
+    Point wheelNotches; // since the last frame, as reported
     Point pointerOffset;
     Point pointerOffsetBuffer;
     bool pointerLocked = false;

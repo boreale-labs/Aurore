@@ -58,6 +58,21 @@ subtitle = 16, 22, 400
 title = 18, 24, 600
 title_large = 24, 30, 600
 
+[scroll]
+# How a list moves and its bar (docs/profiles.md, "Scrolling"): Kirigami's wheel handler, Breeze's scroll bar
+fling = deceleration(10000, 2.5)
+overscroll = none
+wheel = lines(20)
+wheel_motion = 200 cubic-out
+bar_width = 8
+bar_margin = 6.5
+bar_inset = 3
+bar_min_length = 20
+bar_opacity = 0.35
+bar_opacity_hover = 0.5
+bar_color_hover = accent
+bar_hide = never
+
 [metrics]
 # Dense controls with a 5 px radius (Breeze's frame radius)
 aurore/button/corner_radius = 5

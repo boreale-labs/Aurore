@@ -276,5 +276,82 @@
       "status": "documented",
       "source": "HIG, Typography (macOS built-in text styles): Body 13/16, Headline 13/16 bold, Subheadline 11/14, Title 3 15/20, Title 1 22/26, Large Title 26/32"
     }
-  ]
+  ],
+  "scroll": {
+    "fling": {
+      "value": "decay(2.002)",
+      "status": "documented",
+      "source": "UIScrollView.DecelerationRate.normal, 0.998 a millisecond, for a drag; a trackpad's momentum comes from the system"
+    },
+    "overscroll": {
+      "value": "rubber(0.55)",
+      "status": "documented",
+      "source": "UIScrollView's rubber band, coefficient 0.55 (measured by third parties, not published by Apple)"
+    },
+    "bounce": {
+      "value": "decay(12.5, 0.31)",
+      "status": "documented",
+      "source": "Chromium, elastic_overscroll_controller_exponential.cc, read 2026-12-22: the law of AppKit's _NSElasticDeltaForTimeDelta, stiffness 20, period 1.6, amplitude 0.31"
+    },
+    "wheel": {
+      "value": "px(10)",
+      "status": "documented",
+      "source": "NSScrollView's lineScroll, 10 pt; a trackpad's deltas are points"
+    },
+    "wheel_elastic": {
+      "value": "0.05",
+      "status": "documented",
+      "source": "Chromium, elastic_overscroll_controller_exponential.cc, read 2026-12-22: the stretch is the force over the stiffness, 1/20"
+    },
+    "bar_width": {
+      "value": "7",
+      "status": "documented",
+      "source": "The overlay NSScroller's knob at rest (documented, not measured on a capture yet)"
+    },
+    "bar_width_hover": {
+      "value": "11",
+      "status": "documented",
+      "source": "Chromium, scrollbar_theme_mac.cc, read 2026-12-22: an expanded track of 16, the knob inset by 2 and its border by 1"
+    },
+    "bar_margin": {
+      "value": "3",
+      "status": "documented",
+      "source": "Chromium, scrollbar_theme_mac.cc, read 2026-12-22: the knob inset by 2 and its border by 1"
+    },
+    "bar_inset": {
+      "value": "1",
+      "status": "documented",
+      "source": "Chromium, scrollbar_theme_mac.cc (NSScrollerImp's values), read 2026-12-22: knob_end_inset 1"
+    },
+    "bar_min_length": {
+      "value": "26",
+      "status": "documented",
+      "source": "Chromium, scrollbar_theme_mac.cc (NSScrollerImp's values), read 2026-12-22: knob_min_length 26"
+    },
+    "bar_color": {
+      "value": "ink",
+      "status": "documented",
+      "source": "Chromium's overlay thumb: black on light, white on dark"
+    },
+    "bar_opacity": {
+      "value": "0.5",
+      "status": "documented",
+      "source": "Chromium's overlay thumb: 0x80 of 0xFF"
+    },
+    "bar_delay": {
+      "value": "500",
+      "status": "documented",
+      "source": "Chromium, ui/native_theme/scrollbar_animator_mac.h, read 2026-12-22: kFadeOutDelay 500 ms"
+    },
+    "bar_fade": {
+      "value": "250 bezier(0.42, 0, 0.58, 1)",
+      "status": "documented",
+      "source": "Chromium, ui/native_theme/scrollbar_animator_mac.h, read 2026-12-22: kAnimationDuration 250 ms, ease in and out; it never fades in"
+    },
+    "bar_resize": {
+      "value": "250 bezier(0.42, 0, 0.58, 1)",
+      "status": "documented",
+      "source": "Chromium, ui/native_theme/scrollbar_animator_mac.h, read 2026-12-22: kAnimationDuration 250 ms, ease in and out"
+    }
+  }
 }

@@ -424,6 +424,7 @@ void SwitchInputManager::updateMouseStates(RawMouseState* state)
         state->position     = Point(currentMouseState.x, currentMouseState.y);
         state->offset       = Point(currentMouseState.delta_x, currentMouseState.delta_y);
         state->scroll       = Point(0, currentMouseState.wheel_delta_x);
+        state->wheel        = Point(0, currentMouseState.wheel_delta_x / 30.0f); // 30 px a notch, as elsewhere
         state->leftButton   = currentMouseState.buttons & HidMouseButton_Left;
         state->middleButton = currentMouseState.buttons & HidMouseButton_Middle;
         state->rightButton  = currentMouseState.buttons & HidMouseButton_Right;
