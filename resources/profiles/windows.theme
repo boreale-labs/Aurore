@@ -19,6 +19,10 @@ toast = bottom-right
 button = rect
 focus = ring-thin
 hints = footer
+switch = fluent
+checkbox = fluent
+radio = fluent
+slider = fluent
 
 [behavior]
 glyphs = auto
@@ -58,6 +62,9 @@ sheet = 250 bezier(0, 0, 0, 1)
 dialog_out = 167 bezier(0, 0, 0, 1)
 dialog_fade = 83 bezier(0, 0, 1, 1)
 sheet_out = 150 bezier(1, 0, 1, 1)
+toggle = 367 bezier(0.1, 0.9, 0.2, 1)
+check = 167 bezier(0, 0, 0, 1)
+radio = 250 bezier(0, 0, 0, 1)
 
 [scroll]
 # How a list moves and its bar (docs/profiles.md, "Scrolling"): WinUI 3's ScrollBar and InteractionTracker

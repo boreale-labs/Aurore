@@ -3,7 +3,8 @@
 
 // The profile's component variants (docs/profiles.md): sidebar (list, rail,
 // tabbar), dialog (center, sheet, sheet-top), toast (top-right, bottom-center,
-// bottom-right), button (rect, pill), focus (ring, ring-thin, fill, hover).
+// bottom-right), button (rect, pill), focus (ring, ring-thin, fill, hover),
+// switch, checkbox, radio and slider (a platform's own controls).
 // Each is picked by a registered profile; an unknown variant, or none, is the
 // core's own look. The screens Cadran dresses (an AppletFrame with a header)
 // keep Cadran's own look for now, so these tests draw the core's views bare.
@@ -220,6 +221,128 @@ AURORE_TEST(default_look_is_the_same_with_or_without_the_default_names)
         AURORE_CHECK(h.matchesReference("variants_default_dialog"));
         resetProfile();
     }
+}
+
+namespace
+{
+
+const char* const KITS[] = { "fluent", "appkit", "uikit", "material", "adwaita", "breeze" };
+
+// The four controls of one platform
+void useKit(const std::string& kit)
+{
+    std::string slots;
+    for (const char* slot : { "switch", "checkbox", "radio", "slider" })
+        slots += std::string(slot) + " = " + kit + "\n";
+    aurore::Application::registerProfile("schema = 1\n[profile]\nid = t-kit-" + kit + "\n[components]\n" + slots);
+    aurore::Application::forceProfile("t-kit-" + kit);
+    aurore::Application::refreshProfile();
+}
+
+struct Controls
+{
+    aurore::Box* box           = new aurore::Box(aurore::Axis::COLUMN);
+    aurore::BooleanCell* off   = new aurore::BooleanCell();
+    aurore::BooleanCell* on    = new aurore::BooleanCell();
+    aurore::BooleanCell* check = new aurore::BooleanCell();
+    aurore::RadioCell* one     = new aurore::RadioCell();
+    aurore::RadioCell* other   = new aurore::RadioCell();
+    aurore::SliderCell* slider = new aurore::SliderCell();
+
+    Controls()
+    {
+        off->init("Off", false, [](bool) {});
+        on->init("On", true, [](bool) {});
+        check->setControl(aurore::BooleanControl::CHECKBOX);
+        check->init("Checked", true, [](bool) {});
+        one->title->setText("Chosen");
+        one->setSelected(true);
+        other->title->setText("Not chosen");
+        slider->init("Slider", 0.4f, [](float) {});
+        box->setPadding(40);
+        for (aurore::View* view : std::initializer_list<aurore::View*> { off, on, check, one, other, slider })
+            box->addView(view);
+    }
+};
+
+} // namespace
+
+AURORE_TEST(controls_of_each_platform)
+{
+    for (const char* kit : KITS)
+    {
+        Harness h;
+        useKit(kit);
+        const aurore::ControlKit which = aurore::parseControlKit(kit);
+        Controls c;
+        h.push(new aurore::Activity(c.box));
+        h.settle();
+        AURORE_CHECK(c.off->getMark() && c.on->getMark() && c.check->getMark());
+        AURORE_CHECK_EQ(c.on->getMark()->getWidth(), aurore::switchSpec(which).width);
+        AURORE_CHECK(c.on->detail->getVisibility() == aurore::Visibility::GONE);
+        // A check box comes first on its line, a switch last
+        const bool leading = aurore::checkBoxSpec(which).leading;
+        AURORE_CHECK((c.check->getMark()->getX() < c.check->title->getX()) == leading);
+        AURORE_CHECK(c.on->getMark()->getX() > c.on->title->getX());
+        AURORE_CHECK_EQ(c.slider->slider->getDefaultFocus()->getWidth(), aurore::sliderSpec(which).thumbWidth);
+        AURORE_CHECK(h.matchesReference(std::string("variants_controls_") + kit));
+        resetProfile();
+    }
+}
+
+AURORE_TEST(control_marks_follow_their_cell)
+{
+    Harness h;
+    useKit("fluent");
+    Controls c;
+    h.push(new aurore::Activity(c.box));
+    h.settle();
+    aurore::Application::giveFocus(c.off);
+    h.tap(aurore::BUTTON_A);
+    AURORE_CHECK(c.off->isOn() && c.off->getMark()->isOn());
+    // Moving, then at rest
+    aurore::test::Image moving = h.screenshot();
+    h.settle();
+    AURORE_CHECK(aurore::test::compareImages(h.screenshot(), moving).differingPixels > 0);
+    // The words again on demand: they say the state the mark had
+    c.off->setControl(aurore::BooleanControl::TEXT);
+    AURORE_CHECK(!c.off->getMark());
+    AURORE_CHECK(c.off->detail->getVisibility() == aurore::Visibility::VISIBLE);
+    c.off->setControl(aurore::BooleanControl::CHECKBOX);
+    AURORE_CHECK(c.off->getMark() && c.off->getMark()->isOn());
+    resetProfile();
+}
+
+AURORE_TEST(control_marks_do_not_move_with_reduced_motion)
+{
+    Harness h;
+    useKit("material");
+    aurore::Application::setReduceMotion(true);
+    Controls c;
+    h.push(new aurore::Activity(c.box));
+    h.settle();
+    aurore::setHighlightAnimationStill(true);
+    c.on->setOn(false);
+    h.step(2);
+    aurore::test::Image first = h.screenshot();
+    h.step(30);
+    AURORE_CHECK_EQ(aurore::test::compareImages(h.screenshot(), first).differingPixels, 0);
+    aurore::Application::setReduceMotion(false);
+    resetProfile();
+}
+
+AURORE_TEST(unknown_control_is_the_core_look)
+{
+    Harness h;
+    useKit("later");
+    Controls c;
+    AURORE_CHECK(!c.on->getMark() && !c.check->getMark());
+    AURORE_CHECK(c.on->detail->getVisibility() == aurore::Visibility::VISIBLE);
+    AURORE_CHECK(c.other->checkbox->getVisibility() == aurore::Visibility::GONE);
+    AURORE_CHECK(c.slider->slider->getKit() == aurore::ControlKit::NONE);
+    h.push(new aurore::Activity(c.box));
+    h.settle();
+    resetProfile();
 }
 
 int main(int argc, char** argv)

@@ -10,19 +10,23 @@
 //   documented  stated by the guide, not re-read in a file (the maintainer's
 //               readings on the real systems confirm or correct it)
 //
-// `checks` must match what the profile writes (within `tolerance`);
+// `controls` are the measures of the switch, the check box, the radio button and
+// the slider (core/controls.hpp). `checks` must match what the profile writes (within `tolerance`);
 // `known_gaps` are the deviations that are known and put off to a lot: the
 // profile must still say `current` and still differ from `guide`, so a gap
 // closed or drifted without the table being updated fails. `motion` is data for
 // the motion engine and is only checked to be well formed. A reader skips what
 // it does not know, and a newer `schema` is taken as absent.
+#include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
 #include "check.h"
 
+#include <aurore/core/controls.hpp>
 #include <aurore/core/motion.hpp>
 #include <aurore/core/page_transition.hpp>
 #include <aurore/core/profile.hpp>
@@ -53,6 +57,61 @@ static bool number(const std::map<std::string, std::string>& metrics, const std:
 
 static const char* const PROFILES[] = { "windows", "macos", "gnome", "kde", "android", "ios", "switch" };
 static const std::set<std::string> STATUSES { "official", "kit", "documented", "measured" };
+
+// The controls a profile draws in its platform's own way, against the guide's
+// `controls`: every measure the table gives is the one drawn
+static void test_controls(const std::string& where, const json& ref)
+{
+    using namespace aurore;
+    const auto compare = [&](const char* control, const std::map<std::string, float>& drawn)
+    {
+        const std::string name = ref["components"].value(control, "");
+        const json& want       = ref["controls"][control];
+        if (!CHECK(want.is_object()))
+        {
+            fprintf(stderr, "  %s: no reference for %s = %s\n", where.c_str(), control, name.c_str());
+            return;
+        }
+        CHECK(STATUSES.count(want.value("status", "")) == 1);
+        CHECK(!want.value("source", "").empty());
+        int measures = 0;
+        for (const auto& [key, value] : want.items())
+        {
+            if (!value.is_number())
+                continue;
+            measures++;
+            auto it = drawn.find(key);
+            if (!CHECK(it != drawn.end() && std::fabs(it->second - value.get<double>()) < 0.001))
+                fprintf(stderr, "  %s: %s %s is %g, the guide says %g\n", where.c_str(), control, key.c_str(),
+                    it == drawn.end() ? NAN : it->second, value.get<double>());
+        }
+        CHECK(measures > 0);
+    };
+    const auto kitOf = [&](const char* control)
+    { return parseControlKit(ref["components"].value(control, "")); };
+
+    if (ControlKit kit = kitOf("switch"); kit != ControlKit::NONE)
+    {
+        const SwitchSpec& s = switchSpec(kit);
+        compare("switch", { { "width", s.width }, { "height", s.height }, { "track_height", s.trackHeight }, { "border", s.border }, { "knob_off", s.knobOff }, { "knob_on", s.knobOn }, { "knob_aspect", s.knobAspect }, { "knob_hover", s.knobHover }, { "knob_pressed", s.knobPressed }, { "knob_pressed_width", s.knobPressedWidth }, { "travel_start", s.travelStart }, { "fade_ms", s.fade } });
+        // At both ends the knob rests as far from its side, at rest and pressed
+        for (float width : { s.knobOn * s.knobAspect, std::max(s.knobPressedWidth, s.knobOn * s.knobAspect) })
+            CHECK(std::fabs(switchKnobCentre(s, 0, width) + switchKnobCentre(s, 1, width) - s.width) < 0.001f);
+        CHECK(std::fabs(switchKnobCentre(s, 0, s.knobOff) - s.travelStart) < 0.001f);
+    }
+    const auto mark = [&](const char* control, const MarkSpec& m)
+    { compare(control, { { "size", m.size }, { "inset", m.inset }, { "radius", m.radius }, { "border", m.border }, { "stroke", m.stroke }, { "dot", m.dot }, { "dot_hover", m.dotHover }, { "dot_pressed", m.dotPressed }, { "gap", m.gap } }); };
+    if (ControlKit kit = kitOf("checkbox"); kit != ControlKit::NONE)
+        mark("checkbox", checkBoxSpec(kit));
+    if (ControlKit kit = kitOf("radio"); kit != ControlKit::NONE)
+        mark("radio", radioSpec(kit));
+    if (ControlKit kit = kitOf("slider"); kit != ControlKit::NONE)
+    {
+        const SliderSpec& s = sliderSpec(kit);
+        compare("slider", { { "height", s.height }, { "track", s.track }, { "track_radius", s.trackRadius }, { "thumb_width", s.thumbWidth }, { "thumb_height", s.thumbHeight }, { "thumb_pressed_width", s.thumbPressedWidth }, { "gap", s.gap }, { "inner_corner", s.innerCorner }, { "dot", s.dot }, { "dot_hover", s.dotHover }, { "dot_pressed", s.dotPressed }, { "stop", s.stop } });
+        CHECK(s.thumbHeight <= s.height && s.track <= s.height);
+    }
+}
 
 // The profile's `[scroll]` is the guide's table, key by key and in the same
 // words. "chosen": the platform publishes nothing, and `source` says so
@@ -116,6 +175,8 @@ static void test_profile(const std::string& id)
         if (!CHECK(it->second == variant.get<std::string>()))
             fprintf(stderr, "  %s: component %s is %s, the guide says %s\n", where.c_str(), slot.c_str(), it->second.c_str(), variant.get<std::string>().c_str());
     }
+
+    test_controls(where, ref);
 
     for (const json& entry : ref["checks"])
     {
@@ -307,5 +368,7 @@ int main()
     for (const char* id : PROFILES)
         test_profile(id);
     test_newer_schema_is_absent();
+    CHECK(aurore::parseControlKit("") == aurore::ControlKit::NONE);
+    CHECK(aurore::parseControlKit("Fluent") == aurore::ControlKit::NONE);
     return CHECK_DONE("profile reference");
 }

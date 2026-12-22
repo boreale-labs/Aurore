@@ -16,6 +16,13 @@ BooleanCell::BooleanCell()
 {
     baseDetailTextSize = detail->getFontSize();
     setOn(false, false);
+    setControl(BooleanControl::TOGGLE);
+    AURORE_REGISTER_ENUM_XML_ATTRIBUTE("control", BooleanControl, this->setControl,
+        {
+            { "switch", BooleanControl::TOGGLE },
+            { "checkbox", BooleanControl::CHECKBOX },
+            { "text", BooleanControl::TEXT },
+        });
     this->registerClickAction([this](View* view)
         {
         this->setOn(!state);
@@ -33,12 +40,48 @@ void BooleanCell::init(std::string title, bool isOn, std::function<void(bool)> c
     getEvent()->subscribe(callback);
 }
 
+void BooleanCell::setControl(BooleanControl control)
+{
+    if (this->mark)
+    {
+        this->removeView(this->mark);
+        this->mark = nullptr;
+        this->detail->setVisibility(Visibility::VISIBLE);
+        this->title->setMarginLeft(0);
+    }
+    if (control == BooleanControl::TEXT)
+        return;
+
+    const auto kind = control == BooleanControl::CHECKBOX ? ControlMark::Kind::CHECKBOX : ControlMark::Kind::TOGGLE;
+    if (ControlMark::kitOf(kind) == ControlKit::NONE)
+        return;
+    this->mark = new ControlMark(kind);
+    this->mark->setOwner(this);
+    this->mark->setOn(this->state, false);
+    this->detail->setVisibility(Visibility::GONE);
+    if (kind == ControlMark::Kind::CHECKBOX && checkBoxSpec(this->mark->getKit()).leading)
+    {
+        this->title->setMarginLeft(checkBoxSpec(this->mark->getKit()).gap);
+        this->addView(this->mark, 0);
+    }
+    else
+        this->addView(this->mark);
+}
+
 void BooleanCell::setOn(bool on, bool animated)
 {
     bool changed = this->state != on;
     this->state  = on;
     if (changed)
         this->announceAccessibilityValue();
+
+    if (this->mark)
+    {
+        // Its own motion; the words, hidden, only follow
+        this->mark->setOn(on, animated);
+        updateUI();
+        return;
+    }
 
     // Cancel any previous bounce without letting its completion callback
     // mutate the view during a new state change. Its size is put back only

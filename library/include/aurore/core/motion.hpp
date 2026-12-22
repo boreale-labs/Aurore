@@ -38,9 +38,12 @@ enum class MotionRole
     DIALOG_OUT, ///< a dialog goes
     DIALOG_FADE, ///< the opacity of a dialog and of the backdrop behind a sheet, both ways
     SHEET_OUT, ///< a sheet slides out
+    TOGGLE, ///< a switch's knob crosses its track
+    CHECK, ///< a check box fills and its check appears
+    RADIO, ///< a radio button's dot appears
 };
 
-inline constexpr int MOTION_ROLE_COUNT = 15;
+inline constexpr int MOTION_ROLE_COUNT = 18;
 
 /// The key of `role` in `[motion]`: "show", "page_in"...
 const char* motionRoleName(MotionRole role);

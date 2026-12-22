@@ -6,24 +6,37 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/views/control_mark.hpp>
 #include <aurore/views/recycler.hpp>
 
 namespace aurore
 {
 
-class CheckBox : public View
+/// The mark of a RadioCell: the profile's radio button (its `radio` slot), or
+/// Aurore's round check mark.
+class CheckBox : public ControlMark
 {
   public:
     CheckBox();
     virtual void draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx) override;
 
+    /// Aurore's own mark, whatever the profile
+    void usePlainMark();
+
     static View* create();
+
+  private:
+    bool plain = false;
 };
 
 class RadioCell : public RecyclerCell
 {
   public:
     RadioCell();
+
+    /// Draws Aurore's check mark at the end of the line even on a profile that
+    /// has a radio button of its own (a list one picks from, as a Dropdown's).
+    void setPlainMark();
 
     void setSelected(bool selected);
     bool getSelected();
@@ -46,6 +59,7 @@ class RadioCell : public RecyclerCell
 
   private:
     bool selected = false;
+    ControlKit kit;
 };
 
 } // namespace aurore

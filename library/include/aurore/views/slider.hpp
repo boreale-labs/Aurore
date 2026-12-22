@@ -7,12 +7,19 @@
 #include <aurore/core/application.hpp>
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/views/control_mark.hpp>
 #include <aurore/views/label.hpp>
 #include <aurore/views/rectangle.hpp>
 
 namespace aurore
 {
 
+class SliderPointer;
+
+/**
+ * A value from 0 to 1. Drawn as the platform's own slider when the profile
+ * names one (the `slider` slot, docs/profiles.md).
+ */
 class Slider : public Box
 {
   public:
@@ -47,7 +54,11 @@ class Slider : public Box
     // Whether the user is moving it now (D-pad held, finger down)
     bool isProgressing();
 
+    /// The size of the round knob; the platform's own thumb keeps its size.
     void setPointerSize(float size);
+
+    /// Whose slider it is drawn as
+    ControlKit getKit() const { return this->kit; }
 
     static View* create();
 
@@ -64,7 +75,8 @@ class Slider : public Box
 
     Rectangle* line;
     Rectangle* lineEmpty;
-    Rectangle* pointer;
+    SliderPointer* pointer;
+    ControlKit kit;
 
     Event<float> progressEvent;
     Event<float> inputProgressEvent;

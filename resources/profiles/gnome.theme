@@ -18,6 +18,10 @@ toast = bottom-center
 button = pill
 focus = ring-thin
 hints = footer
+switch = adwaita
+checkbox = adwaita
+radio = adwaita
+slider = adwaita
 
 [behavior]
 glyphs = auto
@@ -46,6 +50,9 @@ sheet = spring(400, 0.8)
 dialog_out = spring(500, 0.62)
 dialog_fade = spring(500, 0.62)
 sheet_out = spring(400, 0.8)
+toggle = 100 bezier(0.215, 0.61, 0.355, 1)
+check = 200 bezier(0.25, 0.46, 0.45, 0.94)
+radio = 200 bezier(0.25, 0.46, 0.45, 0.94)
 
 [type]
 # libadwaita style classes at 96 dpi (.body 11 pt = 15 px, .caption 9 pt, .heading bold, .title-3/-2/-1

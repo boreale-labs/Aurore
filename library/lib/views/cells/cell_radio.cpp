@@ -35,14 +35,29 @@ constexpr std::string_view radioCellXML = R"xml(
 )xml";
 
 CheckBox::CheckBox()
+    : ControlMark(ControlMark::Kind::RADIO)
 {
-    float size = Application::getStyle()["aurore/listitem/selectRadius"] * 2;
+    this->setOn(true, false);
+    if (this->getKit() == ControlKit::NONE)
+        this->usePlainMark();
+}
+
+void CheckBox::usePlainMark()
+{
+    this->plain = true;
+    float size  = Application::getStyle()["aurore/listitem/selectRadius"] * 2;
     setWidth(size);
     setHeight(size);
 }
 
 void CheckBox::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
+    if (!this->plain)
+    {
+        ControlMark::draw(vg, x, y, width, height, style, ctx);
+        return;
+    }
+
     float radius  = style["aurore/listitem/selectRadius"];
     float centerX = x + width / 2;
     float centerY = y + height / 2;
@@ -92,6 +107,40 @@ RadioCell::RadioCell()
 
     this->registerStringXMLAttribute("title", [this](std::string value)
         { this->title->setText(value); });
+
+    // A radio button of the platform's shows both states, before its text
+    this->kit = this->checkbox->getKit();
+    if (this->kit == ControlKit::NONE)
+        return;
+    this->checkbox->setOwner(this);
+    this->checkbox->setOn(false, false);
+    const MarkSpec& spec = radioSpec(this->kit);
+    this->checkbox->setVisibility(spec.onlyWhenOn ? Visibility::INVISIBLE : Visibility::VISIBLE);
+    if (spec.leading)
+    {
+        CheckBox* mark = this->checkbox;
+        this->removeView(mark, false);
+        this->addView(mark, 0);
+        mark->setMarginLeft(Application::getStyle()["aurore/listitem/descriptionIndent"]);
+        mark->setMarginRight(0);
+        this->title->setMarginLeft(spec.gap);
+    }
+}
+
+void RadioCell::setPlainMark()
+{
+    if (this->kit == ControlKit::NONE)
+        return;
+    this->kit          = ControlKit::NONE;
+    const float indent = Application::getStyle()["aurore/listitem/descriptionIndent"];
+    CheckBox* mark     = this->checkbox;
+    this->removeView(mark, false);
+    this->addView(mark);
+    mark->usePlainMark();
+    mark->setMarginLeft(0);
+    mark->setMarginRight(indent);
+    this->title->setMarginLeft(indent);
+    this->setSelected(this->selected);
 }
 
 void RadioCell::setSelected(bool selected)
@@ -100,6 +149,14 @@ void RadioCell::setSelected(bool selected)
     this->selected = selected;
     if (changed && selected)
         this->announceAccessibilityValue();
+    if (this->kit != ControlKit::NONE)
+    {
+        // The mark says it: the text keeps its colour
+        if (radioSpec(this->kit).onlyWhenOn)
+            this->checkbox->setVisibility(Visibility::VISIBLE);
+        this->checkbox->setOn(selected, changed && this->hasParent()); // not a row being reused
+        return;
+    }
     this->checkbox->setVisibility(selected ? Visibility::VISIBLE : Visibility::GONE);
     this->title->setThemeColor("textColor", selected ? "aurore/list/listItem_value_color" : "aurore/text");
 }
