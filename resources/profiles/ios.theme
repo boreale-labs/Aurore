@@ -81,6 +81,19 @@ bar_delay = 1200
 bar_fade = 250 bezier(0.4, 0, 0.2, 1)
 bar_fade_in = 250 bezier(0.4, 0, 0.2, 1)
 
+[elevation]
+# What is lifted, and how (docs/profiles.md, "Elevation")
+# Apple publishes no shadow and no material: chosen; the material is the one of apple.com's own bar.
+# The dark variant's elevated background is documented (#1c1c1e over black)
+menu = 0 10 60 0 0.2 0.4
+menu_tone = 0, 10.3
+menu_material = 20, 1.8, 0, 0, 0.8, 0.8
+menu_scrim = 0, 0
+menu_border = none
+sheet = 0 10 60 0 0.15 0.3
+sheet_tone = 0, 10.3
+sheet_scrim = 0.2, 0.48
+
 [metrics]
 aurore/button/padding_top_bottom = 14
 aurore/button/padding_sides = 24

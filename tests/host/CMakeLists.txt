@@ -104,6 +104,11 @@ aurore_host_test(page_transition page_transition_tests.cpp ${PROJECT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/library/lib/core/motion.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/curve.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/logger.cpp)
 target_include_directories(aurore_host_page_transition PRIVATE ${PROJECT_SOURCE_DIR}/library/lib/extern/tweeny/include ${PROJECT_SOURCE_DIR}/library/include/aurore/extern)
 
+# How a surface is lifted: the `[elevation]` of a profile, its shadows against a
+# box blurred for real, the tones
+aurore_host_test(elevation elevation_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/elevation.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/dynamic_color.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/system_appearance.cpp
+    ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${AURORE_PROFILES_SRC})
+
 # The gap test: each native profile against its design guide's reference table
 # (tests/references/guides/<id>.json)
 aurore_host_test(profile_reference profile_reference_tests.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/controls.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/navigation.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/profile.cpp ${PROJECT_SOURCE_DIR}/library/lib/core/type_scale.cpp

@@ -9,6 +9,7 @@
 #include <aurore/core/touch/long_press_gesture.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/context_menu.hpp>
+#include <aurore/views/elevated_surface.hpp>
 #include <aurore/views/image.hpp>
 #include <aurore/views/rectangle.hpp>
 #include <aurore/views/theme_icon.hpp>
@@ -98,6 +99,9 @@ ContextMenu::ContextMenu(View* anchor)
     this->panel->setBorderThickness(1);
     this->panel->setShadowType(ShadowType::GENERIC);
     this->panel->setShadowVisibility(true);
+    this->panel->setElevation(ElevationRole::MENU);
+    if (const ElevationSpec* spec = Elevation::spec(ElevationRole::MENU); spec && !spec->border)
+        this->panel->setBorderThickness(0);
     // A touch on the panel, between its lines, is not a touch outside
     this->panel->addGestureRecognizer(new TapGestureRecognizer([](TapGestureStatus, Sound*) {}));
     this->addView(this->panel);
@@ -113,7 +117,7 @@ void ContextMenu::dimBackground()
 {
     NVGcolor backdrop = Application::getTheme()["aurore/backdrop"];
     backdrop.a *= 0.4f;
-    this->setBackgroundColor(backdrop);
+    this->setBackgroundColor(elevationScrim(ElevationRole::MENU, backdrop));
 }
 
 void ContextMenu::onThemeChanged()

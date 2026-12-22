@@ -435,6 +435,31 @@ std::vector<Scene> scenes()
              "<aurore:Box id=\"icons32\" axis=\"column\" width=\"auto\" height=\"auto\"/>"),
         { "icons16", "icons24", "icons32" }, setupIcons, nullptr });
 
+    // What is lifted over the page: a menu and a toast, over colours (what a
+    // translucent surface lets through)
+    std::string tiles = "<aurore:Box width=\"auto\" height=\"auto\" axis=\"row\" gap=\"16\">";
+    for (const char* color : { "#c2410c", "#0f766e", "#4338ca", "#a16207" })
+        tiles += std::string("<aurore:Box width=\"140\" height=\"180\" cornerRadius=\"8\" backgroundColor=\"") + color + "\"/>";
+    tiles += "</aurore:Box>";
+    const std::string covers = page(button("more", "Options", "default") + tiles + tiles);
+    list.push_back({ "menu", covers, {}, [](Harness& h)
+        {
+            auto* menu = new aurore::ContextMenu(h.find("more"));
+            menu->addItem("Open", [] {});
+            menu->addItem("Add to a list", [] {});
+            menu->addSeparator();
+            menu->addItem("Remove", [] {});
+            menu->open();
+            h.settle();
+        },
+        nullptr });
+    list.push_back({ "toast", covers, {}, [](Harness& h)
+        {
+            aurore::Application::notify("Two games were added to the list.");
+            h.advance(600);
+        },
+        nullptr, true });
+
     // A dialog, and its opening and closing
     auto openDialog = [](Harness& h)
     {

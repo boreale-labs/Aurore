@@ -28,6 +28,7 @@
 #include <aurore/core/util.hpp>
 #include <aurore/core/view.hpp>
 #include <aurore/views/applet_frame.hpp>
+#include <aurore/views/elevated_surface.hpp>
 
 // Avoid conflicts with macro definitions in windows.h
 #undef RGB
@@ -231,15 +232,26 @@ void View::frame(FrameContext* ctx)
         CoreHooks& hooks = aurore::hooks();
         hooks.view_draw_before.fire(this, ctx);
 
-        // Draw background
-        this->drawBackground(ctx->vg, ctx, style, frame);
+        // Draw background, over the shadows of a surface the profile lifts
+        const ElevationSpec* lifted = this->background == ViewBackground::SHAPE_COLOR ? Elevation::spec(this->elevation) : nullptr;
+        if (lifted)
+        {
+            const bool dark = Application::getThemeVariant() == ThemeVariant::DARK;
+            const SurfaceShape shape { frame, this->cornerRadii };
+            drawElevationShadows(ctx->vg, *lifted, dark, shape, ctx->theme["aurore/shadow"], this->getAlpha());
+            // Over a window the system's material fills, there is little of the screen to blur
+            const bool blur = Application::getWindowMaterial() == WindowMaterial::NONE;
+            drawElevatedBackground(ctx->vg, *lifted, dark, shape, this->backgroundColor, this->getAlpha(), blur);
+        }
+        else
+            this->drawBackground(ctx->vg, ctx, style, frame);
 
         // The theme's picture of this area, over its surface
         if (this->themeArea != ThemeArea::NONE)
             this->drawThemeBackdrop(ctx, frame);
 
         // Draw shadow
-        if (this->shadowType != ShadowType::NONE && (this->showShadow || Application::getInputType() == InputType::TOUCH))
+        if (!lifted && this->shadowType != ShadowType::NONE && (this->showShadow || Application::getInputType() == InputType::TOUCH))
             this->drawShadow(ctx->vg, ctx, style, frame);
 
         // Draw border

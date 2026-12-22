@@ -419,5 +419,47 @@
       "status": "documented",
       "source": "Flutter, packages/flutter/lib/src/cupertino/scrollbar.dart, read 2026-12-22: 250 ms, fastOutSlowIn"
     }
+  },
+  "elevation": {
+    "menu": {
+      "value": "0 10 60 0 0.2 0.4",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    },
+    "menu_tone": {
+      "value": "0, 10.3",
+      "status": "documented",
+      "source": "HIG, Dark Mode: base and elevated backgrounds, #000000 and #1c1c1e"
+    },
+    "menu_material": {
+      "value": "20, 1.8, 0, 0, 0.8, 0.8",
+      "status": "chosen",
+      "source": "Apple publishes no value for its materials: the ones of apple.com's own navigation bar (saturate(180%) blur(20px) under 80 % of its colour, read 2026-12-22)"
+    },
+    "menu_scrim": {
+      "value": "0, 0",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    },
+    "menu_border": {
+      "value": "none",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    },
+    "sheet": {
+      "value": "0 10 60 0 0.15 0.3",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    },
+    "sheet_tone": {
+      "value": "0, 10.3",
+      "status": "documented",
+      "source": "HIG, Dark Mode: base and elevated backgrounds, #000000 and #1c1c1e"
+    },
+    "sheet_scrim": {
+      "value": "0.2, 0.48",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    }
   }
 }

@@ -46,6 +46,7 @@ class Dropdown : public Box, private RecyclerDataSource
     void didSelectRowAt(RecyclerFrame* recycler, IndexPath index) override;
 
     void offsetTick();
+    void applyScrim();
 
   protected:
     float getShowAnimationDuration(TransitionAnimation animation) override;
@@ -61,6 +62,7 @@ class Dropdown : public Box, private RecyclerDataSource
     void hide(std::function<void(void)> cb, bool animated, float animationDuration) override;
 
     virtual AppletFrame* getAppletFrame() override;
+    void onThemeChanged() override;
     virtual View* getParentNavigationDecision(View* from, View* newFocus, FocusDirection direction) override;
 
     Event<RecyclerCell*>* getCellFocusDidChangeEvent()

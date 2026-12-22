@@ -16,6 +16,7 @@
 #include <aurore/core/bidi.hpp>
 #include <aurore/core/bind.hpp>
 #include <aurore/core/box.hpp>
+#include <aurore/core/elevation.hpp>
 #include <aurore/core/event.hpp>
 #include <aurore/core/feedback.hpp>
 #include <aurore/core/font.hpp>

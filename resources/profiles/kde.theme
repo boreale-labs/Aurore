@@ -78,6 +78,17 @@ bar_opacity_hover = 0.5
 bar_color_hover = accent
 bar_hide = never
 
+[elevation]
+# What is lifted, and how (docs/profiles.md, "Elevation")
+# Breeze's shadow at its default size (Large) and strength, the same around menus and dialogs, and the
+# dim of its dialogs; opaque
+menu = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
+menu_scrim = 0, 0
+dialog = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
+dialog_scrim = 0.3, 0.3
+sheet = 0 5 20 0 0.22 0.22, 0 2 10 0 0.12 0.12
+sheet_scrim = 0.3, 0.3
+
 [metrics]
 # Dense controls with a 5 px radius (Breeze's frame radius)
 aurore/button/corner_radius = 5

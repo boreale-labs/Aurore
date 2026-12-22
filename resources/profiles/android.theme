@@ -79,6 +79,22 @@ bar_opacity = 0.518
 bar_delay = 300
 bar_fade = 250 linear
 
+[elevation]
+# What is lifted, and how (docs/profiles.md, "Elevation")
+# Material 3: the levels of the menu (2), the dialog and the snackbar (3) and the sheet (1), the tones of
+# their containers against the background's (98, 6), the scrim
+menu = 0 1 2 0 0.3 0.3, 0 2 6 2 0.15 0.15
+menu_tone = -4, 6
+menu_scrim = 0, 0
+menu_border = none
+dialog = 0 1 3 0 0.3 0.3, 0 4 8 3 0.15 0.15
+dialog_tone = -6, 11
+dialog_scrim = 0.32, 0.32
+sheet = 0 1 2 0 0.3 0.3, 0 1 3 1 0.15 0.15
+sheet_tone = -2, 4
+sheet_scrim = 0.32, 0.32
+toast = 0 1 3 0 0.3 0.3, 0 4 8 3 0.15 0.15
+
 [metrics]
 # Larger touch targets, rounded shapes
 aurore/button/padding_top_bottom = 14

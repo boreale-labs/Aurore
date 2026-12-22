@@ -7,6 +7,7 @@
 #include <aurore/core/i18n.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 #include <aurore/views/dialog.hpp>
+#include <aurore/views/elevated_surface.hpp>
 #include <aurore/views/label.hpp>
 
 using namespace aurore::literals;
@@ -145,6 +146,22 @@ void Dialog::applyVariant()
         this->setJustifyContent(JustifyContent::FLEX_START);
         applet->setCornerRadius(0, 0, 12, 12);
     }
+    applet->setElevation(this->shape == Shape::CARD ? ElevationRole::DIALOG : ElevationRole::SHEET);
+    this->applyScrim();
+}
+
+// The profile's own dim behind the dialog, over the theme's
+void Dialog::applyScrim()
+{
+    const ElevationSpec* spec = Elevation::spec(this->appletFrame->getElevation());
+    if (spec && spec->scrim)
+        this->setBackgroundColor(elevationScrim(this->appletFrame->getElevation(), Application::getTheme()["aurore/backdrop"]));
+}
+
+void Dialog::onThemeChanged()
+{
+    Box::onThemeChanged();
+    this->applyScrim();
 }
 
 Dialog::Dialog(Box* contentView)
