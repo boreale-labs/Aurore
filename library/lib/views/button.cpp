@@ -74,20 +74,21 @@ Button::Button()
             { "disabled", ButtonState::DISABLED },
         });
 
-    if (Application::getVariant("button") == "fluent")
-        this->drawnKit = ControlKit::FLUENT;
-    else if (Application::getVariant("button") == "breeze")
-    {
-        this->drawnKit = ControlKit::BREEZE;
-        this->setMinWidth(BREEZE_MIN_WIDTH);
-    }
-    if (this->drawnKit != ControlKit::NONE)
+    // The toolkits that draw their button here; the others' names say nothing yet
+    this->kit = parseControlKit(Application::getVariant("button"));
+    if (this->kit != ControlKit::FLUENT && this->kit != ControlKit::ADWAITA && this->kit != ControlKit::BREEZE)
+        this->kit = ControlKit::NONE;
+    if (this->kit != ControlKit::NONE)
         this->setTracksPointer(true);
+    if (this->kit == ControlKit::ADWAITA)
+        this->label->setFontWeight(700);
+    if (this->kit == ControlKit::BREEZE)
+        this->setMinWidth(BREEZE_MIN_WIDTH);
 
     this->applyStyle();
 
-    // The profile's button variant: "fluent" draws WinUI's (drawFluent), "breeze"
-    // KDE's (drawBreeze); "pill"
+    // The profile's button variant: "fluent" draws WinUI's (drawFluent),
+    // "adwaita" libadwaita's (drawAdwaita), "breeze" KDE's (drawBreeze); "pill"
     // rounds the ends fully (half the height, set when laid out); "rect", or
     // none, keeps the style's corner radius.
     if (Application::getVariant("button") == "pill")
@@ -135,24 +136,27 @@ void Button::applyStyle()
             break;
     }
 
-    const bool wasDrawn = this->drawn != Drawn::NONE;
-    this->drawn         = Drawn::NONE;
-    if (this->drawnKit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_DEFAULT.enabledBackgroundColor)
-        this->drawn = Drawn::PLAIN;
-    else if (this->drawnKit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor)
-        this->drawn = Drawn::ACCENT;
-    if (this->drawn != Drawn::NONE)
+    const bool wasOwn = this->fill != Fill::NONE;
+    this->fill        = Fill::NONE;
+    if (this->kit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_DEFAULT.enabledBackgroundColor)
+        this->fill = Fill::PLAIN;
+    else if (this->kit != ControlKit::NONE && this->style->enabledBackgroundColor == BUTTONSTYLE_PRIMARY.enabledBackgroundColor)
+        this->fill = Fill::ACCENT;
+    if (this->fill != Fill::NONE)
     {
-        // An outline lifts it, not a shadow
+        // An outline or nothing lifts it, not a shadow
         this->setShadowType(ShadowType::NONE);
         backgroundColor = "";
+        // libadwaita's ring: 1 px off a filled button, inside the others
+        if (this->kit == ControlKit::ADWAITA)
+            this->setHighlightPadding(this->fill == Fill::ACCENT ? 3.0f : 0.0f);
         // Breeze only tints its default button: the text keeps its ink
-        if (this->drawn == Drawn::ACCENT && this->drawnKit == ControlKit::BREEZE && this->state == ButtonState::ENABLED)
+        if (this->kit == ControlKit::BREEZE && this->fill == Fill::ACCENT && this->state == ButtonState::ENABLED)
             textColor = BUTTONSTYLE_DEFAULT.enabledLabelColor;
     }
     // Its pressed look takes the place of the pulse
-    if (wasDrawn != (this->drawn != Drawn::NONE))
-        this->setHideClickAnimation(!wasDrawn);
+    if (wasOwn != (this->fill != Fill::NONE))
+        this->setHideClickAnimation(!wasOwn);
 
     if (backgroundColor != "")
         this->setThemeColor("backgroundColor", backgroundColor);
@@ -179,9 +183,11 @@ void Button::applyStyle()
 void Button::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
 {
     // A background the app gave stays the app's
-    if (this->drawn != Drawn::NONE && this->getBackground() == ViewBackground::NONE)
+    if (this->fill != Fill::NONE && this->getBackground() == ViewBackground::NONE)
     {
-        if (this->drawnKit == ControlKit::BREEZE)
+        if (this->kit == ControlKit::ADWAITA)
+            this->drawAdwaita(vg, x, y, width, height, ctx);
+        else if (this->kit == ControlKit::BREEZE)
             this->drawBreeze(vg, x, y, width, height, ctx);
         else
             this->drawFluent(vg, x, y, width, height, ctx);
@@ -195,7 +201,7 @@ void Button::draw(NVGcontext* vg, float x, float y, float width, float height, S
 void Button::drawFluent(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
 {
     const bool enabled      = this->state == ButtonState::ENABLED;
-    const bool accent       = this->drawn == Drawn::ACCENT;
+    const bool accent       = this->fill == Fill::ACCENT;
     const ControlColors c   = ControlColors::of(ControlKit::FLUENT, ctx);
     const MotionSpec motion = markStateMotion(ControlKit::FLUENT);
     const float ms          = Motion::scaled(motion.duration);
@@ -242,6 +248,30 @@ void Button::drawFluent(NVGcontext* vg, float x, float y, float width, float hei
     this->label->setAlpha(markMix(1.0f, quiet, press));
 }
 
+// libadwaita's button and .suggested-action (_buttons.scss): a flat fill whose
+// tint grows under the pointer and pressed, in 200 ms
+void Button::drawAdwaita(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
+{
+    const bool enabled      = this->state == ButtonState::ENABLED;
+    const MotionSpec motion = markStateMotion(ControlKit::ADWAITA);
+    const float ms          = Motion::scaled(motion.duration);
+    this->hover.to(enabled && this->hasStyleState(StyleState::HOVER) ? 1.0f : 0.0f, ms, motion.curve);
+    this->press.to(enabled && this->hasStyleState(StyleState::PRESSED) ? 1.0f : 0.0f, ms, motion.curve);
+    const float hover = this->hover.get(), press = this->press.get();
+    const NVGcolor ink = ctx->theme[this->style->enabledLabelColor];
+
+    NVGcolor fill = ctx->theme[enabled ? this->style->enabledBackgroundColor : this->style->disabledBackgroundColor];
+    if (this->fill == Fill::ACCENT)
+        fill = enabled ? markMixColor(markMixColor(fill, ink, 0.1f * hover * (1 - press)), nvgRGB(0, 0, 6), 0.2f * press)
+                       : markFade(ctx->theme[this->style->enabledBackgroundColor], 0.5f); // the whole button at --disabled-opacity
+    else if (fill.a < 1.0f)
+        fill = markFade(fill, markMix(markMix(1.0f, 1.5f, hover), 3.0f, press)); // 10, 15 and 30 % of the text's colour
+    else
+        fill = markMixColor(fill, ink, markMix(0.05f * hover, 0.2f, press)); // a theme's own surface
+    fill.a = std::min(fill.a, 1.0f);
+    markFillRect(vg, x, y, width, height, this->getCornerRadius(), this->a(fill));
+}
+
 // Breeze's button (breezehelper.cpp, renderButtonFrame): an outline that takes the
 // highlight under the pointer or pressed, a line of shadow under it at rest, and
 // the highlight mixed in the fill of the default one and of what is pressed. The
@@ -249,7 +279,7 @@ void Button::drawFluent(NVGcontext* vg, float x, float y, float width, float hei
 void Button::drawBreeze(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx)
 {
     const bool enabled      = this->state == ButtonState::ENABLED;
-    const bool accent       = this->drawn == Drawn::ACCENT;
+    const bool accent       = this->fill == Fill::ACCENT;
     const ControlColors c   = ControlColors::of(ControlKit::BREEZE, ctx);
     const MotionSpec motion = markStateMotion(ControlKit::BREEZE);
     const float ms          = Motion::scaled(motion.duration);

@@ -2229,8 +2229,21 @@ void Application::applyProfileColors()
 {
     const Profile& profile = Application::currentProfile;
     std::vector<std::string> warnings;
+    // accent_ink = <contrast>: what the profile's text on the accent keeps, on a system whose
+    // own accents read under 4.5:1 (libadwaita writes white on all of them)
+    float accentInk = 4.5f;
+    if (auto it = profile.behavior.find("accent_ink"); it != profile.behavior.end())
+    {
+        char* end           = nullptr;
+        const float asked   = std::strtof(it->second.c_str(), &end);
+        const bool readable = end && end != it->second.c_str() && !*end && asked >= 1.0f && asked <= 21.0f;
+        if (readable)
+            accentInk = asked;
+        else
+            warnings.push_back("accent_ink: \"" + it->second + "\" is not a contrast from 1 to 21, ignored");
+    }
     Application::keepSystemAccent([&]
-        { Theme::setProfileColors(profile.colors, profile.light, profile.dark, &warnings); });
+        { Theme::setProfileColors(profile.colors, profile.light, profile.dark, &warnings, accentInk); });
     for (const std::string& warning : warnings)
         Logger::warning("Profile \"{}\": {}", Application::profileId, warning);
     Logger::verbose("Profile \"{}\": {} colour(s) for both variants, {} light, {} dark", Application::profileId,

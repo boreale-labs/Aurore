@@ -1,5 +1,5 @@
 # The GNOME profile: an interface in the spirit of libadwaita: large radii,
-# pill buttons, a list sidebar, toasts at the bottom of the window, the
+# flat gray buttons, a list sidebar, toasts at the bottom of the window, the
 # desktop's accent (portal) and sans-serif font read from the system, never
 # bundled. "Inspired by": no logo, no icon, no name of the desktop is drawn.
 schema = 1
@@ -14,9 +14,9 @@ variants = light, dark
 sidebar = list
 dialog = center
 page = slide-over
-toast = bottom-center
-button = pill
-focus = ring-thin
+toast = bottom-pill
+button = adwaita
+focus = ring-inset
 hints = footer
 switch = adwaita
 checkbox = adwaita
@@ -31,6 +31,8 @@ glyphs = auto
 # GTK: gtk-cursor-blink-time and -timeout, and its fade (gtktext.c); the user's own read over it
 caret = 1200 fade 10000
 pointer = system
+# White on the accent, whichever of its nine is picked: the lightest of them reads at 2.9:1
+accent_ink = 2.9
 
 [providers]
 font = sans-serif, inter
@@ -42,11 +44,11 @@ icons = adwaita, material
 [motion]
 show = 200 bezier(0.215, 0.61, 0.355, 1)
 hide = 200 bezier(0.215, 0.61, 0.355, 1)
-highlight = 200 bezier(0.215, 0.61, 0.355, 1)
-press = 200 bezier(0.215, 0.61, 0.355, 1)
+highlight = 200 bezier(0.25, 0.46, 0.45, 0.94)
+press = 200 bezier(0.25, 0.46, 0.45, 0.94)
 collapse = 250 bezier(0.215, 0.61, 0.355, 1)
 scroll = 250 bezier(0.215, 0.61, 0.355, 1)
-toast = 250 bezier(0.215, 0.61, 0.355, 1)
+toast = 300 bezier(0.25, 0.1, 0.25, 1)
 dropdown = 200 bezier(0.215, 0.61, 0.355, 1)
 page_in = spring(1000, 1)
 page_out = spring(1000, 1)
@@ -106,6 +108,107 @@ dialog_scrim = 0.14, 0.5
 sheet = 0 0 14 2 0.03 0.03, 0 0 5 2 0.1 0.1, 0 0 0 1 0.05 0.05
 sheet_tone = 0, 9.4
 sheet_scrim = 0.14, 0.5
+toast = 0 1 3 1 0.07 0.07, 0 2 6 2 0.03 0.03
+
+# libadwaita's colours (_colors.scss), under the app's own and a theme file. Those it lays
+# translucent over the page are written flat where a view needs an opaque one; "chosen" marks what
+# has no counterpart there.
+[light]
+# The default blue, the window, a card (8 % white on the dark window), the text flat on the window
+accent = #3584e4
+background = #fafafb
+surface = #ffffff
+text = #323237
+warning = #e5a50a
+danger = #e01b24
+# A control's 10 % of ink, flat on a card; the pane of a split view
+cadran/surf2 = #ebebeb
+aurore/sidebar/background = #ebebed
+# .dimmed is the text at 55 %, under 4.5:1 on light (chosen: the same hue, dark enough to read everywhere)
+aurore/text_secondary = #6a6a6f
+aurore/header/subtitle = #6a6a6f
+aurore/list/listItem_value_color = #6a6a6f
+cadran/text2 = #6a6a6f
+cadran/text3 = #6a6a6f
+# --disabled-opacity, 50 %
+aurore/text_disabled = #969699
+cadran/text_off = #969699
+# --border-opacity, 15 % of the text
+aurore/sidebar/separator = #0000061f
+aurore/applet_frame/separator = #0000061f
+aurore/header/border = #0000061f
+cadran/line = #0000061f
+# A button: 10 % of the text; disabled, the whole of it at 50 %. White on every accent
+aurore/button/default_enabled_background = #00000614
+aurore/button/default_disabled_background = #0000060a
+aurore/button/default_disabled_text = #969699
+aurore/button/primary_enabled_text = #ffffff
+cadran/navy = #ffffff
+aurore/button/primary_disabled_background = #3584e480
+aurore/button/primary_disabled_text = #fdfdfd
+aurore/button/enabled_border_color = #0000061f
+# The shade under a dialog
+aurore/backdrop = #00000624
+# Drawn at 50 %, taken to the standalone accent of the variant (_colors.scss, --standalone-color-oklab)
+aurore/highlight/color1 = #3584e4
+aurore/highlight/color2 = #3584e4
+cadran/hl1 = #3584e4
+cadran/hl2 = #3584e4
+# .destructive-action: 15 % of the error's colour under the standalone one
+cadran/coral_soft = #c3000026
+cadran/coral = #c30000
+# A toast is dark in both
+aurore/notification/background = #505053
+aurore/notification/text = #ffffff
+# A row under the pointer or selected: 10 % of the text; no glow behind the page
+cadran/rail_active = #00000614
+cadran/glow = #00000000
+# A chart's bars (chosen)
+cadran/bar = #949498
+cadran/bar_today = #5e5e64
+
+[dark]
+# The same keys, dark
+accent = #3584e4
+background = #222226
+surface = #333337
+text = #ffffff
+warning = #cd9309
+danger = #c01c28
+cadran/surf2 = #47474b
+aurore/sidebar/background = #2e2e32
+aurore/text_secondary = #9c9c9e
+aurore/header/subtitle = #9c9c9e
+aurore/list/listItem_value_color = #9c9c9e
+cadran/text2 = #b6b6b9
+cadran/text3 = #b6b6b9
+aurore/text_disabled = #919193
+cadran/text_off = #919193
+aurore/sidebar/separator = #ffffff26
+aurore/applet_frame/separator = #ffffff26
+aurore/header/border = #ffffff26
+cadran/line = #ffffff26
+aurore/button/default_enabled_background = #ffffff1a
+aurore/button/default_disabled_background = #ffffff0d
+aurore/button/default_disabled_text = #919193
+aurore/button/primary_enabled_text = #ffffff
+cadran/navy = #ffffff
+aurore/button/primary_disabled_background = #3584e480
+aurore/button/primary_disabled_text = #919193
+aurore/button/enabled_border_color = #ffffff26
+aurore/backdrop = #00000680
+aurore/highlight/color1 = #3584e4
+aurore/highlight/color2 = #3584e4
+cadran/hl1 = #3584e4
+cadran/hl2 = #3584e4
+cadran/coral_soft = #ff938c26
+cadran/coral = #ff938c
+aurore/notification/background = #505053
+aurore/notification/text = #ffffff
+cadran/rail_active = #ffffff1a
+cadran/glow = #ffffff00
+cadran/bar = #88888c
+cadran/bar_today = #c8c8ca
 
 [metrics]
 
@@ -113,6 +216,18 @@ sheet_scrim = 0.14, 0.5
 aurore/menu/corner_radius = 15
 aurore/menu/item_radius = 9
 aurore/menu/padding = 6
+# modelbutton: 32 high, 12 at the sides, no gap; the separator across the lines, 6 over and under it.
+# The width is chosen: libadwaita fits the panel to its items
+aurore/menu/width = 264
+aurore/menu/item_height = 32
+aurore/menu/item_padding = 12
+aurore/menu/item_gap = 0
+aurore/menu/item_text_size = 15
+aurore/menu/title_text_size = 15
+aurore/menu/icon_size = 16
+aurore/menu/icon_gap = 12
+aurore/menu/separator_margin = 6
+aurore/menu/separator_inset = 0
 
 # Notification
 aurore/notification/width = 340
@@ -148,7 +263,7 @@ aurore/tab_frame/content_padding_top_bottom = 24
 aurore/tab_frame/content_padding_sides = 32
 
 # Sidebar
-aurore/sidebar/border_height = 8
+aurore/sidebar/border_height = 0
 aurore/sidebar/padding_top = 12
 aurore/sidebar/padding_bottom = 16
 aurore/sidebar/padding_left = 12
@@ -163,8 +278,9 @@ aurore/sidebar/separator_height = 16
 aurore/label/highlight_padding = 2
 
 # Button
-aurore/button/padding_top_bottom = 9
-aurore/button/padding_sides = 18
+# .text-button: 5 and 17 around a line of 24, 34 high. A label is as high as its font size here
+aurore/button/padding_top_bottom = 9.5
+aurore/button/padding_sides = 17
 aurore/button/corner_radius = 9
 aurore/button/border_thickness = 1
 

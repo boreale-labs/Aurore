@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include <aurore/core/application.hpp>
+#include <aurore/core/dynamic_color.hpp>
 
 #include "control_paint.hpp"
 
@@ -119,7 +120,7 @@ void ControlField::draw(NVGcontext* vg, float x, float y, float width, float hei
         case ControlKit::ADWAITA:
             markFillRect(vg, x, y, width, height, spec.radius, this->a(markFade(c.text, 0.1f)));
             if (this->edited)
-                markStrokeRect(vg, x, y, width, height, spec.radius, spec.focusBorder, this->a(markFade(c.fill, 0.5f)));
+                markStrokeRect(vg, x, y, width, height, spec.radius, spec.focusBorder, this->a(markColor(standaloneAccent(markRgb(c.fill), c.dark), 0.5f)));
             break;
         default:
             markFillRect(vg, x, y, width, height, spec.radius, this->a(markColor(c.dark ? 0x141618 : 0xffffff)));

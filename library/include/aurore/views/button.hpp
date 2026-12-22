@@ -197,19 +197,20 @@ class Button : public Box
     bool textColorOverritten = false;
     bool pill                = false; ///< the profile's "pill" button variant (see onLayout)
 
-    /// The fill the profile's "fluent" and "breeze" variants draw themselves, with their states
-    enum class Drawn
+    /// The fill a toolkit's variant ("fluent", "adwaita", "breeze") draws itself, with its states
+    enum class Fill
     {
         NONE, ///< another variant, or a style with colours of its own
         PLAIN,
         ACCENT,
     };
-    ControlKit drawnKit = ControlKit::NONE; ///< whose button it is: FLUENT, BREEZE or none
-    Drawn drawn         = Drawn::NONE;
+    ControlKit kit = ControlKit::NONE; ///< the toolkit the profile's button variant names
+    Fill fill      = Fill::NONE;
     ControlTransition hover, press;
 
     void applyStyle();
     void drawFluent(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
+    void drawAdwaita(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
     void drawBreeze(NVGcontext* vg, float x, float y, float width, float height, FrameContext* ctx);
 
     AURORE_BIND(Label, label, "aurore/button/label");

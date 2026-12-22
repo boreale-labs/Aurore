@@ -56,7 +56,16 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
     this->setPaddingRight(padding);
     const float corner = style["aurore/menu/item_radius"];
     this->setCornerRadius(corner);
-    if (Application::getVariant("focus") == "ring-double")
+    const std::string& focus = Application::getVariant("focus");
+    if (focus == "ring-inset")
+    {
+        // libadwaita's modelbutton: the focus and the pointer light the line the same way
+        this->tinted = true;
+        this->setHideHighlight(true);
+        this->setHideClickAnimation(true);
+        this->setTracksPointer(true);
+    }
+    if (focus == "ring-double")
     {
         // WinUI's menu items keep the default FocusVisualMargin (0): both lines are inside
         this->setHighlightPadding(-3);
@@ -83,6 +92,27 @@ ContextMenuItem::ContextMenuItem(const std::string& text, View* icon)
     this->addView(this->label);
 
     this->addGestureRecognizer(new TapGestureRecognizer(this));
+}
+
+// libadwaita's $menu_hover_color and $menu_active_color, without a transition (_menus.scss)
+void ContextMenuItem::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
+{
+    if (this->tinted)
+    {
+        const bool pressed = this->hasStyleState(StyleState::PRESSED);
+        const bool lit     = pressed || this->hasStyleState(StyleState::HOVER)
+            || (this->isFocused() && Application::getInputType() == InputType::GAMEPAD);
+        if (lit)
+        {
+            NVGcolor ink = ctx->theme["aurore/text"];
+            ink.a *= pressed ? 0.19f : 0.1f;
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, x, y, width, height, this->getCornerRadius());
+            nvgFillColor(vg, this->a(ink));
+            nvgFill(vg);
+        }
+    }
+    Box::draw(vg, x, y, width, height, style, ctx);
 }
 
 // ContextMenu

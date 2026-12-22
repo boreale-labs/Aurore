@@ -62,20 +62,48 @@ const aurore::ButtonStyle DANGER = {
     .disabledBorderColor     = "",
 };
 
+// libadwaita's .destructive-action: the error's ink on a tint of it
+const aurore::ButtonStyle ADWAITA_DANGER = {
+    .shadowType              = aurore::ShadowType::NONE,
+    .hideHighlightBackground = true,
+    .highlightPadding        = "",
+    .borderThickness         = "",
+    .enabledBackgroundColor  = "cadran/coral_soft",
+    .enabledLabelColor       = "cadran/coral",
+    .enabledBorderColor      = "",
+    .disabledBackgroundColor = "aurore/button/default_disabled_background",
+    .disabledLabelColor      = "aurore/button/default_disabled_text",
+    .disabledBorderColor     = "",
+};
+
 constexpr float PILL = 56;
 
-// The desktop's own corners under its profile: WinUI's ControlCornerRadius (the
-// button metric) and OverlayCornerRadius, Breeze's Frame_FrameRadius for both
+// A desktop's own corners under its profile: WinUI's ControlCornerRadius (the
+// button metric) and OverlayCornerRadius; libadwaita's $alert_radius and the
+// radius of an alert's buttons; Breeze's Frame_FrameRadius for both
 bool fluent() { return aurore::Application::getVariant("button") == "fluent"; }
+bool adwaita() { return aurore::Application::getVariant("button") == "adwaita"; }
 bool breeze() { return aurore::Application::getVariant("button") == "breeze"; }
-float card_radius() { return fluent() ? 8.0f : breeze() ? 5.0f
-                                                        : aurore::dp(cadran::kit::RADIUS_MODAL); }
+float card_radius()
+{
+    if (fluent())
+        return 8.0f;
+    if (adwaita())
+        return 18.0f;
+    return breeze() ? 5.0f : aurore::dp(cadran::kit::RADIUS_MODAL);
+}
+// An alert has the window's colour there, not a card's
+const char* card_color() { return adwaita() ? "aurore/background" : "cadran/surf"; }
 
 void pill(aurore::Button* button, const aurore::ButtonStyle* style)
 {
+    if (adwaita())
+        style = style == &PLAIN ? &aurore::BUTTONSTYLE_DEFAULT : style == &PRIMARY ? &aurore::BUTTONSTYLE_PRIMARY
+                                                                                   : &ADWAITA_DANGER;
     button->setStyle(style);
     button->setFontSize(21);
-    const float radius = fluent() || breeze() ? aurore::getStyle()["aurore/button/corner_radius"] : aurore::dp(PILL / 2);
+    const float radius = fluent() || breeze() ? aurore::getStyle()["aurore/button/corner_radius"] : adwaita() ? 12.0f
+                                                                                                              : aurore::dp(PILL / 2);
     button->setCornerRadius(radius);
     button->setHighlightCornerRadius(radius);
 }
@@ -388,7 +416,7 @@ void cadran::style_dialog(aurore::Dialog* dialog, Emphasis emphasis)
         return;
     aurore::AppletFrame* card = dialog->getAppletFrame();
     card->setCornerRadius(card_radius());
-    card->setThemeColor("backgroundColor", "cadran/surf");
+    card->setThemeColor("backgroundColor", card_color());
     card->setThemeColor("borderColor", "cadran/line");
     card->setBorderThickness(1);
     auto* mark = new aurore::Box();
@@ -467,7 +495,7 @@ void cadran::style_edit_text_dialog(aurore::EditTextDialog* dialog)
         return;
     dialog->setFieldShown(false);
     card->setCornerRadius(card_radius());
-    card->setThemeColor("backgroundColor", "cadran/surf");
+    card->setThemeColor("backgroundColor", card_color());
     card->setThemeColor("borderColor", "cadran/line");
     card->setBorderThickness(1);
     auto* mark = new aurore::Box();
