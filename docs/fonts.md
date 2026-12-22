@@ -103,10 +103,11 @@ The same font does not look the same everywhere: each system has its own way of 
 | Linux, `-DAURORE_FREETYPE=ON` | FreeType | fontconfig's `antialias`, `hinting`, `hintstyle` and `autohint` for `sans-serif`; under `gnome`, GNOME's `font-rendering`, `font-hinting` and `font-antialiasing` first |
 | elsewhere | Aurore's rasterizer | CoreText (macOS, iOS) is not written yet; a Linux build without FreeType keeps stb_truetype |
 
-- **Between pixels.** Glyphs are drawn at the nearest quarter of a pixel and their widths are not rounded, as DirectWrite, GTK and Qt do. With medium or full hinting (Linux) they stay on whole pixels.
+- **Between pixels.** Glyphs are drawn at the nearest quarter of a pixel (under `kde`, the one before, as Qt does) and their widths are not rounded. With medium or full hinting (Linux) they stay on whole pixels.
 - **Kerning** comes from the font's GPOS table (`native_text::PairKerning`), as in the systems' text engines: FreeType alone reads only the older `kern` table. Contextual forms and ligatures are not applied.
 - **Text fonts only**: the regular face, its weights and the Chinese, Japanese and Korean fonts. Icons and button glyphs keep Aurore's rasterizer.
 - **Gray only.** Coloured subpixels (ClearType, `rgba`) are not reproduced: the text is drawn over moving, transparent and scaled layers, where they show as fringes.
+- **What is left.** With a TrueType font (Noto Sans), `text_gap.py` finds the text of `kde` equal to Qt 6's to the rounding of a colour, and that of `gnome` equal to GTK 4's at most sizes, a few letters a quarter of a pixel apart at the others. With an OpenType font (`.otf`) Qt also thickens the strokes, which is not reproduced, and the systems raise a colon between digits when the font has that form. GTK before 4.16 rounds widths to whole pixels, which is not reproduced either.
 - A font the system refuses keeps Aurore's rasterizer, with a warning. The loader says at Info level how many fonts are drawn by the system and with which settings.
 
 `tests/native_text_tests.cpp` covers it without a window; `tools/refcompare/text_gap.py` measures what is left between Aurore's text and GTK's or Qt's (see [the reference bench](reference-bench.md)).
