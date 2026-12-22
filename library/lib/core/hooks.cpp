@@ -143,11 +143,12 @@ const char* toString(Sound sound)
 
 CoreHooks& hooks()
 {
-    static CoreHooks instance;
+    // Never destroyed: a token kept in an app's global is freed after the statics
+    static CoreHooks* instance = new CoreHooks;
     static std::once_flag wired;
     std::call_once(wired, []
         { setHookTrace(&traceToLogger); });
-    return instance;
+    return *instance;
 }
 
 CoreHooks& Application::hooks()

@@ -39,10 +39,11 @@ namespace profiler_detail
         std::list<std::shared_ptr<Counter>> counters;
     };
 
+    // Never destroyed: a counter's token may be freed after the statics
     State& state()
     {
-        static State instance;
-        return instance;
+        static State* instance = new State;
+        return *instance;
     }
 
     CounterSample snapshot(const Counter& counter)

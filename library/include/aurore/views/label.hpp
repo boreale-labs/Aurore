@@ -172,6 +172,18 @@ class Label : public View
     /// Makes a label for XML (`<aurore:Label>`).
     static View* create();
 
+    /**
+     * Free room beside the label, on its left: a text aligned to the right that
+     * is too long for the label is drawn over it before being cut. Set by a view
+     * that knows what is next to its label, once laid out (DetailCell). 0 by
+     * default; without effect on the other alignments.
+     */
+    void setRoomOnTheLeft(float room);
+    /// How far the text drawn goes from the label's left edge: the text's width
+    /// when it is shorter than the label, on one line and aligned to the left,
+    /// else the label's.
+    float getDrawnWidth();
+
     /// Set by the measure function: the width the text needs on one line.
     void setRequiredWidth(float requiredWidth);
     /// Set by the measure function: the width of the ellipsis.
@@ -237,6 +249,7 @@ class Label : public View
     float fitScale     = 1.0f; ///< from onLayout, when shrinkToFit
     float fittedWidth  = 0; ///< the text's width at that scale
     float textWidth(); ///< the text's width as drawn
+    void cutText(); ///< truncatedText, from the width laid out
     float lineHeight;
     float fontQuality;
 
@@ -244,6 +257,7 @@ class Label : public View
 
     float requiredWidth    = 0;
     unsigned ellipsisWidth = 0;
+    float roomOnTheLeft    = 0; ///< setRoomOnTheLeft
     size_t stringLength    = 0;
 
     bool singleLine = false;

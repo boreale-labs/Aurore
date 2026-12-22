@@ -107,10 +107,11 @@ namespace inspector_detail
         std::mutex mutex;
         std::list<std::shared_ptr<PanelEntry>> list;
     };
+    // Never destroyed: a panel's token may be freed after the statics
     PanelList& panelList()
     {
-        static PanelList instance;
-        return instance;
+        static PanelList* instance = new PanelList;
+        return *instance;
     }
     // Names already reported for this opening of the inspector (the log says each once)
     std::set<std::string> panelsDrawn;
