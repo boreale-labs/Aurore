@@ -12,7 +12,8 @@ namespace aurore
 {
 
 // A simple header with a title, an optional subtitle, a rectangle on the left
-// and a separator
+// and a separator; or, with the profile's `list` slot, the title of a group of
+// rows as the platform writes it (docs/profiles.md, "Lists")
 class Header : public Box
 {
   public:
@@ -21,11 +22,18 @@ class Header : public Box
     void setTitle(std::string text);
     void setSubtitle(std::string text);
 
+    /// Back to the first form whatever the profile says: for a kit that
+    /// dresses its headers itself (Cadran)
+    void setPlain();
+
     static View* create();
 
   private:
     AURORE_BIND(Label, title, "aurore/header/title");
     AURORE_BIND(Label, subtitle, "aurore/header/subtitle");
+    AURORE_BIND(View, rectangle, "aurore/header/rectangle");
+
+    bool plain = true;
 };
 
 } // namespace aurore

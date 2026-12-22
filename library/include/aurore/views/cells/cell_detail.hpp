@@ -50,7 +50,15 @@ class DetailCell : public RecyclerCell
     // Its detail, and any other text shown in it (a state, a note).
     std::string getDefaultAccessibilityValue() override;
 
+    void onRowForm() override;
+    void onRowPressed(float press) override;
+
   private:
+    /// The mark at the end: the platform's icon on its own row, else the chevron
+    void showOpens();
+
+    bool opens          = false;
+    Label* arrow        = nullptr; ///< that icon
     bool built          = false; // title and detail found
     ControlField* field = nullptr;
 };

@@ -11,7 +11,7 @@
   "unit": "1 logical px (dp, pt) at 100 % scale",
   "note": "",
   "components": {
-    "sidebar": "list",
+    "sidebar": "navigation-sidebar",
     "dialog": "adwaita",
     "toast": "bottom-pill",
     "button": "adwaita",
@@ -23,7 +23,8 @@
     "slider": "adwaita",
     "field": "adwaita",
     "progress": "adwaita",
-    "segmented": "adwaita"
+    "segmented": "adwaita",
+    "list": "adwaita"
   },
   "controls": {
     "switch": {
@@ -122,6 +123,62 @@
       "commands_top": 12,
       "commands_sides": 23,
       "commands_bottom": 23
+    },
+    "list": {
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_lists.scss and _misc.scss (.boxed-list, .card, preferencesgroup), read 2026-12-22 and measured on GTK's own render (libadwaita 1.10.0): rows of 54 and a line of 1, a card of 12, its title in 64 between two cards",
+      "row_height": 54,
+      "radio_height": 54,
+      "padding": 14,
+      "radius": 12,
+      "border": 0,
+      "gap": 1,
+      "separator_inset": 0,
+      "mark_gap": 0,
+      "arrow": 16,
+      "arrow_gap": 6,
+      "header_top": 30,
+      "header_bottom": 14,
+      "header_inset": 0,
+      "header_size": 15,
+      "header_line": 20,
+      "header_weight": 700,
+      "hover": 0.03,
+      "pressed": 0.08,
+      "focus": 0,
+      "fade_ms": 200
+    }
+  },
+  "navigation": {
+    "pane": {
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_sidebars.scss (sidebar, .navigation-sidebar, .sidebar-pane) and adw-navigation-split-view.c, read 2026-12-22 and measured on GTK's own render (AdwSidebar, libadwaita 1.10.0): rows of 42 with 2 between, 6 from the sides and the top, a quarter of the window from 180 to 280",
+      "item_height": 42,
+      "item_margin_sides": 6,
+      "item_margin_top": 1,
+      "radius": 9,
+      "icon": 16,
+      "icon_column": 44,
+      "label_left": -2,
+      "label_alone": 14,
+      "label_right": 14,
+      "label_size": 15,
+      "indicator_width": 0,
+      "indicator_height": 0,
+      "indicator_radius": 0,
+      "separator_top": 7,
+      "separator_bottom": 5,
+      "separator_sides": 6,
+      "padding_top": 5,
+      "edge": 1,
+      "width_percent": 25,
+      "min_width": 180,
+      "max_width": 280,
+      "duration_ms": 0
+    },
+    "motion": {
+      "status": "official",
+      "source": "libadwaita, _sidebars.scss and _common.scss, read 2026-12-22: these rows have no background transition and no mark goes from one to another"
     }
   },
   "checks": [
@@ -910,6 +967,27 @@
       "dark": "#ffffff12",
       "status": "official",
       "source": "GNOME/libadwaita, src/stylesheet/_colors.scss, read 2026-12-22: $window_outline_color, white at 7 %"
+    },
+    {
+      "key": "aurore/list/background",
+      "light": "#ffffff",
+      "dark": "#ffffff14",
+      "status": "official",
+      "source": "libadwaita 1.10.0, src/stylesheet/_colors.scss: card_bg_color; measured on GTK's own render, 2026-12-22"
+    },
+    {
+      "key": "aurore/list/separator",
+      "light": "#00000612",
+      "dark": "#0000065c",
+      "status": "official",
+      "source": "libadwaita 1.10.0, src/stylesheet/_colors.scss: card_shade_color; measured on GTK's own render, 2026-12-22"
+    },
+    {
+      "key": "aurore/sidebar/edge",
+      "light": "#00000612",
+      "dark": "#0000065c",
+      "status": "official",
+      "source": "libadwaita 1.10.0, src/stylesheet/_colors.scss: sidebar_border_color; measured on GTK's own render, 2026-12-22"
     }
   ]
 }

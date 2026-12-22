@@ -238,6 +238,7 @@ class View
     Animatable highlightAlpha   = 0.0f;
     float highlightPadding      = 0.0f;
     float highlightCornerRadius = 0.0f;
+    std::array<bool, 4> highlightSquare {}; ///< the ring's corners that are not rounded
 
     Animatable clickAlpha = 0.0f; ///< animated between 0 and 1
 
@@ -1074,6 +1075,16 @@ class View
     inline void setHighlightCornerRadius(float radius)
     {
         this->highlightCornerRadius = radius;
+    }
+
+    /**
+     * The corners a thin ring (the `ring-*` and `frame` focuses) follows
+     * without rounding them: top left, top right, bottom right, bottom left.
+     * For a view that is a part of a rounded one, a row in a card.
+     */
+    inline void setHighlightSquareCorners(const std::array<bool, 4>& square)
+    {
+        this->highlightSquare = square;
     }
 
     // -----------------------------------------------------------

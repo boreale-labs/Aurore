@@ -57,7 +57,12 @@ class RadioCell : public RecyclerCell
     std::string getDefaultAccessibilityLabel() override { return this->title->getFullText(); }
     bool getDefaultAccessibilitySelected() override { return this->selected; }
 
+    void onRowForm() override;
+
   private:
+    /// What is around the mark and the title, for the form of the row and of the mark
+    void placeMark();
+
     bool selected = false;
     ControlKit kit;
 };

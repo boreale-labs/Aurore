@@ -57,6 +57,15 @@ TabFrame::TabFrame()
         this->sidebar->setHeight(this->sidebar->getBarHeight());
         this->sidebar->setShrink(0);
     }
+    else if (isPane(this->sidebar->getNavigationKit()) && paneSpec(this->sidebar->getNavigationKit()).widthPercent > 0.0f)
+    {
+        // AdwNavigationSplitView: a share of the window, within limits
+        const PaneSpec& spec = paneSpec(this->sidebar->getNavigationKit());
+        this->sidebar->setWidthPercentage(spec.widthPercent);
+        this->sidebar->setMinWidth(spec.minWidth);
+        this->sidebar->setMaxWidth(spec.maxWidth);
+        this->sidebar->setShrink(0);
+    }
     Logger::verbose("TabFrame: sidebar variant \"{}\"", variant.empty() ? "list" : variant);
 }
 
@@ -67,6 +76,8 @@ void TabFrame::useList()
         return;
     this->setAxis(Axis::ROW);
     this->sidebar->useList();
+    this->sidebar->setMinWidth(View::AUTO);
+    this->sidebar->setMaxWidth(View::AUTO);
     this->sidebar->setWidth(Application::getStyle()["aurore/tab_frame/sidebar_width"]);
     // The list comes first
     if (this->activeTab && this->getChildren().front() == this->activeTab)

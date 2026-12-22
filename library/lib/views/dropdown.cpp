@@ -137,6 +137,7 @@ Dropdown::Dropdown(std::string title, std::vector<std::string> values, ValueSele
         {
         RadioCell* cell = new RadioCell();
         cell->setPlainMark(); // a menu, not a group of radio buttons
+        cell->setPlainRow();
         cell->setHeight(Application::getStyle()["aurore/dropdown/listItemHeight"]);
         cell->title->setFontSize(Application::getStyle()["aurore/dropdown/listItemTextSize"]);
         return cell; });

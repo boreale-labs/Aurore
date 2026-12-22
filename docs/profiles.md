@@ -36,9 +36,9 @@ Three profiles that look like the desktop they are named after, **inspired by** 
 
 | Profile | Components | Look | Font and accent |
 |---|---|---|---|
-| `windows` | sidebar `navigation-view`, dialog `fluent`, toast `bottom-right`, button `fluent`, focus `ring-double` | Fluent-like: its neutral grays, 40 px rows, 14 px text, radius 4 and 8, 32 px buttons, a double keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
+| `windows` | sidebar `navigation-view`, list `fluent`, dialog `fluent`, toast `bottom-right`, button `fluent`, focus `ring-double` | Fluent-like: its neutral grays, 40 px rows, 14 px text, radius 4 and 8, 32 px buttons, a double keyboard ring | `segoe-ui-variable`, `segoe-ui`, `inter`; accent from the registry |
 | `macos` | sidebar `list`, dialog `sheet-top`, toast `top-right`, button `pill`, focus `ring-thin` | System Settings-like: a flat source list, a sheet hanging from the top of the window, 13 px text, rounded controls | `system-ui` (CoreText), `inter`; accent `AppleAccentColor` |
-| `gnome` | sidebar `list`, dialog `adwaita`, toast `bottom-pill`, button `adwaita`, focus `ring-inset` | libadwaita-like: its grays, 34 px buttons of radius 9 in bold, 15 px text, menus of radius 15, a dark pill at the bottom for a toast | `sans-serif` (fontconfig), `inter`; accent from the portal |
+| `gnome` | sidebar `navigation-sidebar`, list `adwaita`, dialog `adwaita`, toast `bottom-pill`, button `adwaita`, focus `ring-inset` | libadwaita-like: its grays, 34 px buttons of radius 9 in bold, 15 px text, menus of radius 15, a dark pill at the bottom for a toast | `sans-serif` (fontconfig), `inter`; accent from the portal |
 
 Each says `glyphs = auto` (the pad's pictures when one is plugged, the keyboard's otherwise) and `accent = system`. `windows`, `gnome` and `kde` bring their own [colours](#colours-colors-light-dark); the others write none (the theme and the system's accent tint them). `Application::getSystemProfile()` (`Platform::getSystemProfile()`) names the one that matches the desktop: `windows` on Windows, `macos` on macOS, `kde` on Linux under KDE and `gnome` on any other desktop (`XDG_CURRENT_DESKTOP` read by `desktopProfileFor`), `ios` on iOS and tvOS, empty elsewhere (Android and the web say `android` and `web`: see below). It is never applied by itself, unlike `Platform::getNativeProfile()` (the console's own look). `tests/unit/profile_native_n7_tests.cpp` checks the files (known keys, variants and providers) and keeps a reference picture for each.
 
@@ -50,7 +50,7 @@ Four more built-in profiles (`resources/profiles/{kde,android,ios,web}.theme`), 
 
 | Profile | Named by `getSystemProfile()` when | Forms | Text font | Accent |
 |---|---|---|---|---|
-| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = list`, `dialog = breeze`, `toast = bottom-right`, `button = breeze`, `focus = frame`, Breeze's own colours; denser metrics (5 px radius, 300 wide sidebar, 48 high rows, 34 px buttons, 29 px menu items) | fontconfig's `sans-serif` | the portal's |
+| `kde` | Linux whose `XDG_CURRENT_DESKTOP` lists `KDE` (`desktopProfileFor()`) | `sidebar = global-drawer`, `list = breeze`, `dialog = breeze`, `toast = bottom-right`, `button = breeze`, `focus = frame`, Breeze's own colours; denser metrics (5 px radius, 300 wide sidebar, 48 high rows, 34 px buttons, 29 px menu items) | fontconfig's `sans-serif` | the portal's |
 | `android` | the Android platform | `sidebar = navigation-bar`, `dialog = sheet`, `toast = bottom-center`, `button = pill`, `focus = fill`; larger touch targets | `roboto` | the dynamic colour |
 | `ios` | iOS and tvOS | `sidebar = tab-bar-bottom`, `header = large-title`, `dialog = sheet`, `button = pill`, `focus = ring-thin` | `system-ui` (SF through CoreText) | the system's blue |
 | `web` | a browser (Emscripten) | none: the neutral look (`metrics` empty) | Inter (the canvas cannot reach `system-ui`) | the page's |
@@ -429,7 +429,7 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 
 | Slot | Variants | What changes |
 |---|---|---|
-| `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view` ([Navigation](#navigation)) |
+| `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view`, `navigation-sidebar`, `global-drawer` ([Navigation](#navigation)) |
 | `header` | `large-title`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it ([Navigation](#navigation)) |
 | `dialog` | `center` (default), `sheet`, `sheet-top`, `fluent`, `adwaita`, `breeze` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet); the last three are the [dialog](#dialogs) of that toolkit |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right`, `bottom-pill` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades. `bottom-pill` is libadwaita's: as wide as its text on one line, 46 high, round ends, 24 from the bottom, whatever the `aurore/notification/*` metrics; it slides up from under the edge, then shrinks to 0.95 and fades |
@@ -437,6 +437,7 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | `page` | none (default: a fade), `cut`, `fade`, `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
 | `focus` | `ring` (default), `ring-thin`, `ring-double`, `ring-inset`, `frame`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, a solid ring (`aurore/highlight/stroke_width`) with a line of 1 px inside it (`aurore/highlight/inner`) that keeps it visible on any fill, libadwaita's ring (`aurore/highlight/color1` at 50 %, taken darker on a light page and lighter on a dark one, inside the view's edge or 1 px off a filled button; it comes in from around the view; a context menu marks its line with a gray tint instead), an outline on the view's own edge (`aurore/highlight/stroke_width`, in the accent) with 30 % of the accent behind it unless the view hides its highlight's background (a button), the accent tinted behind the view (no ring), or a lighter tint |
 | `switch`, `checkbox`, `radio`, `slider`, `field`, `progress`, `segmented` | none (default: Aurore's own), `fluent`, `appkit`, `uikit`, `material`, `adwaita`, `breeze` | The [controls](#controls), each drawn as that toolkit does |
+| `list` | none (default: Aurore's own), `fluent`, `adwaita`, `breeze` | The rows of a list and the titles of its groups ([Lists](#lists)) |
 
 The sidebar, dialog, toast, button and controls are read when the view is built, so choose the profile before the screens (a profile changed later reaches the views made after it); the focus mark is read at every frame and the page at every navigation. Screens that **Cadran dresses** (an `AppletFrame` with a header, its rail, its dialogs and toasts) keep Cadran's own look for now: the variants reach the core's views, and Cadran joins when it becomes the `boreale` profile. `tests/unit/variants_tests.cpp` draws each variant (`tests/references/variants_*.png`).
 
@@ -469,19 +470,42 @@ The six native profiles draw the switch, the check box, the radio button, the sl
 - A `SegmentedControl` shows one of several choices side by side. Its mark moves with the role `segment`. Without a kit it is a capsule in the accent.
 - A menu's corners, its items' and what is around them are metrics: `aurore/menu/corner_radius` (16 by default; 8 on `windows`, 12 on `macos` and `ios`, 4 on `android`, 15 on `gnome`, 5 on `kde`), `aurore/menu/item_radius` and `aurore/menu/padding`. So are its size and its items': `aurore/menu/width` (340), `item_height` (52), `item_padding` (14, on the sides), `item_gap` (0), `item_text_size` (18), `title_text_size` (15), `icon_size` (24), `icon_gap` (14, before the label), `separator_margin` (6, above and below) and `separator_inset` (10, on the sides). `windows` writes WinUI's: items of 37 with 14 px text, 4 apart; `kde` Breeze's: items of 29 with 13 px text.
 - What is on takes the accent (`aurore/button/primary_enabled_background`), except the green of iOS. What is off is the toolkit's own black or white tint, and Material's roles come from the accent's tones.
-- The list of a `Dropdown` and the rows, the text dialog and the waiting dialog Cadran dresses keep their own look.
+- The list of a `Dropdown`, the rows, the text dialog and the waiting dialog Cadran dresses keep their own look.
 
 The measures are in `core/controls.cpp`; the `controls` of each guide's table say where each was read (`official` for Windows, Android, GNOME and KDE, `measured` on the HIG's figures for Apple's) and `ctest -R host_profile_reference` compares them. Not measured yet: the knob of the macOS 26 switch, the slider and the check mark's size on iOS, how long Apple's controls take to move, the segmented control of macOS 26 (a capsule; the one drawn is the earlier 22 px one), and the corners, focus ring, caret and selection of Apple's text fields. How far WinUI's indeterminate bar travels comes from its code, which was not read again. Breeze turns an icon of its theme: an arc stands for it.
 
+### Lists
+
+`windows`, `gnome` and `kde` draw the rows of a screen of settings (`DetailCell`, `BooleanCell`, `SelectorCell`, `SliderCell`, `InputCell`, `RadioCell`, any `RecyclerCell`) and the title of each group (`Header`) as their platform does. The other profiles name no `list`, and keep Aurore's lines.
+
+| `list` | Rows | Around them | Title of a group |
+|---|---|---|---|
+| `fluent` | WinUI's `SettingsCard`: 68 high, 17 at the sides, one card each, 4 apart | an outline of 1, corners 4; darker at the bottom when hovered | 14 semi-bold, 30 above, 10 under |
+| `fluent`, in a `RecyclerFrame` | WinUI's `ListViewItem`: 40 high, 12 at the sides | none: a tint, 4 from the sides and 2 from the next, when hovered or pressed | the same |
+| `adwaita` | libadwaita's boxed list: 54 high, 14 at the sides, a line of 1 between two | one card for the group, corners 12, its shadow | 15 bold, 30 above, 14 under |
+| `breeze` | Kirigami Addons' `FormCard`: 42 high (47 with a radio button), 12 at the sides, a line of 1 kept 8 from the sides | one card for the group, corners 5, an outline of 1, its shadow | 13 semi-bold, 13 above, 5 under |
+
+- Rows that follow each other in the same box share a card on `adwaita` and `breeze`: anything else between two of them, a `Header` first, starts another card. A row that is hidden or removed leaves its card whole. A row keeps the space an app puts under it (`setMarginBottom`), and then has a card of its own.
+- A row shows the hover and the press on its whole width, up to the card's corners. The focus is the profile's: the ring follows the card's corners on the first and last rows; on `kde` a tenth of the text's colour fills the row, as Breeze does.
+- `DetailCell::setOpens(true)` shows the platform's arrow at the end of the row.
+- A kit that dresses its rows asks for the plain ones: `cell->setPlainRow()`, `header->setPlain()`. Cadran does it for its own lists, which look the same on every profile. A cell of an app's own reads the measures with `getRowSpec()` (`nullptr` on a plain row) and follows them in `onRowForm()`.
+- Its colours are `aurore/list/background`, `aurore/list/border` and `aurore/list/separator` ([themes](themes.md)).
+
+The measures are in `core/controls.cpp` (`listSpec`), and under `controls.list` in each guide's table with where each was read: the sources of WinUI and the Windows Community Toolkit, of libadwaita, and of Kirigami Addons and Breeze. GNOME's and KDE's were then compared with a real window of each toolkit; Windows' were not, for lack of one. `ctest -R host_profile_reference` compares the tables, `tests/unit/native_list_tests.cpp` checks the groups and draws each form (`tests/references/native_list_*.png`).
+
+Chosen, for lack of an equivalent: the titles and values an app writes on two lines or in another size keep them; on `gnome` and `kde` a long list is one card per section, though these desktops draw some of theirs flat; the page is not narrowed to 600 or 540 as their preferences windows are; a row with a radio button is 47 high on `kde`, as the button's own row makes it. The list of a `Dropdown` keeps its own look.
+
 ### Navigation
 
-Android, iOS and Windows each have a navigation of their own, drawn as their toolkit does, to its measures (`core/navigation.hpp`):
+Android, iOS, Windows, GNOME and KDE each have a navigation of their own, drawn as their toolkit does, to its measures (`core/navigation.hpp`):
 
 | `[components]` | On | What it is |
 |---|---|---|
 | `sidebar = navigation-bar` | `android` | Material 3's navigation bar, under the content: 80 high, equal items 8 apart, a 24 icon over its label, a 56x32 pill behind the active icon that opens from its centre, and shows the focus when the profile fills it (`focus = fill`). It grows over the bottom safe area |
 | `sidebar = tab-bar-bottom` | `ios` | iOS 26's tab bar: a capsule 62 high that floats 21 from the window's sides and bottom, a mark that slides from one tab to the next. On a window of 720 or more, 46 high, centred, the labels beside the icons |
 | `sidebar = navigation-view` | `windows` | WinUI's `NavigationView`, open: rows of 36 with a 16 icon, 40 apart, on the window's background, the content on its layer with a rounded corner; the 3x16 mark at the left stretches from one row to the other, then lets go of the first |
+| `sidebar = navigation-sidebar` | `gnome` | libadwaita's sidebar in a split view: rows of 42 with corners of 9, 44 apart, 6 from the sides, on a pane of its own gray with a line of 1 at its side; a quarter of the window, 180 at least and 280 at most. The chosen row is a tint of the text's colour, a lighter one the pointer's; nothing slides |
+| `sidebar = global-drawer` | `kde` | Kirigami's `GlobalDrawer`: rows of 28 with corners of 5 and a 22 icon, 36 apart, 4 from the sides, on the colour of a list with a line of 1 at its side. The chosen row is filled with the accent, the pointer's outlined and tinted with it; nothing slides |
 | `header = large-title` | `ios` | The bar (54, its title small and centred) and the title in large under it (34 bold, 52 more). Over a list that starts at the top of the content, the large title leaves with it and the bar's own then shows; over anything else it stays |
 
 The bars and the pane show an icon with each label: `tabs->addTab("Library", "star", creator)`, or in XML
@@ -494,9 +518,9 @@ The bars and the pane show an icon with each label: `tabs->addTab("Library", "st
 
 The icon is a name of the profile's icon set ([Icons](#icons)) or a Material code point; the other forms (`list`, `rail`, `tabbar`) do not draw it. Without one the label is alone. With a pad or a keyboard, left and right go along a bar, up or A into the content.
 
-The measures are in `tests/references/guides/<id>.json`, under `navigation`, with where each was read: Compose's tokens for Material, WinUI's default styles and `NavigationView.cpp`, and for iOS, whose measures Apple does not publish, the figures of the Human Interface Guidelines. `ctest -R host_profile_reference` compares both, `tests/unit/navigation_tests.cpp` checks the places, the focus, the safe area and the scroll, with a picture of each (`tests/references/navigation_*.png`).
+The measures are in `tests/references/guides/<id>.json`, under `navigation`, with where each was read: Compose's tokens for Material, WinUI's default styles and `NavigationView.cpp`, libadwaita's and Kirigami's sources, then a real window of both, and for iOS, whose measures Apple does not publish, the figures of the Human Interface Guidelines. `ctest -R host_profile_reference` compares both, `tests/unit/navigation_tests.cpp` checks the places, the focus, the safe area and the scroll, with a picture of each (`tests/references/navigation_*.png`).
 
-Known differences: the page stops above iOS's bar instead of passing under it, and the bar is a flat colour, not Liquid Glass; an iPad's bar at the top, Windows' compact pane and its menu button on a narrow window, and Material's letter spacing are not there; the title does not grow when the page is pulled down. The curves of iOS's mark and title are not published: the profile's springs stand in for them.
+Known differences: the width of KDE's pane is the profile's (`aurore/tab_frame/sidebar_width`, 300), where a drawer takes its content's; the page stops above iOS's bar instead of passing under it, and the bar is a flat colour, not Liquid Glass; an iPad's bar at the top, Windows' compact pane and its menu button on a narrow window, and Material's letter spacing are not there; the title does not grow when the page is pulled down. The curves of iOS's mark and title are not published: the profile's springs stand in for them.
 
 A kit that dresses the sidebar or the header itself goes back to Aurore's plain ones with `TabFrame::useList()` and `AppletFrame::useRegularHeader()`: Cadran does, so its screens look the same on every profile.
 

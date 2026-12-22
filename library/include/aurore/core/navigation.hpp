@@ -7,8 +7,8 @@
 
 /**
  * The measures of each platform's own navigation: the bar at the bottom of
- * Android and iOS, the pane of Windows, the large title of iOS, in logical
- * pixels (docs/profiles.md, "Navigation"). No window needed: the drawing is in
+ * Android and iOS, the pane of Windows, GNOME and KDE, the large title of iOS,
+ * in logical pixels (docs/profiles.md, "Navigation"). No window needed: the drawing is in
  * views/sidebar.cpp and views/applet_frame.cpp, and `ctest -R
  * host_profile_reference` compares these with the platforms' reference tables
  * (tests/references/guides).
@@ -23,10 +23,18 @@ enum class NavigationKit
     MATERIAL, ///< "navigation-bar": Android (Material 3)
     UIKIT, ///< "tab-bar-bottom": iOS 26's floating bar
     FLUENT, ///< "navigation-view": Windows (WinUI's NavigationView)
+    ADWAITA, ///< "navigation-sidebar": GNOME (libadwaita's AdwSidebar in a split view)
+    BREEZE, ///< "global-drawer": KDE (Kirigami's GlobalDrawer)
 };
 
 /// The kit a profile names, NONE for anything else
 NavigationKit parseNavigationKit(std::string_view name);
+
+/// A pane beside the content, else a bar under it (or no kit)
+constexpr bool isPane(NavigationKit kit)
+{
+    return kit == NavigationKit::FLUENT || kit == NavigationKit::ADWAITA || kit == NavigationKit::BREEZE;
+}
 
 /// A bar at the bottom of the window. The tops and the indicator are counted
 /// from the top of the bar.
@@ -48,7 +56,7 @@ struct BottomBarSpec
 /// `wide`: the window is not a phone's held upright (iOS puts the labels beside the icons)
 const BottomBarSpec& bottomBarSpec(NavigationKit kit, bool wide);
 
-/// Windows' pane
+/// The pane of a desktop
 struct PaneSpec
 {
     float itemHeight;
@@ -58,13 +66,17 @@ struct PaneSpec
     float labelLeft; ///< after the icon's room
     float labelAlone; ///< from the item's edge when it has no icon
     float labelRight, labelSize;
-    float indicatorWidth, indicatorHeight, indicatorRadius;
+    float indicatorWidth, indicatorHeight, indicatorRadius; ///< the mark that goes from one item to another, 0 for none
     float separatorTop, separatorBottom; ///< above and below a rule of 1
-    float paddingTop;
+    float separatorSides;
+    float paddingTop; ///< above the first item's margin, below the last one's
+    float edge; ///< the line at the pane's side, inside it
+    float widthPercent, minWidth, maxWidth; ///< the pane's share of the window, 0: the profile's width
     float duration; ///< ms the indicator takes from one item to another
 };
 
-const PaneSpec& paneSpec();
+/// Of a kit for which isPane() is true
+const PaneSpec& paneSpec(NavigationKit kit);
 
 struct PaneIndicator
 {

@@ -12,7 +12,7 @@ id = kde
 variants = light, dark
 
 [components]
-sidebar = list
+sidebar = global-drawer
 dialog = breeze
 page = slide-fade
 toast = bottom-right
@@ -25,6 +25,7 @@ slider = breeze
 field = breeze
 progress = breeze
 segmented = breeze
+list = breeze
 
 [behavior]
 # Plasma: CursorBlinkRate, the user's own read over it
@@ -144,6 +145,11 @@ cadran/bar_today = #56595b
 # Kirigami's dialogs: the View background, its outline 20 % of the text over it
 aurore/dialog/background = #ffffff
 aurore/dialog/border = #ced1d4
+# FormCard: the View background, its outline, its separators; the drawer's line
+aurore/list/background = #ffffff
+aurore/list/border = #dadcdf
+aurore/list/separator = #e7e9ea
+aurore/sidebar/edge = #b5b9bd
 
 [dark]
 # The same keys, dark
@@ -179,6 +185,10 @@ cadran/bar = #8e9091
 cadran/bar_today = #c5c6c7
 aurore/dialog/background = #141618
 aurore/dialog/border = #3b3f43
+aurore/list/background = #141618
+aurore/list/border = #111214
+aurore/list/separator = #282b2f
+aurore/sidebar/edge = #4e5359
 
 [metrics]
 
