@@ -9,6 +9,8 @@
 #include <aurore.hpp>
 #include <aurore/test/harness.hpp>
 
+#include <vector>
+
 using aurore::test::Harness;
 
 AURORE_TEST(last_focused_forgotten_when_a_descendant_is_freed)
@@ -78,6 +80,87 @@ AURORE_TEST(last_focused_inside_a_hidden_box_is_not_focused)
     inner->setVisibility(aurore::Visibility::GONE);
     AURORE_CHECK(root->getDefaultFocus() != leaf);
     delete root;
+}
+
+namespace
+{
+
+// A screen of two buttons far apart, the first one focused
+struct FocusScreen
+{
+    aurore::Button* first  = new aurore::Button();
+    aurore::Button* second = new aurore::Button();
+
+    explicit FocusScreen(Harness& h)
+    {
+        auto* box = new aurore::Box(aurore::Axis::COLUMN);
+        box->setAlignItems(aurore::AlignItems::FLEX_START);
+        box->setPadding(40);
+        first->setText("First");
+        second->setText("Second");
+        second->setMarginTop(300);
+        box->addView(first);
+        box->addView(second);
+        h.push(new aurore::Activity(box));
+        h.settle();
+    }
+};
+
+// The pictures of the 400 ms after `act`, the highlight's glide allowed or
+// not: the same ones twice when nothing glides
+template <typename Act>
+bool glides(const Act& act)
+{
+    std::vector<aurore::test::Image> shots[2];
+    for (const bool glide : { false, true })
+    {
+        Harness h;
+        aurore::View::setHighlightGlide(glide);
+        FocusScreen screen(h);
+        act(h, screen);
+        for (int i = 0; i < 12; i++)
+        {
+            h.step(2);
+            shots[glide].push_back(h.screenshot());
+        }
+        aurore::View::setHighlightGlide(true);
+    }
+    for (size_t i = 0; i < shots[0].size(); i++)
+        if (aurore::test::compareImages(shots[1][i], shots[0][i]).differingPixels > 0)
+            return true;
+    return false;
+}
+
+aurore::Dialog* openDialog()
+{
+    auto* dialog = new aurore::Dialog("A question");
+    dialog->addButton("OK", []() {});
+    dialog->open();
+    return dialog;
+}
+
+} // namespace
+
+AURORE_TEST(highlight_glides_within_a_screen)
+{
+    AURORE_CHECK(glides([](Harness&, FocusScreen& screen)
+        { aurore::Application::giveFocus(screen.second); }));
+}
+
+// It crossed the dialog coming in, from the button of the screen below
+AURORE_TEST(highlight_does_not_glide_into_a_dialog)
+{
+    AURORE_CHECK(!glides([](Harness&, FocusScreen&)
+        { openDialog(); }));
+}
+
+AURORE_TEST(highlight_does_not_glide_out_of_a_closed_dialog)
+{
+    AURORE_CHECK(!glides([](Harness& h, FocusScreen&)
+        {
+            aurore::Dialog* dialog = openDialog();
+            h.settle();
+            dialog->close(); }));
 }
 
 int main(int argc, char** argv)

@@ -876,6 +876,23 @@ void Label::onLayout()
         return;
     }
 
+    // Yoga may take the final size from its cache after measuring at another
+    // one: the last measure then says nothing of this layout. A text whose
+    // lines all fit in the size it got wraps (1 px: sizes are rounded).
+    if (!this->isWrapping && !this->singleLine && !this->shrinkToFit && !this->fullText.empty()
+        && (width < this->requiredWidth || this->fullText.contains("\n")))
+    {
+        auto vg = Application::getNVGContext();
+        nvgFontSize(vg, this->getFullFontSize());
+        nvgFontFaceId(vg, this->getFont());
+        nvgTextLineHeight(vg, this->lineHeight);
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+        float box[4];
+        nvgTextBoxBounds(vg, 0, 0, width, this->fullText.c_str(), nullptr, box);
+        if (this->getHeight() + 1.0f >= box[3] - box[1])
+            this->isWrapping = true;
+    }
+
     // Too narrow for its larger text: smaller, down to the size asked
     // (requiredWidth is measured at the full size).
     float required = this->requiredWidth;

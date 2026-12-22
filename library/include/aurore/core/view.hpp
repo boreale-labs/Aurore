@@ -409,7 +409,8 @@ class View
   public:
     /**
      * Whether the highlight's border glides from the view that had the focus
-     * to the next one (140 ms), rather than jumping. On by default.
+     * to the next one (140 ms), rather than jumping. On by default; never
+     * from one activity to another (a dialog opening, a page pushed).
      */
     static void setHighlightGlide(bool glide);
 

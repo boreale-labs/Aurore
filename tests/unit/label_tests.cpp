@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <string>
 #include <aurore.hpp>
+#include <aurore/cadran/ui/ui.hpp>
 #include <aurore/test/harness.hpp>
 
 using aurore::test::Harness;
@@ -183,6 +184,22 @@ AURORE_TEST(slider_value_is_left_whole)
         AURORE_CHECK(!cell->detail->isTruncated());
     }
     aurore::Application::setTextScale(1.0f);
+}
+
+// A title longer than the dialog is wide was cut on one line
+AURORE_TEST(long_notice_title_wraps)
+{
+    Harness h;
+    h.push(new aurore::Activity(blackScreen()));
+    const std::string title = "The console could not reach the server and will try again in a few minutes";
+    ui::notice("info", ui::Check::Warn, title, "Check the network settings of the console.");
+    h.settle();
+
+    AURORE_CHECK(h.cutTexts().empty());
+    auto* label = h.findText(title);
+    AURORE_CHECK(label != nullptr);
+    if (label)
+        AURORE_CHECK(label->getHeight() > 40); // more than one line of 23 px
 }
 
 int main(int argc, char** argv)
