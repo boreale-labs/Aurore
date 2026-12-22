@@ -68,7 +68,8 @@ takes the licence of the part it belongs to. It starts with two SPDX tags, as it
 
 (`GPL-3.0-or-later` in Cadran; `#` in a script or a CMake file). A file that cannot hold a comment (an image, a font,
 JSON) is covered by [`REUSE.toml`](REUSE.toml), as is third-party code, which goes in `extern/` with its licence, in
-[`NOTICE`](NOTICE) and in `resources/THIRD_PARTY_NOTICES.md`. CI runs [`reuse lint`](https://reuse.software)
+[`NOTICE`](NOTICE) and in `resources/THIRD_PARTY_NOTICES.md`; [`library/lib/extern/README.md`](library/lib/extern/README.md)
+lists the components, their origin and how to add or update one. CI runs [`reuse lint`](https://reuse.software)
 (`pip install reuse`, then `reuse lint`): a file whose licence cannot be told fails it.
 
 ## Security

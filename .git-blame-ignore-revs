@@ -21,3 +21,5 @@ f773613eabdafe86fa27b70a330929babcdd82c4
 a01e10bd1979273f6c6792cb7a0835072926510c
 # refactor(layout): tools/ and tests/ in sub-folders (#295)
 f91cc5f94479a86499116f4505a0e4d4b1d192de
+# refactor(layout): the demo and the app template move under examples/ (#320)
+fd87043145ff6c56acde47b434918c581f924aad

@@ -210,6 +210,14 @@ namespace icon_provider
         return icon ? std::string(icon->name) : std::string();
     }
 
+    std::vector<std::string> names()
+    {
+        std::vector<std::string> out;
+        for (const auto& icon : ICONS)
+            out.emplace_back(icon.name);
+        return out;
+    }
+
     std::string_view bundledFontFile(std::string_view id)
     {
         for (const auto& b : BUNDLED_FILES)

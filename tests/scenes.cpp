@@ -23,8 +23,11 @@
 
 #include <aurore.hpp>
 #include <aurore/cadran.hpp>
+#include <aurore/core/icon_provider.hpp>
+#include <aurore/core/icon_theme.hpp>
 #include <aurore/test/harness.hpp>
 #include <aurore/test/headless_platform.hpp>
+#include <aurore/views/theme_icon.hpp>
 
 #include <cstdio>
 #include <cstdlib>
@@ -204,6 +207,45 @@ void setupMarks(Harness& h)
     h.settle();
 }
 
+// The icons the core knows by name, as a button or a menu draws them: one block
+// per size. The profile's icon theme is read from the system when it is there
+// (Linux), so this scene, unlike the others, follows the machine.
+void setupIcons(Harness& h)
+{
+    auto wanted = aurore::Application::getProfile().providers.find("icons");
+    if (wanted != aurore::Application::getProfile().providers.end())
+        for (const std::string& id : wanted->second)
+            if (aurore::icon_theme::available(aurore::icon_theme::searchDirs(), id))
+            {
+                aurore::icon_provider::setActive(id, aurore::FONT_MATERIAL_ICONS);
+                break;
+            }
+
+    for (float size : { 16.0f, 24.0f, 32.0f })
+    {
+        auto* block = dynamic_cast<aurore::Box*>(h.find("icons" + std::to_string((int)size)));
+        if (!block)
+            continue;
+        aurore::Box* row = nullptr;
+        int count        = 0;
+        for (const std::string& name : aurore::icon_provider::names())
+        {
+            if (count++ % 17 == 0)
+            {
+                row = new aurore::Box(aurore::Axis::ROW);
+                row->setHeight(size + 8);
+                block->addView(row);
+            }
+            aurore::Label* icon = aurore::makeIconLabel(name, size);
+            icon->setDimensions(size, size);
+            icon->setMarginRight(8);
+            row->addView(icon);
+        }
+    }
+    h.settle();
+    aurore::icon_provider::setActive("material", aurore::FONT_MATERIAL_ICONS);
+}
+
 std::vector<Scene> scenes()
 {
     std::vector<Scene> list;
@@ -321,6 +363,13 @@ std::vector<Scene> scenes()
         },
         [](Harness& h)
         { h.press(aurore::BUTTON_A); h.step(1); h.release(aurore::BUTTON_A); } });
+
+    // The icons, at the sizes of a list, a button and a header
+    list.push_back({ "icons",
+        page("<aurore:Box id=\"icons16\" axis=\"column\" width=\"auto\" height=\"auto\"/>"
+             "<aurore:Box id=\"icons24\" axis=\"column\" width=\"auto\" height=\"auto\"/>"
+             "<aurore:Box id=\"icons32\" axis=\"column\" width=\"auto\" height=\"auto\"/>"),
+        { "icons16", "icons24", "icons32" }, setupIcons, nullptr });
 
     // A dialog, and its opening and closing
     auto openDialog = [](Harness& h)
