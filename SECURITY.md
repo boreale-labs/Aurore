@@ -7,7 +7,7 @@ Please report it privately, not in a public issue: on GitHub, **Security › Rep
 URL, a platform), how to reproduce it, and what it allows.
 
 You get an answer within a week. A confirmed issue is fixed on `main`, released (`vX.Y.Z`, with a `Security` entry in
-`CHANGELOG.md`) and published as a GitHub security advisory; PlayGuard and PlayShelf, which use Aurore, are updated
+`CHANGELOG.md`) and published as a GitHub security advisory; PlayGuard and Pulka, which use Aurore, are updated
 with it. Credit is given unless you ask otherwise.
 
 ## Supported versions

@@ -1,7 +1,7 @@
 # Contributing to Aurore
 
 Thanks for helping. Aurore is a fork of [borealis](https://github.com/xfangfang/borealis) (its `wiliwili` branch) used by
-[PlayGuard](https://github.com/boreale-labs/playguard) and [PlayShelf](https://github.com/boreale-labs/playshelf): a change here
+[PlayGuard](https://github.com/boreale-labs/playguard) and [Pulka](https://github.com/boreale-labs/pulka): a change here
 reaches both apps, so it comes with its tests and keeps the public API working (add, deprecate, then remove).
 
 ## Build and test

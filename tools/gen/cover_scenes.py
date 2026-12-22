@@ -4,7 +4,7 @@
 """The demo's covers as SVG (tools/gen/make_covers.py renders them in Chromium):
 scenes drawn in layers the way key art is (a sky, far shapes lost in the
 haze, nearer ones darker and sharper, a lit subject, light and grain over it
-all). Taken from PlayShelf's web simulator demo (its tools/web_demo_scenes.py,
+all). Taken from Pulka's web simulator demo (its tools/web_demo_scenes.py,
 by the same author), its head-up displays left out.
 
 Every scene is a function of a palette, random numbers seeded with the
