@@ -4,41 +4,40 @@ name: release-please
 # pull request up to date (CHANGELOG.md, library/include/aurore/version.hpp)
 # from the conventional commits. Merging it creates the vX.Y.Z tag and the
 # GitHub release.
+#
+# By hand on another branch, or with "dry-run", it only writes in the run's
+# summary what it would do with that branch's configuration.
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only say what it would do (always so on another branch than main)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  pull-requests: read   # the dry run's; the rest is done with the release app's token
 
 jobs:
   release-please:
     runs-on: ubuntu-slim
     timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      # A token of the release GitHub App, not GITHUB_TOKEN: a push made with
-      # GITHUB_TOKEN does not trigger the required checks, so the release pull
-      # request could never be merged. Without the app, nothing is released.
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        id: app-token
-        if: vars.RELEASE_APP_CLIENT_ID != '' || vars.RELEASE_APP_ID != ''
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID || vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+      # Shared by the repositories of the organisation: the release app's token,
+      # a second try after a failure, an error when the app is missing.
+      - uses: boreale-labs/.github/.github/actions/release-please@4d54434b6147c3b9073f744654766576316976db
         id: release
-        if: vars.RELEASE_APP_CLIENT_ID != '' || vars.RELEASE_APP_ID != ''
         with:
-          token: ${{ steps.app-token.outputs.token }}
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          target-branch: ${{ github.ref_name }}
+          dry-run: ${{ inputs.dry-run || github.ref != 'refs/heads/main' }}
 
   # What the release carries: the template (a minimal app) and the API
   # reference as web pages, their SHA-256 sums and the provenance of both.
