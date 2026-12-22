@@ -56,6 +56,11 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
     { "aurore/text_disabled", nvgRGB(140, 140, 140) },
     { "aurore/text_secondary", nvgRGB(100, 100, 100) }, // 4.5:1 on the background
     { "aurore/backdrop", nvgRGBA(0, 0, 0, 178) },
+    // The card of a platform's own dialog, its outline, the layer behind its text, the line under that
+    { "aurore/dialog/background", nvgRGB(235, 235, 235) },
+    { "aurore/dialog/border", nvgRGBA(0, 0, 0, 0) },
+    { "aurore/dialog/layer", nvgRGBA(0, 0, 0, 0) },
+    { "aurore/dialog/separator", nvgRGBA(0, 0, 0, 0) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 18) }, // over a page another slides on
     { "aurore/window/layer", nvgRGBA(255, 255, 255, 128) }, // a tab's content over a window material
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 15) },
@@ -130,6 +135,11 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
     { "aurore/text_disabled", nvgRGB(80, 80, 80) },
     { "aurore/text_secondary", nvgRGB(170, 170, 170) }, // 4.5:1 on the background
     { "aurore/backdrop", nvgRGBA(0, 0, 0, 178) },
+    // The card of a platform's own dialog, its outline, the layer behind its text, the line under that
+    { "aurore/dialog/background", nvgRGB(45, 45, 45) },
+    { "aurore/dialog/border", nvgRGBA(0, 0, 0, 0) },
+    { "aurore/dialog/layer", nvgRGBA(0, 0, 0, 0) },
+    { "aurore/dialog/separator", nvgRGBA(0, 0, 0, 0) },
     { "aurore/page/shade", nvgRGBA(0, 0, 6, 64) },
     { "aurore/window/layer", nvgRGBA(58, 58, 58, 76) },
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 25) },
@@ -342,6 +352,8 @@ static ColorMap derivePalette(const ColorMap& seeds, const ColorMap& base)
         out["aurore/background"]         = B;
         out["aurore/clear"]              = B;
         out["aurore/sidebar/background"] = B;
+        out["aurore/dialog/background"]  = B;
+        out["aurore/dialog/layer"]       = nvgRGBA(0, 0, 0, 0);
     }
 
     if (has("surface"))
@@ -370,6 +382,8 @@ static ColorMap derivePalette(const ColorMap& seeds, const ColorMap& base)
         out["aurore/sidebar/separator"]            = line;
         out["aurore/applet_frame/separator"]       = line;
         out["aurore/header/border"]                = line;
+        out["aurore/dialog/separator"]             = line;
+        out["aurore/dialog/border"]                = line;
         out["cadran/line"]                         = line;
         out["cadran/track"]                        = alpha(T, 23, 26);
         out["cadran/border"]                       = withAlpha(T, 60);

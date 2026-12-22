@@ -94,6 +94,96 @@ namespace
         { .height = 36, .inset = 0, .radius = 5, .selectedRadius = 5, .border = 1, .padding = 8, .gap = 4, .divider = 0, .pillWidth = 0, .pillHeight = 0, .slides = true },
     };
 
+    // Three desktops only: these are found by name (dialogSpec)
+    constexpr DialogSpec FLUENT_DIALOG = {
+        .minWidth       = 320,
+        .maxWidth       = 548,
+        .minHeight      = 184,
+        .radius         = 8,
+        .border         = 1,
+        .paddingTop     = 24,
+        .paddingSides   = 24,
+        .paddingBottom  = 24,
+        .titleGap       = 12,
+        .title          = { 20, 27, 600 },
+        .text           = { 14, 19, 400 },
+        .button         = { 14, 19, 400 },
+        .buttonHeight   = 32,
+        .buttonMinWidth = 0,
+        .buttonPadding  = 12,
+        .buttonRadius   = 4,
+        .buttonGap      = 8,
+        .commandsTop    = 24,
+        .commandsSides  = 24,
+        .commandsBottom = 24,
+        .centred        = false,
+        .stretched      = true,
+        .halfAlone      = true,
+        .stacks         = false,
+        .cancelLast     = true,
+        .layered        = true,
+    };
+    // 11 pt is 14.67 px, and .title-2 136 % of it. The outline is drawn inside the 32 and the 24
+    constexpr DialogSpec ADWAITA_DIALOG = {
+        .minWidth       = 300,
+        .maxWidth       = 372,
+        .minHeight      = 0,
+        .radius         = 18,
+        .border         = 1,
+        .paddingTop     = 31,
+        .paddingSides   = 23,
+        .paddingBottom  = 9,
+        .titleGap       = 10,
+        .title          = { 19.95f, 25, 800 },
+        .text           = { 14.667f, 21, 400 },
+        .button         = { 14.667f, 24, 700 },
+        .buttonHeight   = 44,
+        .buttonMinWidth = 100,
+        .buttonPadding  = 20,
+        .buttonRadius   = 12,
+        .buttonGap      = 12,
+        .commandsTop    = 12,
+        .commandsSides  = 23,
+        .commandsBottom = 23,
+        .centred        = true,
+        .stretched      = true,
+        .halfAlone      = false,
+        .stacks         = true,
+        .cancelLast     = false,
+        .layered        = false,
+    };
+
+    // The outline is inside Kirigami's 8, above and below. Its widest is chosen: a
+    // PromptDialog goes as far as the window does
+    constexpr DialogSpec BREEZE_DIALOG = {
+        .minWidth       = 0,
+        .maxWidth       = 540,
+        .minHeight      = 0,
+        .radius         = 5,
+        .border         = 1,
+        .paddingTop     = 7,
+        .paddingSides   = 8,
+        .paddingBottom  = 0,
+        .titleGap       = 0,
+        .title          = { 18, 25, 400 },
+        .text           = { 13, 18, 400 },
+        .button         = { 13, 18, 400 },
+        .buttonHeight   = 34,
+        .buttonMinWidth = 84,
+        .buttonPadding  = 7,
+        .buttonRadius   = 5,
+        .buttonGap      = 6,
+        .commandsTop    = 8,
+        .commandsSides  = 8,
+        .commandsBottom = 7,
+        .centred        = false,
+        .stretched      = false,
+        .halfAlone      = false,
+        .stacks         = false,
+        .cancelLast     = true,
+        .layered        = false,
+    };
+
     constexpr std::string_view KITS[] = { "fluent", "appkit", "uikit", "material", "adwaita", "breeze" };
 
     static_assert(std::size(SWITCHES) == std::size(KITS) && std::size(CHECK_BOXES) == std::size(KITS)
@@ -133,6 +223,51 @@ const FieldSpec& fieldSpec(ControlKit kit) { return FIELDS[controlKitIndex(kit)]
 const ProgressBarSpec& progressBarSpec(ControlKit kit) { return PROGRESS_BARS[controlKitIndex(kit)]; }
 const SpinnerSpec& spinnerSpec(ControlKit kit) { return SPINNERS[controlKitIndex(kit)]; }
 const SegmentedSpec& segmentedSpec(ControlKit kit) { return SEGMENTED[controlKitIndex(kit)]; }
+
+const DialogSpec* dialogSpec(ControlKit kit)
+{
+    switch (kit)
+    {
+        case ControlKit::FLUENT:
+            return &FLUENT_DIALOG;
+        case ControlKit::ADWAITA:
+            return &ADWAITA_DIALOG;
+        case ControlKit::BREEZE:
+            return &BREEZE_DIALOG;
+        default:
+            return nullptr;
+    }
+}
+
+DialogFit fitDialog(const DialogSpec& spec, float content, float title, std::span<const float> buttons, float width)
+{
+    const float sides = 2 * (spec.commandsSides + spec.border), text = 2 * (spec.paddingSides + spec.border);
+    float widest = 0, sum = 0;
+    for (float button : buttons)
+    {
+        button = std::max(button, spec.buttonMinWidth);
+        widest = std::max(widest, button);
+        sum += button;
+    }
+    const float count = (float)buttons.size();
+    if (spec.stretched) // all as wide as the widest
+        sum = widest * count;
+    const float wide = sum + spec.buttonGap * std::max(0.0f, count - 1) + sides;
+    if (title > 0)
+        title += text;
+
+    if (width <= 0)
+    {
+        float most = spec.maxWidth;
+        // Too wide for the narrowest card: the buttons go one above another,
+        // unless the title makes room for them (AdwAlertDialog, measure_child)
+        if (spec.stacks && count > 1 && wide > spec.minWidth)
+            most = std::min(most, std::min(wide, std::max(title, std::max(widest + sides, spec.minWidth))));
+        const float natural = std::max({ content + text, title, buttons.empty() ? 0.0f : wide });
+        width               = std::ceil(std::clamp(natural, spec.minWidth, std::max(spec.minWidth, most)));
+    }
+    return { width, spec.stacks && count > 1 && wide > width };
+}
 
 float switchKnobCentre(const SwitchSpec& spec, float on, float width)
 {

@@ -4,12 +4,13 @@
 #pragma once
 
 #include <array>
+#include <span>
 #include <string_view>
 
 /**
  * The measures of the switch, the check box, the radio button, the slider, the
- * text field, the progress bar and spinner and the segmented control of each
- * platform, in logical pixels, as its own toolkit writes them
+ * text field, the progress bar and spinner, the segmented control and the
+ * dialog of each platform, in logical pixels, as its own toolkit writes them
  * (docs/profiles.md, "Controls"). No window needed: the drawing is in
  * views/control_mark.hpp, and `ctest -R host_profile_reference` compares these
  * with the platforms' reference tables (tests/references/guides).
@@ -18,7 +19,7 @@ namespace aurore
 {
 
 /// Whose controls: the value of the `switch`, `checkbox`, `radio`, `slider`,
-/// `field`, `progress` and `segmented` slots of a profile's `[components]`.
+/// `field`, `progress`, `segmented` and `dialog` slots of a profile's `[components]`.
 enum class ControlKit
 {
     NONE, ///< no such slot, or an unknown value: Aurore's own look
@@ -124,6 +125,33 @@ struct SegmentedSpec
     bool slides; ///< the mark goes from one segment to the other
 };
 
+/// A line of text: `line` is the height it takes, its letters in the middle
+struct TextSpec
+{
+    float size, line;
+    int weight;
+};
+
+/// A dialog: a title, a text and up to three buttons on a card
+struct DialogSpec
+{
+    float minWidth, maxWidth; ///< the card's, its outline included
+    float minHeight; ///< 0 for none
+    float radius, border;
+    float paddingTop, paddingSides, paddingBottom; ///< around the title and the text, from the outline
+    float titleGap; ///< between the two
+    TextSpec title, text, button;
+    float buttonHeight, buttonMinWidth, buttonPadding, buttonRadius;
+    float buttonGap;
+    float commandsTop, commandsSides, commandsBottom; ///< around the buttons, from the outline
+    bool centred; ///< the title and the text, else from the left
+    bool stretched; ///< the buttons share the width, else they are as wide as their text, at the end
+    bool halfAlone; ///< a button alone takes the second half, not the whole width
+    bool stacks; ///< buttons that do not fit side by side go one above another, the first at the bottom
+    bool cancelLast; ///< Cancel is after what it cancels, else before
+    bool layered; ///< the title and the text on a layer of their own, a line above the buttons
+};
+
 /// The specs of a kit; ControlKit::NONE has none and must not be asked for.
 const SwitchSpec& switchSpec(ControlKit kit);
 const MarkSpec& checkBoxSpec(ControlKit kit);
@@ -133,6 +161,23 @@ const FieldSpec& fieldSpec(ControlKit kit);
 const ProgressBarSpec& progressBarSpec(ControlKit kit);
 const SpinnerSpec& spinnerSpec(ControlKit kit);
 const SegmentedSpec& segmentedSpec(ControlKit kit);
+
+/// The dialog of a kit; nullptr for one whose dialog is not drawn its own way
+/// (macOS, iOS and Android have the `sheet` variants).
+const DialogSpec* dialogSpec(ControlKit kit);
+
+/// How a dialog fits what is in it
+struct DialogFit
+{
+    float width; ///< the card's
+    bool stacked; ///< its buttons one above another
+};
+
+/// The card for a text `content` wide on one line and a title `title` wide
+/// (0 for none), without their paddings, and buttons as wide as `buttons`, their
+/// paddings included. `width` above 0 is a card whose width is already known:
+/// only the buttons are placed.
+DialogFit fitDialog(const DialogSpec& spec, float content, float title, std::span<const float> buttons, float width = 0);
 
 /// Where the centre of a switch's knob is, from its left edge: `on` from 0 to
 /// 1 (a spring goes past), `width` the knob's at that moment. A knob that

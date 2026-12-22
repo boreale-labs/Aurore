@@ -14,7 +14,7 @@
   "note": "",
   "components": {
     "sidebar": "navigation-view",
-    "dialog": "center",
+    "dialog": "fluent",
     "toast": "bottom-right",
     "button": "fluent",
     "focus": "ring-double",
@@ -108,6 +108,33 @@
       "padding": 12,
       "pill_width": 16,
       "pill_height": 3
+    },
+    "dialog": {
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/ContentDialog_themeresources.xaml and Button_themeresources.xaml, read 2026-12-22: 320 to 548 wide, 184 high at least, padding 24, the title 20 semibold on 27 and 12 above the text, the buttons 8 apart in equal shares, one alone in the second half",
+      "min_width": 320,
+      "max_width": 548,
+      "min_height": 184,
+      "radius": 8,
+      "border": 1,
+      "padding_top": 24,
+      "padding_sides": 24,
+      "padding_bottom": 24,
+      "title_gap": 12,
+      "title_size": 20,
+      "title_line": 27,
+      "title_weight": 600,
+      "text_size": 14,
+      "text_line": 19,
+      "text_weight": 400,
+      "button_size": 14,
+      "button_height": 32,
+      "button_radius": 4,
+      "button_padding": 12,
+      "button_gap": 8,
+      "commands_top": 24,
+      "commands_sides": 24,
+      "commands_bottom": 24
     }
   },
   "navigation": {
@@ -979,6 +1006,27 @@
       "dark": "#cccccc",
       "status": "chosen",
       "source": "Chosen: TextFillColorSecondary"
+    },
+    {
+      "key": "aurore/dialog/border",
+      "light": "#75757566",
+      "dark": "#75757566",
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/Common_themeresources_any.xaml and ContentDialog_themeresources.xaml, read 2026-12-22: SurfaceStrokeColorDefault"
+    },
+    {
+      "key": "aurore/dialog/layer",
+      "light": "#ffffff",
+      "dark": "#ffffff0d",
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/Common_themeresources_any.xaml and ContentDialog_themeresources.xaml, read 2026-12-22: LayerFillColorAlt"
+    },
+    {
+      "key": "aurore/dialog/separator",
+      "light": "#0000000f",
+      "dark": "#00000019",
+      "status": "official",
+      "source": "microsoft-ui-xaml, controls/dev/CommonStyles/Common_themeresources_any.xaml and ContentDialog_themeresources.xaml, read 2026-12-22: CardStrokeColorDefault"
     }
   ]
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // The profile's component variants (docs/profiles.md): sidebar (list, rail,
-// tabbar), dialog (center, sheet, sheet-top), toast (top-right, bottom-center,
+// tabbar), dialog (center, sheet, sheet-top, fluent, adwaita, breeze), toast (top-right, bottom-center,
 // bottom-right), button (rect, pill), focus (ring, ring-thin, ring-double,
 // ring-inset, frame, fill, hover),
 // switch, checkbox, radio, slider, field, progress and segmented (a platform's
@@ -11,6 +11,7 @@
 // core's own look. The screens Cadran dresses (an AppletFrame with a header)
 // keep Cadran's own look for now, so these tests draw the core's views bare.
 
+#include <cmath>
 #include <string>
 #include <aurore.hpp>
 #include <aurore/test/harness.hpp>
@@ -143,6 +144,118 @@ AURORE_TEST(dialog_center_is_unchanged)
     h.settle();
     auto* applet = dialog->getView("aurore/dialog/applet");
     AURORE_CHECK(applet->getY() + applet->getHeight() < dialog->getY() + dialog->getHeight() - 50.0f);
+    resetProfile();
+}
+
+static bool near(float is, float wanted)
+{
+    return std::abs(is - wanted) <= 1.0f;
+}
+
+// A platform's own dialog: its card fits its text and its buttons, in the
+// platform's limits, and the buttons are where the platform puts them
+static aurore::Dialog* ask(Harness& h, const std::string& variant, const std::vector<std::string>& buttons,
+    const std::string& text = "It will be removed from this console. This cannot be undone.")
+{
+    useVariant("dialog", variant);
+    auto* dialog = new aurore::Dialog("Delete the save?", text);
+    for (const std::string& button : buttons)
+        dialog->addButton(button, [] {});
+    dialog->open();
+    h.settle();
+    return dialog;
+}
+
+AURORE_TEST(dialog_fluent_shares_the_width_and_ends_with_cancel)
+{
+    Harness h;
+    auto* dialog = ask(h, "fluent", { "Cancel", "Delete" });
+    auto* card   = dialog->getView("aurore/dialog/applet");
+    auto* cancel = dialog->getView("aurore/dialog/button1");
+    auto* remove = dialog->getView("aurore/dialog/button2");
+    AURORE_CHECK(card->getWidth() >= 320.0f && card->getWidth() <= 548.0f);
+    AURORE_CHECK(near(remove->getX(), card->getX() + 25.0f));
+    AURORE_CHECK(near(cancel->getX(), remove->getX() + remove->getWidth() + 8.0f));
+    AURORE_CHECK(near(cancel->getWidth(), remove->getWidth()));
+    AURORE_CHECK_EQ(cancel->getHeight(), 32.0f);
+    // The focus stays on the first button added, and goes along the row
+    AURORE_CHECK(h.focus() == cancel);
+    h.tap(aurore::BUTTON_LEFT);
+    AURORE_CHECK(h.focus() == remove);
+    AURORE_CHECK(h.matchesReference("variants_dialog_fluent"));
+    resetProfile();
+}
+
+AURORE_TEST(dialog_fluent_puts_a_button_alone_in_the_second_half)
+{
+    Harness h;
+    auto* dialog = ask(h, "fluent", { "OK" }, "Done.");
+    auto* card   = dialog->getView("aurore/dialog/applet");
+    auto* ok     = dialog->getView("aurore/dialog/button1");
+    AURORE_CHECK_EQ(card->getWidth(), 320.0f);
+    AURORE_CHECK(near(ok->getX(), card->getX() + card->getWidth() / 2 + 4.0f));
+    AURORE_CHECK(near(ok->getX() + ok->getWidth(), card->getX() + card->getWidth() - 25.0f));
+    resetProfile();
+}
+
+AURORE_TEST(dialog_adwaita_stacks_the_buttons_that_do_not_fit)
+{
+    Harness h;
+    auto* two    = ask(h, "adwaita", { "Cancel", "Delete" });
+    auto* card   = two->getView("aurore/dialog/applet");
+    auto* cancel = two->getView("aurore/dialog/button1");
+    auto* remove = two->getView("aurore/dialog/button2");
+    AURORE_CHECK(card->getWidth() >= 300.0f && card->getWidth() <= 372.0f);
+    AURORE_CHECK_EQ(cancel->getY(), remove->getY());
+    AURORE_CHECK(near(remove->getX(), cancel->getX() + cancel->getWidth() + 12.0f));
+    AURORE_CHECK(h.matchesReference("variants_dialog_adwaita"));
+
+    // One above another, the last answer on top and Cancel at the bottom
+    auto* three = ask(h, "adwaita", { "Cancel", "Keep a copy", "Delete" });
+    cancel      = three->getView("aurore/dialog/button1");
+    auto* keep  = three->getView("aurore/dialog/button2");
+    remove      = three->getView("aurore/dialog/button3");
+    AURORE_CHECK(near(keep->getY(), remove->getY() + 56.0f));
+    AURORE_CHECK(near(cancel->getY(), keep->getY() + 56.0f));
+    AURORE_CHECK_EQ(cancel->getX(), remove->getX());
+    AURORE_CHECK(h.focus() == cancel);
+    h.tap(aurore::BUTTON_UP);
+    AURORE_CHECK(h.focus() == keep);
+    resetProfile();
+}
+
+AURORE_TEST(dialog_breeze_aligns_its_buttons_at_the_end)
+{
+    Harness h;
+    auto* dialog = ask(h, "breeze", { "Cancel", "Delete" });
+    auto* card   = dialog->getView("aurore/dialog/applet");
+    auto* cancel = dialog->getView("aurore/dialog/button1");
+    auto* remove = dialog->getView("aurore/dialog/button2");
+    AURORE_CHECK_EQ(cancel->getWidth(), 84.0f);
+    AURORE_CHECK(near(cancel->getX() + cancel->getWidth(), card->getX() + card->getWidth() - 9.0f));
+    AURORE_CHECK(near(remove->getX() + remove->getWidth(), cancel->getX() - 6.0f));
+    AURORE_CHECK(h.matchesReference("variants_dialog_breeze"));
+    resetProfile();
+}
+
+AURORE_TEST(dialog_native_follows_its_text_and_keeps_wide_what_is_not_text)
+{
+    Harness h;
+    useVariant("dialog", "fluent");
+    auto* dialog = new aurore::Dialog("Short.");
+    dialog->addButton("OK", [] {});
+    dialog->open();
+    h.settle();
+    auto* card = dialog->getView("aurore/dialog/applet");
+    AURORE_CHECK_EQ(card->getWidth(), 320.0f);
+    dialog->setText("A much longer text, that asks for a good deal more than the narrowest card can hold on a single line of it.");
+    h.settle();
+    AURORE_CHECK_EQ(card->getWidth(), 548.0f);
+
+    auto* own = new aurore::Dialog(new aurore::Box());
+    own->open();
+    h.settle();
+    AURORE_CHECK_EQ(own->getView("aurore/dialog/applet")->getWidth(), 720.0f);
     resetProfile();
 }
 

@@ -53,15 +53,22 @@ void add_note(const std::string& key, const char* icon, bool warn = false);
 /// the bottom, small, each with its icon; any other paragraph as text.
 aurore::Box* dialog_body(const std::string& text);
 
-/// A dialog's title as dialog_body sets it (the display face, 23 px).
+/// A dialog's title as dialog_body sets it (the display face, 23 px; the
+/// platform's own under aurore::Dialog::nativeSpec).
 aurore::Label* dialog_title(const std::string& text);
+
+/// The space around a dialog's body, in dp: the platform's own instead under
+/// aurore::Dialog::nativeSpec.
+void pad_dialog_body(aurore::Box* body, float top, float sides, float bottom);
 /// A round badge before a title: `icon` in `color_key` on `soft_key`.
 aurore::Box* dialog_badge(const char* icon, const char* color_key, const char* soft_key);
 
 /// `dialog` as a card, its buttons as pills. Once: a dressed dialog is left as
 /// it is (every screen that takes the focus comes through here, see
 /// install_screens). Call it after the dialog's last addButton. DANGER and
-/// FAILURE also put a coral warning before a dialog_body's title.
+/// FAILURE also put a coral warning before a dialog_body's title. Under
+/// aurore::Dialog::nativeSpec the card stays the platform's, its buttons take
+/// the platform's looks and no warning is added.
 void style_dialog(aurore::Dialog* dialog, Emphasis emphasis = Emphasis::NONE);
 
 /// The desktop's text field (aurore::EditTextDialog) as a dialog's card, its

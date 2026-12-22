@@ -2819,6 +2819,59 @@ AURORE_TEST(confirm_with_only_a_question_keeps_its_height)
     AURORE_CHECK(h.matchesReference("confirm_question_only"));
 }
 
+namespace
+{
+aurore::Dialog* shownDialog(DemoHarness& h)
+{
+    h.settle();
+    return dynamic_cast<aurore::Dialog*>(h.top()->getContentView());
+}
+
+// Cadran's dialogs under a platform's own: its card and its title, the text
+// whole, the buttons in it, whatever is asked
+void drawNativeConfirm(const std::string& profile)
+{
+    DemoHarness h;
+    aurore::Application::forceProfile(profile);
+    aurore::Application::refreshProfile();
+    const aurore::DialogSpec* spec = aurore::Dialog::nativeSpec();
+    AURORE_CHECK(spec != nullptr);
+    ui::confirm("Delete the save?\n\nIt will be removed from this console. This cannot be undone.", "Delete", [] {}, nullptr, true);
+    aurore::Dialog* dialog = shownDialog(h);
+    AURORE_CHECK(dialog != nullptr);
+    if (dialog && spec)
+    {
+        aurore::View* card = dialog->getAppletFrame();
+        AURORE_CHECK(card->getWidth() <= spec->maxWidth);
+        AURORE_CHECK_EQ(card->getCornerRadius(), spec->radius);
+        AURORE_CHECK_EQ(dialog->getView("aurore/dialog/button2")->getHeight(), aurore::dp(spec->buttonHeight));
+        AURORE_CHECK(dialog->getView("aurore/dialog/title") != nullptr);
+        AURORE_CHECK(h.matchesReference("confirm_" + profile));
+    }
+
+    // Longer than the screen: it scrolls, its buttons still in the card
+    std::string longer = "What changed?";
+    for (int i = 0; i < 40; i++)
+        longer += "\n\nA paragraph of the notes of a version, long enough to take more than one line of the widest card there is.";
+    ui::confirm(longer, "Install", [] {});
+    dialog = shownDialog(h);
+    AURORE_CHECK(dialog != nullptr);
+    if (dialog)
+    {
+        aurore::View* card = dialog->getAppletFrame();
+        AURORE_CHECK(card->getY() >= 0 && card->getY() + card->getHeight() <= aurore::Application::contentHeight);
+        aurore::View* last = dialog->getView("aurore/dialog/button1");
+        AURORE_CHECK(last->getY() + last->getHeight() < card->getY() + card->getHeight());
+    }
+    aurore::Application::forceProfile("");
+    aurore::Application::refreshProfile();
+}
+} // namespace
+
+AURORE_TEST(confirm_is_a_content_dialog_on_windows) { drawNativeConfirm("windows"); }
+AURORE_TEST(confirm_is_an_alert_dialog_on_gnome) { drawNativeConfirm("gnome"); }
+AURORE_TEST(confirm_is_a_kirigami_dialog_on_kde) { drawNativeConfirm("kde"); }
+
 AURORE_TEST(hold_to_confirm_says_it_once)
 {
     DemoHarness h;

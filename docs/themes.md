@@ -86,9 +86,9 @@ The palette keys (`accent`, `background`, `surface`, `text`, `warning`, `danger`
 
 | Palette key | Keys it sets |
 | --- | --- |
-| `background` | `aurore/background`, `aurore/clear`, `aurore/sidebar/background` |
+| `background` | `aurore/background`, `aurore/clear`, `aurore/dialog/background`, `aurore/sidebar/background` |
 | `surface` | `cadran/surf`, `cadran/surf2` (5 % toward the text), `aurore/highlight/background`, `aurore/button/default_*_background` |
-| `text` (and `background`) | `aurore/text`, `cadran/text`, `cadran/text2` and `text3` (30 % and 45 % toward the background, at 4.5:1), `aurore/text_disabled`, `aurore/text_secondary` (as `text3`), `aurore/header/subtitle`, `aurore/header/rectangle`, `aurore/list/listItem_value_color`, every separator and line (`aurore/sidebar/separator`, `aurore/header/border`, `aurore/applet_frame/separator`, `cadran/line`, `cadran/track`, `cadran/border`, `cadran/well`), button text and borders, `aurore/slider/line_empty`, `aurore/spinner/bar_color`, `cadran/key_bg`, `cadran/key_fg` |
+| `text` (and `background`) | `aurore/text`, `cadran/text`, `cadran/text2` and `text3` (30 % and 45 % toward the background, at 4.5:1), `aurore/text_disabled`, `aurore/text_secondary` (as `text3`), `aurore/header/subtitle`, `aurore/header/rectangle`, `aurore/list/listItem_value_color`, every separator and line (`aurore/sidebar/separator`, `aurore/header/border`, `aurore/applet_frame/separator`, `aurore/dialog/separator`, `aurore/dialog/border`, `cadran/line`, `cadran/track`, `cadran/border`, `cadran/well`), button text and borders, `aurore/slider/line_empty`, `aurore/spinner/bar_color`, `cadran/key_bg`, `cadran/key_fg` |
 | `accent` | `aurore/accent` and the inks of the active and chosen things (`aurore/sidebar/active_item`, `aurore/button/highlight_*_text`, `cadran/teal`, `cadran/pill_ok_ink`), the fills (`aurore/button/primary_*`, `aurore/slider/line_filled`, `cadran/teal_fill`, `cadran/teal_soft`, `cadran/pill_ok`, `cadran/rail_active`), the focus ring (`aurore/highlight/color1` at 3:1, `color2` lighter, `cadran/hl1`, `cadran/hl2`), `aurore/click_pulse`, `cadran/glow`, `cadran/glow_strong`, and the state shades below |
 | `warning` | `cadran/amber`, `cadran/amber_fill`, `cadran/amber_surf`, `cadran/amber_line` |
 | `danger` | `cadran/coral`, `cadran/coral_fill`, `cadran/coral_line`, `cadran/coral_soft` |
@@ -131,7 +131,7 @@ What shows and what does not:
 
 - The screens have no fill of their own: their background is the window's, `aurore/clear`, then the picture, then its veil. The main screen, a tab frame's content, applet frames and Cadran's screens show it as they are.
 - The surfaces keep their colours, at `surface_opacity`. Cadran's rail, when it opens over the tab in a translucent colour, draws the picture again under itself (`Application::drawThemeBackground`), so that the tab does not show through it.
-- Dialogs keep their own surfaces, over `aurore/backdrop`: the core's panel is `aurore/background`, opaque; Cadran's dialogs, sheets and pickers are drawn in `cadran/surf`/`surf2`, at `surface_opacity`. Under 1, such a panel draws the picture again under itself, dimmed by `aurore/backdrop` as around it (`View::setThemeArea(ThemeArea::DIALOG)`), so it shows the picture faintly, not the screen behind it.
+- Dialogs keep their own surfaces, over `aurore/backdrop`: the core's panel is `aurore/background`, opaque (`aurore/dialog/background` for a platform's own dialog); Cadran's dialogs, sheets and pickers are drawn in `cadran/surf`/`surf2`, at `surface_opacity`. Under 1, such a panel draws the picture again under itself, dimmed by `aurore/backdrop` as around it (`View::setThemeArea(ThemeArea::DIALOG)`), so it shows the picture faintly, not the screen behind it.
 - `aurore/background` stays opaque: views use it to cut a shape out of what is under them (a badge's ring, the fade at the bottom of a list).
 
 Why 0.35: over a picture as it comes (a photo, a gradient with bright parts), text keyed to the theme's own background colour needs that colour back under it; 0.35 keeps two thirds of the picture's colour, enough to see it, and pulls its brightest and darkest parts toward the background, which in most pictures brings the text's contrast back over its minimum. A busy or bright picture wants more (0.5 to 0.7); a dark, quiet one under a dark theme reads at 0.
@@ -401,6 +401,7 @@ Without a theme file, each variant has the core's defaults, then Cadran's palett
 | `aurore/page/shade` | Over the page below while another slides over it (the `gnome` profile) |
 | `aurore/window/layer`, `aurore/window/layer_border` | A tab's content and its edge when the system draws a [material](profiles.md#window-material-window) behind the window |
 | `aurore/notification/background`, `aurore/notification/text` | Toasts |
+| `aurore/dialog/background`, `aurore/dialog/border`, `aurore/dialog/layer`, `aurore/dialog/separator` | The dialog of a [platform's own](profiles.md#dialogs) (`fluent`, `adwaita`, `breeze`): its card, its outline, what is behind its text, the line above its buttons |
 | `aurore/click_pulse` | A press's flash |
 | `aurore/highlight/background`, `aurore/highlight/color1`, `aurore/highlight/color2`, `aurore/highlight/shadow` | The focus: its fill, its ring pulsing between the two colours, its shadow |
 | `aurore/highlight/inner` | The line inside the ring of the `ring-double` focus ([profiles](profiles.md#component-variants)) |

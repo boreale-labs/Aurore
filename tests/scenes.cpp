@@ -532,6 +532,26 @@ std::vector<Scene> scenes()
         nullptr });
     list.push_back({ "dialog-open", page(buttonsRow()), dialogIds, nullptr, openDialog });
 
+    // A question with its title, on two buttons then on three, and a card of a
+    // text alone: how a platform's own dialog fits what is in it
+    auto openAsk = [](const std::string& title, const std::string& text, std::vector<std::string> buttons)
+    {
+        return [title, text, buttons](Harness& h)
+        {
+            auto* dialog = new aurore::Dialog(title, text);
+            for (const std::string& button : buttons)
+                dialog->addButton(button, []() {});
+            dialog->open();
+            sceneDialog = dialog;
+            h.settle();
+        };
+    };
+    const std::vector<std::string> askIds = { "aurore/dialog/applet", "aurore/dialog/title", "aurore/dialog/button1", "aurore/dialog/button2", "aurore/dialog/button3" };
+    const std::string gone                = "It will be removed from this console. This cannot be undone.";
+    list.push_back({ "dialog-confirm", page(buttonsRow()), askIds, openAsk("Delete the save?", gone, { "Cancel", "Delete" }), nullptr });
+    list.push_back({ "dialog-three", page(buttonsRow()), askIds, openAsk("Delete the save?", gone, { "Cancel", "Keep a copy", "Delete" }), nullptr });
+    list.push_back({ "dialog-notice", page(buttonsRow()), askIds, openAsk("Save copied", "The copy is on the card.", { "OK" }), nullptr });
+
     // The same dialog, closed by its button
     list.push_back({ "dialog-close", page(buttonsRow()), dialogIds,
         [openDialog](Harness& h)
