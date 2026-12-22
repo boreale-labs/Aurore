@@ -31,8 +31,9 @@ namespace
     // The pointer is on the bar this far from the edge at least, px
     constexpr float HOVER_REACH = 12.0f;
 
-    // A colour at `alpha` times its own opacity
-    NVGcolor faded(NVGcolor color, float alpha)
+    // A colour at `alpha` times its own opacity. Named for this file: a unity build puts
+    // every anonymous namespace in one
+    NVGcolor barShade(NVGcolor color, float alpha)
     {
         color.a *= alpha;
         return color;
@@ -385,7 +386,7 @@ void NativeScroll::drawGlow(NVGcontext* vg, const Rect& frame) const
         nvgScale(vg, this->host.vertical ? half : reach, this->host.vertical ? reach : half);
         nvgBeginPath(vg);
         nvgCircle(vg, 0.0f, 0.0f, 1.0f);
-        nvgFillPaint(vg, nvgRadialGradient(vg, 0.0f, 0.0f, even, 1.0f, faded(color, alpha), faded(color, 0.0f)));
+        nvgFillPaint(vg, nvgRadialGradient(vg, 0.0f, 0.0f, even, 1.0f, barShade(color, alpha), barShade(color, 0.0f)));
         nvgFill(vg);
         nvgRestore(vg);
     };
@@ -469,7 +470,7 @@ void NativeScroll::drawBar(NVGcontext* vg, const Rect& frame, bool autoHide)
     {
         nvgBeginPath(vg);
         nvgRoundedRect(vg, rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight(), radius);
-        nvgFillColor(vg, faded(color, alpha));
+        nvgFillColor(vg, barShade(color, alpha));
         nvgFill(vg);
     };
     if (bar.trackOpacity > 0.0f && wide > 0.0f)
