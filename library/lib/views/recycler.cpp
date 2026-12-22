@@ -321,7 +321,7 @@ void RecyclerCell::drawMaterialRow(NVGcontext* vg, float x, float y, float width
 {
     const ListSpec& spec    = *this->row;
     const MotionSpec motion = markStateMotion(ControlKit::MATERIAL);
-    const bool live         = this->isFocusable();
+    const bool live         = this->isFocusable() && this->getRowState() != RowState::HIDDEN;
     const bool focused      = this->isFocused() && Application::getInputType() != InputType::TOUCH;
     const bool active       = focused || (live && this->hasStyleState(StyleState::PRESSED));
     const bool hovered      = live && this->hasStyleState(StyleState::HOVER);

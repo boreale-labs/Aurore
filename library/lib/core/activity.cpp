@@ -131,6 +131,9 @@ float Activity::getShowAnimationDuration(TransitionAnimation animation)
 void Activity::onWindowSizeChanged()
 {
     this->resizeToFitWindow();
+    // The views too: Android's navigation changes with the window
+    if (this->contentView)
+        this->contentView->onWindowSizeChanged();
 }
 
 bool Activity::isTranslucent()

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <functional>
+#include <optional>
 // The types that the core's input and navigation hooks (core/hooks.hpp) pass to
 // their subscribers. Kept apart so that hooks.hpp needs no window or input
 // header: include this one to subscribe to input_filter, can_leave or transition.
@@ -57,11 +59,19 @@ struct Navigation
     TransitionAnimation animation {}; // the animation the caller asked for
 };
 
+// The button of a toast
+struct ToastAction
+{
+    std::string label;
+    std::function<void()> act;
+};
+
 // A toast the app (or the core) asked for with Application::notify, before it is made
 struct Notice
 {
     std::string text;
     View* leading = nullptr; // an icon shown before the text, or null
+    std::optional<ToastAction> action {}; // its button: whoever takes the notice over offers it
 };
 
 } // namespace aurore

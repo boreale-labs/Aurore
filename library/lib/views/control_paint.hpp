@@ -93,7 +93,9 @@ inline float markTextWidth(Label* label)
     nvgFontSize(vg, label->getFullFontSize());
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
     nvgFontFaceId(vg, label->getFont());
+    nvgTextLetterSpacing(vg, label->getLetterSpacing(label->getFullFontSize()));
     nvgTextBoxBounds(vg, 0, 0, 1e6f, label->getFullText().c_str(), nullptr, bounds);
+    nvgTextLetterSpacing(vg, 0);
     return std::ceil(bounds[2] - bounds[0]);
 }
 

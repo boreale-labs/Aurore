@@ -80,11 +80,49 @@ std::optional<Role> parse(std::string_view text)
     return role;
 }
 
+std::optional<std::vector<Tracking>> parseTracking(std::string_view text)
+{
+    std::vector<Tracking> out;
+    while (true)
+    {
+        const size_t comma     = text.find(',');
+        std::string_view entry = trim(text.substr(0, comma));
+        float values[3];
+        for (int i = 0; i < 3; i++)
+        {
+            const size_t space = i < 2 ? entry.find_first_of(" \t") : std::string_view::npos;
+            if (!number(entry.substr(0, space), &values[i]))
+                return std::nullopt;
+            entry = space == std::string_view::npos ? std::string_view() : trim(entry.substr(space));
+        }
+        if (values[0] < 4 || values[0] > 200 || values[1] < 100 || values[1] > 900 || std::fabs(values[2]) > 10)
+            return std::nullopt;
+        out.push_back({ values[0], clampWeight((int)values[1]), values[2] });
+        if (comma == std::string_view::npos)
+            return out;
+        text.remove_prefix(comma + 1);
+    }
+}
+
+float trackingOf(const std::vector<Tracking>& entries, float size, int weight)
+{
+    for (const Tracking& entry : entries)
+        if (entry.weight == weight && std::fabs(entry.size - size) < 0.01f)
+            return entry.space;
+    return 0;
+}
+
 std::map<std::string, Role> read(const std::map<std::string, std::string>& type, std::vector<std::string>* rejected)
 {
     std::map<std::string, Role> out;
     for (const auto& [name, text] : type)
     {
+        if (name == TRACKING)
+        {
+            if (!parseTracking(text) && rejected)
+                rejected->push_back(name + " = " + text);
+            continue;
+        }
         std::optional<Role> role = isRole(name) ? parse(text) : std::nullopt;
         if (role)
             out[name] = *role;

@@ -62,6 +62,26 @@ static void test_read()
     CHECK(!type_scale::isRole(""));
 }
 
+static void test_tracking()
+{
+    const auto entries = type_scale::parseTracking("16 400 0.5,  14\t500   0.1, 12.5 400 -0.2");
+    CHECK(entries && entries->size() == 3);
+    CHECK((entries->at(1) == type_scale::Tracking { 14, 500, 0.1f }));
+    CHECK(type_scale::trackingOf(*entries, 16, 400) == 0.5f);
+    CHECK(type_scale::trackingOf(*entries, 16, 500) == 0.0f); // of this weight only
+    CHECK(type_scale::trackingOf(*entries, 15, 400) == 0.0f);
+    CHECK(type_scale::trackingOf({}, 16, 400) == 0.0f);
+    for (const char* bad : { "", "16", "16 400", "16 400 wide", "16 400 0.5 1", "16 400 0.5,", "2 400 0.5", "16 50 0.5", "16 400 11" })
+        CHECK(!type_scale::parseTracking(bad));
+
+    // Beside the roles in [type], and not one of them
+    std::vector<std::string> rejected;
+    CHECK(type_scale::read({ { "body", "16, 24" }, { "tracking", "16 400 0.5" } }, &rejected).size() == 1);
+    CHECK(rejected.empty());
+    type_scale::read({ { "tracking", "wide" } }, &rejected);
+    CHECK(rejected.size() == 1);
+}
+
 static void test_derived()
 {
     auto none = type_scale::derivedMetrics({});
@@ -135,6 +155,7 @@ int main()
     test_parse();
     test_ratio_and_weight();
     test_read();
+    test_tracking();
     test_derived();
     test_neutral();
     test_profile_file();

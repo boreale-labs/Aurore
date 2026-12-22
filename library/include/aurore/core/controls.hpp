@@ -191,6 +191,8 @@ struct DropdownSpec
     float arrow, arrowInset, arrowGap; ///< the arrow's side, after it and before it
     float rowHeight, labelGap, boxBottom; ///< the title above the control: the row's height, between the two and under it. 0: beside it
     float boxLeft, boxRight; ///< then, what the control leaves at its row's sides
+    float labelTop, labelSize, labelLine; ///< the title in the control, over the value: where its line starts. 0: it is not there
+    float valueLine; ///< then, the value's line, right under it
 
     float minWidth, maxHeight; ///< the list's, its outline included; 0: as high as the window
     float radius, border;
@@ -203,6 +205,8 @@ struct DropdownSpec
     float offset, side; ///< from the control: under it, and from its left edge
     float tail; ///< the point of a list centred on the arrow, 0 for none
     bool covers; ///< the chosen line opens over the control, else the list is under it
+    bool wide; ///< exactly as wide as the control
+    float away; ///< what it leaves at the top and the bottom of the window; then the room on the side it opens limits it
     float open, close; ///< ms
 };
 

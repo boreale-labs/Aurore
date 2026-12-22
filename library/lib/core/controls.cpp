@@ -246,6 +246,10 @@ namespace
         .boxBottom   = 0,
         .boxLeft     = 0,
         .boxRight    = 0,
+        .labelTop    = 0,
+        .labelSize   = 0,
+        .labelLine   = 0,
+        .valueLine   = 0,
         .minWidth    = 80,
         .maxHeight   = 504,
         .radius      = 8,
@@ -267,6 +271,8 @@ namespace
         .side        = 0,
         .tail        = 0,
         .covers      = true,
+        .wide        = false,
+        .away        = 0,
         .open        = 250,
         .close       = 167,
     };
@@ -284,6 +290,10 @@ namespace
         .boxBottom   = 0,
         .boxLeft     = 0,
         .boxRight    = 0,
+        .labelTop    = 0,
+        .labelSize   = 0,
+        .labelLine   = 0,
+        .valueLine   = 0,
         .minWidth    = 120,
         .maxHeight   = 400,
         .radius      = 15,
@@ -305,6 +315,8 @@ namespace
         .side        = 0,
         .tail        = 12,
         .covers      = false,
+        .wide        = false,
+        .away        = 0,
         .open        = 0,
         .close       = 0,
     };
@@ -322,6 +334,10 @@ namespace
         .boxBottom   = 13,
         .boxLeft     = 1,
         .boxRight    = 5,
+        .labelTop    = 0,
+        .labelSize   = 0,
+        .labelLine   = 0,
+        .valueLine   = 0,
         .minWidth    = 313,
         .maxHeight   = 0,
         .radius      = 5,
@@ -343,8 +359,54 @@ namespace
         .side        = -1,
         .tail        = 0,
         .covers      = false,
+        .wide        = false,
+        .away        = 0,
         .open        = 100,
         .close       = 100,
+    };
+    // ExposedDropdownMenuBox around a TextField, and its ExposedDropdownMenu
+    constexpr DropdownSpec MATERIAL_DROPDOWN = {
+        .boxHeight   = 56,
+        .boxMinWidth = 0,
+        .boxRadius   = 4,
+        .boxPadding  = 16,
+        .arrow       = 24,
+        .arrowInset  = 12,
+        .arrowGap    = 12,
+        .rowHeight   = 72,
+        .labelGap    = 0,
+        .boxBottom   = 8,
+        .boxLeft     = 0,
+        .boxRight    = 0,
+        .labelTop    = 8,
+        .labelSize   = 12,
+        .labelLine   = 16,
+        .valueLine   = 24,
+        .minWidth    = 0,
+        .maxHeight   = 0,
+        .radius      = 4,
+        .border      = 0,
+        .top         = 8,
+        .bottom      = 8,
+        .itemMargin  = 0,
+        .itemHeight  = 48,
+        .touchHeight = 48,
+        .itemGap     = 0,
+        .itemRadius  = 0,
+        .itemPadding = 16,
+        .check       = 0,
+        .checkGap    = 0,
+        .pill        = 0,
+        .pillWidth   = 0,
+        .pillPressed = 0,
+        .offset      = 0,
+        .side        = 0,
+        .tail        = 0,
+        .covers      = false,
+        .wide        = true,
+        .away        = 48,
+        .open        = 156,
+        .close       = 156,
     };
 
     // ListItem, with its value under its title; the title of a group is SettingsLib's
@@ -436,6 +498,8 @@ const DropdownSpec* dropdownSpec(ControlKit kit)
             return &ADWAITA_DROPDOWN;
         case ControlKit::BREEZE:
             return &BREEZE_DROPDOWN;
+        case ControlKit::MATERIAL:
+            return &MATERIAL_DROPDOWN;
         default:
             return nullptr;
     }
@@ -449,7 +513,7 @@ DropdownFit placeDropdown(const DropdownSpec& spec, const DropdownRoom& room, fl
     selected           = std::clamp(selected, 0, std::max(count - 1, 0));
 
     DropdownFit fit {};
-    fit.width  = std::max({ spec.minWidth, spec.covers ? room.width : 0.0f, std::ceil(item) + spec.itemMargin * 2 });
+    fit.width  = spec.wide ? room.width : std::max({ spec.minWidth, spec.covers ? room.width : 0.0f, std::ceil(item) + spec.itemMargin * 2 });
     fit.width  = std::min(fit.width, room.windowWidth);
     fit.height = std::min({ whole, room.windowHeight, spec.maxHeight > 0 ? spec.maxHeight : whole });
     fit.x      = spec.tail > 0 ? room.x + room.width / 2 - fit.width / 2 : room.x + spec.side;
@@ -476,9 +540,10 @@ DropdownFit placeDropdown(const DropdownSpec& spec, const DropdownRoom& room, fl
     }
 
     const float away  = spec.offset + spec.tail;
-    const float under = room.windowHeight - (room.y + room.height + away), over = room.y - away;
-    fit.above = fit.height > under && (fit.height <= over || (spec.tail > 0 && over > under));
-    if (spec.tail > 0) // the point keeps to the arrow: what does not fit scrolls
+    const float under = room.windowHeight - spec.away - (room.y + room.height + away), over = room.y - away - spec.away;
+    const bool beside = spec.tail > 0 || spec.away > 0; // never over the control: what does not fit scrolls
+    fit.above         = fit.height > under && (fit.height <= over || (beside && over > under));
+    if (beside)
         fit.height = std::min(fit.height, std::max(fit.above ? over : under, around + pitch));
     fit.y = fit.above ? room.y - away - fit.height : room.y + room.height + away;
     fit.y = std::clamp(fit.y, 0.0f, room.windowHeight - fit.height);

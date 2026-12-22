@@ -72,6 +72,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> LIGHT_COLOR
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 15) },
     { "aurore/notification/background", nvgRGBA(0, 0, 0, 178) }, // as the backdrop
     { "aurore/notification/text", nvgRGB(255, 255, 255) },
+    { "aurore/notification/action", nvgRGB(255, 255, 255) }, // a snackbar's button
     { "aurore/click_pulse", nvgRGBA(13, 182, 213, 38) }, // same as highlight color1 with different opacity
     { "aurore/accent", nvgRGB(49, 79, 235) },
 
@@ -157,6 +158,7 @@ static const std::initializer_list<std::pair<std::string, NVGcolor>> DARK_COLORS
     { "aurore/window/layer_border", nvgRGBA(0, 0, 0, 25) },
     { "aurore/notification/background", nvgRGBA(0, 0, 0, 178) }, // as the backdrop
     { "aurore/notification/text", nvgRGB(255, 255, 255) },
+    { "aurore/notification/action", nvgRGB(255, 255, 255) }, // a snackbar's button
     { "aurore/click_pulse", nvgRGBA(25, 138, 198, 38) }, // same as highlight color1 with different opacity
     { "aurore/accent", nvgRGB(0, 255, 204) },
 
@@ -773,6 +775,7 @@ static std::vector<ContrastCheck> contrastChecks = {
     { "aurore/list/listItem_value_color", "aurore/background", 4.5f },
     { "aurore/button/primary_enabled_text", "aurore/button/primary_enabled_background", 4.5f },
     { "aurore/notification/text", "aurore/notification/background", 4.5f },
+    { "aurore/notification/action", "aurore/notification/background", 4.5f },
 };
 
 void Theme::addContrastCheck(const std::string& ink, const std::string& surface, float minimum)

@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <aurore.hpp>
 #include <aurore/cadran.hpp>
@@ -148,6 +149,46 @@ AURORE_TEST(navigation_bar_is_under_the_content)
     AURORE_CHECK(h.focus() == bar->getItem(1));
 }
 
+// Where there is room for it, the same is a rail beside the content, and it follows the window
+AURORE_TEST(navigation_bar_is_a_rail_in_a_large_window)
+{
+    Harness h;
+    Variant variant("sidebar = navigation-bar");
+    auto* tabs = makeTabs();
+    h.push(new aurore::Activity(tabs));
+    h.settle();
+    aurore::Sidebar* bar = sidebarOf(tabs);
+    auto content         = [tabs, bar]
+    { return tabs->getChildren().front() == bar->getParent() || tabs->getChildren().front() == bar ? tabs->getChildren().back() : tabs->getChildren().front(); };
+    AURORE_CHECK(!bar->isBottomBar());
+    AURORE_CHECK(near(bar->getWidth(), 80) && near(bar->getHeight(), 720) && near(bar->getX(), 0));
+    AURORE_CHECK(near(bar->getItem(0)->getY(), 4) && near(bar->getItem(0)->getHeight(), 56));
+    AURORE_CHECK(near(bar->getItem(1)->getY() - bar->getItem(0)->getFrame().getMaxY(), 4));
+    AURORE_CHECK(near(content()->getX(), 80) && near(content()->getFrame().getMaxX(), 1280));
+    AURORE_CHECK(h.matchesReference("navigation_rail_material"));
+
+    // Down the rail, into the content at its right, and back
+    h.tap(aurore::BUTTON_DOWN);
+    AURORE_CHECK(h.focus() == bar->getItem(1) && bar->getItem(1)->isActive());
+    h.tap(aurore::BUTTON_RIGHT);
+    h.settle();
+    AURORE_CHECK(dynamic_cast<aurore::Button*>(h.focus()) != nullptr);
+    h.tap(aurore::BUTTON_LEFT);
+    h.settle();
+    AURORE_CHECK(h.focus() == bar->getItem(1));
+
+    // A window too low for it has the bar, and the tab stays where it was
+    aurore::View* shown = content();
+    h.resize(1280, 400);
+    h.settle();
+    AURORE_CHECK(bar->isBottomBar() && near(bar->getHeight(), 80) && near(bar->getFrame().getMaxY(), 400));
+    AURORE_CHECK(near(shown->getFrame().getMaxY(), bar->getY()) && near(shown->getX(), 0));
+    AURORE_CHECK(sidebarOf(tabs) == bar && content() == shown && bar->getItem(1)->isActive());
+    h.resize(1280, 720);
+    h.settle();
+    AURORE_CHECK(!bar->isBottomBar() && near(bar->getWidth(), 80) && near(shown->getX(), 80));
+}
+
 AURORE_TEST(navigation_bar_grows_over_the_safe_area)
 {
     DesignSize size;
@@ -274,7 +315,12 @@ AURORE_TEST(labels_alone_when_there_is_no_icon)
 {
     for (const char* form : { "navigation-bar", "tab-bar-bottom", "navigation-view", "navigation-sidebar", "global-drawer" })
     {
-        Harness h;
+        // Material's is a bar in a narrow window only
+        const bool narrow = std::string(form) == "navigation-bar";
+        std::optional<DesignSize> size;
+        if (narrow)
+            size.emplace();
+        Harness h(narrow ? phone() : aurore::test::Options {});
         Variant variant(std::string("sidebar = ") + form);
         auto* tabs = makeTabs(false);
         h.push(new aurore::Activity(tabs));

@@ -803,10 +803,7 @@ void Application::processInput()
             Application::setDrawCoursor(false);
 
             // Search for first responder, which will be the root of recognition tree
-            if (!Application::activitiesStack.empty())
-                i.view = Application::activitiesStack[Application::activitiesStack.size() - 1]
-                             ->getContentView()
-                             ->hitTest(position);
+            i.view = Application::viewUnder(position);
         }
 
         if (i.view && i.phase != TouchPhase::NONE)
@@ -857,10 +854,7 @@ void Application::processInput()
         Point position = mouseState.position;
 
         // Search for first responder, which will be the root of recognition tree
-        if (!Application::activitiesStack.empty())
-            mouseState.view = Application::activitiesStack[Application::activitiesStack.size() - 1]
-                                  ->getContentView()
-                                  ->hitTest(position);
+        mouseState.view = Application::viewUnder(position);
     }
     currentMouseState = mouseState;
 
@@ -1992,10 +1986,20 @@ void Application::setSwapInterval(int interval)
 
 void Application::notify(const std::string& text, View* leading)
 {
+    Application::showNotice(text, leading, std::nullopt);
+}
+
+void Application::notify(const std::string& text, const ToastAction& action, View* leading)
+{
+    Application::showNotice(text, leading, action);
+}
+
+void Application::showNotice(const std::string& text, View* leading, const std::optional<ToastAction>& action)
+{
     auto& sink = Application::hooks().notice_sink;
     if (sink.active())
     {
-        const Notice notice { text, leading };
+        const Notice notice { text, leading, action };
         if (sink.yes(notice))
         {
             Logger::debug("notice: \"{}\" taken over by the app, no toast", text);
@@ -2005,8 +2009,8 @@ void Application::notify(const std::string& text, View* leading)
         }
     }
 
-    Logger::verbose("notice: \"{}\" shown as a toast{}", text, leading ? " with a leading view" : "");
-    Application::notificationManager->notify(text, leading);
+    Logger::verbose("notice: \"{}\" shown as a toast{}{}", text, leading ? " with a leading view" : "", action ? " with a button" : "");
+    Application::notificationManager->notify(text, leading, action);
     Application::announce(text);
 }
 
@@ -2211,7 +2215,10 @@ void Application::applyProfileMetrics()
     std::vector<std::string> rejected;
     Application::currentRoles = type_scale::read(Application::currentProfile.type, &rejected);
     for (const std::string& entry : rejected)
-        Logger::warning("Profile \"{}\": [type] {} is not a role with \"size, line, weight\", skipped", Application::profileId, entry);
+        Logger::warning("Profile \"{}\": [type] {} is not a role with \"size, line, weight\", nor a tracking, skipped", Application::profileId, entry);
+    Application::currentTracking.clear();
+    if (const auto it = Application::currentProfile.type.find(std::string(type_scale::TRACKING)); it != Application::currentProfile.type.end())
+        Application::currentTracking = type_scale::parseTracking(it->second).value_or(std::vector<type_scale::Tracking>());
     size_t derived = 0;
     for (const auto& [name, value] : type_scale::derivedMetrics(Application::currentRoles))
         if (!Application::currentProfile.metrics.contains(name))
@@ -2718,13 +2725,20 @@ static View* deepestViewAt(View* view, Point position)
     return view;
 }
 
+View* Application::viewUnder(Point position)
+{
+    if (View* action = Application::notificationManager ? Application::notificationManager->actionAt(position) : nullptr)
+        return action;
+    View* content = Application::activitiesStack.empty() ? nullptr : Application::activitiesStack.back()->getContentView();
+    return content ? content->hitTest(position) : nullptr;
+}
+
 void Application::updateHover(Point position, bool inside)
 {
     View* hovered = nullptr;
     if (inside && !Application::activitiesStack.empty())
     {
-        View* content = Application::activitiesStack.back()->getContentView();
-        hovered       = content ? content->hitTest(position) : nullptr;
+        hovered = Application::viewUnder(position);
         Application::updatePointerShape(hovered ? deepestViewAt(hovered, position) : nullptr);
         // The nearest view that has a hover: style, the hit one or a parent.
         while (hovered && !hovered->hasStateStyle(StyleState::HOVER))

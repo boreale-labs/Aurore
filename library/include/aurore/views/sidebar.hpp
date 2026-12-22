@@ -103,7 +103,8 @@ class SidebarItem : public Box
  * centered labels; "tabbar", a row of tabs above the content; and the
  * platforms' own: "navigation-bar" (Android) and "tab-bar-bottom" (iOS), under
  * the content, "navigation-view" (Windows), "navigation-sidebar" (GNOME) and
- * "global-drawer" (KDE). Read when the sidebar and its items are made.
+ * "global-drawer" (KDE). Read when the sidebar and its items are made. Android's
+ * bar is a rail beside the content in a large window, and changes with it.
  */
 class Sidebar : public ScrollingFrame
 {
@@ -153,7 +154,8 @@ class Sidebar : public ScrollingFrame
 
     Box* contentBox;
 
-    std::string variant;
+    std::string variant; ///< the profile's
+    std::string form; ///< what it is in this window (navigationFormIn())
     NavigationKit kit = NavigationKit::NONE;
     bool horizontal   = false; ///< items in a row, no separators
     bool wide         = false;
@@ -165,6 +167,7 @@ class Sidebar : public ScrollingFrame
     float fromLeft = 0, fromWidth = 0; ///< iOS: where it left from, in the sidebar
 
     void applyForm();
+    void spaceItem(SidebarItem* item);
     SidebarItem* activeItem();
     /// The mark leaves for the active item when it is another one
     void followActive(float x);

@@ -97,7 +97,7 @@ void hover(Harness& h, aurore::View* view)
 
 AURORE_TEST(drop_down_of_each_desktop)
 {
-    for (const char* profile : { "windows", "gnome", "kde" })
+    for (const char* profile : { "windows", "gnome", "kde", "android" })
         for (const bool dark : { false, true })
         {
             Harness h;
@@ -133,6 +133,7 @@ AURORE_TEST(drop_down_of_each_desktop)
             AURORE_CHECK(near(list->getFit().height, spec.top + spec.bottom + 4 * spec.itemHeight + 3 * spec.itemGap));
             if (spec.covers)
                 AURORE_CHECK(near(list->getItem(1)->getFrame().getMidY(), control->getFrame().getMidY()));
+            const float width = list->getFit().width, left = list->getFit().x;
             AURORE_CHECK(h.matchesReference(name + "_open", PICTURE));
 
             hover(h, list->getItem(2));
@@ -142,12 +143,14 @@ AURORE_TEST(drop_down_of_each_desktop)
             AURORE_CHECK(listOf(h) == nullptr && !control->isOpen());
             AURORE_CHECK(p.chosen == std::vector<int> { 2 } && p.dismissed == std::vector<int> { 2 });
             AURORE_CHECK_EQ(p.language->detail->getFullText(), std::string("Deutsch"));
+            if (spec.wide)
+                AURORE_CHECK(near(width, control->getWidth()) && near(left, control->getX()));
         }
 }
 
 AURORE_TEST(drop_down_with_a_pad)
 {
-    for (const char* profile : { "windows", "gnome", "kde" })
+    for (const char* profile : { "windows", "gnome", "kde", "android" })
     {
         Harness h;
         Profile use(profile);
@@ -185,7 +188,7 @@ AURORE_TEST(drop_down_with_a_pad)
 // A finger's lines are higher on Windows; a touch outside closes
 AURORE_TEST(drop_down_under_a_finger)
 {
-    for (const char* profile : { "windows", "gnome", "kde" })
+    for (const char* profile : { "windows", "gnome", "kde", "android" })
     {
         Harness h;
         Profile use(profile);
@@ -209,7 +212,7 @@ AURORE_TEST(drop_down_under_a_finger)
 
 AURORE_TEST(long_drop_down_scrolls)
 {
-    for (const char* profile : { "windows", "gnome", "kde" })
+    for (const char* profile : { "windows", "gnome", "kde", "android" })
     {
         Harness h;
         Profile use(profile);
@@ -240,7 +243,7 @@ AURORE_TEST(long_drop_down_scrolls)
 // Near the bottom of the window the list goes over the control; the window changes
 AURORE_TEST(drop_down_keeps_in_the_window)
 {
-    for (const char* profile : { "windows", "gnome", "kde" })
+    for (const char* profile : { "windows", "gnome", "kde", "android" })
     {
         Harness h;
         Profile use(profile);
@@ -267,7 +270,7 @@ AURORE_TEST(drop_down_keeps_in_the_window)
 // the motion is reduced
 AURORE_TEST(drop_down_moves_as_its_desktop)
 {
-    for (const char* profile : { "windows", "gnome", "kde" })
+    for (const char* profile : { "windows", "gnome", "kde", "android" })
         for (const bool reduced : { false, true })
         {
             Harness h;
@@ -311,7 +314,7 @@ AURORE_TEST(drop_down_moves_as_its_desktop)
 // A row a kit dresses, and a profile without the slot, keep Aurore's panel
 AURORE_TEST(plain_rows_keep_the_panel)
 {
-    for (const char* profile : { "", "windows", "gnome", "kde" })
+    for (const char* profile : { "", "windows", "gnome", "kde", "android" })
     {
         Harness h;
         Profile use(profile);

@@ -144,6 +144,16 @@ class Label : public View
     int getFontWeight();
 
     /**
+     * The space added after each letter, in the units of the font size; it grows
+     * with the font scale. Without one, the platform's own for a text of this
+     * size and weight (the `tracking` of a profile's `[type]`, docs/profiles.md):
+     * nothing on most. XML: letterSpacing="0.5".
+     */
+    void setLetterSpacing(std::optional<float> spacing);
+    /// The space as drawn at `fontSize`, the font scale and a shrinking to fit counted
+    float getLetterSpacing(float fontSize);
+
+    /**
      * Takes the size, line height and weight of a role of the profile's type
      * scale (`caption`, `label`, `body`, `body_strong`, `subtitle`, `title`,
      * `title_large`: docs/profiles.md, `[type]`). Later setFontSize,
@@ -254,6 +264,7 @@ class Label : public View
 
     int font;
     int fontWeight = 400;
+    std::optional<float> letterSpacing;
     std::string typeRole;
     float fontSize;
     bool fontScaled    = true;
