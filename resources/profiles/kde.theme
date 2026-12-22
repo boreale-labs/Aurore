@@ -18,6 +18,11 @@ toast = bottom-right
 button = rect
 focus = ring-thin
 
+[behavior]
+# Plasma: CursorBlinkRate, the user's own read over it
+caret = 1000
+pointer = system
+
 [providers]
 accent = system
 font = sans-serif, inter

@@ -22,6 +22,7 @@
 
 #include <aurore/core/audio.hpp>
 #include <aurore/core/event.hpp>
+#include <aurore/core/feedback.hpp>
 
 namespace aurore
 {
@@ -472,6 +473,11 @@ struct CoreHooks
     // SoundChoice to play another sound or another pitch (SOUND_NONE mutes it),
     // nothing keeps it.
     HookDecision<SoundChoice, Sound, float> on_sound { "sound.on_sound" };
+
+    // Vibrations. On the main thread. Asked before Application::playHaptic asks
+    // the platform for one, from the core's controls as from the app: answer false to mute it
+    // (a setting of the app's), true or nothing plays it. Not asked when the profile has none.
+    HookDecision<bool, Haptic> on_haptic { "haptic.on_haptic" };
 
     // Decorating views. On the render thread, in the frame, timed. A view is drawn
     // between the two: `view_draw_before` fires once its transform is set and

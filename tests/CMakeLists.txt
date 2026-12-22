@@ -142,6 +142,11 @@ add_executable(aurore_motion_tests unit/motion_tests.cpp)
 target_link_libraries(aurore_motion_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_motion_tests)
 
+# The caret, the pointer, the vibrations and the system's sounds by profile
+add_executable(aurore_profile_feedback_tests unit/profile_feedback_tests.cpp)
+target_link_libraries(aurore_profile_feedback_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_profile_feedback_tests)
+
 # The platform's own scrolling: wheel, edges, flings and bar (`[scroll]` of a profile)
 add_executable(aurore_scroll_tests unit/scroll_tests.cpp)
 target_link_libraries(aurore_scroll_tests PRIVATE Aurore::test)

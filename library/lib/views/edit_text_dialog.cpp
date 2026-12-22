@@ -90,6 +90,8 @@ EditTextDialog::EditTextDialog()
     this->inflateFromXMLString(editTextDialogXML);
     if (View* panel = this->getView("aurore/dialog/applet"))
         panel->setThemeArea(ThemeArea::DIALOG);
+    if (Application::getPointerStyle() != PointerStyle::NONE)
+        this->label->setPointerShape(PointerShape::IBEAM);
 
     // submit text
     this->registerAction(

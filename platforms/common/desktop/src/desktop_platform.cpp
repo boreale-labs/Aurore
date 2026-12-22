@@ -70,8 +70,17 @@ extern char** environ;
 #endif
 #endif
 
+#if defined(__linux__) && !defined(ANDROID)
+#include <dlfcn.h>
+#endif
+
 namespace aurore
 {
+#if defined(__APPLE__) && !defined(IOS) && !defined(TVOS)
+// desktop_darwin.mm
+bool darwin_alert();
+#endif
+
 #ifdef __WINRT__
 
 const static auto timeout = std::chrono::milliseconds(500);
@@ -145,6 +154,7 @@ int win32_wlan_quality()
 #elif IOS || TVOS
 extern ThemeVariant ios_theme();
 extern bool ios_reduce_motion();
+extern bool ios_haptic(Haptic haptic);
 extern uint8_t ios_battery_status();
 extern float ios_battery();
 extern bool darwin_runloop(const std::function<bool()>& runLoopImpl);
@@ -625,6 +635,36 @@ static std::string portalString(DBusConnection* connection, const char* space, c
             out = text ? text : "";
             return true; });
     return out;
+}
+
+// GNOME's caret, which its portals give with the rest of org.gnome.desktop.interface
+static std::optional<SystemCaret> portalCaret(DBusConnection* connection)
+{
+    constexpr const char* SPACE = "org.gnome.desktop.interface";
+    dbus_bool_t blink           = TRUE;
+    auto readBool               = [&blink](DBusMessageIter* value)
+    {
+        if (dbus_message_iter_get_arg_type(value) != DBUS_TYPE_BOOLEAN)
+            return false;
+        dbus_message_iter_get_basic(value, &blink);
+        return true;
+    };
+    // Not given: the two others would not be either
+    if (!portalSetting(connection, SPACE, "cursor-blink", readBool))
+        return std::nullopt;
+    auto readInt = [connection](const char* key) -> std::optional<int>
+    {
+        dbus_int32_t number = 0;
+        if (!portalSetting(connection, SPACE, key, [&number](DBusMessageIter* value)
+                {
+                    if (dbus_message_iter_get_arg_type(value) != DBUS_TYPE_INT32)
+                        return false;
+                    dbus_message_iter_get_basic(value, &number);
+                    return true; }))
+            return std::nullopt;
+        return number;
+    };
+    return caretFromGnome(blink != FALSE, readInt("cursor-blink-time"), readInt("cursor-blink-timeout"));
 }
 #endif
 
@@ -1288,6 +1328,68 @@ std::string DesktopPlatform::getSystemProfile()
 #endif
 }
 
+#if defined(__linux__) && !defined(ANDROID)
+// The bell of the user's sound theme, through libcanberra opened at run time:
+// GTK's and Plasma's own way to it, and nothing to install or link
+static bool canberraBell()
+{
+    using Create = int (*)(void**);
+    using Play   = int (*)(void*, uint32_t, ...);
+    struct Canberra
+    {
+        void* context = nullptr;
+        Play play     = nullptr;
+
+        Canberra()
+        {
+            void* library = dlopen("libcanberra.so.0", RTLD_LAZY | RTLD_LOCAL);
+            if (!library)
+            {
+                aurore::Logger::debug("sound: no libcanberra, the system's alert stays silent");
+                return;
+            }
+            auto create = (Create)dlsym(library, "ca_context_create");
+            this->play  = (Play)dlsym(library, "ca_context_play");
+            if (!create || !this->play || create(&this->context) != 0)
+            {
+                aurore::Logger::debug("sound: libcanberra gives no context");
+                this->context = nullptr;
+            }
+        }
+    };
+    static Canberra canberra;
+    if (!canberra.context)
+        return false;
+    const int error = canberra.play(canberra.context, 0, "event.id", "bell-window-system", "event.description", "Bell", (char*)nullptr);
+    if (error != 0)
+        aurore::Logger::debug("sound: libcanberra refused the bell ({})", error);
+    return error == 0;
+}
+#endif
+
+AudioPlayer* DesktopPlatform::getSystemSoundPlayer()
+{
+    std::function<bool(SystemSound)> emit;
+#if defined(IOS) || defined(TVOS) || defined(__WINRT__)
+    // iOS has no public alert sound for a refused input; WinRT no MessageBeep
+#elif defined(_WIN32)
+    emit = [](SystemSound sound)
+    { return sound == SystemSound::ALERT && MessageBeep(MB_OK) != 0; };
+#elif defined(__APPLE__)
+    emit = [](SystemSound sound)
+    { return sound == SystemSound::ALERT && darwin_alert(); };
+#elif defined(__linux__) && !defined(ANDROID)
+    emit = [](SystemSound sound)
+    { return sound == SystemSound::ALERT && canberraBell(); };
+#endif
+    if (!emit)
+        return nullptr;
+    if (!this->systemSoundPlayer)
+        this->systemSoundPlayer = std::make_unique<SystemSoundPlayer>(DesktopPlatform::getSystemProfile(), emit, []
+            { return (int64_t)getCPUTimeUsec(); });
+    return this->systemSoundPlayer.get();
+}
+
 SystemAppearance DesktopPlatform::getSystemAppearance()
 {
     SystemAppearance appearance;
@@ -1316,6 +1418,20 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
             appearance.motionScale = motionScaleFromReduceMotion(CFBooleanGetValue((CFBooleanRef)reduce));
         CFRelease(reduce);
     }
+    // The caret's blink, when the user wrote one (AppKit does not publish its own)
+    auto period = [](CFStringRef key) -> std::optional<double>
+    {
+        std::optional<double> ms;
+        if (CFPropertyListRef value = CFPreferencesCopyAppValue(key, kCFPreferencesCurrentApplication))
+        {
+            double number = 0;
+            if (CFGetTypeID(value) == CFNumberGetTypeID() && CFNumberGetValue((CFNumberRef)value, kCFNumberDoubleType, &number))
+                ms = number;
+            CFRelease(value);
+        }
+        return ms;
+    };
+    appearance.caret = caretFromMac(period(CFSTR("NSTextInsertionPointBlinkPeriodOn")), period(CFSTR("NSTextInsertionPointBlinkPeriodOff")));
 #elif defined(_WIN32)
     DWORD abgr = 0, size = sizeof abgr;
     LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\DWM", L"AccentColor", RRF_RT_REG_DWORD, nullptr, &abgr,
@@ -1343,6 +1459,8 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
         appearance.motionScale = motionScaleFromWindows(animations != FALSE);
     else
         aurore::Logger::debug("Motion: SPI_GETCLIENTAREAANIMATION failed (error {})", (long)GetLastError());
+    // Settings > Accessibility > Text cursor, and the keyboard's own blink rate
+    appearance.caret = caretFromWindows(GetCaretBlinkTime());
     // Settings > Bluetooth & devices > Mouse > Lines to scroll at a time
     UINT wheelLines = 0;
     if (SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &wheelLines, 0))
@@ -1366,13 +1484,20 @@ SystemAppearance DesktopPlatform::getSystemAppearance()
                 std::stringstream text;
                 text << file.rdbuf();
                 appearance.motionScale = motionScaleFromKdeglobals(text.str());
-                appearance.wheelLines  = wheelLinesFromKdeglobals(text.str());
+                if (this->getSystemProfile() == "kde")
+                    appearance.caret = caretFromKdeglobals(text.str());
+                appearance.wheelLines = wheelLinesFromKdeglobals(text.str());
             }
         }
     }
+    if (this->getSystemProfile() == "gnome")
+        appearance.caret = portalCaret(dbus_conn.get());
 #endif
     if (appearance.accent)
         aurore::Logger::verbose("Accent: the system's is {}", colorText(*appearance.accent));
+    if (appearance.caret)
+        aurore::Logger::verbose("Caret: the system's blinks {} ms on, {} ms off (0: not said){}", appearance.caret->on.value_or(0),
+            appearance.caret->off.value_or(0), appearance.caret->blinks.value_or(true) ? "" : ", turned off");
     if (appearance.motionScale)
         aurore::Logger::verbose("Motion: the system's animation speed is {}x", *appearance.motionScale);
     return appearance;
@@ -1415,6 +1540,13 @@ std::string DesktopPlatform::getSystemIconTheme(const std::string& provider)
     return "";
 #endif
 }
+
+#if defined(IOS)
+bool DesktopPlatform::playHaptic(Haptic haptic)
+{
+    return ios_haptic(haptic);
+}
+#endif
 
 std::string DesktopPlatform::getLocale()
 {

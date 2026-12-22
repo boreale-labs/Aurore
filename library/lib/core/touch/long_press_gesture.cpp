@@ -56,6 +56,7 @@ GestureState LongPressGestureRecognizer::recognitionLoop(TouchState touch, Mouse
                 else if (now - this->pressedAt >= this->duration)
                 {
                     this->state = GestureState::START;
+                    Application::playHaptic(Haptic::LONG_PRESS);
                     if (this->respond)
                         this->respond();
                 }

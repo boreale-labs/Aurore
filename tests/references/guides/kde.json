@@ -232,6 +232,26 @@
       "source": "Plasma's default font is 10 pt, about 13 px; Kirigami headings scale it (documented)"
     }
   ],
+  "feedback": [
+    {
+      "key": "caret",
+      "value": "1000",
+      "status": "official",
+      "source": "plasma-integration, khintssettings.cpp: CursorBlinkRate, 1000 by default, kept within 200 and 2000, read 2026-12-22"
+    },
+    {
+      "key": "pointer",
+      "value": "system",
+      "status": "documented",
+      "source": "Breeze controls keep the arrow; the I-beam over text"
+    },
+    {
+      "key": "haptics",
+      "value": null,
+      "status": "documented",
+      "source": "a PC has none"
+    }
+  ],
   "scroll": {
     "fling": {
       "value": "deceleration(10000, 2.5)",

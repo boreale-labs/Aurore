@@ -34,6 +34,7 @@ class GLFWInputManager : public InputManager
     void runloopStart() override;
 
     void setPointerLock(bool lock) override;
+    void setPointerShape(PointerShape shape) override;
 
   private:
     Point scrollOffset;

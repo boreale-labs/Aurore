@@ -11,6 +11,9 @@ inherit = builtin:aurore
 id = web
 variants = light, dark
 
+[behavior]
+pointer = system
+
 [providers]
 accent = system
 font = inter
