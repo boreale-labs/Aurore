@@ -373,5 +373,37 @@
       "status": "documented",
       "source": "Chromium, ui/native_theme/scrollbar_animator_mac.h, read 2026-12-22: kAnimationDuration 250 ms, ease in and out"
     }
+  },
+  "elevation": {
+    "menu": {
+      "value": "0 0 0 1 0.1 0.3, 0 10 30 0 0.2 0.35",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    },
+    "menu_material": {
+      "value": "20, 1.8, 0, 0, 0.8, 0.8",
+      "status": "chosen",
+      "source": "Apple publishes no value for its materials: the ones of apple.com's own navigation bar (saturate(180%) blur(20px) under 80 % of its colour, read 2026-12-22)"
+    },
+    "menu_scrim": {
+      "value": "0, 0",
+      "status": "documented",
+      "source": "A menu dims nothing behind it"
+    },
+    "menu_border": {
+      "value": "none",
+      "status": "chosen",
+      "source": "The outline is the first layer of `menu`"
+    },
+    "sheet": {
+      "value": "0 0 0 1 0.1 0.3, 0 10 40 0 0.25 0.45",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    },
+    "sheet_scrim": {
+      "value": "0.1, 0.3",
+      "status": "chosen",
+      "source": "Apple publishes no value: chosen"
+    }
   }
 }

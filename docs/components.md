@@ -59,7 +59,7 @@ They come from Switchfin's `recycling_grid` and `h_recycling` (Apache-2.0, see `
 
 ## Context menu
 
-`aurore::ContextMenu` is a short list of actions in a popup next to a view: below it, or above when there is no room, kept on screen. The screen stays visible around it, lightly dimmed. B, a touch or a click outside it, or choosing a line closes it; a line's action runs once it is closed.
+`aurore::ContextMenu` is a short list of actions in a popup next to a view: below it, or above when there is no room, kept on screen. The screen stays visible around it, lightly dimmed (a native [profile](profiles.md#elevation-elevation) gives it its platform's shadow, tone and dim, and on Windows, macOS and iOS a translucent surface). B, a touch or a click outside it, or choosing a line closes it; a line's action runs once it is closed.
 
 ```cpp
 auto* menu = new aurore::ContextMenu(anchor);       // the view it opens next to

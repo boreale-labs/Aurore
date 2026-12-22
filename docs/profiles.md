@@ -358,6 +358,8 @@ window = mica, none          # what the system draws behind the window
 [type]                       # a role of text: size, line height, weight
 body  = 14, 20, 400
 title = 28, 36, 600
+[elevation]                  # what is lifted: its shadows, tone, material
+menu  = 0 0 2 0 0.12 0.24, 0 8 16 0 0.14 0.28
 [colors]                     # a theme's keys, like [metrics]
 [metrics]
 aurore/button/corner_radius = 4
@@ -431,6 +433,34 @@ The six native profiles draw the switch, the check box, the radio button and the
 - The list of a `Dropdown` and the rows Cadran dresses keep their own look.
 
 The measures are in `core/controls.cpp`; the `controls` of each guide's table say where each was read (`official` for Windows, Android, GNOME and KDE, `measured` on the HIG's figures for Apple's) and `ctest -R host_profile_reference` compares them. Not measured yet: the knob of the macOS 26 switch, the slider and the check mark's size on iOS, and how long Apple's controls take to move.
+
+## Elevation (`[elevation]`)
+
+How a surface stands over the screen: its shadows, the tone it takes, what it lets through and what dims behind it. Four surfaces are lifted: `menu` (`ContextMenu`), `dialog` (a `Dialog` card), `sheet` (a `Dialog` on an edge, a `Dropdown`'s panel) and `toast` (`Application::notify`). A profile that says nothing of one (Aurore's own, the consoles', the web's) keeps the core's look. An app lifts a view of its own with `View::setElevation(ElevationRole::MENU)`.
+
+| Key | Value | What it is |
+|---|---|---|
+| `menu` | `x y blur spread light dark, ...` or `none` | The shadows, as CSS writes them, each with its opacity in the light and the dark variant. `blur` is twice the Gaussian's deviation; 0 is a sharp line, and with a spread of 1 an outline. The colour is the theme's `aurore/shadow` |
+| `menu_tone` | `light, dark` | Added to the lightness of the theme's background (L\*, 0 to 100): a Material container, a dark surface that gets lighter as it rises. It follows any theme |
+| `menu_material` | `blur, saturation, luminosity light, dark, tint light, dark` | A translucent surface: the screen behind it blurred (the deviation, in logical pixels), made livelier, brought to the surface's own lightness by that much, then covered by its colour at the opacity of the tint |
+| `menu_scrim` | `light, dark` | The opacity of the theme's `aurore/backdrop` behind it |
+| `menu_border` | `line` (default), `none` | The menu's own outline, or none |
+
+The same keys go with `dialog`, `sheet` and `toast`. An entry that is not understood is skipped with a warning.
+
+| | Menu | Dialog or sheet | Toast | Material |
+|---|---|---|---|---|
+| `windows` | shadow 16 and the flyout's outline | shadow 64, 30 % smoke | shadow 8 | acrylic, for the menu |
+| `gnome` | the popover's three layers | the floating dialog's, its dimming | the core's | opaque |
+| `kde` | Breeze's default shadow (Large) | the same, 30 % black behind | the core's | opaque |
+| `android` | level 2, surface container | sheet: level 1; card: level 3; 32 % scrim | level 3 | opaque |
+| `macos`, `ios` | chosen, Apple publishes none | chosen | the core's | chosen, for the menu |
+
+- **The blur** needs OpenGL 3, OpenGL ES 2 or 3 (desktop, Android, iOS, web). Elsewhere, always on a console, and over a window that shows [the system's own material](#window-material-window), the surface is opaque, with its tone. It copies what is drawn so far, so it is kept for one surface of a screen: the menu.
+- A blurred shadow is drawn as three linear ramps, within 2.5 % of its opacity of a Gaussian on a side and 5.5 % in a corner (`ctest -R host_elevation`).
+- The values and where each was read are in the `elevation` of each guide's table; `ctest -R host_profile_reference` compares them. Not drawn: the acrylic's 2 % of noise, the 1 px outline of a WinUI dialog.
+
+`aurore/core/elevation.hpp` reads the section and holds the arithmetic, without a window; `views/elevated_surface.hpp` draws.
 
 ## Code
 

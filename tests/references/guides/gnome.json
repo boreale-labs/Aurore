@@ -394,5 +394,57 @@
       "status": "official",
       "source": "libadwaita, _scrolling.scss, read 2026-12-22: 200 ms linear"
     }
+  },
+  "elevation": {
+    "menu": {
+      "value": "0 0 0 1 0.05 0.05, 0 1 5 1 0.09 0.09, 0 2 14 3 0.05 0.05",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_popovers.scss, read 2026-12-22: the box-shadow of `popover > contents`"
+    },
+    "menu_tone": {
+      "value": "1.7, 9.4",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/_colors.scss, read 2026-12-22: popover_bg_color #ffffff and #36363a against window_bg_color #fafafb and #222226"
+    },
+    "menu_scrim": {
+      "value": "0, 0",
+      "status": "documented",
+      "source": "A popover dims nothing behind it"
+    },
+    "menu_border": {
+      "value": "none",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_popovers.scss, read 2026-12-22: the outline is the first layer of `menu`"
+    },
+    "dialog": {
+      "value": "0 0 14 2 0.03 0.03, 0 0 5 2 0.1 0.1, 0 0 0 1 0.05 0.05",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_dialogs.scss, read 2026-12-22: the box-shadow of a floating sheet"
+    },
+    "dialog_tone": {
+      "value": "0, 9.4",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/_colors.scss, read 2026-12-22: dialog_bg_color #fafafb and #36363a against window_bg_color #fafafb and #222226"
+    },
+    "dialog_scrim": {
+      "value": "0.14, 0.5",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_dialogs.scss, read 2026-12-22: `dimming`, twice shade_color's 7 % and 25 %"
+    },
+    "sheet": {
+      "value": "0 0 14 2 0.03 0.03, 0 0 5 2 0.1 0.1, 0 0 0 1 0.05 0.05",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_dialogs.scss, read 2026-12-22: the box-shadow of a floating sheet"
+    },
+    "sheet_tone": {
+      "value": "0, 9.4",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/_colors.scss, read 2026-12-22: dialog_bg_color #fafafb and #36363a against window_bg_color #fafafb and #222226"
+    },
+    "sheet_scrim": {
+      "value": "0.14, 0.5",
+      "status": "official",
+      "source": "GNOME/libadwaita, src/stylesheet/widgets/_dialogs.scss, read 2026-12-22: `dimming`, twice shade_color's 7 % and 25 %"
+    }
   }
 }

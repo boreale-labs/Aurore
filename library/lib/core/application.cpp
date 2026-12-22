@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <string>
 #include <aurore/core/application.hpp>
+#include <aurore/core/elevation.hpp>
 #include <aurore/core/font.hpp>
 #include <aurore/core/font_provider.hpp>
 #include <aurore/core/hook_types.hpp>
@@ -2218,6 +2219,7 @@ void Application::applyProfileMotion()
     std::vector<std::string> warnings;
     Motion::load(Application::currentProfile.motion, &warnings);
     ScrollSettings::load(Application::currentProfile.scroll, &warnings);
+    Elevation::load(Application::currentProfile.elevation, &warnings);
     for (const std::string& warning : warnings)
         Logger::warning("Profile \"{}\": {}", Application::profileId, warning);
     Application::applySystemMotion();
