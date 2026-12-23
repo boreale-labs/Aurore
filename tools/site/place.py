@@ -55,12 +55,16 @@ def interface(at, rail=True, columns=3, unit=1.0):
     wide, tall, gap = x + w - pad - left, bottom - y - pad, 7 * u
     top = tall * 0.56
     out.append(rect(left, y + pad, wide, top, 6 * u, "p-card"))
-    out.append(rect(left, y + pad, wide, top, 6 * u, "p-focus"))
+    out.append(rect(left, y + pad, wide, top, 6 * u, "p-focus p-wide"))
     out.append(rect(left + 9 * u, y + pad + 10 * u, wide * 0.42, 7 * u, 3.5 * u, "p-ink"))
     out.append(rect(left + 9 * u, y + pad + 22 * u, wide * 0.27, 4 * u, 2 * u, "p-ink p-soft"))
     each = (wide - gap * (columns - 1)) / columns
     for i in range(columns):
-        out.append(rect(left + i * (each + gap), y + pad + top + gap, each, tall - top - gap, 5 * u, "p-card"))
+        card = (left + i * (each + gap), y + pad + top + gap, each, tall - top - gap, 5 * u)
+        out.append(rect(*card, "p-card"))
+        # Where the focus goes next (site.css): the first card, then the last, or the only one.
+        if i in (0, columns - 1):
+            out.append(rect(*card, "p-focus " + ("p-only" if columns == 1 else "p-last" if i else "p-first")))
     return "".join(out)
 
 
