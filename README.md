@@ -324,7 +324,7 @@ The other platforms (Windows, macOS, the Switch and the Switch 2 (beta), PS Vita
 
 ## 📚 Documentation
 
-Also on the website, with a search and the API reference: [aurore.boreale.dev](https://aurore.boreale.dev/?utm_source=github&utm_medium=readme), in the consoles' 15 languages (these pages in English under each language's header). Its home page shows the demo on a console, a screen's XML and its activity in an editor's window beside the screen they draw, the features, Cadran and the screenshots; the demo runs there in a browser: [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme). How the site is made: [site/README.md](site/README.md).
+Also on the website, with a search and the API reference: [aurore.boreale.dev](https://aurore.boreale.dev/?utm_source=github&utm_medium=readme), in the consoles' 15 languages (these pages in English under each language's header). Its home page shows a screen's XML and its activity beside the picture they draw, the demo in its themes and on each console, one screen on every system, and the first steps; the demo runs there in a browser: [aurore.boreale.dev/demo/](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme). How the site is made: [site/README.md](site/README.md).
 
 | Page | |
 | --- | --- |

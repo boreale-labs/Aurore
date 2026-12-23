@@ -737,7 +737,6 @@ class Builder:
         # slim bar once the header is scrolled away), in the API's.
         body = f"""  <div class="api"><div class="wrap doc">
     <nav class="doc-nav" aria-label="{t.plain('api_title')}">
-      {site.reading_toggle(t)}
       <div class="doc-search" hidden><input type="search" placeholder="Search the API" aria-label="Search the API" aria-controls="doc-results" autocomplete="off" spellcheck="false" enterkeyhint="search" data-index="{to_api}search.json" data-base="{to_api}" data-none="{t.plain('search_none')}"><kbd class="search-key" aria-hidden="true">/</kbd><ol id="doc-results" class="doc-results" hidden></ol></div>
       <details class="doc-menu" open><summary>{t("api_title")}</summary>
 {nav}
@@ -890,7 +889,7 @@ class Builder:
             f'<span class="tok-keyword">{cd.get("kind")}</span> <span class="sig-name">{html.escape(name)}</span>' + \
             (f" : {', '.join(bases)}" if bases else "")
         source = f"{site.REPO_URL}/blob/main/library/include/{file}" + (f"#L{location.get('line')}" if location is not None else "")
-        window = (f'<figure class="api-decl"><figcaption class="api-decl-bar"><span class="editor-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        window = (f'<figure class="api-decl"><figcaption class="api-decl-bar">'
                   f'<a class="api-decl-tab" href="{source}">{html.escape(file)}</a></figcaption>'
                   f'<pre tabindex="0"><code class="language-cpp"><span class="tok-pre">#include &lt;{html.escape(include)}&gt;</span>\n\n{decl}</code></pre></figure>')
         # The line of its bases, up to the first, and the classes that derive from it.

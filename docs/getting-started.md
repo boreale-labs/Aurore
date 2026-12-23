@@ -1,6 +1,6 @@
 # Aurore in 15 minutes
 
-From nothing to a screen of your own on the Switch: build the demo, describe a screen in XML, add a view of your own, restyle it with a theme, and ship it as a `.nro`. The API reference, read from the headers, is on the website: [aurore.boreale.dev/api/](https://aurore.boreale.dev/api/?utm_source=github&utm_medium=docs) (built with `doxygen docs/Doxyfile` and `tools/site/build_api.py`, [site/README.md](../site/README.md)).
+From nothing to a screen of your own on the Switch: build the demo, describe a screen in XML, add a view of your own, restyle it with a theme, and ship it as a `.nro`. Every class and method is in the [API reference](https://aurore.boreale.dev/api/?utm_source=github&utm_medium=docs).
 
 ## 1. Build the demo (3 minutes)
 
@@ -35,7 +35,7 @@ git submodule update --init --recursive
 cp -r library/aurore/resources resources
 ```
 
-Aurore's `examples/template/` folder (see its `README.md`) is such an app, with the `CMakeLists.txt` for the desktop and the Switch ([platforms.md](platforms.md#platforms) has the other platforms'). The program itself starts the app, pushes a first screen and runs the loop:
+Aurore's `examples/template/` folder (see its `README.md`) is such an app, with the `CMakeLists.txt` for the desktop and the Switch (the other platforms: [Platforms](platforms.md#platforms)). The program itself starts the app, pushes a first screen and runs the loop:
 
 ```cpp
 #include <aurore.hpp>
@@ -171,7 +171,7 @@ aurore::async([this, alive = aliveToken()] {
 Colours and metrics come from the theme (light or dark, following the system) and can be changed without rebuilding, from a file:
 
 ```ini
-# my_theme.ini
+# my_theme.theme
 inherit = dark
 [colors]
 aurore/accent = #ff7a59
@@ -183,7 +183,7 @@ aurore/sidebar/width = 320
 
 ```cpp
 aurore::ThemeVariant variant;
-if (aurore::Theme::loadFile("my_theme.ini", &variant))
+if (aurore::Theme::loadFile("my_theme.theme", &variant))
     aurore::Application::getPlatform()->setThemeVariant(variant);
 ```
 

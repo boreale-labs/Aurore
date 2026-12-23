@@ -211,12 +211,12 @@ typedef std::function<void(std::string)> FilePathAttributeHandler;
  */
 float ntz(float value);
 
-/// Superclass for all the other views
-/// Lifecycle of a view is :
+/// Superclass of all the other views.
+///
+/// The lifecycle of a view is:
 ///   new -> [willAppear -> willDisappear] -> delete
 ///
-/// Users have do to the new, the rest of the lifecycle is taken
-/// care of by the library
+/// The app does the new; the library takes care of the rest.
 ///
 /// willAppear and willDisappear can be called zero or multiple times
 /// before deletion (in case of a TabLayout for instance)
