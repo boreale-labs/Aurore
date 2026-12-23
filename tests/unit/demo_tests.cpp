@@ -755,6 +755,54 @@ AURORE_TEST(palette_picker_lists_the_apps_themes_first)
     h.settle();
 }
 
+// The palettes that do not go with the look in use are left out; the Palette
+// line of the theme picker goes when only Default is left
+AURORE_TEST(palettes_the_look_does_not_go_with_are_left_out)
+{
+    DemoHarness h;
+    const ui::Prefs saved = ui::prefs();
+    const auto app        = ui::hooks::get().app_themes_dir;
+    const auto users      = ui::hooks::get().themes_dir;
+    std::vector<std::string> shown;
+    ui::hooks::get().app_themes_dir = nullptr;
+    ui::hooks::get().themes_dir     = nullptr;
+    ui::hooks::get().picker_factory = [&shown](const ui::hooks::PickRequest& request)
+    {
+        shown = request.values;
+        return true;
+    };
+    ui::prefs().theme_file = "";
+
+    ui::pick_palette();
+    const size_t every = shown.size();
+    AURORE_CHECK(every > 2);
+    ui::pick_theme();
+    AURORE_CHECK_EQ(shown.size(), std::size(ui::THEMES) + 1);
+
+    ui::hooks::get().palette_offered = [](const aurore::ThemeInfo& info)
+    { return info.path != "builtin:ocean"; };
+    ui::pick_palette();
+    AURORE_CHECK_EQ(shown.size(), every - 1);
+    // The one in use stays listed, so that the picker shows it checked
+    ui::prefs().theme_file = "builtin:ocean";
+    ui::pick_palette();
+    AURORE_CHECK_EQ(shown.size(), every);
+
+    ui::hooks::get().palette_offered = [](const aurore::ThemeInfo&)
+    { return false; };
+    ui::prefs().theme_file = "";
+    ui::pick_palette();
+    AURORE_CHECK_EQ(shown.size(), (size_t)1);
+    ui::pick_theme();
+    AURORE_CHECK_EQ(shown.size(), std::size(ui::THEMES));
+
+    ui::hooks::get().palette_offered = nullptr;
+    ui::hooks::get().picker_factory  = nullptr;
+    ui::hooks::get().app_themes_dir  = app;
+    ui::hooks::get().themes_dir      = users;
+    ui::prefs()                      = saved;
+}
+
 // The system's variant followed as it changes, until the app picks one;
 // "system" in Cadran's settings goes back to it and follows it again
 AURORE_TEST(theme_follows_the_system_until_a_variant_is_chosen)

@@ -140,6 +140,11 @@ struct Hooks
     /// listed by the theme picker after Aurore's presets: the app's, such as
     /// "sdmc:/config/<app>/themes". Unset: the presets only.
     std::function<std::string()> themes_dir;
+    /// Whether the palette `info` (one of those above, or a preset) goes with
+    /// the look in use: the theme picker leaves the others out, and its
+    /// Palette line with them when only Default is left. The palette in use is
+    /// listed whatever the answer. Default always is. Unset: every one.
+    std::function<bool(const aurore::ThemeInfo& info)> palette_offered;
 
     /// Saves ui::prefs() (the language, theme, text size and effects chosen):
     /// false when it cannot be saved at all. Unset: the choice lasts until the
