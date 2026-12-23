@@ -291,7 +291,7 @@ AURORE_TEST(button_pill_rounds_fully)
 
 AURORE_TEST(focus_variants_draw_differently)
 {
-    for (const char* variant : { "ring", "ring-thin", "ring-double", "ring-inset", "frame", "fill", "hover" })
+    for (const char* variant : { "ring", "ring-thin", "ring-double", "ring-inset", "ring-halo", "frame", "fill", "hover" })
     {
         Harness h;
         useVariant("focus", variant);

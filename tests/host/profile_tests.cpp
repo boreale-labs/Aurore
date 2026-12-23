@@ -171,7 +171,7 @@ static void test_builtin_screens()
     ProfileRegistry registry;
     for (std::string_view text : builtinProfileTexts())
         CHECK(registry.addText(text).ok);
-    for (const char* id : { "boreale", "windows", "macos", "gnome", "kde", "android", "ios", "web" })
+    for (const char* id : { "boreale", "windows", "macos", "gnome", "kde", "android", "ios", "web", "mosaique" })
     {
         CHECK(registry.find(id) != nullptr);
         CHECK(registry.resolve(id).components["screens"] == "cadran");
@@ -187,6 +187,16 @@ static void test_builtin_screens()
     CHECK(boreale.components.size() == 1);
     CHECK(boreale.behavior.empty() && boreale.providers.empty() && boreale.metrics.empty() && boreale.motion.empty());
     CHECK(boreale.colors.empty() && boreale.light.empty() && boreale.dark.empty() && boreale.unknown.empty());
+
+    // Mosaïque is an appearance an app offers: Boréale's screens in tiles, never
+    // chosen by itself
+    Profile mosaique = registry.resolve("mosaique");
+    CHECK(mosaique.name == "Mosaïque");
+    CHECK(mosaique.components["home"] == "mosaic");
+    CHECK(mosaique.components["picker"] == "side");
+    CHECK(mosaique.components["focus"] == "ring-halo");
+    CHECK(mosaique.unknown.empty());
+    CHECK(chooseProfile(registry, "", "", "", nullptr) == "boreale");
 }
 
 static void test_builtin_switch()

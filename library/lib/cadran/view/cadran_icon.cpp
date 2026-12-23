@@ -944,6 +944,28 @@ bool CadranIcon::glyph(NVGcontext* vg, const std::string& i, NVGcolor color, flo
         nvgQuadTo(vg, 20, 14, 20, 21);
         nvgStroke(vg);
     }
+    else if (i == "users")
+    {
+        nvgBeginPath(vg);
+        nvgCircle(vg, 9, 8, 3.7f);
+        nvgMoveTo(vg, 2, 20.5f);
+        nvgQuadTo(vg, 2, 14, 9, 14);
+        nvgQuadTo(vg, 16, 14, 16, 20.5f);
+        // The one behind, as far as the first hides it
+        nvgMoveTo(vg, 15.5f, 4.6f);
+        nvgBezierTo(vg, 19.6f, 5.2f, 19.6f, 10.8f, 15.5f, 11.4f);
+        nvgMoveTo(vg, 18.3f, 14.6f);
+        nvgQuadTo(vg, 22, 16, 22, 20.5f);
+        nvgStroke(vg);
+    }
+    else if (i == "search")
+    {
+        nvgBeginPath(vg);
+        nvgCircle(vg, 10.5f, 10.5f, 6.5f);
+        nvgMoveTo(vg, 15.4f, 15.4f);
+        nvgLineTo(vg, 21, 21);
+        nvgStroke(vg);
+    }
     else if (i == "snowflake")
     {
         // Winter: six arms, a chevron near each tip.
@@ -1214,6 +1236,8 @@ const std::vector<std::string>& CadranIcon::names()
         "pencil-off",
         "tag",
         "user",
+        "users",
+        "search",
         "snowflake",
         "lantern",
         "blossom",

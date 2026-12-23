@@ -2338,6 +2338,23 @@ void Application::keepSystemAccent(const std::function<void()>& change)
         Application::systemAccentGeneration = Theme::getGeneration();
 }
 
+bool Application::setProfileAccent(const std::string& id, const std::string& color, const std::string& lightInk)
+{
+    if (color.empty())
+    {
+        Application::profileAccents.erase(id);
+        return true;
+    }
+    for (const std::string& text : { color, lightInk })
+        if (NVGcolor parsed; !text.empty() && !Theme::parseColor(text, &parsed))
+        {
+            Logger::warning("Profile \"{}\": the accent \"{}\" is not a colour, ignored", id, text);
+            return false;
+        }
+    Application::profileAccents[id] = { color, lightInk };
+    return true;
+}
+
 void Application::applyProfileColors()
 {
     const Profile& profile = Application::currentProfile;
@@ -2355,8 +2372,24 @@ void Application::applyProfileColors()
         else
             warnings.push_back("accent_ink: \"" + it->second + "\" is not a contrast from 1 to 21, ignored");
     }
+    // The app's own accent in the place of the profile's
+    auto colors = profile.colors, light = profile.light, dark = profile.dark;
+    if (auto accent = Application::profileAccents.find(Application::profileId); accent != Application::profileAccents.end())
+    {
+        light.erase("accent");
+        dark.erase("accent");
+        const auto& [color, lightInk] = accent->second;
+        colors["accent"]              = color;
+        // What derivePalette() writes with the accent's ink
+        if (!lightInk.empty())
+            for (const char* key : { "aurore/accent", "aurore/sidebar/active_item", "aurore/button/highlight_enabled_text",
+                     "aurore/button/highlight_disabled_text", "cadran/teal", "cadran/pill_ok_ink" })
+                light.emplace(key, lightInk);
+        Logger::debug("Profile \"{}\": the app's accent, {}{}", Application::profileId, color,
+            lightInk.empty() ? "" : ", " + lightInk + " as the light variant's ink");
+    }
     Application::keepSystemAccent([&]
-        { Theme::setProfileColors(profile.colors, profile.light, profile.dark, &warnings, accentInk); });
+        { Theme::setProfileColors(colors, light, dark, &warnings, accentInk); });
     for (const std::string& warning : warnings)
         Logger::warning("Profile \"{}\": {}", Application::profileId, warning);
     Logger::verbose("Profile \"{}\": {} colour(s) for both variants, {} light, {} dark", Application::profileId,

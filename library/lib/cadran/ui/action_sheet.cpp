@@ -22,6 +22,7 @@
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/ui/cadran_modal.hpp>
+#include <aurore/cadran/ui/mosaic.hpp>
 #include <aurore/cadran/ui/ui.hpp>
 #include <aurore/cadran/view/cadran_icon.hpp>
 
@@ -417,6 +418,93 @@ namespace
         }
     };
 
+    // A value in the side sheet: a card of its own, the ring of the choice (or the line's
+    // icon, colours or picture) before the label, the detail under it.
+    aurore::Box* side_line(const Line& l, bool choice)
+    {
+        auto* box = new aurore::Box(aurore::Axis::ROW);
+        box->setAlignItems(aurore::AlignItems::CENTER);
+        box->setPadding(aurore::dp(l.detail.empty() ? 17 : 20), aurore::dp(20), aurore::dp(l.detail.empty() ? 17 : 20), aurore::dp(20));
+        box->setCornerRadius(kit::corner(kit::RADIUS_CARD));
+        box->setHighlightCornerRadius(kit::corner(kit::RADIUS_CARD));
+        box->setHideHighlightBackground(true);
+        box->setThemeColor("backgroundColor", "cadran/surf2");
+        box->setAccessibilityRole(aurore::AccessibilityRole::CELL);
+        box->setAccessibilitySelected(l.checked);
+        box->setFocusable(true);
+        box->addGestureRecognizer(new aurore::TapGestureRecognizer(box));
+
+        const auto lead = [box](aurore::View* view)
+        {
+            view->setMarginRight(aurore::dp(14));
+            view->setShrink(0);
+            box->addView(view);
+        };
+        if (choice)
+            lead(cadran::mosaic::radio_mark(l.checked));
+        const float size = aurore::dp(38);
+        if ((l.picture && !l.picture->empty()) || !l.image.empty())
+        {
+            auto* image = new aurore::Image();
+            image->setWidth(size);
+            image->setHeight(size);
+            image->setCornerRadius(aurore::dp(8));
+            if (l.picture && !l.picture->empty())
+                image->setImageFromMem(l.picture->data(), (int)l.picture->size());
+            else
+                image->setImageFromRes(l.image);
+            lead(image);
+        }
+        else if (l.swatch)
+        {
+            auto* swatch = new CadranSwatch(*l.swatch);
+            swatch->setWidth(size);
+            swatch->setHeight(size);
+            lead(swatch);
+        }
+        else if (!l.icon.empty())
+            lead(kit::icon(l.icon.c_str(), 24, "cadran/text2"));
+
+        auto* words = new aurore::Box(aurore::Axis::COLUMN);
+        words->setGrow(1);
+        words->setShrink(1);
+        aurore::Label* name = kit::label(l.label, 20, "cadran/text");
+        cadran::mosaic::make_strong(name);
+        words->addView(name);
+        if (!l.detail.empty())
+        {
+            aurore::Label* detail = kit::label(l.detail, 18, "cadran/text2");
+            detail->setMarginTop(aurore::dp(4));
+            words->addView(detail);
+        }
+        box->addView(words);
+
+        const std::function<void()> run = l.run;
+        box->registerClickAction([run](aurore::View*)
+            {
+            close_sheet(run);
+            return true; });
+        return box;
+    }
+
+    // pick() where the profile's `picker` is `side`: `before` lines (the search's) come
+    // first, which are no choices.
+    void open_side(const std::string& title, const std::vector<Line>& lines, size_t focus, size_t before, bool choices)
+    {
+        auto* column = new aurore::Box(aurore::Axis::COLUMN);
+        column->setAlignItems(aurore::AlignItems::STRETCH);
+        column->setGap(aurore::dp(CARD_GAP));
+        aurore::View* first = nullptr;
+        for (size_t i = 0; i < lines.size(); i++)
+        {
+            aurore::Box* line = side_line(lines[i], choices && i >= before);
+            if (i == focus)
+                first = line;
+            column->addView(line);
+        }
+        cadran::mosaic::open_side_sheet(title, "", column, first);
+    }
+
     void open(const std::string& title, const std::string& subtitle, int image, std::vector<Line> lines, size_t focus,
         int columns = 0)
     {
@@ -558,7 +646,10 @@ namespace
         for (size_t k = 0; k < shown.size(); k++)
             if ((int)shown[k] == selected)
                 focus = before + k;
-        open(d->title, "", 0, std::move(lines), focus);
+        if (aurore::Application::getVariant("picker") == "side" && !lines.empty())
+            open_side(d->title, lines, focus, before, d->checked);
+        else
+            open(d->title, "", 0, std::move(lines), focus);
     }
 } // namespace
 

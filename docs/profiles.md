@@ -20,7 +20,7 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 ## Built-in profiles
 
-`boreale` (`library/lib/cadran/profiles/boreale.theme`, GPLv3 as Cadran) is the look of every app that chooses nothing: the neutral profile plus one line, `[components] screens = cadran`, which has [Cadran dress the screens](#who-dresses-the-screens). The reference pictures of the demo are drawn with it.
+`boreale` (`library/lib/cadran/profiles/boreale.theme`, GPLv3 as Cadran) is the look of every app that chooses nothing: the neutral profile plus one line, `[components] screens = cadran`, which has [Cadran dress the screens](#who-dresses-the-screens). The reference pictures of the demo are drawn with it. [`mosaique`](#the-mosaic-look-mosaique) is the other one of Cadran, which an app offers.
 
 `switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on a screen at rest, only how it moves ([Motion](#motion-motion)) (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
@@ -231,6 +231,38 @@ The accent alone is one colour; the platforms that give more are followed:
 - **`palette = tonal`** (`[providers]`, with `accent = system`) derives the whole palette from the accent the way Material You does, tone by tone, in the HCT space (CAM16 hue and chroma, L\* tone), written from the published algorithm of Material's colour utilities (Apache 2.0; no code copied). `aurore/core/dynamic_color.hpp` gives `hctFromRgb`, `rgbFromHct`, `TonalPalette`, `CorePalette` (Android 12's: accent 1 at the seed's hue with at least 48 of chroma, accent 2 at 16, neutral 1 at 4, neutral 2 at 8), `baselineScheme` (Material's published colours, without a seed), `schemeThemeText` and `dynamicThemeText`. The derived theme writes every key the `android` profile does, so none of the profile's purple is left under the system's colour. The accent is primary at tone 40 (light) or 80 (dark), the background neutral 98 or 6, the surface neutral 94 or 12, the text neutral 10 or 90: the surfaces take the wallpaper's tint, the roles keep their tone gaps, so they read on each other whatever the seed. The `android` profile asks for it; a user's theme still wins, as for the accent. Not read on a device yet: Android's tone 40 of accent 1 is `system_accent1_600`, which is why that colour is a good seed.
 
 `ctest -R host_dynamic_color` checks HCT against the values Material publishes (the primaries, the baseline purple's tones 40, 80 and 90), the gamut, the scheme and the Windows value; `tests/unit/profile_accent_tests.cpp` the two choices (the shades, the tonal surfaces).
+
+## The mosaic look (`mosaique`)
+
+`mosaique` (`library/lib/cadran/profiles/mosaique.theme`, GPLv3 as Cadran) is an appearance an app offers beside `boreale`, never one it gets by itself: Cadran's screens on a deeper night blue (or a pale blue-gray), a main screen in large uneven tiles, values chosen in a sheet at the right of the screen, and a white focus ring over a light of the accent. It inherits `boreale` and changes nothing for the other profiles.
+
+```cpp
+aurore::Application::setUserProfile("mosaique"); // the user's "Appearance", before init()
+if (cadran::mosaic::wanted())                    // [components] home = mosaic
+    show_tiles();                                // a Grid of Tile, else the app's TabFrame
+```
+
+What follows by itself, whatever the app:
+
+- the colours, both variants held to the same contrasts as every theme;
+- the focus (`ring-halo`);
+- the light behind the screens Cadran dresses, the accent from the top left corner and a violet from the bottom right one (`mosaic::make_backdrop()`), drawn when the glow and the full effects are on;
+- `ui::pick` in the side sheet (`picker = side`). Its other lists (tiles, several rows marked) and the action sheets stay in the middle of the screen.
+
+The main screen is the app's to build, from the pieces of [`cadran/ui/mosaic.hpp`](cadran.md): the core cannot know which tiles it has, nor their pictures. They work under any profile, in its colours.
+
+No text of these pieces is under 17 px at the normal text size. Three fonts can be brought by the app, none is built in: `mosaic::load_face(mosaic::Face::PIXEL, path)` for the large figures, `MONO` for the counts and captions, `STRONG` for the names and the states. Without them the figures are in Cadran's display face, the counts in the text's, and the names in its semi-bold where it has one (Aurore's own font has a single weight).
+
+### An app's own accent
+
+The accent of `mosaique` is a mint. An app that has its own tint in this look gives it, and keeps the profile's everywhere else:
+
+```cpp
+// The accent, and what the light variant writes in it (a text, an icon)
+aurore::Application::setProfileAccent("mosaique", "#4db8ff", "#0a5c99");
+```
+
+What a palette derives from its `accent` follows: the fills, their ink, the focus' light, the backdrop. Without the second colour the ink is derived too, as near to the accent as reads at 4.5:1. The other profiles are not touched, a user's theme file still goes over it, and `""` takes it back. It works with any profile that writes an `accent`; the keys the profile names itself do not move. `tests/unit/mosaic_tests.cpp` checks the contrasts of both accents and draws the pieces (`tests/references/mosaique_*.png`).
 
 ## Colours (`[colors]`, `[light]`, `[dark]`)
 
@@ -482,13 +514,15 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | Slot | Variants | What changes |
 |---|---|---|
 | `screens` | none (default: the core's), `cadran` | [Who dresses the screens](#who-dresses-the-screens): the core's views as they are, or Cadran's rail, header and cards |
+| `home` | none (default), `mosaic` | Nothing in the core: what the app's main screen is made of, asked with `cadran::mosaic::wanted()` ([The mosaic look](#the-mosaic-look-mosaique)) |
+| `picker` | none (default), `side` | `ui::pick`'s list of values: Cadran's sheet in the middle of the screen, or cards in a sheet at the right of it |
 | `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view`, `navigation-sidebar`, `global-drawer` ([Navigation](#navigation)) |
 | `header` | `large-title`, `adwaita`, `breeze`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it, or the header bar of GNOME or of KDE ([Navigation](#navigation)) |
 | `dialog` | `center` (default), `sheet`, `sheet-top`, `fluent`, `adwaita`, `breeze`, `material` | `Dialog`: the centered card, a sheet docked to the bottom edge (full width, rounded on top), or a sheet hanging from the top edge at its own width (rounded at the bottom, as a macOS sheet); the last four are the [dialog](#dialogs) of that toolkit |
 | `toast` | `top-right` (default), `bottom-center`, `bottom-right`, `bottom-pill`, `snackbar`, `fluent`, `breeze` | `Application::notify`: where the stack sits; from the bottom edge the newest is the lowest, and a centered toast only fades. `bottom-pill` is libadwaita's: as wide as its text on one line, 46 high, round ends, 24 from the bottom, whatever the `aurore/notification/*` metrics; it slides up from under the edge, then shrinks to 0.95 and fades. `snackbar` is Material 3's: 624 wide at most, 48 high at least, corners of 4, 12 from the bottom; it grows from 0.8 as it appears and goes the same way. One at a time: the next waits for it to leave. `fluent` and `breeze` are [Windows' and KDE's own](#the-toasts-of-windows-and-kde). Any of them can have a [button](#the-button-of-a-toast) |
 | `button` | `rect` (default), `pill`, `fluent`, `adwaita`, `breeze`, `material` | `Button`: the style's corner radius, or ends rounded fully, or WinUI's (the default and primary styles: an outline of 1 px darker along one edge instead of a shadow, hover and pressed looks that fade in 83 ms; Cadran's dialogs take its corners, 4 and 8), or libadwaita's (the same two styles: a bold label on a flat fill, 10, 15 then 30 % of the text's colour at rest, hovered and pressed, in 200 ms; the accent lighter, then darker; Cadran's dialogs take its corners, 12 and 18, and its tinted red for a removal), or Breeze's (the same two styles: an outline inside the edge that takes the accent when hovered or pressed, a line of shadow under it, the default one tinted with a fifth of the accent; 82 wide at least; fades of 100 ms; corners of 5 in Cadran's dialogs), or Material 3's (40 high with round ends, 58 wide at least: the default style is its tonal button, primary the filled one, bordered the outlined one, borderless and `BUTTONSTYLE_TEXT` (in the accent) the text one; 8 % of the text's colour over it when hovered, and [Android's ripple](#menus-and-the-ripple) when pressed). A background or a style of the app's own stays as it is |
 | `page` | none (default: a fade), `cut`, `fade`, `entrance`, `parallax`, `shift`, `slide-over`, `slide-fade` | The [transition](#page-and-dialog-transitions) between two activities |
-| `focus` | `ring` (default), `ring-thin`, `ring-double`, `ring-inset`, `frame`, `ring-material`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, a solid ring (`aurore/highlight/stroke_width`) with a line of 1 px inside it (`aurore/highlight/inner`) that keeps it visible on any fill, libadwaita's ring (`aurore/highlight/color1` at 50 %, taken darker on a light page and lighter on a dark one, inside the view's edge or 1 px off a filled button; it comes in from around the view; a context menu marks its line with a gray tint instead), an outline on the view's own edge (`aurore/highlight/stroke_width`, in the accent) with 30 % of the accent behind it unless the view hides its highlight's background (a button), Material's inset ring (2 px of `aurore/highlight/color1` on the edge, 2 px of `aurore/highlight/inner` inside it, which both grow from the edge; around the pill of a navigation bar), the accent tinted behind the view (no ring), or a lighter tint |
+| `focus` | `ring` (default), `ring-thin`, `ring-double`, `ring-inset`, `ring-halo`, `frame`, `ring-material`, `fill`, `hover` | The focus mark: the glowing ring, a thin solid ring, a solid ring (`aurore/highlight/stroke_width`) with a line of 1 px inside it (`aurore/highlight/inner`) that keeps it visible on any fill, libadwaita's ring (`aurore/highlight/color1` at 50 %, taken darker on a light page and lighter on a dark one, inside the view's edge or 1 px off a filled button; it comes in from around the view; a context menu marks its line with a gray tint instead), a solid ring in `aurore/highlight/color1` (`aurore/highlight/stroke_width`) off the view by a band of 4 px of the accent, with a still light of the accent around it (the shape says the focus, the colour only adds to it), an outline on the view's own edge (`aurore/highlight/stroke_width`, in the accent) with 30 % of the accent behind it unless the view hides its highlight's background (a button), Material's inset ring (2 px of `aurore/highlight/color1` on the edge, 2 px of `aurore/highlight/inner` inside it, which both grow from the edge; around the pill of a navigation bar), the accent tinted behind the view (no ring), or a lighter tint |
 | `menu` | none (default), `material` | `ContextMenu`: the metrics' width, or [Material's](#menus-and-the-ripple) |
 | `switch`, `checkbox`, `radio`, `slider`, `field`, `progress`, `segmented` | none (default: Aurore's own), `fluent`, `appkit`, `uikit`, `material`, `adwaita`, `breeze` | The [controls](#controls), each drawn as that toolkit does |
 | `list` | none (default: Aurore's own), `fluent`, `adwaita`, `breeze`, `material` | The rows of a list and the titles of its groups ([Lists](#lists)) |
@@ -502,7 +536,7 @@ The sidebar, dialog, toast, button and controls are read when the view is built,
 
 | Profiles | `screens` |
 |---|---|
-| `boreale`, `windows`, `macos`, `gnome`, `kde`, `android`, `ios`, `web` | `cadran` |
+| `boreale`, `windows`, `macos`, `gnome`, `kde`, `android`, `ios`, `web`, `mosaique` | `cadran` |
 | `aurore`, `switch`, `vita`, `3ds`, `ps4` | none: the core's sidebar and header, at the profile's sizes |
 
 A profile that inherits one of the first has it too; `screens = core` takes it away (any other name than `cadran` does). A profile registered without an `inherit` starts from `aurore`: `inherit = builtin:boreale` keeps Cadran's screens. Whatever the profile, the theme's colours, Cadran's among them, and the pieces an app asks for itself (`ui::confirm`, `ui::pick`, `cadran::List`, the kit) stay.

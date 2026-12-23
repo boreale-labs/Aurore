@@ -65,6 +65,17 @@ void CadranDigits::setTextFont(int weight)
     this->measure();
 }
 
+bool CadranDigits::setFace(const std::string& name, float letters)
+{
+    const int face = aurore::Application::getFont(name);
+    if (face == aurore::FONT_INVALID)
+        return false;
+    this->font    = face;
+    this->spacing = letters;
+    this->measure();
+    return true;
+}
+
 void CadranDigits::setTextColor(NVGcolor value)
 {
     if (!this->transitionStyle("textColor", aurore::StyleValue::of(value)))
