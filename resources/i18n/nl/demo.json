@@ -369,5 +369,23 @@
         "code": "Hoe het geschreven is",
         "code_lead": "Weergaven in XML of in code, getest zonder venster.",
         "hot_reload": "Op een computer bouwt AURORE_HOT_RELOAD=1 het scherm opnieuw op telkens als een van zijn XML-bestanden of het thema wordt opgeslagen."
+    },
+    "horizon": {
+        "today": "Vandaag",
+        "downloads": "Downloads",
+        "games": "Spellen",
+        "left": "over vandaag",
+        "played": "{} gespeeld van {}",
+        "more": "Meer tijd",
+        "done": "Klaar voor vandaag",
+        "until": "Met {} extra is de tijd rond {} om",
+        "bedtime": "bedtijd",
+        "installing": "wordt geïnstalleerd",
+        "remaining": "Nog ongeveer {}",
+        "pause": "Pauze",
+        "line": "Reis langs de sterren, planeet voor planeet.",
+        "update": "Bijwerken",
+        "page": "De pagina",
+        "settings": "Alle instellingen"
     }
 }

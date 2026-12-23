@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 JigSawFr
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The Horizon profile: Cadran's screens in the colours of a landscape, at night and
+# at dawn, and a main screen of three places where that landscape shows the app's
+# data (docs/profiles.md, "The horizon look"). An app offers it as an "Appearance";
+# none wears it by itself. The pieces are in cadran/ui/horizon.hpp.
+schema = 1
+name = Horizon
+inherit = builtin:boreale
+
+[profile]
+id = horizon
+variants = light, dark
+
+[components]
+# The app's main screen is three places on a shore (cadran::horizon::wanted())
+home = horizon
+# A value is chosen in a sheet at the right of the screen (ui::pick)
+picker = side
+focus = ring-halo
+
+# The mint is what an app gets; its own is given by Application::setProfileAccent.
+# What follows from the accent is derived: naming it here would hold it back.
+[colors]
+accent = #3fe0bd
+warning = #ffc56b
+danger = #ff8b86
+
+[dark]
+background = #0b1424
+surface = #13213c
+text = #eef3fb
+cadran/surf2 = #1c2d4c
+cadran/text2 = #c3cfe2
+cadran/text3 = #9aa8c2
+aurore/text_secondary = #9aa8c2
+aurore/list/listItem_value_color = #bccadf
+aurore/button/default_enabled_background = #334160
+aurore/button/default_disabled_background = #334160
+aurore/backdrop = #050912b8
+aurore/notification/background = #25314afa
+aurore/notification/text = #f3f6fc
+aurore/notification/action = #f3f6fc
+aurore/highlight/color1 = #ffffff
+aurore/highlight/color2 = #ffffff
+
+[light]
+# Deeper than the night's, to be seen on the pale water
+accent = #00866c
+background = #f3f7fc
+surface = #ffffff
+text = #0e1a33
+cadran/surf2 = #edf3fa
+cadran/text2 = #3b4a68
+cadran/amber = #8a5200
+cadran/coral = #b3261e
+aurore/list/listItem_value_color = #3b4a68
+aurore/button/default_enabled_background = #dce4f0
+aurore/button/default_disabled_background = #dce4f0
+aurore/backdrop = #0d1830a0
+aurore/highlight/color1 = #0e1a33
+aurore/highlight/color2 = #0e1a33
+
+[metrics]
+# The hints end where the shore does
+aurore/hints/footer_margin_sides = 64
+aurore/hints/footer_padding_sides = 0
+aurore/highlight/stroke_width = 4

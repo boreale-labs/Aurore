@@ -171,7 +171,7 @@ static void test_builtin_screens()
     ProfileRegistry registry;
     for (std::string_view text : builtinProfileTexts())
         CHECK(registry.addText(text).ok);
-    for (const char* id : { "boreale", "windows", "macos", "gnome", "kde", "android", "ios", "web", "mosaique" })
+    for (const char* id : { "boreale", "windows", "macos", "gnome", "kde", "android", "ios", "web", "mosaique", "horizon" })
     {
         CHECK(registry.find(id) != nullptr);
         CHECK(registry.resolve(id).components["screens"] == "cadran");
@@ -196,6 +196,12 @@ static void test_builtin_screens()
     CHECK(mosaique.components["picker"] == "side");
     CHECK(mosaique.components["focus"] == "ring-halo");
     CHECK(mosaique.unknown.empty());
+    // Horizon too, on its own: Mosaïque may go without it
+    Profile horizon = registry.resolve("horizon");
+    CHECK(horizon.name == "Horizon");
+    CHECK(horizon.inherit == "builtin:boreale");
+    CHECK(horizon.components["home"] == "horizon");
+    CHECK(horizon.unknown.empty());
     CHECK(chooseProfile(registry, "", "", "", nullptr) == "boreale");
 }
 

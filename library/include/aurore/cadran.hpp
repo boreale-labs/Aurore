@@ -13,6 +13,7 @@
 #include <aurore/cadran/ui/effects.hpp>
 #include <aurore/cadran/ui/format_text.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
+#include <aurore/cadran/ui/horizon.hpp>
 #include <aurore/cadran/ui/live_prefs.hpp>
 #include <aurore/cadran/ui/mosaic.hpp>
 #include <aurore/cadran/ui/motion.hpp>

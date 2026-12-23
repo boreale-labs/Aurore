@@ -369,5 +369,23 @@
         "code": "它是怎么写的",
         "code_lead": "用 XML 或代码编写视图，无需窗口即可测试。",
         "hot_reload": "在电脑上，设置 AURORE_HOT_RELOAD=1 后，每次保存画面的某个 XML 文件或主题，画面都会重新构建。"
+    },
+    "horizon": {
+        "today": "今天",
+        "downloads": "下载",
+        "games": "游戏",
+        "left": "今天剩余",
+        "played": "已玩 {}，共 {}",
+        "more": "增加时间",
+        "done": "今天到此为止",
+        "until": "再加 {}，时间约在 {} 用完",
+        "bedtime": "就寝",
+        "installing": "正在安装",
+        "remaining": "大约还需 {}",
+        "pause": "暂停",
+        "line": "穿越群星，一次一颗行星。",
+        "update": "更新",
+        "page": "详情页",
+        "settings": "所有设置"
     }
 }

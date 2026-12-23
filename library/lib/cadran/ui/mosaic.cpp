@@ -11,6 +11,7 @@
 #include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/ui/effects.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
+#include <aurore/cadran/ui/horizon.hpp>
 #include <aurore/cadran/ui/motion.hpp>
 #include <aurore/cadran/ui/prefs.hpp>
 #include <aurore/cadran/ui/ui.hpp>
@@ -238,6 +239,8 @@ bool wanted()
     return aurore::Application::getVariant("home") == "mosaic";
 }
 
+bool has_backdrop() { return wanted() || horizon::wanted(); }
+
 const char* ink_of(Tone tone)
 {
     switch (tone)
@@ -326,9 +329,42 @@ aurore::Image* Landscape::add_picture(float x, float y, float width, float heigh
 
 void Landscape::clear_pictures()
 {
-    for (aurore::Image* picture : this->pictures)
-        this->removeView(picture);
+    this->mirrored = nullptr;
+    for (aurore::Image* picture : std::exchange(this->pictures, {}))
+        aurore::Box::removeView(picture);
+}
+
+void Landscape::removeView(aurore::View* view, bool free)
+{
+    std::erase(this->pictures, view);
+    if (this->mirrored == view)
+        this->mirrored = nullptr;
+    aurore::Box::removeView(view, free);
+}
+
+void Landscape::clearViews(bool free)
+{
+    this->mirrored = nullptr;
     this->pictures.clear();
+    aurore::Box::clearViews(free);
+}
+
+float Landscape::down(float y)
+{
+    return y * aurore::Application::contentHeight / 720.0f;
+}
+
+void Landscape::set_shore(float y)
+{
+    this->shore = y;
+    aurore::Application::requestRedraw();
+}
+
+void Landscape::reflect(aurore::Image* picture, float strength)
+{
+    this->mirrored = std::ranges::find(this->pictures, picture) != this->pictures.end() ? picture : nullptr;
+    this->mirror   = std::clamp(strength, 0.0f, 1.0f);
+    aurore::Application::requestRedraw();
 }
 
 void Landscape::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx)
@@ -342,8 +378,108 @@ void Landscape::draw(NVGcontext* vg, float x, float y, float width, float height
         nvgRect(vg, x, y, width, height);
         nvgFillPaint(vg, this->a(nvgLinearGradient(vg, x, y, x, y + height * 0.8f, sky, ground)));
         nvgFill(vg);
+        if (this->shore >= 0 && this->pictures.empty())
+            this->draw_hills(vg, x, width, y + this->shore * height / 720.0f, ctx->theme);
     }
     aurore::Box::draw(vg, x, y, width, height, style, ctx);
+    if (this->veil > 0)
+        this->draw_veil(vg, x, y, width, height, ctx->theme);
+    if (this->shore >= 0)
+        this->draw_shore(vg, x, y, width, height, style, ctx);
+}
+
+void Landscape::set_veil(float strength, float width)
+{
+    this->veil   = std::clamp(strength, 0.0f, 1.0f);
+    this->veiled = width;
+    aurore::Application::requestRedraw();
+}
+
+void Landscape::draw_veil(NVGcontext* vg, float x, float y, float width, float height, aurore::Theme theme)
+{
+    NVGcolor thick = theme["aurore/background"], gone = thick;
+    gone.a = 0;
+    // Down to the shore, or over the whole screen without one
+    const float deep = this->shore >= 0 ? this->shore * height / 720.0f : height;
+    thick.a          = this->veil;
+    nvgBeginPath(vg);
+    nvgRect(vg, x, y, width * this->veiled, deep);
+    nvgFillPaint(vg, this->a(nvgLinearGradient(vg, x, y, x + width * this->veiled, y, thick, gone)));
+    nvgFill(vg);
+    // Held behind the bar of the places, then gone
+    const float held = aurore::dp(60), bar = aurore::dp(140);
+    thick.a = this->veil * 0.85f;
+    nvgBeginPath(vg);
+    nvgRect(vg, x, y, width, held + bar);
+    nvgFillPaint(vg, this->a(nvgLinearGradient(vg, x, y + held, x, y + held + bar, thick, gone)));
+    nvgFill(vg);
+    // The water a picture has of its own; a reflection has its veil already
+    if (this->shore < 0 || this->mirrored)
+        return;
+    thick.a = this->veil;
+    nvgBeginPath(vg);
+    nvgRect(vg, x, y + deep, width, bar);
+    nvgFillPaint(vg, this->a(nvgLinearGradient(vg, x, y + deep, x, y + deep + bar, thick, gone)));
+    nvgFill(vg);
+}
+
+void Landscape::draw_hills(NVGcontext* vg, float x, float width, float at, aurore::Theme theme)
+{
+    constexpr int STEPS   = 64;
+    const NVGcolor ground = theme["aurore/background"];
+    // The far one, then the near one, darker
+    for (const int near : { 0, 1 })
+    {
+        const float high = aurore::dp(near ? 44 : 96), turn = near ? 2.4f : 0.0f;
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x, at);
+        for (int i = 0; i <= STEPS; i++)
+        {
+            const float u = (float)i / STEPS * NVG_PI * 2;
+            const float h = 0.62f + 0.20f * std::sin(u * 1.5f + turn) + 0.12f * std::sin(u * 4.0f + turn * 2) + 0.06f * std::sin(u * 9.0f + turn);
+            nvgLineTo(vg, x + width * (float)i / STEPS, at - high * h);
+        }
+        nvgLineTo(vg, x + width, at);
+        nvgClosePath(vg);
+        nvgFillColor(vg, this->a(nvgLerpRGBA(ground, theme[light_theme() ? "cadran/text2" : FILL], near ? 0.26f : 0.15f)));
+        nvgFill(vg);
+    }
+}
+
+void Landscape::draw_shore(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx)
+{
+    const NVGcolor ground = ctx->theme["aurore/background"];
+    const float at = y + this->shore * height / 720.0f, deep = y + height - at;
+    const auto water = [&](const NVGpaint& paint)
+    {
+        nvgBeginPath(vg);
+        nvgRect(vg, x, at, width, deep);
+        nvgFillPaint(vg, this->a(paint));
+        nvgFill(vg);
+    };
+    if (this->mirrored && this->mirrored->getTexture() != 0)
+    {
+        // What the picture has under the shore, if anything, is not seen through it
+        water(nvgLinearGradient(vg, x, at, x, at + 1, ground, ground));
+        const aurore::Rect frame = this->mirrored->getFrame();
+        nvgSave(vg);
+        nvgIntersectScissor(vg, x, at, width, deep);
+        nvgTranslate(vg, 0, at * 2);
+        nvgScale(vg, 1, -1);
+        nvgGlobalAlpha(vg, this->mirror);
+        this->mirrored->draw(vg, frame.getMinX(), frame.getMinY(), frame.getWidth(), frame.getHeight(), style, ctx);
+        nvgRestore(vg);
+        NVGcolor thin = ground;
+        thin.a        = light_theme() ? 0.45f : 0.30f;
+        water(nvgLinearGradient(vg, x, at, x, at + deep * 0.62f, thin, ground));
+    }
+    // The land: the background at night, the ink of the text at dawn
+    const NVGcolor land = light_theme() ? nvgLerpRGBA(ctx->theme["cadran/text2"], ctx->theme["cadran/violet"], 0.25f)
+                                        : nvgLerpRGBA(ground, nvgRGB(0, 0, 0), 0.55f);
+    nvgBeginPath(vg);
+    nvgRect(vg, x, at - aurore::dp(1), width, aurore::dp(5));
+    nvgFillColor(vg, this->a(land));
+    nvgFill(vg);
 }
 
 // ---------------------------------------------------------------------------
@@ -750,15 +886,14 @@ aurore::View* Grid::getNextFocus(aurore::FocusDirection direction, aurore::View*
     return this->hasParent() ? this->getParent()->getNextFocus(direction, this) : nullptr;
 }
 
-aurore::Box* shortcut(const std::string& icon, const std::string& text, const std::string& state)
+aurore::Box* shortcut(const std::string& icon, const std::string& text, const std::string& state, float height)
 {
-    constexpr float HEIGHT = 44;
-    auto* box              = new Pane();
+    auto* box = new Pane();
     box->setAlignItems(aurore::AlignItems::CENTER);
-    box->setHeight(aurore::dp(HEIGHT));
+    box->setHeight(aurore::dp(height));
     box->setPadding(0, aurore::dp(18), 0, aurore::dp(15));
     box->setAccessibilityRole(aurore::AccessibilityRole::BUTTON);
-    pressable(box, aurore::dp(HEIGHT / 2));
+    pressable(box, aurore::dp(height / 2));
     if (!icon.empty())
     {
         CadranIcon* mark = kit::icon(icon.c_str(), 20, "cadran/text");
@@ -780,15 +915,23 @@ aurore::Box* shortcut(const std::string& icon, const std::string& text, const st
 // Tabs
 // ---------------------------------------------------------------------------
 
-Tabs::Tabs(const std::vector<std::string>& names, int selected)
+namespace
+{
+    constexpr float PILL_SIDES = 20;
+} // namespace
+
+Tabs::Tabs(const std::vector<std::string>& names, int selected, Mark what)
     : aurore::Box(aurore::Axis::ROW)
+    , mark(what)
     , current(names.empty() ? 0 : std::clamp(selected, 0, (int)names.size() - 1))
     , left(current)
     , self(std::shared_ptr<Tabs*>(new Tabs*(this)))
 {
     this->setAlignItems(aurore::AlignItems::CENTER);
     this->setHeight(aurore::dp(44));
-    this->setGap(aurore::dp(28));
+    // The pills have their space in them
+    const bool pill = what == Mark::PILL;
+    this->setGap(aurore::dp(pill ? 6 : 28));
     // A touch finds boxes, not a label that takes no focus; as high as the row
     const auto touchable = [this](aurore::Label* label, std::function<void()> touched)
     {
@@ -811,15 +954,24 @@ Tabs::Tabs(const std::vector<std::string>& names, int selected)
     for (size_t i = 0; i < names.size(); i++)
     {
         const bool shown     = (int)i == this->current;
-        aurore::Label* label = strong(names[i], 21, shown ? "cadran/text" : "cadran/text2", 700);
+        aurore::Label* label = strong(names[i], pill ? 19 : 21, this->ink(shown), pill ? 600 : 700);
         may_shrink(label);
         label->setAccessibilityRole(aurore::AccessibilityRole::TAB);
         this->labels.push_back(label);
-        touchable(label, [this, i]()
-            { this->select((int)i); })
-            ->setShrink(1);
+        aurore::Box* box = touchable(label, [this, i]()
+            { this->select((int)i); });
+        box->setShrink(1);
+        if (pill)
+            box->setPadding(0, aurore::dp(PILL_SIDES), 0, aurore::dp(PILL_SIDES));
     }
     key(1, aurore::BUTTON_RB);
+}
+
+const char* Tabs::ink(bool shown) const
+{
+    if (this->mark == Mark::PILL)
+        return shown ? "aurore/background" : "cadran/text";
+    return shown ? "cadran/text" : "cadran/text2";
 }
 
 void Tabs::bind(aurore::View* screen)
@@ -843,7 +995,7 @@ void Tabs::select(int index)
     this->current = index;
     this->since   = effects::motion() ? motion::now() : 0;
     for (size_t i = 0; i < this->labels.size(); i++)
-        this->labels[i]->setThemeColor("textColor", (int)i == index ? "cadran/text" : "cadran/text2");
+        this->labels[i]->setThemeColor("textColor", this->ink((int)i == index));
     aurore::Application::requestRedraw();
     if (this->on_change)
         this->on_change(index);
@@ -861,17 +1013,28 @@ void Tabs::draw(NVGcontext* vg, float x, float y, float width, float height, aur
     for (const int end : { 0, 1 })
         if (const std::string icon = aurore::Hint::getKeyIcon(end ? aurore::BUTTON_RB : aurore::BUTTON_LB); this->keys[end]->getFullText() != icon)
             this->keys[end]->setText(icon);
+    // The line is over the names, the pill behind them
+    if (this->mark == Mark::PILL)
+        this->draw_mark(vg, y, height, ctx);
     aurore::Box::draw(vg, x, y, width, height, style, ctx);
+    if (this->mark == Mark::LINE)
+        this->draw_mark(vg, y, height, ctx);
+}
+
+void Tabs::draw_mark(NVGcontext* vg, float y, float height, aurore::FrameContext* ctx)
+{
     if (this->labels.empty())
         return;
+    const bool pill         = this->mark == Mark::PILL;
     const float t           = motion::ease_out(motion::progress(this->since, 160000.0f));
     const aurore::Rect from = this->labels[this->left]->getFrame(), to = this->labels[this->current]->getFrame();
-    const float start = from.getMinX() + (to.getMinX() - from.getMinX()) * t;
-    const float end   = from.getMaxX() + (to.getMaxX() - from.getMaxX()) * t;
-    const float line  = aurore::dp(5);
+    const float aside = pill ? aurore::dp(PILL_SIDES) : 0;
+    const float start = from.getMinX() + (to.getMinX() - from.getMinX()) * t - aside;
+    const float end   = from.getMaxX() + (to.getMaxX() - from.getMaxX()) * t + aside;
+    const float line  = pill ? height : aurore::dp(5);
     nvgBeginPath(vg);
     nvgRoundedRect(vg, start, y + height - line, end - start, line, line / 2);
-    nvgFillColor(vg, this->a(ctx->theme["cadran/teal"]));
+    nvgFillColor(vg, this->a(ctx->theme[pill ? "cadran/text" : "cadran/teal"]));
     nvgFill(vg);
     if (t < 1.0f)
         aurore::Application::requestRedraw();
