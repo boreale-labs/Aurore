@@ -60,24 +60,27 @@
 
 /* ---- Sections. */
 .section.first { padding-top: clamp(48px, 6vw, 88px); }
-.more a, .ways a, .questions p a { font-weight: 600; }
+.more a, .ways a, .questions p a, .section-head > p a { font-weight: 600; }
 .section > .more { margin-top: 28px; }
 @media (max-width: 600px) { .section > .more { margin-top: 18px; } }
 /* On a phone, under the row, as everywhere. */
 @media (max-width: 600px) { #tools .section-head { display: contents; } #tools .more { order: 1; margin: 0; } }
 .rows dt a { color: inherit; text-decoration-color: var(--muted); }
-.soon { padding-left: 16px; border-left: 2px solid var(--accent); }
-.section-head .soon { color: var(--text); font-size: 1rem; }
+.section > .soon { max-width: 72ch; margin-top: 24px; padding-left: 16px; border-left: 2px solid var(--accent); }
 .wrap.ways { margin-top: clamp(40px, 5vw, 72px); }
 .steps h3 + p { margin-bottom: 4px; }
 .steps figure.code { margin-top: 8px; }
 .steps p code { white-space: nowrap; }
-/* On a phone, an app's mark beside its name. */
-@media (max-width: 600px) {
-  #made .card { grid-template-columns: 44px minmax(0, 1fr); gap: 4px 16px; padding: 20px; }
-  #made .card > img { grid-row: 1 / span 2; margin: 4px 0 0; }
-}
-.card h3:has(.soon-mark) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+/* The apps made with it, each under its main screen. */
+.apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px); padding: 0; list-style: none; }
+.apps li, .consoles li { position: relative; }
+.apps h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 22px; }
+.apps p { margin-top: 6px; color: var(--muted); }
+:is(.apps, .consoles) a { color: inherit; text-decoration: none; }
+:is(.apps, .consoles) a::after { content: ""; position: absolute; inset: 0; border-radius: var(--round-card); }
+:is(.apps, .consoles) a:focus-visible { outline: none; }
+:is(.apps, .consoles) a:focus-visible::after { outline: 2px solid var(--link); outline-offset: 3px; }
+@media (hover: hover) { :is(.apps, .consoles) li:hover a { text-decoration: underline; text-underline-offset: 0.2em; } }
 .soon-mark { padding: 1px 10px; border: 1px solid var(--edge); border-radius: 999px; color: var(--muted); font: 500 14px/1.5 var(--body); letter-spacing: 0; }
 
 /* One of several, chosen by its name (choice() in build_site.py): radio
@@ -95,8 +98,7 @@
 .choice:has(label:nth-child(1) :checked) .choice-panes > :nth-child(1),
 .choice:has(label:nth-child(2) :checked) .choice-panes > :nth-child(2),
 .choice:has(label:nth-child(3) :checked) .choice-panes > :nth-child(3),
-.choice:has(label:nth-child(4) :checked) .choice-panes > :nth-child(4),
-.choice:has(label:nth-child(5) :checked) .choice-panes > :nth-child(5) { opacity: 1; visibility: visible; transition: opacity 0.25s; }
+.choice:has(label:nth-child(4) :checked) .choice-panes > :nth-child(4) { opacity: 1; visibility: visible; transition: opacity 0.25s; }
 picture, picture > img { display: block; }
 picture > img { width: 100%; }
 
@@ -104,8 +106,6 @@ picture > img { width: 100%; }
   .choice-bar { justify-self: stretch; }
   .choice-bar label { flex: 1 1 auto; }
   .choice-bar span { justify-content: center; padding: 0 9px; font-size: 15px; }
-  .choice-bar:has(label:nth-child(5)) { gap: 0; }
-  .choice-bar:has(label:nth-child(5)) span { padding: 0 6px; font-size: 14px; }
 }
 
 /* The code beside what it draws. */
@@ -124,29 +124,16 @@ picture > img { width: 100%; }
   .editor .code-wrap { padding-bottom: 62px; }
   .editor .code-wrap.more::after { bottom: 62px; border-radius: 0; }
 }
+@media (max-width: 600px) { #tests pre { font-size: 0.8125rem; } #tests .section-head { margin-bottom: -8px; } }
 @media (max-width: 900px) { .code-pair { grid-template-columns: minmax(0, 1fr); } }
 
 /* The demo in its themes. On a phone, the picture's left part, to be read. */
-.looks .choice-panes, .native picture { overflow: hidden; border-radius: var(--round-card); box-shadow: var(--shot-shadow), 0 0 0 1px var(--edge); }
+.looks .choice-panes, .apps picture { overflow: hidden; border-radius: var(--round-card); box-shadow: var(--shot-shadow), 0 0 0 1px var(--edge); }
 .looks .choice-panes { background: var(--surface); }
 @media (max-width: 600px) {
   .looks .choice-panes { border-radius: 16px; }
-  .looks img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 0 0; }
-}
-
-/* A screen on a computer, and the same on a phone over its corner. */
-.pair { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; }
-.pair picture { grid-row: 1; }
-.pair .desk { grid-column: 1 / 20; }
-.pair .hand { z-index: 1; grid-column: 19 / 25; margin-left: clamp(16px, 3.2vw, 40px); margin-bottom: -28px; border: 6px solid #0a1222; border-radius: 26px; background: #0a1222; }
-.pair .hand img { border-radius: 20px; }
-.native .choice-panes { padding-bottom: 28px; }
-@media (max-width: 600px) {
-  .pair .desk { display: none; }
-  /* The phone, down to its half: it goes on under the edge. */
-  .native .choice-panes { padding-bottom: 0; border-bottom: 1px solid var(--line); }
-  .pair .hand { grid-column: 1 / -1; justify-self: center; width: min(100%, 330px); height: 300px; margin: 0; border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: none; }
-  .pair .hand img { border-radius: 20px 20px 0 0; }
+  :is(.looks, .apps) picture > img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 0 0; }
+  .apps picture { border-radius: 16px; box-shadow: 0 0 0 1px var(--edge); }
 }
 
 /* The simulated consoles: the folding one and the television as high as one
