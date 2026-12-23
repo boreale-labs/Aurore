@@ -2,7 +2,7 @@
 
 Aurore's website, on GitHub Pages: <https://aurore.boreale.dev/>. In the consoles' 15 languages, Aurore's own (`resources/i18n/`), as PlayGuard's and Pulka's sites: English at the root, the others each in its folder (`/fr/`, `/fr-ca/`, `/de/`, `/es/`, `/es-419/`, `/it/`, `/nl/`, `/pt/`, `/pt-br/`, `/ru/`, `/ja/`, `/ko/`, `/zh-hans/`, `/zh-hant/`). Its look is Boréale's landscape (boreale-site's `docs/design.md`): the day in a light theme, the night in a dark one, as the visitor's system asks.
 
-- **The home page** (`home_body()` in `build_site.py`), for a developer who does not know Aurore yet: the place (below), then a screen's XML and its activity beside the picture they draw, the looks (Cadran and the demo's themes), one screen on every system (the platform profiles, marked as coming with the next release while they are not in one), the demo on each console, the tools, the first steps, the apps made with it, the questions. A switch between pictures or files is a group of radio buttons and CSS (`choice()`): it works without script and with a keyboard.
+- **The home page** (`home_body()` in `build_site.py`), for a developer who does not know Aurore yet: the place (below), then the proofs: the demo on each console, each opening the browser's demo as that console shows it (`demo/?simulate=`), the apps made with it and their screens, a screen's XML and its activity beside the picture they draw, a test of that screen (`HELLO_TEST`), the looks (Cadran and the demo's themes), with a line on what the next release brings (`looks_next`, the platform profiles: out once they are released), then the tools, the first steps, the questions. It shows what the latest release does, not `main`. A switch between pictures or files is a group of radio buttons and CSS (`choice()`): it works without script and with a keyboard.
 - **The place**: devices side by side on a shore, one horizon going on from screen to screen. `tools/site/place.py` draws them (an SVG in the page); each screen opens on the other time of day, dawn at night and night by day, through a `clip-path` it writes into the built site's `assets/place.css`.
 - **Aurore and borealis** (`/borealis/`, `vs_body()`): everything Aurore adds to or changes from xfangfang/borealis' `wiliwili` branch, where it starts: where Aurore comes from, what borealis does not have, what both have side by side (a table, a card per line on a phone), the fixes and who they were picked from, the names an app changes (a diff, the guide [*Migrating from borealis*](../docs/migrating-from-borealis.md) for the rest), the project. Only what the code, its history and its docs show.
 - **Under the hood** (`/stack/`, `stack_body()`): the versions and how the code is checked, read from the repository by `tools/ci/stack.py` when the site is built, as the README's section.
@@ -41,14 +41,15 @@ With the API reference: `doxygen docs/Doxyfile` (its XML in `build_docs/xml`), `
 
 ### The pictures
 
-Every picture of the home page is Aurore's own drawing, taken by the test harness without a window, in each language and both themes, into `site/assets/shots/` (`tools/site/shots.py` says which):
+Every picture of the home page is drawn by Aurore, in each language and both themes: its own taken by the test harness without a window, PlayGuard's and Pulka's screens copied from boreale.dev's, into `site/assets/shots/` (`tools/site/shots.py` says which):
 
 ```sh
 cmake --preset tests && cmake --build --preset tests --target aurore-tour aurore-site-shots
-python3 tools/site/shots.py                      # or --language fr, --only hello,looks,native,consoles
+python3 tools/site/shots.py --boreale ../boreale  # the apps' screens too, from a checkout of boreale-labs/boreale
+python3 tools/site/shots.py                      # or --language fr, --only hello,looks,consoles
 ```
 
-Run it after a change to what they show: Cadran, the demo's library, a platform profile, the page's code (`HELLO_XML` in `build_site.py`, which the first picture draws as it is) or the pictures' words (`shot_*` in the catalogs). It names each text a box cuts.
+Run it after a change to what they show: Cadran, the demo's library, the apps, the page's code (`HELLO_XML` in `build_site.py`, which the first picture draws as it is) or the pictures' words (`shot_*` in the catalogs). It names each text a box cuts.
 
 ## Checks
 
