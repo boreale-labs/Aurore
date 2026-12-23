@@ -345,6 +345,11 @@ def opening(body):
     return head, body[:m.start()] + body[m.end():]
 
 
+def home_title(t):
+    """The home page's title, which the share image says too (boreale-site's tools/share_images.py)."""
+    return f"Aurore — {t.plain('hero_title_plain')}"
+
+
 def page(t, lang, to_root, path, title, body, description=None, home=False, structured=(), indexed=True,
          markdown_url=None):
     """A whole page: `path` is its place under the language's folder ('' or
@@ -352,7 +357,7 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
     whose title is taken out of it (opening())."""
     hl = boreale.html_lang(lang)
     description = description or t.plain("meta_description")
-    full_title = title or f"Aurore — {t.plain('hero_title_plain')}"
+    full_title = title or home_title(t)
     url = AURORE.address(lang, path)
     head = []
     if indexed:
@@ -402,12 +407,8 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
 <meta property="og:title" content="{html.escape(full_title)}">
 <meta property="og:description" content="{html.escape(description)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE_URL}assets/social-preview.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Aurore">
+{AURORE.share_image(lang, home_title(t))}
 <meta property="og:locale" content="{OG_LOCALES[lang]}">
-<meta name="twitter:card" content="summary_large_image">
 {"".join(json_ld(d) for d in structured)}<script src="{to_root}assets/lang.js"></script>
 <script src="{to_root}assets/boreale.js" defer></script>
 <script src="{to_root}assets/chrome.js" defer></script>
@@ -1059,7 +1060,7 @@ def software(t, lang):
         "programmingLanguage": "C++",
         "runtimePlatform": PLATFORMS,
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "image": f"{SITE_URL}assets/social-preview.png",
+        "image": f"{SITE_URL}assets/social/{lang}.jpg",
         "isBasedOn": "https://github.com/xfangfang/borealis",
         "author": {"@type": "Person", "name": "JigSawFr", "url": "https://github.com/JigSawFr"},
         "isPartOf": {"@type": "Organization", "name": "Boréale", "url": "https://boreale.dev/"},
@@ -1259,8 +1260,6 @@ def main():
     # The scene's screens open on the landscape: their outline (tools/site/place.py)
     write(out, "assets/place.css", place.css())
     shutil.copy(os.path.join(ROOT, ".github", "branding", "icon.png"), os.path.join(out, "assets", "icon.png"))
-    shutil.copy(os.path.join(ROOT, ".github", "branding", "social-preview.png"),
-                os.path.join(out, "assets", "social-preview.png"))
     for path in sorted(assets):
         os.makedirs(os.path.join(out, "assets", os.path.dirname(path)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, ".github", "readme", os.path.basename(path)), os.path.join(out, "assets", path))
