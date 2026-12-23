@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // cadran::mosaic — the pieces of the `mosaique` profile (docs/profiles.md): a
-// large tile with a picture that runs out of its frame, the uneven grid that
-// holds them, a shortcut under them, tabs on L and R, a column of choices with
-// their counts, a sheet at the side of the screen. They take the colours,
+// landscape behind the whole screen, a stage that opens on it, panes of glass
+// around, the uneven grid that holds them, a shortcut under them, tabs on L and
+// R, a column of choices with their counts, a sheet at the side of the screen. They take the colours,
 // the corners and the focus of the profile in use, whichever it is: an app
 // asks wanted() to know whether its main screen should be made of them.
 #pragma once
@@ -23,22 +23,14 @@ namespace cadran::mosaic
 /// The profile in use has its main screen in tiles (`[components] home = mosaic`).
 bool wanted();
 
-/// The fonts of the look an app may bring, none is built in: large figures and
-/// the app's name in PIXEL, small counts and captions in MONO, names and
-/// states in STRONG, a semi-bold of the text's font. Without them the figures
-/// are in the display face, the counts in the text's, and the names in its own
-/// semi-bold where it has one (Aurore's font has a single weight).
-enum class Face
-{
-    PIXEL,
-    MONO,
-    STRONG,
-};
-/// Loads one (a AURORE_ASSET() path, or a file's), the text's fonts behind it for
-/// the letters it has not. Once the window is there, before the first screen.
-[[nodiscard]] bool load_face(Face face, const std::string& path);
+/// The font of the look an app may bring, none is built in: a semi-bold of the text's
+/// font for the names and the states ("cadran/strong"). Without it they are in the text's
+/// own semi-bold where it has one (Aurore's font has a single weight).
+/// Loads it (a AURORE_ASSET() path, or a file's), the text's fonts behind it for the
+/// letters it has not. Once the window is there, before the first screen.
+[[nodiscard]] bool load_strong_face(const std::string& path);
 /// Whether it was loaded.
-bool has_face(Face face);
+bool has_strong_face();
 
 /// The light behind a screen, an absolute view to add first in a frame: the
 /// accent from the top left corner, a violet from the bottom right one. The
@@ -46,86 +38,115 @@ bool has_face(Face face);
 /// cadran::make_glow() is: not with the lighter effects, nor without the glow.
 aurore::View* make_backdrop();
 
-/// What a pill is filled with, its text in the ink that reads on it.
-enum class Tone
-{
-    ACCENT, ///< a state
-    QUIET, ///< a fact
-    WHITE, ///< what A does, on a filled tile
-    WARN, ///< something to see to
-    DANGER, ///< something wrong
-};
-
-/// A filled pill, `icon` (a CadranIcon's name, "" for none) before its text.
-aurore::Box* pill(const std::string& text, Tone tone = Tone::QUIET, const std::string& icon = "");
-
-/// Where a picture stands in its tile.
-struct Placement
-{
-    float height; ///< the picture's; its width follows
-    float right  = 0; ///< from the tile's right edge; negative: it runs out, and is cut there
-    float bottom = 0; ///< from the bottom edge, the same
-    float angle  = 0; ///< turned about its middle, in degrees, clockwise
-    float radius = 0; ///< its corners (a cover's)
-};
-
-/// A picture of a tile: any of aurore::Image's setImage*() fills it.
-class Picture : public aurore::Image
+/// The sky, the mountains and the water behind a main screen: an absolute view to add
+/// first, as large as the screen. Its pictures are the app's, placed on a screen of
+/// 1280 x 720 whatever the window's; until they are there, or without any, a sky in the
+/// theme's colours. What is under the last of them is the theme's background: a picture
+/// that stops before the bottom ends in it.
+class Landscape : public aurore::Box
 {
   public:
-    explicit Picture(Placement placement);
-    void innerSetImage(int texture) override;
+    Landscape();
+
+    /// Adds an empty picture over the ones before it, at (x, y): fill it with
+    /// setImageFromRGBA() and the like. Gone with clear_pictures().
+    aurore::Image* add_picture(float x, float y, float width, float height);
+    void clear_pictures();
+
     void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
         aurore::FrameContext* ctx) override;
 
   private:
-    Placement place;
+    std::vector<aurore::Image*> pictures;
 };
 
-/// A tile: its title in capitals, a large figure and a note when it has some,
-/// a pill at its bottom, and pictures at its right, cut by its frame.
+/// What a state says about itself.
+enum class Tone
+{
+    QUIET, ///< a fact
+    ACCENT, ///< in order
+    WARN, ///< something to see to
+    DANGER, ///< something wrong
+};
+
+/// The ink of a tone, a key of the theme.
+const char* ink_of(Tone tone);
+
+/// A state in words, a dot before it when it is more than a fact.
+class State : public aurore::Box
+{
+  public:
+    explicit State(float size = 19);
+    /// "" hides it.
+    void set(const std::string& text, Tone tone = Tone::QUIET);
+    const std::string& text() const { return this->words; }
+
+  private:
+    std::string words;
+    aurore::View* dot    = nullptr;
+    aurore::Label* label = nullptr;
+};
+
+/// A tile: a pane of glass over the landscape, an icon, its title and its state.
+/// The icon is over the words, or beside them where the tile is low.
 /// A focusable cell: give it a click action. What it says when it takes the
 /// focus is the texts in it.
 class Tile : public aurore::Box
 {
   public:
-    explicit Tile(const std::string& title);
+    explicit Tile(const std::string& title, const std::string& icon = "", bool low = false);
 
     void set_title(const std::string& title);
-    /// "40 min": the figures large, the words after them half as much. `size` is the
-    /// font's; "" takes it away.
-    void set_figure(const std::string& figure, float size = 84);
-    /// A line under the title, or under the figure. "" takes it away.
-    void set_note(const std::string& note);
-    /// The pill at the bottom left. "" takes it away.
-    void set_pill(const std::string& text, Tone tone = Tone::ACCENT, const std::string& icon = "");
-    /// Filled with the accent: the tile that says the most, one or two on a screen.
-    void set_filled(bool filled);
-    bool is_filled() const { return this->filled; }
-
-    /// Adds an empty picture, over the ones before it: fill it with setImageFromRes()
-    /// and the like. The tile's, gone with it or with clear_pictures().
-    Picture* add_picture(Placement placement);
-    void clear_pictures();
+    void set_state(const std::string& text, Tone tone = Tone::QUIET) { this->state->set(text, tone); }
 
     void frame(aurore::FrameContext* ctx) override;
     void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
         aurore::FrameContext* ctx) override;
 
   private:
-    void show_inks();
+    aurore::Label* title = nullptr;
+    State* state         = nullptr;
+};
+
+/// The tile the screen is about, open on the landscape: its title, an arc over the
+/// ground with a large figure and a note under it, and at the foot what A does.
+/// The arc stands in the middle of the stage, its ends on the ground.
+/// Focusable as a Tile is.
+class Stage : public aurore::Box
+{
+  public:
+    /// `ground`: how far under its top the ground of the landscape is; `radius`: the arc's.
+    explicit Stage(const std::string& title, float ground = 308, float radius = 232);
+
+    /// "40 min": the figures large, the words after them half as much. "" takes it away.
+    void set_figure(const std::string& figure);
+    /// Under the figure; on two lines at most when there is none.
+    void set_note(const std::string& note);
+    /// On a button at the foot. "" takes it away.
+    void set_offer(const std::string& text, const std::string& icon = "");
+    /// How much of the arc is behind, 0 to 1, a light at its end; negative: no arc.
+    void set_arc(float part, Tone tone = Tone::ACCENT);
+
+    void frame(aurore::FrameContext* ctx) override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
+        aurore::FrameContext* ctx) override;
+
+  private:
+    void draw_arc(NVGcontext* vg, float cx, float ground, aurore::FrameContext* ctx);
 
     aurore::Label* title = nullptr;
     CadranDigits* figure = nullptr;
     aurore::Label* note  = nullptr;
-    aurore::Box* foot    = nullptr; ///< holds the pill
-    std::vector<Picture*> pictures;
-    bool filled = false;
+    aurore::Box* foot    = nullptr;
+    float ground, radius;
+    float part = -1;
+    Tone tone  = Tone::ACCENT;
 };
 
-/// Rows of tiles of uneven widths. Up and down go to the tile above or below
-/// the middle of the one left, and several presses in a row keep to that middle,
-/// so going down then up comes back to the same tile.
+/// Rows of tiles of uneven widths, and stacks of them in a row. The focus goes to the
+/// nearest tile that way, whatever the row or the stack it is in; several presses in a
+/// row up and down, or left and right, keep to the middle of the tile left, so going
+/// down then up comes back to it.
 class Grid : public aurore::Box
 {
   public:
@@ -136,12 +157,17 @@ class Grid : public aurore::Box
     /// At the end of the last row: `share` of its width against the others', or its
     /// own width (0: a shortcut).
     void add(aurore::View* view, float share = 1);
+    /// The same, one above the other, each as high as the next.
+    void add_stack(const std::vector<aurore::View*>& views, float share = 1);
 
     aurore::View* getNextFocus(aurore::FocusDirection direction, aurore::View* current) override;
 
   private:
+    aurore::Box* make_part(aurore::Axis axis);
+
     float gap;
-    aurore::View* reached = nullptr; ///< where up or down went last (compared, never read)
+    aurore::View* reached = nullptr; ///< where the last press went (compared, never read)
+    bool upright          = false; ///< that press was up or down
     float middle          = 0; ///< the middle those presses keep to
 };
 

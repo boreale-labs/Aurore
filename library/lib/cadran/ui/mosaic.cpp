@@ -23,21 +23,16 @@ namespace cadran::mosaic
 
 namespace
 {
-    constexpr float TILE_RADIUS = 26;
+    constexpr float TILE_RADIUS = 24;
     constexpr float TILE_SIDES  = 24;
     constexpr float TILE_TOP    = 22;
     constexpr float TILE_BOTTOM = 20;
-    constexpr float TITLE_SIZE  = 25;
+    constexpr float TITLE_SIZE  = 24;
     constexpr float NOTE_SIZE   = 19;
-    constexpr float PILL_HEIGHT = 34;
-    constexpr float PILL_TEXT   = 18;
+    constexpr float FIGURE_SIZE = 68;
     constexpr float SMALLEST    = 17; // no text of the look under it at the normal text size
-    // The display face's figures, as tall as the pixel font's at the same size
-    constexpr float DISPLAY_FIGURES = 0.76f;
 
-    const char* const FACES[] = { "cadran/pixel", "cadran/mono", "cadran/strong" };
-
-    const char* face_name(Face face) { return FACES[static_cast<int>(face)]; }
+    constexpr const char* STRONG_FACE = "cadran/strong";
 
     // The theme's keys that are the look's third surface and the ink on the fills
     constexpr const char* QUIET_FILL = "aurore/button/default_enabled_background";
@@ -46,12 +41,10 @@ namespace
 
     bool light_theme() { return aurore::Application::getThemeVariant() == aurore::ThemeVariant::LIGHT; }
 
-    // A small count or caption: the MONO font when there is one
-    aurore::Label* mono(const std::string& text, float size, const char* color_key)
+    // A small count or caption
+    aurore::Label* caption(const std::string& text, float size, const char* color_key)
     {
         aurore::Label* label = kit::label(text, size, color_key);
-        if (const int font = aurore::Application::getFont(face_name(Face::MONO)); font != aurore::FONT_INVALID)
-            label->setFont(font);
         label->setSingleLine(true);
         return label;
     }
@@ -123,94 +116,80 @@ namespace
         }
     };
 
-    struct Inks
+    // The glass of a pane: the theme's surface, the landscape seen through it
+    void draw_glass(NVGcontext* vg, aurore::View* view, float x, float y, float width, float height, float radius, aurore::Theme theme)
     {
-        const char* fill;
-        const char* text; // nullptr: whichever of the two themes' inks reads on it
-    };
-
-    Inks inks_of(Tone tone)
-    {
-        switch (tone)
-        {
-            case Tone::ACCENT:
-                return { FILL, FILL_INK };
-            case Tone::WARN:
-                return { "cadran/amber_fill", nullptr };
-            case Tone::DANGER:
-                return { "cadran/coral_fill", nullptr };
-            case Tone::WHITE:
-                return { nullptr, nullptr };
-            case Tone::QUIET:
-                break;
-        }
-        return { QUIET_FILL, "cadran/text" };
+        NVGcolor glass = theme[light_theme() ? "cadran/surf" : "aurore/background"];
+        glass.a        = (light_theme() ? 0.80f : 0.72f) * view->getAlpha();
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x, y, width, height, radius);
+        nvgFillColor(vg, glass);
+        nvgFill(vg);
     }
 
-    // A filled pill: what it is filled with is looked up as it is drawn, and so is the
-    // ink of its text where no key of the theme holds it
-    class Pill : public aurore::Box
+    // Its edge, a pixel of the screen
+    void draw_edge(NVGcontext* vg, aurore::View* view, float x, float y, float width, float height, float radius, aurore::Theme theme)
+    {
+        NVGcolor edge = theme["cadran/text"];
+        edge.a        = 0.14f * view->getAlpha();
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x + 0.5f, y + 0.5f, width - 1, height - 1, radius - 0.5f);
+        nvgStrokeColor(vg, edge);
+        nvgStrokeWidth(vg, 1);
+        nvgStroke(vg);
+    }
+
+    // Pressed, the whole view dips about its middle, as a chip does (kit::Chip)
+    template <typename Draw>
+    void dip(const aurore::Rect& at, float press, NVGcontext* vg, Draw&& draw)
+    {
+        const float scale = 1.0f - 0.03f * press;
+        nvgSave(vg);
+        nvgTranslate(vg, at.getMidX(), at.getMidY());
+        nvgScale(vg, scale, scale);
+        nvgTranslate(vg, -at.getMidX(), -at.getMidY());
+        draw();
+        nvgRestore(vg);
+    }
+
+    class Pane : public aurore::Box
     {
       public:
-        Pill(const std::string& text, Tone tone, const std::string& icon_name)
+        Pane()
             : aurore::Box(aurore::Axis::ROW)
-            , inks(inks_of(tone))
         {
-            this->setAlignItems(aurore::AlignItems::CENTER);
-            this->setHeight(aurore::dp(PILL_HEIGHT));
-            this->setPadding(0, aurore::dp(15), 0, aurore::dp(icon_name.empty() ? 15 : 12));
-            this->setCornerRadius(aurore::dp(PILL_HEIGHT / 2));
-            this->setHighlightCornerRadius(aurore::dp(PILL_HEIGHT / 2));
-            this->setShrink(1);
-            const char* key = this->inks.text ? this->inks.text : "cadran/text";
-            if (!icon_name.empty())
-            {
-                this->icon = kit::icon(icon_name.c_str(), 18, key);
-                this->icon->setMarginRight(aurore::dp(7));
-                this->icon->setShrink(0);
-                this->addView(this->icon);
-            }
-            this->words = strong(text, PILL_TEXT, key);
-            may_shrink(this->words);
-            this->addView(this->words);
-            this->follow_theme();
         }
-
-        void onThemeChanged() override
-        {
-            aurore::Box::onThemeChanged();
-            this->follow_theme();
-        }
-
         void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx) override
         {
-            nvgBeginPath(vg);
-            nvgRoundedRect(vg, x, y, width, height, std::min(this->getCornerRadius(), height / 2));
-            nvgFillColor(vg, this->a(this->fill(ctx->theme)));
-            nvgFill(vg);
+            draw_glass(vg, this, x, y, width, height, height / 2, ctx->theme);
+            draw_edge(vg, this, x, y, width, height, height / 2, ctx->theme);
             aurore::Box::draw(vg, x, y, width, height, style, ctx);
         }
-
-      private:
-        NVGcolor fill(aurore::Theme theme) const { return this->inks.fill ? theme[this->inks.fill] : nvgRGB(255, 255, 255); }
-
-        void follow_theme()
-        {
-            if (this->inks.text)
-                return;
-            // The dark ink is one theme's background or the other's text
-            aurore::Theme theme  = aurore::Application::getTheme();
-            const NVGcolor under = this->fill(theme), one = theme["cadran/text"], other = theme["aurore/background"];
-            const char* key = aurore::Theme::contrast(one, under) >= aurore::Theme::contrast(other, under) ? "cadran/text" : "aurore/background";
-            this->words->setThemeColor("textColor", key);
-            if (this->icon)
-                this->icon->setThemeColor("color", key);
-        }
-
-        Inks inks;
-        aurore::Label* words = nullptr;
-        CadranIcon* icon     = nullptr;
     };
+
+    // What A does on the stage: the text's ink filled, the background's written on it
+    aurore::Box* offer(const std::string& text, const std::string& icon)
+    {
+        constexpr float HEIGHT = 42;
+        auto* button           = new aurore::Box(aurore::Axis::ROW);
+        button->setAlignItems(aurore::AlignItems::CENTER);
+        button->setHeight(aurore::dp(HEIGHT));
+        button->setPadding(0, aurore::dp(20), 0, aurore::dp(icon.empty() ? 20 : 16));
+        button->setCornerRadius(aurore::dp(HEIGHT / 2));
+        button->setThemeColor("backgroundColor", "cadran/text");
+        button->setShrink(1);
+        if (!icon.empty())
+        {
+            CadranIcon* mark = kit::icon(icon.c_str(), 20, "aurore/background");
+            mark->setMarginRight(aurore::dp(8));
+            mark->setShrink(0);
+            button->addView(mark);
+        }
+        aurore::Label* words = strong(text, NOTE_SIZE, "aurore/background");
+        may_shrink(words);
+        button->addView(words);
+        return button;
+    }
 
     class Radio : public aurore::View
     {
@@ -248,7 +227,7 @@ namespace
 void make_strong(aurore::Label* label, int weight)
 {
     // Aurore's own text font has a single weight: the app's face, when it brought one
-    if (const int face = aurore::Application::getFont(face_name(Face::STRONG)); face != aurore::FONT_INVALID)
+    if (const int face = aurore::Application::getFont(STRONG_FACE); face != aurore::FONT_INVALID)
         label->setFont(face);
     else
         label->setFontWeight(weight);
@@ -259,40 +238,49 @@ bool wanted()
     return aurore::Application::getVariant("home") == "mosaic";
 }
 
-bool load_face(Face face, const std::string& path)
+const char* ink_of(Tone tone)
 {
-    const std::string name = face_name(face);
-    if (!aurore::Application::loadFontFromFile(name, path))
+    switch (tone)
     {
-        aurore::Logger::warning("cadran: the font \"{}\" was not read from {}, the usual one is used", name, path);
+        case Tone::ACCENT:
+            return "cadran/teal";
+        case Tone::WARN:
+            return "cadran/amber";
+        case Tone::DANGER:
+            return "cadran/coral";
+        case Tone::QUIET:
+            break;
+    }
+    return "cadran/text2";
+}
+
+bool load_strong_face(const std::string& path)
+{
+    if (!aurore::Application::loadFontFromFile(STRONG_FACE, path))
+    {
+        aurore::Logger::warning("cadran: the font \"{}\" was not read from {}, the usual one is used", STRONG_FACE, path);
         return false;
     }
-    // fontstash looks one level deep: each of the text's fonts, the display face first
-    // for the figures
+    // fontstash looks one level deep: each of the text's fonts
     NVGcontext* vg = aurore::Application::getNVGContext();
-    const int font = aurore::Application::getFont(name);
-    std::vector<int> behind;
-    if (face == Face::PIXEL)
-        behind = { aurore::Application::getFont("cadran/digits"), aurore::Application::getFont("cadran/bold") };
+    const int font = aurore::Application::getFont(STRONG_FACE);
     const int text = aurore::Application::getDefaultFont();
-    behind.push_back(text);
+    std::vector<int> behind { text };
     for (int i = 0, other; (other = nvgGetFallbackFont(vg, text, i)) != aurore::FONT_INVALID; i++)
         behind.push_back(other);
     for (int other : behind)
         if (other != aurore::FONT_INVALID && other != font)
             nvgAddFallbackFontId(vg, font, other);
-    aurore::Logger::debug("cadran: the font \"{}\" read from {}, {} behind it", name, path, behind.size());
+    aurore::Logger::debug("cadran: the font \"{}\" read from {}, {} behind it", STRONG_FACE, path, behind.size());
     return true;
 }
 
-bool has_face(Face face)
+bool has_strong_face()
 {
-    return aurore::Application::getFont(face_name(face)) != aurore::FONT_INVALID;
+    return aurore::Application::getFont(STRONG_FACE) != aurore::FONT_INVALID;
 }
 
 aurore::View* make_backdrop() { return new Backdrop(); }
-
-aurore::Box* pill(const std::string& text, Tone tone, const std::string& icon) { return new Pill(text, tone, icon); }
 
 aurore::View* radio_mark(bool chosen, float size) { return new Radio(chosen, size); }
 
@@ -306,231 +294,357 @@ void set_radio_mark(aurore::View* mark, bool chosen)
 }
 
 // ---------------------------------------------------------------------------
-// Tile
+// Landscape
 // ---------------------------------------------------------------------------
 
-Picture::Picture(Placement placement)
-    : place(placement)
+Landscape::Landscape()
 {
     this->setFocusable(false);
     this->setPositionType(aurore::PositionType::ABSOLUTE);
-    this->setPositionRight(aurore::dp(placement.right));
-    this->setPositionBottom(aurore::dp(placement.bottom));
-    this->setHeight(aurore::dp(placement.height));
-    this->setWidth(0); // its picture's, once it has one
-    this->setCulled(false);
-    this->setClipsToBounds(false); // its tile cuts it, not its own upright frame
+    this->setPositionTop(0);
+    this->setPositionLeft(0);
+    this->setWidth(aurore::Application::contentWidth);
+    this->setHeight(aurore::Application::contentHeight);
 }
 
-void Picture::innerSetImage(int texture)
+aurore::Image* Landscape::add_picture(float x, float y, float width, float height)
 {
-    aurore::Image::innerSetImage(texture);
-    if (this->originalImageHeight > 0)
-        this->setWidth(aurore::dp(this->place.height) * this->originalImageWidth / this->originalImageHeight);
-}
-
-void Picture::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style, aurore::FrameContext*)
-{
-    aurore::Box* tile = this->getParent();
-    if (this->texture == 0 || !tile || width <= 0)
-        return;
-    const aurore::Rect frame = tile->getFrame();
-    const auto turn          = [&]
-    {
-        nvgTranslate(vg, x + width / 2, y + height / 2);
-        nvgRotate(vg, nvgDegToRad(this->place.angle));
-    };
-    nvgSave(vg);
-    if (this->place.radius > 0)
-    {
-        // A cover: its own corners, the tile's straight edges
-        nvgIntersectScissor(vg, frame.getMinX(), frame.getMinY(), frame.getWidth(), frame.getHeight());
-        turn();
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, -width / 2, -height / 2, width, height, aurore::dp(this->place.radius));
-        nvgFillPaint(vg, nvgImagePattern(vg, -width / 2, -height / 2, width, height, 0, this->texture, this->getAlpha()));
-        nvgFill(vg);
-    }
-    else
-    {
-        // A cut-out: the tile's whole shape painted with it, its rounded corners included,
-        // within the picture's own rectangle (past it, its edge pixels would be repeated)
-        nvgSave(vg);
-        turn();
-        const NVGpaint paint = nvgImagePattern(vg, -width / 2, -height / 2, width, height, 0, this->texture, this->getAlpha());
-        nvgIntersectScissor(vg, -width / 2, -height / 2, width, height);
-        // The paint keeps the turn it was made under, the path is the tile's
-        nvgFillPaint(vg, paint);
-        nvgRotate(vg, -nvgDegToRad(this->place.angle));
-        nvgTranslate(vg, -(x + width / 2), -(y + height / 2));
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, frame.getMinX(), frame.getMinY(), frame.getWidth(), frame.getHeight(), tile->getCornerRadius());
-        nvgFill(vg);
-        nvgRestore(vg);
-    }
-    nvgRestore(vg);
-}
-
-Tile::Tile(const std::string& name)
-    : aurore::Box(aurore::Axis::COLUMN)
-{
-    this->setAlignItems(aurore::AlignItems::FLEX_START);
-    this->setPadding(aurore::dp(TILE_TOP), aurore::dp(TILE_SIDES), aurore::dp(TILE_BOTTOM), aurore::dp(TILE_SIDES));
-    this->setAccessibilityRole(aurore::AccessibilityRole::CELL);
-    this->setHideClickAnimation(true); // it dips instead
-    pressable(this, aurore::dp(TILE_RADIUS));
-
-    this->title = kit::display("", TITLE_SIZE);
-    this->title->setLineHeight(1.1f);
-    this->title->setShrink(0);
-    this->addView(this->title);
-
-    this->figure = new CadranDigits();
-    this->figure->setSmallUnits(true);
-    this->figure->setFace(face_name(Face::PIXEL));
-    this->figure->setVisibility(aurore::Visibility::GONE);
-    this->addView(this->figure);
-
-    this->note = strong("", NOTE_SIZE, "cadran/text2");
-    this->note->setLineHeight(1.3f);
-    may_shrink(this->note);
-    this->note->setVisibility(aurore::Visibility::GONE);
-    this->addView(this->note);
-
-    auto* room = new aurore::Box();
-    room->setGrow(1);
-    this->addView(room);
-
-    this->foot = new aurore::Box(aurore::Axis::ROW);
-    this->foot->setShrink(0);
-    this->foot->setAlignSelf(aurore::AlignSelf::STRETCH);
-    this->foot->setMarginLeft(aurore::dp(-2));
-    this->addView(this->foot);
-
-    this->set_title(name);
-    this->show_inks();
-}
-
-void Tile::set_title(const std::string& name) { this->title->setText(cadran::upper(name)); }
-
-void Tile::set_figure(const std::string& text, float size)
-{
-    this->figure->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
-    if (text.empty())
-        return;
-    const float drawn = aurore::dp(has_face(Face::PIXEL) ? size : size * DISPLAY_FIGURES);
-    this->figure->setFontSize(drawn);
-    this->figure->setText(text);
-    // The view is as high as a line of text; the figures, two thirds of it
-    this->figure->setMarginTop(aurore::dp(size * 0.36f - 7) - drawn * 0.14f);
-    this->figure->setMarginBottom(-drawn * 0.14f);
-}
-
-void Tile::set_note(const std::string& text)
-{
-    this->note->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
-    // On one line, made smaller when it has to be, but where the app breaks it
-    this->note->setSingleLine(text.find('\n') == std::string::npos);
-    this->note->setText(text);
-    this->note->setMarginTop(aurore::dp(8));
-}
-
-void Tile::set_pill(const std::string& text, Tone tone, const std::string& icon)
-{
-    this->foot->clearViews();
-    if (!text.empty())
-        this->foot->addView(pill(text, tone, icon));
-}
-
-void Tile::set_filled(bool on)
-{
-    this->filled = on;
-    this->show_inks();
-}
-
-void Tile::show_inks()
-{
-    this->title->setThemeColor("textColor", this->filled ? FILL_INK : "cadran/text");
-    this->figure->setThemeColor("textColor", this->filled ? FILL_INK : "cadran/text");
-    this->note->setThemeColor("textColor", this->filled ? FILL_INK : "cadran/text2");
-    // A state on the fill, a caption elsewhere
-    const int small = aurore::Application::getFont(face_name(Face::MONO));
-    if (this->filled)
-        make_strong(this->note);
-    else
-    {
-        this->note->setFontWeight(400);
-        this->note->setFont(small == aurore::FONT_INVALID ? aurore::Application::getDefaultFont() : small);
-    }
-}
-
-Picture* Tile::add_picture(Placement placement)
-{
-    auto* picture = new Picture(placement);
-    this->addView(picture, this->pictures.size()); // under the words
+    // Of the screen it is given for, stretched to the window's
+    const float across = aurore::Application::contentWidth / 1280.0f, down = aurore::Application::contentHeight / 720.0f;
+    auto* picture = new aurore::Image();
+    picture->setFocusable(false);
+    picture->setScalingType(aurore::ImageScalingType::STRETCH);
+    picture->setPositionType(aurore::PositionType::ABSOLUTE);
+    picture->setPositionLeft(x * across);
+    picture->setPositionTop(y * down);
+    picture->setWidth(width * across);
+    picture->setHeight(height * down);
+    this->addView(picture);
     this->pictures.push_back(picture);
     return picture;
 }
 
-void Tile::clear_pictures()
+void Landscape::clear_pictures()
 {
-    for (Picture* picture : this->pictures)
+    for (aurore::Image* picture : this->pictures)
         this->removeView(picture);
     this->pictures.clear();
 }
 
+void Landscape::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx)
+{
+    // A theme's own picture is the landscape then
+    if (!aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage())
+    {
+        const NVGcolor ground = ctx->theme["aurore/background"];
+        const NVGcolor sky    = nvgLerpRGBA(ground, ctx->theme[FILL], light_theme() ? 0.10f : 0.16f);
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, width, height);
+        nvgFillPaint(vg, this->a(nvgLinearGradient(vg, x, y, x, y + height * 0.8f, sky, ground)));
+        nvgFill(vg);
+    }
+    aurore::Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+// ---------------------------------------------------------------------------
+// State, Tile, Stage
+// ---------------------------------------------------------------------------
+
+State::State(float size)
+    : aurore::Box(aurore::Axis::ROW)
+{
+    this->setAlignItems(aurore::AlignItems::CENTER);
+    this->setShrink(1);
+    auto* mark = new aurore::Box();
+    mark->setWidth(aurore::dp(8));
+    mark->setHeight(aurore::dp(8));
+    mark->setCornerRadius(aurore::dp(4));
+    mark->setMarginRight(aurore::dp(8));
+    mark->setShrink(0);
+    this->dot = mark;
+    this->addView(this->dot);
+    this->label = kit::label("", size, "cadran/text2");
+    this->label->setSingleLine(true);
+    may_shrink(this->label);
+    this->addView(this->label);
+    this->set("");
+}
+
+void State::set(const std::string& text, Tone tone)
+{
+    this->words = text;
+    this->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
+    this->dot->setVisibility(tone == Tone::QUIET ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
+    this->label->setText(text);
+    // In order, the dot alone is in the accent
+    this->label->setThemeColor("textColor", tone == Tone::ACCENT ? "cadran/text" : ink_of(tone));
+    static_cast<aurore::Box*>(this->dot)->setThemeColor("backgroundColor", ink_of(tone));
+    if (tone == Tone::QUIET)
+    {
+        this->label->setFont(aurore::Application::getDefaultFont());
+        this->label->setFontWeight(400);
+    }
+    else
+        make_strong(this->label);
+}
+
+Tile::Tile(const std::string& name, const std::string& icon, bool low)
+    : aurore::Box(low ? aurore::Axis::ROW : aurore::Axis::COLUMN)
+{
+    this->setAlignItems(low ? aurore::AlignItems::CENTER : aurore::AlignItems::STRETCH);
+    this->setPadding(low ? 0 : aurore::dp(TILE_TOP), aurore::dp(TILE_SIDES), low ? 0 : aurore::dp(TILE_BOTTOM), aurore::dp(TILE_SIDES));
+    this->setAccessibilityRole(aurore::AccessibilityRole::CELL);
+    this->setHideClickAnimation(true); // it dips instead
+    pressable(this, aurore::dp(TILE_RADIUS));
+
+    if (!icon.empty())
+    {
+        CadranIcon* mark = kit::icon(icon.c_str(), 30, "cadran/teal");
+        mark->setShrink(0);
+        mark->setAlignSelf(low ? aurore::AlignSelf::CENTER : aurore::AlignSelf::FLEX_START);
+        if (low)
+            mark->setMarginRight(aurore::dp(18));
+        this->addView(mark);
+    }
+    if (!low)
+    {
+        auto* room = new aurore::Box();
+        room->setGrow(1);
+        this->addView(room);
+    }
+
+    auto* words = new aurore::Box(aurore::Axis::COLUMN);
+    words->setAlignItems(aurore::AlignItems::STRETCH);
+    words->setShrink(low ? 1 : 0);
+    if (low)
+        words->setGrow(1);
+    this->title = kit::display(name, TITLE_SIZE);
+    this->title->setSingleLine(true);
+    may_shrink(this->title);
+    words->addView(this->title);
+    this->state = new State();
+    this->state->setMarginTop(aurore::dp(low ? 7 : 11));
+    words->addView(this->state);
+    this->addView(words);
+}
+
+void Tile::set_title(const std::string& name) { this->title->setText(name); }
+
 void Tile::frame(aurore::FrameContext* ctx)
 {
-    // Pressed, the whole tile dips about its middle, as a chip does (kit::Chip)
-    const float press = effects::motion() ? this->getClickAlpha() : 0.0f;
-    if (press <= 0.0f)
-    {
+    if (const float press = effects::motion() ? this->getClickAlpha() : 0.0f; press > 0.0f)
+        dip(this->getFrame(), press, ctx->vg, [&]
+            { aurore::Box::frame(ctx); });
+    else
         aurore::Box::frame(ctx);
-        return;
-    }
-    const aurore::Rect at = this->getFrame();
-    const float scale     = 1.0f - 0.03f * press;
-    nvgSave(ctx->vg);
-    nvgTranslate(ctx->vg, at.getMidX(), at.getMidY());
-    nvgScale(ctx->vg, scale, scale);
-    nvgTranslate(ctx->vg, -at.getMidX(), -at.getMidY());
-    aurore::Box::frame(ctx);
-    nvgRestore(ctx->vg);
 }
 
 void Tile::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx)
 {
-    const float radius = this->getCornerRadius();
-    const auto shape   = [&](float down)
+    draw_glass(vg, this, x, y, width, height, this->getCornerRadius(), ctx->theme);
+    draw_edge(vg, this, x, y, width, height, this->getCornerRadius(), ctx->theme);
+    aurore::Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+Stage::Stage(const std::string& name, float ground_at, float arc_radius)
+    : aurore::Box(aurore::Axis::COLUMN)
+    , ground(ground_at)
+    , radius(arc_radius)
+{
+    this->setAlignItems(aurore::AlignItems::CENTER);
+    this->setPaddingTop(aurore::dp(TILE_TOP - 4)); // none beside: its share of a row would grow with it
+    this->setAccessibilityRole(aurore::AccessibilityRole::CELL);
+    this->setHideClickAnimation(true);
+    pressable(this, aurore::dp(TILE_RADIUS));
+
+    this->title = kit::display(name, TITLE_SIZE);
+    this->title->setSingleLine(true);
+    this->title->setMargins(0, aurore::dp(TILE_SIDES), 0, aurore::dp(TILE_SIDES));
+    may_shrink(this->title);
+    this->addView(this->title);
+
+    // The figure and its note, between the top of the arc and what stands on the ground
+    const float top = this->ground - this->radius;
+    auto* middle    = new aurore::Box(aurore::Axis::COLUMN);
+    middle->setPositionType(aurore::PositionType::ABSOLUTE);
+    middle->setPositionTop(aurore::dp(top + this->radius * 0.11f));
+    middle->setHeight(aurore::dp(this->radius * 0.56f));
+    middle->setPositionLeftPercentage(50);
+    middle->setWidth(aurore::dp(this->radius * 1.56f));
+    middle->setMarginLeft(aurore::dp(-this->radius * 0.78f));
+    middle->setAlignItems(aurore::AlignItems::CENTER);
+    middle->setJustifyContent(aurore::JustifyContent::CENTER);
+    this->figure = new CadranDigits();
+    this->figure->setSmallUnits(false);
+    this->figure->setFitParent(true);
+    this->figure->setFontSize(aurore::dp(FIGURE_SIZE));
+    this->figure->setThemeColor("textColor", "cadran/text");
+    this->figure->setMarginBottom(aurore::dp(1));
+    middle->addView(this->figure);
+    this->note = strong("", NOTE_SIZE, "cadran/text");
+    this->note->setHorizontalAlign(aurore::HorizontalAlign::CENTER);
+    this->note->setLineHeight(1.3f);
+    may_shrink(this->note);
+    middle->addView(this->note);
+    this->addView(middle);
+
+    this->foot = new aurore::Box(aurore::Axis::ROW);
+    this->foot->setPositionType(aurore::PositionType::ABSOLUTE);
+    this->foot->setPositionTop(aurore::dp(this->ground + 8));
+    this->foot->setPositionLeft(aurore::dp(TILE_SIDES));
+    this->foot->setPositionRight(aurore::dp(TILE_SIDES));
+    this->foot->setJustifyContent(aurore::JustifyContent::CENTER);
+    this->addView(this->foot);
+
+    this->set_figure("");
+    this->set_note("");
+}
+
+void Stage::set_figure(const std::string& text)
+{
+    this->figure->setText(text);
+    this->figure->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
+    this->note->setSingleLine(!text.empty());
+}
+
+void Stage::set_note(const std::string& text)
+{
+    this->note->setText(text);
+    this->note->setVisibility(text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
+}
+
+void Stage::set_offer(const std::string& text, const std::string& icon)
+{
+    this->foot->clearViews();
+    if (!text.empty())
+        this->foot->addView(offer(text, icon));
+}
+
+void Stage::set_arc(float behind, Tone what)
+{
+    this->part = behind < 0 ? -1.0f : std::min(behind, 1.0f);
+    this->tone = what;
+    aurore::Application::requestRedraw();
+}
+
+void Stage::frame(aurore::FrameContext* ctx)
+{
+    if (const float press = effects::motion() ? this->getClickAlpha() : 0.0f; press > 0.0f)
+        dip(this->getFrame(), press, ctx->vg, [&]
+            { aurore::Box::frame(ctx); });
+    else
+        aurore::Box::frame(ctx);
+}
+
+void Stage::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx)
+{
+    draw_edge(vg, this, x, y, width, height, this->getCornerRadius(), ctx->theme);
+    if (this->part >= 0)
+        this->draw_arc(vg, x + width / 2, y + aurore::dp(this->ground), ctx);
+    aurore::Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+void Stage::draw_arc(NVGcontext* vg, float cx, float at, aurore::FrameContext* ctx)
+{
+    const float r = aurore::dp(this->radius), line = aurore::dp(10), turned = NVG_PI * (1 + this->part);
+    const NVGcolor ink = ctx->theme[ink_of(this->tone)], steel = light_theme() ? nvgRGB(255, 255, 255) : ctx->theme["cadran/text"];
+    const auto stroke = [&](float from, float to, const NVGpaint& paint)
     {
         nvgBeginPath(vg);
-        nvgRoundedRect(vg, x, y + down, width, height, radius);
+        nvgArc(vg, cx, at, r, from, to, NVG_CW);
+        nvgStrokePaint(vg, paint);
+        nvgStrokeWidth(vg, line);
+        nvgStroke(vg);
     };
-    // White on a pale screen: a line under it keeps its foot
-    if (light_theme())
+    const auto flat = [&](NVGcolor color, float alpha)
     {
-        shape(aurore::dp(2));
-        nvgFillColor(vg, this->a(ctx->theme["cadran/line"]));
-        nvgFill(vg);
-    }
-    NVGpaint paint;
-    if (this->filled)
+        color.a = alpha;
+        return this->a(nvgLinearGradient(vg, cx, at - r, cx, at, color, color));
+    };
+    nvgSave(vg);
+    nvgLineCap(vg, NVG_BUTT);
+    stroke(turned, NVG_PI * 2, flat(steel, light_theme() ? 0.75f : 0.28f));
+    if (this->part > 0)
+        stroke(NVG_PI, turned, flat(ink, 1));
+    // In the water, from the shore down: the two feet, fading
+    const float shore = at + aurore::dp(14), depth = aurore::dp(42);
+    const auto mirrored = [&](float from, float to, NVGcolor color, float alpha)
     {
-        const NVGcolor fill = ctx->theme[FILL];
-        paint               = nvgLinearGradient(vg, x, y, x + width * 0.55f, y + height, nvgLerpRGBA(fill, nvgRGB(255, 255, 255), 0.10f), fill);
-    }
-    else
-        paint = nvgLinearGradient(vg, x + width * 0.4f, y, x + width * 0.6f, y + height, ctx->theme[light_theme() ? "cadran/surf" : "cadran/surf2"],
-            ctx->theme["cadran/surf"]);
-    shape(0);
-    nvgFillPaint(vg, this->a(paint));
+        NVGcolor clear = color;
+        color.a        = alpha;
+        clear.a        = 0;
+        nvgBeginPath(vg);
+        nvgArc(vg, cx, at, r, from, to, NVG_CW);
+        nvgStrokePaint(vg, this->a(nvgLinearGradient(vg, cx, shore, cx, shore + depth, color, clear)));
+        nvgStrokeWidth(vg, line);
+        nvgStroke(vg);
+    };
+    nvgSave(vg);
+    nvgIntersectScissor(vg, cx - r - line, shore, (r + line) * 2, depth);
+    mirrored(NVG_PI * 0.5f, NVG_PI, this->part > 0 ? ink : steel, this->part > 0 ? 0.35f : 0.12f);
+    mirrored(0, NVG_PI * 0.5f, this->part >= 1 ? ink : steel, this->part >= 1 ? 0.35f : 0.12f);
+    nvgRestore(vg);
+
+    // The light, where the day is
+    const float lx = cx + r * std::cos(turned), ly = at + r * std::sin(turned), halo = aurore::dp(42);
+    NVGcolor glow = nvgRGB(255, 190, 110), gone = glow;
+    glow.a = light_theme() ? 0.40f : 0.50f;
+    gone.a = 0;
+    nvgBeginPath(vg);
+    nvgCircle(vg, lx, ly, halo);
+    nvgFillPaint(vg, this->a(nvgRadialGradient(vg, lx, ly, 0, halo, glow, gone)));
     nvgFill(vg);
-    aurore::Box::draw(vg, x, y, width, height, style, ctx);
+    nvgBeginPath(vg);
+    nvgCircle(vg, lx, ly, aurore::dp(12));
+    nvgFillColor(vg, this->a(steel));
+    nvgFill(vg);
+    nvgRestore(vg);
 }
 
 // ---------------------------------------------------------------------------
 // Grid, shortcut
 // ---------------------------------------------------------------------------
+
+namespace
+{
+    // A row or a stack: which tile is next is the grid's to say
+    class Part : public aurore::Box
+    {
+      public:
+        Part(aurore::Axis axis, Grid* whole)
+            : aurore::Box(axis)
+            , grid(whole)
+        {
+            this->setAlignItems(aurore::AlignItems::STRETCH);
+        }
+        aurore::View* getNextFocus(aurore::FocusDirection direction, aurore::View*) override { return this->grid->getNextFocus(direction, this); }
+
+      private:
+        Grid* grid;
+    };
+
+    // What takes the focus in a part, tile by tile
+    void collect(aurore::Box* box, std::vector<aurore::View*>& tiles)
+    {
+        for (aurore::View* view : box->getChildren())
+        {
+            if (auto* part = dynamic_cast<Part*>(view))
+                collect(part, tiles);
+            else if (aurore::View* target = view->getDefaultFocus())
+                tiles.push_back(target);
+        }
+    }
+
+    void take_share(aurore::View* view, float share, aurore::Axis axis)
+    {
+        view->setGrow(share);
+        // The share alone, not its text's size
+        if (axis == aurore::Axis::ROW)
+            view->setWidth(0);
+        else
+            view->setHeight(0);
+    }
+} // namespace
 
 Grid::Grid(float space)
     : aurore::Box(aurore::Axis::COLUMN)
@@ -540,21 +654,23 @@ Grid::Grid(float space)
     this->setGap(aurore::dp(space));
 }
 
+aurore::Box* Grid::make_part(aurore::Axis axis)
+{
+    auto* part = new Part(axis, this);
+    part->setGap(aurore::dp(this->gap));
+    return part;
+}
+
 void Grid::add_row(float height)
 {
-    auto* row = new aurore::Box(aurore::Axis::ROW);
-    row->setAlignItems(aurore::AlignItems::STRETCH);
-    row->setGap(aurore::dp(this->gap));
+    aurore::Box* row = this->make_part(aurore::Axis::ROW);
     if (height > 0)
     {
         row->setHeight(aurore::dp(height));
         row->setShrink(0);
     }
     else
-    {
-        row->setGrow(1);
-        row->setHeight(0);
-    }
+        take_share(row, 1, aurore::Axis::COLUMN);
     this->addView(row);
 }
 
@@ -563,51 +679,70 @@ void Grid::add(aurore::View* view, float share)
     if (this->getChildren().empty())
         this->add_row();
     if (share > 0)
-    {
-        view->setGrow(share);
-        view->setWidth(0); // the share alone, not its text's width
-    }
+        take_share(view, share, aurore::Axis::ROW);
     static_cast<aurore::Box*>(this->getChildren().back())->addView(view);
 }
 
-aurore::View* Grid::getNextFocus(aurore::FocusDirection direction, aurore::View* current)
+void Grid::add_stack(const std::vector<aurore::View*>& views, float share)
 {
-    if (direction != aurore::FocusDirection::UP && direction != aurore::FocusDirection::DOWN)
-        return aurore::Box::getNextFocus(direction, current);
-
-    const auto& rows = this->getChildren();
-    const auto at    = std::ranges::find(rows, current);
-    // The tile left: the focus, or the tile around it
-    aurore::View* focus = aurore::Application::getCurrentFocus();
-    if (at == rows.end() || !focus)
-        return aurore::Box::getNextFocus(direction, current);
-    if (focus != this->reached)
-        this->middle = focus->getFrame().getMidX();
-
-    const int step = direction == aurore::FocusDirection::UP ? -1 : 1;
-    for (auto i = (at - rows.begin()) + step; i >= 0 && i < (std::ptrdiff_t)rows.size(); i += step)
+    aurore::Box* stack = this->make_part(aurore::Axis::COLUMN);
+    for (aurore::View* view : views)
     {
-        auto* row = dynamic_cast<aurore::Box*>(rows[i]);
-        if (!row)
-            continue;
+        take_share(view, 1, aurore::Axis::COLUMN);
+        stack->addView(view);
+    }
+    this->add(stack, share);
+}
+
+aurore::View* Grid::getNextFocus(aurore::FocusDirection direction, aurore::View*)
+{
+    using aurore::FocusDirection;
+    const bool vertical = direction == FocusDirection::UP || direction == FocusDirection::DOWN;
+    const bool forward  = direction == FocusDirection::DOWN || direction == FocusDirection::RIGHT;
+    // Along the way pressed, and across it
+    struct Span
+    {
+        float from, to, low, high;
+    };
+    const auto span = [vertical](const aurore::View* view)
+    {
+        const aurore::Rect at = const_cast<aurore::View*>(view)->getFrame();
+        return vertical ? Span { at.getMinY(), at.getMaxY(), at.getMinX(), at.getMaxX() } : Span { at.getMinX(), at.getMaxX(), at.getMinY(), at.getMaxY() };
+    };
+
+    std::vector<aurore::View*> tiles;
+    for (aurore::View* row : this->getChildren())
+        collect(static_cast<aurore::Box*>(row), tiles);
+    aurore::View* focus = aurore::Application::getCurrentFocus();
+    if (std::ranges::find(tiles, focus) != tiles.end())
+    {
+        const Span here = span(focus);
+        if (focus != this->reached || vertical != this->upright)
+            this->middle = (here.low + here.high) / 2;
+
         aurore::View* best = nullptr;
         float distance     = 0;
-        for (aurore::View* view : row->getChildren())
+        for (aurore::View* view : tiles)
         {
-            aurore::View* target = view->getDefaultFocus();
-            if (!target)
+            const Span there = span(view);
+            const float way  = forward ? there.from - here.to : here.from - there.to;
+            if (view == focus || way < -1)
                 continue;
-            const aurore::Rect frame = view->getFrame();
-            const float away         = std::max({ frame.getMinX() - this->middle, this->middle - frame.getMaxX(), 0.0f });
+            // Left and right stay beside the tile left
+            if (!vertical && (there.high <= here.low || there.low >= here.high))
+                continue;
+            const float aside = std::max({ there.low - this->middle, this->middle - there.high, 0.0f });
+            const float away  = way + aside * 3;
             if (!best || away < distance)
             {
-                best     = target;
+                best     = view;
                 distance = away;
             }
         }
         if (best)
         {
             this->reached = best;
+            this->upright = vertical;
             return best;
         }
     }
@@ -617,13 +752,13 @@ aurore::View* Grid::getNextFocus(aurore::FocusDirection direction, aurore::View*
 
 aurore::Box* shortcut(const std::string& icon, const std::string& text, const std::string& state)
 {
-    auto* box = new aurore::Box(aurore::Axis::ROW);
+    constexpr float HEIGHT = 44;
+    auto* box              = new Pane();
     box->setAlignItems(aurore::AlignItems::CENTER);
-    box->setHeight(aurore::dp(46));
-    box->setPadding(0, aurore::dp(18), 0, aurore::dp(18));
-    box->setThemeColor("backgroundColor", "cadran/surf");
+    box->setHeight(aurore::dp(HEIGHT));
+    box->setPadding(0, aurore::dp(18), 0, aurore::dp(15));
     box->setAccessibilityRole(aurore::AccessibilityRole::BUTTON);
-    pressable(box, aurore::dp(15));
+    pressable(box, aurore::dp(HEIGHT / 2));
     if (!icon.empty())
     {
         CadranIcon* mark = kit::icon(icon.c_str(), 20, "cadran/text");
@@ -759,7 +894,7 @@ void Column::add_group(const std::string& name)
 {
     if (!this->entries.empty())
         this->group++;
-    aurore::Label* label = mono(name, SMALLEST, "cadran/text2");
+    aurore::Label* label = caption(name, SMALLEST, "cadran/text2");
     label->setMarginLeft(aurore::dp(14));
     label->setMarginTop(aurore::dp(this->entries.empty() ? 0 : 10));
     label->setMarginBottom(aurore::dp(4));
@@ -817,7 +952,7 @@ int Column::add(const std::string& name, const std::string& count, Lead lead, co
     label->setGrow(1);
     label->setShrink(1);
     entry.row->addView(label);
-    entry.count = mono(count, SMALLEST, "cadran/text2");
+    entry.count = caption(count, SMALLEST, "cadran/text2");
     entry.count->setMarginLeft(aurore::dp(10));
     entry.count->setShrink(0);
     entry.row->addView(entry.count);

@@ -236,12 +236,12 @@ The accent alone is one colour; the platforms that give more are followed:
 
 ## The mosaic look (`mosaique`)
 
-`mosaique` (`library/lib/cadran/profiles/mosaique.theme`, GPLv3 as Cadran) is an appearance an app offers beside `boreale`, never one it gets by itself: Cadran's screens on a deeper night blue (or a pale blue-gray), a main screen in large uneven tiles, values chosen in a sheet at the right of the screen, and a white focus ring over a light of the accent. It inherits `boreale` and changes nothing for the other profiles.
+`mosaique` (`library/lib/cadran/profiles/mosaique.theme`, GPLv3 as Cadran) is an appearance an app offers beside `boreale`, never one it gets by itself: Cadran's screens in the colours of a landscape, night in the dark variant and dawn in the light one, a main screen of glass panes around a stage that opens on that landscape, values chosen in a sheet at the right of the screen, and a white focus ring over a light of the accent. It inherits `boreale` and changes nothing for the other profiles.
 
 ```cpp
 aurore::Application::setUserProfile("mosaique"); // the user's "Appearance", before init()
 if (cadran::mosaic::wanted())                    // [components] home = mosaic
-    show_tiles();                                // a Grid of Tile, else the app's TabFrame
+    show_tiles();                                // a Grid over a Landscape, else the app's TabFrame
 ```
 
 What follows by itself, whatever the app:
@@ -251,13 +251,18 @@ What follows by itself, whatever the app:
 - the light behind the screens Cadran dresses, the accent from the top left corner and a violet from the bottom right one (`mosaic::make_backdrop()`), drawn when the glow and the full effects are on;
 - `ui::pick` in the side sheet (`picker = side`). Its other lists (tiles, several rows marked) and the action sheets stay in the middle of the screen.
 
-The main screen is the app's to build, from the pieces of [`cadran/ui/mosaic.hpp`](cadran.md): the core cannot know which tiles it has, nor their pictures. They work under any profile, in its colours.
+The main screen is the app's to build, from the pieces of [`cadran/ui/mosaic.hpp`](cadran.md): the core cannot know which tiles it has, nor its place in the landscape. They work under any profile, in its colours.
 
-No text of these pieces is under 17 px at the normal text size. Three fonts can be brought by the app, none is built in: `mosaic::load_face(mosaic::Face::PIXEL, path)` for the large figures, `MONO` for the counts and captions, `STRONG` for the names and the states. Without them the figures are in Cadran's display face, the counts in the text's, and the names in its semi-bold where it has one (Aurore's own font has a single weight).
+- `Landscape`, first in the frame: the app's pictures over the whole screen, placed as on a screen of 1280 × 720. Without them, a plain sky in the theme's colours; a theme's own picture stays what is behind.
+- `Stage`, in the middle: what the app is about, on the landscape itself. `set_arc()` draws a day over the ground, from its left foot to its right one, with its reflection; the ground is where the app's pictures have it.
+- `Tile`, around: a pane the landscape shows through, an icon, a title and a state. `Tone` says whether the state is a fact, in order, to see to or wrong: a dot goes with the colour, which is never alone to say it.
+- `Grid` holds them, in rows and in stacks (`add_stack()`), and takes the focus to the nearest one.
+
+No text of these pieces is under 17 px at the normal text size. The app may bring one font, `mosaic::load_strong_face(path)`, a semi-bold of the text's for the names and the states. Without it they are in the text's semi-bold where it has one (Aurore's own font has a single weight).
 
 ### An app's own accent
 
-The accent of `mosaique` is a mint. An app that has its own tint in this look gives it, and keeps the profile's everywhere else:
+The accent of `mosaique` is a mint, the one of an aurora. An app that has its own tint in this look gives it, and keeps the profile's everywhere else:
 
 ```cpp
 // The accent, and what the light variant writes in it (a text, an icon)

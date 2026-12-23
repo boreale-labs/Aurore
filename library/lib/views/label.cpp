@@ -888,7 +888,8 @@ void Label::resetScrollingAnimation()
     {
         float width = this->getWidth();
 
-        if (width < this->textWidth())
+        // Hidden or empty, it has nothing to scroll, whatever it measured before
+        if (width > 0 && !this->fullText.empty() && width < this->textWidth())
             this->startScrollTimer();
     }
 }

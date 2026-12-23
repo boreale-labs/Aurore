@@ -4,8 +4,8 @@
 // The `mosaique` profile (docs/profiles.md, "The mosaic look"): the pieces of
 // cadran/ui/mosaic.hpp on the screens they were drawn for, how the focus goes
 // among them, their colours with each app's accent; and what the profile leaves
-// alone in the others. The pictures in the tiles are drawn here: the
-// illustrations are the apps' own.
+// alone in the others. The landscape is drawn here: an app's pictures are its
+// own.
 
 #include <aurore.hpp>
 #include <aurore/cadran.hpp>
@@ -48,124 +48,93 @@ struct Look
     }
 };
 
-struct Rgb
+// A picture whose colour depends on how far down it is, `ridge` px of hills at its foot
+int hills(bool dark)
 {
-    int r, g, b;
-};
-
-// A picture cut out of nothing: `at` gives a point's colour and how much of it
-// there is, in a square from -1 to 1
-int cut_out(const std::function<float(float, float, Rgb&)>& at)
-{
-    constexpr int SIZE = 256;
-    std::vector<unsigned char> pixels(SIZE * SIZE * 4);
-    for (int y = 0; y < SIZE; y++)
-        for (int x = 0; x < SIZE; x++)
+    constexpr int WIDE = 640, HIGH = 310;
+    std::vector<unsigned char> pixels(WIDE * HIGH * 4);
+    for (int y = 0; y < HIGH; y++)
+        for (int x = 0; x < WIDE; x++)
         {
-            Rgb c { 0, 0, 0 };
-            const float a      = std::clamp(at((x + 0.5f) / SIZE * 2 - 1, (y + 0.5f) / SIZE * 2 - 1, c), 0.0f, 1.0f);
-            unsigned char* out = &pixels[(y * SIZE + x) * 4];
-            out[0]             = c.r;
-            out[1]             = c.g;
-            out[2]             = c.b;
-            out[3]             = (unsigned char)(a * 255);
+            const float line   = 150 + 22 * std::sin(x * 0.021f) + 9 * std::sin(x * 0.083f + 1);
+            const float down   = (float)y / HIGH;
+            const bool land    = y > line && y < 202;
+            const float sky[]  = { dark ? 12 + 20 * down : 200 + 40 * down, dark ? 30 + 70 * down : 215 + 10 * down, dark ? 60 + 60 * down : 245 - 20 * down };
+            const float hill[] = { dark ? 16.0f : 150.0f, dark ? 50.0f : 160.0f, dark ? 70.0f : 200.0f };
+            unsigned char* out = &pixels[(y * WIDE + x) * 4];
+            for (int i = 0; i < 3; i++)
+                out[i] = (unsigned char)(land ? hill[i] : sky[i]);
+            // Gone before its foot, into the background
+            out[3] = (unsigned char)(255 * std::clamp((HIGH - y) / 90.0f, 0.0f, 1.0f));
         }
-    return nvgCreateImageRGBA(aurore::Application::getNVGContext(), SIZE, SIZE, 0, pixels.data());
+    return nvgCreateImageRGBA(aurore::Application::getNVGContext(), WIDE, HIGH, 0, pixels.data());
 }
 
-float inside(float distance) { return 0.5f - distance * 64; } // the edge over a pixel or two
-
-constexpr Rgb GREY { 150, 160, 184 }, DARK { 36, 46, 66 };
-
-// A dial: a grey case, a ring in the accent, a dark face
-int dial(Rgb accent)
+mosaic::Tile* tile(const char* name, const char* icon, const char* state, Tone tone = Tone::QUIET, bool low = false)
 {
-    return cut_out([accent](float x, float y, Rgb& c)
-        {
-        const float r = std::hypot(x, y);
-        c             = r > 0.86f ? GREY : r > 0.62f ? accent
-                                                     : DARK;
-        if (std::abs(x) < 0.05f && y < 0.04f && y > -0.45f)
-            c = { 240, 244, 250 };
-        return inside(r - 0.98f); });
-}
-
-// Four bars, the second and the last in the accent
-int bars(Rgb accent)
-{
-    return cut_out([accent](float x, float y, Rgb& c)
-        {
-        const int i = std::clamp((int)((x + 1) * 2), 0, 3);
-        const float middle = -0.75f + i * 0.5f, top[] = { 0.25f, -0.25f, 0.0f, -0.9f };
-        c = i % 2 ? accent : GREY;
-        return inside(std::max(std::abs(x - middle) - 0.2f, top[i] - y)); });
-}
-
-// A cover: a slope under a sky, to its very corners
-int cover(Rgb sky, Rgb ground)
-{
-    return cut_out([sky, ground](float x, float y, Rgb& c)
-        {
-        c = y > 0.2f + 0.25f * std::sin(x * 3) ? ground : sky;
-        return 1.0f; });
-}
-
-mosaic::Tile* tile(mosaic::Grid* grid, const char* name, float share, const char* pill = "", Tone tone = Tone::ACCENT, int picture = 0,
-    mosaic::Placement place = { 0 })
-{
-    auto* t = new mosaic::Tile(name);
-    t->set_pill(pill, tone);
+    auto* t = new mosaic::Tile(name, icon, low);
+    t->set_state(state, tone);
     t->registerClickAction([](aurore::View*)
         { return true; });
-    if (picture)
-        t->add_picture(place)->innerSetImage(picture);
-    grid->add(t, share);
     return t;
 }
 
-// The frame of the look's screens: the light, a line at the top, the hints
-aurore::Box* screen(const std::string& name, aurore::View* content)
+// The frame of a screen: what is behind, a line at the top, the hints
+aurore::Box* screen(const std::string& name, aurore::View* content, aurore::View* behind = mosaic::make_backdrop())
 {
     auto* page = new aurore::Box(aurore::Axis::COLUMN);
     page->setThemeColor("backgroundColor", "aurore/background");
-    page->addView(mosaic::make_backdrop());
-    aurore::Label* title = cadran::kit::display(name, 34, "cadran/teal");
-    title->setMargins(28, 44, 20, 44);
+    page->addView(behind);
+    aurore::Label* title = cadran::kit::display(name, 27);
+    title->setHeight(84);
+    title->setMargins(0, 44, 12, 44);
     page->addView(title);
     content->setGrow(1);
-    content->setMargins(0, 44, 24, 44);
+    content->setMargins(0, 44, 16, 44);
     page->addView(content);
     page->addView(new aurore::BottomBar());
     return page;
 }
 
+mosaic::Landscape* landscape(bool pictures)
+{
+    auto* behind = new mosaic::Landscape();
+    if (pictures)
+        behind->add_picture(0, 0, 1280, 620)->innerSetImage(hills(aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK));
+    return behind;
+}
+
 struct Home
 {
     mosaic::Grid* grid;
+    mosaic::Stage* stage;
     std::vector<mosaic::Tile*> tiles;
     std::vector<aurore::View*> shortcuts;
 };
 
 // PlayGuard's main screen, as its mockup has it
-Home guard_home(Harness& h, Rgb accent = { 43, 224, 174 })
+Home guard_home(Harness& h, bool pictures = true)
 {
     Home home;
+    home.tiles = { tile("Activité", "activity", "Alice, Léo"), tile("Temps de jeu", "timer", "1 à vérifier", Tone::WARN),
+        tile("Restrictions", "shield", "Enfant"), tile("Sécurité", "lock", "PIN non défini", Tone::DANGER),
+        tile("Console", "gamepad", "À jour", Tone::ACCENT, true), tile("Préférences", "settings", "Français", Tone::QUIET, true) };
+    home.stage = new mosaic::Stage("Aujourd’hui");
+    home.stage->set_figure("40 min");
+    home.stage->set_note("restantes sur 2 h");
+    home.stage->set_offer("Temps en plus", "plus");
+    home.stage->set_arc(80 / 120.0f);
+    home.stage->registerClickAction([](aurore::View*)
+        { return true; });
     home.grid = new mosaic::Grid();
-    home.grid->add_row(268);
-    auto* today = tile(home.grid, "Aujourd’hui", 560, "", Tone::WHITE, dial(accent), { 270, -30, -40 });
-    today->set_filled(true);
-    today->set_figure("40 min");
-    today->set_note("restantes · joué 1 h 20 sur 2 h");
-    today->set_pill("Temps en plus", Tone::WHITE, "plus");
-    home.tiles = { today,
-        tile(home.grid, "Activité", 300, "Alice, Léo", Tone::ACCENT, bars(accent), { 200, -30, 0 }),
-        tile(home.grid, "Temps\nde jeu", 300, "2 h le mardi", Tone::ACCENT, dial(accent), { 180, -60, -20 }) };
-    home.grid->add_row();
-    home.tiles.push_back(tile(home.grid, "Restrictions", 1, "Enfant · 12 ans", Tone::ACCENT, dial(accent), { 150, -50, -40, 8 }));
-    home.tiles.push_back(tile(home.grid, "Sécurité", 1, "PIN défini", Tone::QUIET));
-    home.tiles.push_back(tile(home.grid, "Console", 1, "1 à vérifier", Tone::WARN));
-    home.tiles.push_back(tile(home.grid, "Préférences", 1, "Hors ligne", Tone::DANGER));
-    home.grid->add_row(46);
+    home.grid->add_row(364);
+    home.grid->add_stack({ home.tiles[0], home.tiles[2] }, 278);
+    home.grid->add(home.stage, 604);
+    home.grid->add_stack({ home.tiles[1], home.tiles[3] }, 278);
+    home.grid->add_row(96);
+    home.grid->add(home.tiles[4]);
+    home.grid->add(home.tiles[5]);
+    home.grid->add_row(44);
     for (const auto& [icon, name, state] : { std::tuple { "timer", "Horloge réseau", "à régler" }, std::tuple { "history", "Historique", "" },
              std::tuple { "info", "À propos", "" } })
     {
@@ -175,7 +144,8 @@ Home guard_home(Harness& h, Rgb accent = { 43, 224, 174 })
         home.grid->add(s, 0);
         home.shortcuts.push_back(s);
     }
-    h.push(new aurore::Activity(screen("PlayGuard", home.grid)));
+    h.push(new aurore::Activity(screen("PlayGuard", home.grid, landscape(pictures))));
+    aurore::Application::giveFocus(home.stage);
     h.settle();
     return home;
 }
@@ -192,76 +162,86 @@ AURORE_TEST(mosaique_main_screen)
         Look look(h, dark);
         AURORE_CHECK(mosaic::wanted());
         const Home home = guard_home(h);
-        AURORE_CHECK(focus() == home.tiles[0]);
+        AURORE_CHECK(focus() == home.stage);
         AURORE_CHECK(h.matchesReference(std::string("mosaique_home") + (dark ? "" : "_light")));
         AURORE_CHECK(h.cutTexts().empty());
         AURORE_CHECK(h.silentFocusables().empty());
     }
 }
 
-// Pulka's: its own accent, covers in a tile, a filled tile that is not the first
-AURORE_TEST(mosaique_main_screen_in_the_apps_own_accent)
+// An app's own accent; no picture, a day over, nothing to offer, a note alone
+AURORE_TEST(mosaique_main_screen_in_its_other_states)
 {
     for (const bool dark : { true, false })
     {
         Harness h;
         Look look(h, dark, BLUE);
-        const Rgb blue { 77, 184, 255 };
-        auto* grid = new mosaic::Grid();
-        grid->add_row(268);
-        auto* catalog = tile(grid, "Catalogue", 540, "14 nouveaux jeux", Tone::ACCENT, bars(blue), { 250, -20, 0 });
-        catalog->set_note("Étagère du salon\nsur ce réseau");
-        auto* library = tile(grid, "Bibliothèque", 310, "4 mises à jour");
-        for (const auto& [place, sky, ground] : { std::tuple { mosaic::Placement { 150, 90, 20, -12, 12 }, Rgb { 160, 210, 240 }, Rgb { 80, 150, 70 } },
-                 std::tuple { mosaic::Placement { 150, -20, 40, 9, 12 }, Rgb { 120, 60, 50 }, Rgb { 90, 170, 60 } },
-                 std::tuple { mosaic::Placement { 150, 30, -30, 2, 12 }, Rgb { 30, 24, 60 }, Rgb { 180, 80, 110 } } })
-            library->add_picture(place)->innerSetImage(cover(sky, ground));
-        tile(grid, "Homebrews", 310, "1 mise à jour");
-        grid->add_row();
-        tile(grid, "Téléchargements", 430, "2 à installer · 62 %");
-        tile(grid, "Préférences", 300, "Français");
-        auto* card = tile(grid, "Carte SD", 430, "libres sur 476 Go", Tone::WHITE);
-        card->set_filled(true);
-        card->set_figure("128,4 Go", 58);
-        grid->add_row(46);
-        grid->add(mosaic::shortcut("search", "Rechercher sur tous les serveurs"), 0);
-        h.push(new aurore::Activity(screen("Pulka", grid)));
-        h.settle();
+        const Home home = guard_home(h, false);
+        home.stage->set_offer("");
+        home.stage->set_figure("0 min");
+        home.stage->set_note("temps écoulé");
+        home.stage->set_arc(1, Tone::WARN);
+        home.tiles[0]->set_state("");
+        h.tap(aurore::BUTTON_LEFT);
+        AURORE_CHECK(h.settle()); // the state that went away does not scroll
         AURORE_CHECK(h.matchesReference(std::string("mosaique_home_blue") + (dark ? "" : "_light")));
         AURORE_CHECK(h.cutTexts().empty());
-        AURORE_CHECK(h.silentFocusables().empty());
+
+        home.stage->set_figure("");
+        home.stage->set_note("Aucun temps de jeu n’est permis aujourd’hui sur cette console");
+        home.stage->set_arc(-1);
+        h.settle();
+        AURORE_CHECK(!h.hasText("0 min"));
+        AURORE_CHECK(h.cutTexts().empty());
     }
 }
 
-// Up and down keep to the middle of the tile left, over rows cut differently
+// The nearest tile that way, over rows and stacks cut differently
 AURORE_TEST(mosaique_grid_navigation)
 {
     Harness h;
     Look look(h);
     const Home home = guard_home(h);
-    h.tap(aurore::BUTTON_DOWN);
-    AURORE_CHECK(focus() == home.tiles[3] || focus() == home.tiles[4]);
-    h.tap(aurore::BUTTON_UP);
-    AURORE_CHECK(focus() == home.tiles[0]);
-
-    h.tap(aurore::BUTTON_RIGHT, 2);
-    AURORE_CHECK(focus() == home.tiles[2]);
-    h.tap(aurore::BUTTON_DOWN);
-    AURORE_CHECK(focus() == home.tiles[6]);
-    h.tap(aurore::BUTTON_DOWN); // past the last shortcut: the nearest
-    AURORE_CHECK(focus() == home.shortcuts.back());
-    h.tap(aurore::BUTTON_UP, 2);
-    AURORE_CHECK(focus() == home.tiles[2]);
+    enum
+    {
+        ACTIVITY,
+        TIMER,
+        RESTRICTIONS,
+        SECURITY,
+        CONSOLE,
+        PREFERENCES
+    };
+    const auto goes = [&](aurore::ControllerButton button, aurore::View* to, int line)
+    {
+        h.tap(button);
+        if (focus() != to)
+            aurore::test::reportFailure(__FILE__, line, "the focus is on " + h.focusText());
+    };
+    // Down the left side, then back up the same way
+    goes(aurore::BUTTON_LEFT, home.tiles[ACTIVITY], __LINE__);
+    goes(aurore::BUTTON_DOWN, home.tiles[RESTRICTIONS], __LINE__);
+    goes(aurore::BUTTON_DOWN, home.tiles[CONSOLE], __LINE__);
+    goes(aurore::BUTTON_DOWN, home.shortcuts[0], __LINE__);
+    goes(aurore::BUTTON_UP, home.tiles[CONSOLE], __LINE__);
+    goes(aurore::BUTTON_UP, home.tiles[RESTRICTIONS], __LINE__);
+    goes(aurore::BUTTON_UP, home.tiles[ACTIVITY], __LINE__);
+    // Across the stage and back, at the height of the tile left
+    goes(aurore::BUTTON_DOWN, home.tiles[RESTRICTIONS], __LINE__);
+    goes(aurore::BUTTON_RIGHT, home.stage, __LINE__);
+    goes(aurore::BUTTON_RIGHT, home.tiles[SECURITY], __LINE__);
+    goes(aurore::BUTTON_RIGHT, home.tiles[SECURITY], __LINE__); // nothing further
+    goes(aurore::BUTTON_DOWN, home.tiles[PREFERENCES], __LINE__);
+    goes(aurore::BUTTON_LEFT, home.tiles[CONSOLE], __LINE__);
+    goes(aurore::BUTTON_DOWN, home.shortcuts[1], __LINE__);
+    goes(aurore::BUTTON_LEFT, home.shortcuts[0], __LINE__);
+    goes(aurore::BUTTON_DOWN, home.shortcuts[0], __LINE__);
 
     // A tile that hides is stepped over
-    for (int i : { 3, 4, 5, 6 })
+    for (int i : { CONSOLE, PREFERENCES })
         home.tiles[i]->setVisibility(aurore::Visibility::GONE);
     h.settle();
-    h.tap(aurore::BUTTON_DOWN);
-    AURORE_CHECK(focus() == home.shortcuts.back());
-    // Nothing further down: the focus stays
-    h.tap(aurore::BUTTON_DOWN);
-    AURORE_CHECK(focus() == home.shortcuts.back());
+    goes(aurore::BUTTON_UP, home.tiles[RESTRICTIONS], __LINE__);
+    goes(aurore::BUTTON_DOWN, home.shortcuts[0], __LINE__);
 }
 
 AURORE_TEST(mosaique_tabs_and_column)
@@ -419,7 +399,7 @@ AURORE_TEST(mosaique_accent_stays_in_its_profile)
         return ((int)std::lround(c.r * 255) << 16) | ((int)std::lround(c.g * 255) << 8) | (int)std::lround(c.b * 255);
     };
     const int before = teal("boreale");
-    AURORE_CHECK_EQ(teal("mosaique"), 0x2be0ae);
+    AURORE_CHECK_EQ(teal("mosaique"), 0x3fe0bd);
     AURORE_CHECK(aurore::Application::setProfileAccent("mosaique", BLUE));
     AURORE_CHECK_EQ(teal("mosaique"), 0x4db8ff);
     AURORE_CHECK_EQ(teal("boreale"), before);
@@ -435,26 +415,23 @@ AURORE_TEST(mosaique_accent_stays_in_its_profile)
     h.platform()->setThemeVariant(aurore::ThemeVariant::DARK);
     AURORE_CHECK_EQ(teal("mosaique", "cadran/teal"), 0x4db8ff);
     AURORE_CHECK(aurore::Application::setProfileAccent("mosaique", ""));
-    AURORE_CHECK_EQ(teal("mosaique"), 0x2be0ae);
+    AURORE_CHECK_EQ(teal("mosaique"), 0x3fe0bd);
     aurore::Application::forceProfile("");
     aurore::Application::refreshProfile();
 }
 
-// The app's fonts are used once loaded, the usual ones until then
-AURORE_TEST(mosaique_takes_the_apps_fonts)
+// The app's font is used once loaded, the usual one until then
+AURORE_TEST(mosaique_takes_the_apps_font)
 {
     Harness h;
     Look look(h);
-    AURORE_CHECK(!mosaic::has_face(mosaic::Face::STRONG));
-    AURORE_CHECK(!mosaic::load_face(mosaic::Face::STRONG, "no/such/font.ttf"));
-    AURORE_CHECK(!mosaic::has_face(mosaic::Face::STRONG));
-    for (const mosaic::Face face : { mosaic::Face::PIXEL, mosaic::Face::MONO, mosaic::Face::STRONG })
-    {
-        AURORE_CHECK(mosaic::load_face(face, AURORE_ASSET("font/sora_bold_latin.ttf")));
-        AURORE_CHECK(mosaic::has_face(face));
-    }
+    AURORE_CHECK(!mosaic::has_strong_face());
+    AURORE_CHECK(!mosaic::load_strong_face("no/such/font.ttf"));
+    AURORE_CHECK(!mosaic::has_strong_face());
+    AURORE_CHECK(mosaic::load_strong_face(AURORE_ASSET("font/sora_bold_latin.ttf")));
+    AURORE_CHECK(mosaic::has_strong_face());
     guard_home(h);
-    auto* note = dynamic_cast<aurore::Label*>(h.findText("restantes · joué 1 h 20 sur 2 h"));
+    auto* note = dynamic_cast<aurore::Label*>(h.findText("restantes sur 2 h"));
     AURORE_CHECK(note && note->getFont() == aurore::Application::getFont("cadran/strong"));
     AURORE_CHECK(h.cutTexts().empty());
 }
