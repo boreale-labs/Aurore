@@ -82,6 +82,7 @@ DOCS = [
     ("fonts", "reference", "Fonts"),
     ("environment", "reference", "Environment variables"),
     ("hooks", "reference", "Hooks"),
+    ("changes", "reference", "Every change and its API"),
     ("testing", "tools", "Testing"),
     ("inspector", "tools", "Inspector"),
     ("hot_reload", "tools", "Hot reload"),
@@ -107,7 +108,7 @@ MADE_WITH = ["playguard", "pulka"]  # boreale-site's sites.json says their names
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
        f"connect-src 'self' {UMAMI_GATEWAY}; manifest-src 'self'; base-uri 'none'; form-action 'none'")
 # The README's sections (GitHub's anchors) and the home page's that say the same.
-README_SECTIONS = {"-features": "tools", "-use-it-in-your-project": "start", "-made-with-borealis": "made"}
+README_SECTIONS = {"features": "tools", "use-it-in-your-project": "start", "made-with-borealis": "made"}
 
 ROOT = "."
 

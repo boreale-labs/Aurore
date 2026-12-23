@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 JigSawFr
 # SPDX-License-Identifier: Apache-2.0
 
-# The README's screenshots and tour.gif, drawn by
+# Screenshots of the demo and tour.gif, for posts and pages, drawn by
 # the test harness without a window or a display (aurore-tour, tests/tour.cpp):
 #   cmake --preset tests && cmake --build --preset tests
 #   .github/readme/capture.sh
