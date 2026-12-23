@@ -52,6 +52,9 @@
 .section.first { padding-top: clamp(48px, 6vw, 88px); }
 .more a, .ways a, .questions p a { font-weight: 600; }
 .section > .more { margin-top: 28px; }
+@media (max-width: 600px) { .section > .more { margin-top: 18px; } }
+/* On a phone, under the row, as everywhere. */
+@media (max-width: 600px) { #tools .section-head { display: contents; } #tools .more { order: 1; margin: 0; } }
 .rows dt a { color: inherit; text-decoration-color: var(--muted); }
 .soon { padding-left: 16px; border-left: 2px solid var(--accent); }
 .section-head .soon { color: var(--text); font-size: 1rem; }
@@ -105,9 +108,9 @@ picture > img { width: 100%; }
 .result.on .said { opacity: 1; }
 .result figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 18px; color: var(--muted); }
 .press { min-height: 44px; padding: 6px 22px; }
-/* On a phone: seventeen lines of it, then its button under them. */
+/* On a phone: nine lines of it, then its button under them. */
 @media (max-width: 600px) {
-  .editor pre { max-height: calc(22px + 17 * 1.65 * 0.8125rem); font-size: 0.8125rem; }
+  .editor pre { max-height: calc(22px + 9 * 1.65 * 0.8125rem); font-size: 0.8125rem; }
   .editor .code-wrap { padding-bottom: 62px; }
   .editor .code-wrap.more::after { bottom: 62px; border-radius: 0; }
 }
@@ -118,7 +121,7 @@ picture > img { width: 100%; }
 .looks .choice-panes { background: var(--surface); }
 @media (max-width: 600px) {
   .looks .choice-panes { border-radius: 16px; }
-  .looks img { aspect-ratio: 1 / 1; object-fit: cover; object-position: 0 0; }
+  .looks img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 0 0; }
 }
 
 /* A screen on a computer, and the same on a phone over its corner. */
@@ -130,7 +133,10 @@ picture > img { width: 100%; }
 .native .choice-panes { padding-bottom: 28px; }
 @media (max-width: 600px) {
   .pair .desk { display: none; }
-  .pair .hand { grid-column: 1 / -1; justify-self: center; width: min(100%, 330px); margin: 0; }
+  /* The phone, down to its half: it goes on under the edge. */
+  .native .choice-panes { padding-bottom: 0; border-bottom: 1px solid var(--line); }
+  .pair .hand { grid-column: 1 / -1; justify-self: center; width: min(100%, 330px); height: 300px; margin: 0; border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: none; }
+  .pair .hand img { border-radius: 20px 20px 0 0; }
 }
 
 /* The simulated consoles: the folding one and the television as high as one
@@ -150,11 +156,11 @@ picture > img { width: 100%; }
 .consoles strong { font: 600 1.0625rem var(--display); letter-spacing: -0.02em; }
 .consoles span { display: block; color: var(--muted); font-size: 15px; }
 @media (max-width: 600px) {
-  .consoles { gap: 24px 0; }
+  /* One row, every picture as high, as wide as its console. */
+  .consoles.swipe { grid-template-columns: none; grid-auto-columns: max-content; gap: 14px; }
+  .consoles.swipe > li { grid-column: auto; min-width: max-content; }
   .consoles picture { border-radius: 14px; }
-  .consoles .on-switch { grid-column: 1 / -1; }
-  .consoles .on-vita { grid-column: 1 / 107; }
-  .consoles .on-phone { grid-column: 111 / 217; }
+  .consoles picture > img { width: auto; max-width: none; height: 158px; }
 }
 
 /* ---- Code. */
@@ -337,7 +343,7 @@ pre code { font-size: inherit; }
 
 /* ---- The page not found. */
 .lost { min-height: 52svh; align-content: center; }
-[hidden] { display: none !important; }
+[hidden]:not([hidden="until-found"]) { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) { .choice-panes > *, .result .said { transition: none !important; } }
 :lang(ja) :is(p, summary, li) { word-break: auto-phrase; }

@@ -604,7 +604,7 @@ def screens_section(t, lang, to_root):
       <h2>{t("screens_title")}</h2>
       <p>{t("screens_text")}</p>
     </div>
-    <ul class="consoles">
+    <ul class="consoles swipe">
 {chr(10).join(items)}
     </ul>
     <p class="more"><a href="{base}docs/platforms/#simulated-platforms">{t("consoles_link")}</a></p>
@@ -734,12 +734,12 @@ def home_body(t, lang, to_root):
         (f'<a href="{docs}hot_reload/">{t("tool_reload")}</a>', t("tool_reload_text")),
         (f'<a href="{docs}testing/">{t("tool_tests")}</a>', t("tool_tests_text")),
         (f'<a href="{docs}hooks/">{t("tool_hooks")}</a>', t("tool_hooks_text")),
-        (t("vs_new_a11y_title"), t("vs_new_a11y_text"))])
+        (t("vs_new_a11y_title"), t("vs_new_a11y_text"))], phone="swipe")
     guide = f'<p class="more"><a href="{docs}getting-started/">{t("step_guide")}</a></p>'
     ways = landscape.rows([
         (t("way_template"), linked(t, "way_template_text", template=f"{REPO_URL}/tree/main/examples/template")),
         (t("way_borealis"), linked(t, "way_borealis_text", migrate=f"{docs}migrating-from-borealis/")),
-        (t("way_demo"), linked(t, "way_demo_text", build=f"{docs}getting-started/#1-build-the-demo-3-minutes"))])
+        (t("way_demo"), linked(t, "way_demo_text", build=f"{docs}getting-started/#1-build-the-demo-3-minutes"))], phone="fold")
     questions = "".join(
         f"<details><summary>{t(f'q_{k}')}</summary><p>"
         + linked(t, f"q_{k}_text", switch2=f"{docs}platforms/#nintendo-switch-2-beta", vs=f"{base}borealis/") + "</p></details>"
@@ -766,7 +766,7 @@ def home_body(t, lang, to_root):
 
   <section class="section split" id="start">
     <h2>{t("start_h2")}</h2>
-    <ol class="steps">
+    <ol class="steps fold">
       {step(t, "step_add", SUBMODULE_SH)}
       {step(t, "step_link", LINK_CMAKE, "cmake")}
       {step(t, "step_write", more=guide)}
