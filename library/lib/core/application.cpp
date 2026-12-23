@@ -3986,11 +3986,12 @@ void Application::drawThemeBackground(NVGcontext* vg, float x, float y, float wi
     nvgBeginPath(vg);
     nvgRect(vg, x, y, width, height);
     nvgFillColor(vg, Application::getTheme().getColor("aurore/clear"));
-    // The whole area, square: no fringe to draw
+    // The whole area, square: no fringe to draw, so that two areas side by
+    // side have no seam
     nvgShapeAntiAlias(vg, 0);
     nvgFill(vg);
-    nvgShapeAntiAlias(vg, 1);
     Application::drawThemeBackgroundImage(vg, x, y, width, height);
+    nvgShapeAntiAlias(vg, 1);
     ThemeDecorations::drawStrips(vg, x, y, width, height);
 }
 
@@ -4015,9 +4016,44 @@ void Application::drawThemeBackground(NVGcontext* vg, float x, float y, float wi
     nvgRestore(vg);
 }
 
+void Application::blendThemeBackground(NVGcontext* vg, float x, float y, float width, float height, float alpha)
+{
+    if (!Application::hasThemeBackground() || alpha <= 0.0f)
+        return;
+    if (alpha >= 1.0f)
+        return Application::drawThemeBackground(vg, x, y, width, height);
+    const ThemeBackground& background = Application::themeBackgroundSpec;
+    nvgShapeAntiAlias(vg, 0);
+    // Each layer blended at alpha would show the ones under it: the clear
+    // colour is left out where the image hides it, and the image's share is
+    // what the veil over it leaves to it
+    float imageAlpha = alpha;
+    if (background.fit == BackgroundFit::COVER || background.fit == BackgroundFit::TILE)
+    {
+        const float veil = Application::getTheme().getColor("aurore/background").a * background.dim * alpha;
+        imageAlpha       = 1.0f - (1.0f - alpha) / (1.0f - veil);
+    }
+    else
+    {
+        NVGcolor clear = Application::getTheme().getColor("aurore/clear");
+        clear.a *= alpha;
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, width, height);
+        nvgFillColor(vg, clear);
+        nvgFill(vg);
+    }
+    Application::drawThemeBackgroundImage(vg, x, y, width, height, 0.0f, imageAlpha, alpha);
+    nvgShapeAntiAlias(vg, 1);
+    nvgSave(vg);
+    nvgGlobalAlpha(vg, alpha);
+    ThemeDecorations::drawStrips(vg, x, y, width, height);
+    nvgRestore(vg);
+}
+
 // The background image as background_fit says, then its veil, over the
 // clear colour and under the screens: the part over x, y, width, height
-void Application::drawThemeBackgroundImage(NVGcontext* vg, float areaX, float areaY, float areaWidth, float areaHeight, float radius)
+void Application::drawThemeBackgroundImage(NVGcontext* vg, float areaX, float areaY, float areaWidth, float areaHeight, float radius,
+    float imageAlpha, float veilAlpha)
 {
     if (!Application::hasThemeBackground())
         return;
@@ -4062,14 +4098,14 @@ void Application::drawThemeBackgroundImage(NVGcontext* vg, float areaX, float ar
             nvgRoundedRect(vg, left, top, right - left, bottom - top, radius);
         else
             nvgRect(vg, left, top, right - left, bottom - top);
-        nvgFillPaint(vg, nvgImagePattern(vg, x, y, w, h, 0, image->texture, 1.0f));
+        nvgFillPaint(vg, nvgImagePattern(vg, x, y, w, h, 0, image->texture, imageAlpha));
         nvgFill(vg);
     }
 
     if (background.dim > 0.0f)
     {
         NVGcolor veil = Application::getTheme().getColor("aurore/background");
-        veil.a *= background.dim;
+        veil.a *= background.dim * veilAlpha;
         nvgBeginPath(vg);
         if (radius > 0.0f)
             nvgRoundedRect(vg, areaX, areaY, areaWidth, areaHeight, radius);

@@ -563,21 +563,28 @@ void pick_language(std::function<void()> after)
 
 namespace
 {
-    // The theme files the palette picker offers: Aurore's presets, then the
-    // user's (ui::hooks' themes_dir), the readable ones.
+    // The readable themes of `folder` (ui::hooks), added to `files`.
+    void add_themes(std::vector<aurore::ThemeInfo>& files, const std::function<std::string()>& folder)
+    {
+        if (!folder)
+            return;
+        for (aurore::ThemeInfo& info : aurore::Theme::listThemes(folder()))
+        {
+            if (info.ok())
+                files.push_back(std::move(info));
+            else
+                aurore::Logger::warning("theme {} left out: {}", info.path, info.errors.front());
+        }
+    }
+
+    // The theme files the palette picker offers: the app's own (ui::hooks'
+    // app_themes_dir), Aurore's presets, then the user's (themes_dir).
     std::vector<aurore::ThemeInfo> theme_files()
     {
-        std::vector<aurore::ThemeInfo> files = aurore::Theme::builtinThemes();
-        if (ui::hooks::get().themes_dir)
-        {
-            for (aurore::ThemeInfo& own : aurore::Theme::listThemes(ui::hooks::get().themes_dir()))
-            {
-                if (own.ok())
-                    files.push_back(std::move(own));
-                else
-                    aurore::Logger::warning("theme {} left out: {}", own.path, own.errors.front());
-            }
-        }
+        std::vector<aurore::ThemeInfo> files;
+        add_themes(files, ui::hooks::get().app_themes_dir);
+        std::ranges::move(aurore::Theme::builtinThemes(), std::back_inserter(files));
+        add_themes(files, ui::hooks::get().themes_dir);
         return files;
     }
 
