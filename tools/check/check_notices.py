@@ -59,9 +59,9 @@ def versions():
     found["JSON for Modern C++"] = "{}.{}.{}".format(define(json, "NLOHMANN_JSON_VERSION_MAJOR"),
                                                      define(json, "NLOHMANN_JSON_VERSION_MINOR"),
                                                      define(json, "NLOHMANN_JSON_VERSION_PATCH"))
-    for name, file in (("stb_image", "stb_image.h"), ("stb_truetype", "stb_truetype.h"), ("stb_dxt", "stb_dxt.h")):
+    for name, file in (("stb_image", "stb_image.h"), ("stb_truetype", "stb_truetype.h")):
         # The version is in one of the first lines (the fork's stb_truetype.h has a note above it)
-        m = re.search(r" - v(\d+\.\d+)", "\n".join(read(lib / "nanovg" / "src" / file).splitlines()[:6]))
+        m = re.search(r" - v(\d+\.\d+)", "\n".join(read(lib / "nanovg" / "extern" / "stb" / file).splitlines()[:6]))
         found[name] = m.group(1)
     m = re.search(r"Version (\S+)", read(lib / "tweeny" / "CHANGELOG.md"))
     found["Tweeny"] = m.group(1)

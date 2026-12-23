@@ -41,11 +41,12 @@ foreach (dir ${AURORE_PLATFORM_INCLUDES})
 endforeach ()
 # nanovg's headers (the fork's submodule), flat in include/aurore/extern/nanovg as the
 # renderers include each other's: core and fontstash, each renderer, the deko3d
-# framework (framework/), the SDL_GPU shaders
+# framework (framework/), the SDL_GPU shaders, and the two stb headers nanovg uses
 file(GLOB AURORE_NANOVG_HEADERS CONFIGURE_DEPENDS "${AURORE_NANOVG_PATH}/src/*.h"
         "${AURORE_NANOVG_PATH}/backends/*/*.h" "${AURORE_NANOVG_PATH}/backends/*/*.hpp"
         "${AURORE_NANOVG_PATH}/shaders/sdlgpu/*.h")
-install(FILES ${AURORE_NANOVG_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/aurore/extern/nanovg)
+install(FILES ${AURORE_NANOVG_HEADERS} ${AURORE_STB_PATH}/stb_image.h ${AURORE_STB_PATH}/stb_truetype.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/aurore/extern/nanovg)
 install(DIRECTORY ${AURORE_NANOVG_PATH}/backends/deko3d/framework
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/aurore/extern/nanovg FILES_MATCHING PATTERN "*.h")
 # yoga's headers, where its target looks for them (<prefix>/include/yoga)

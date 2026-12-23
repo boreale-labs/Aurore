@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true   # library/boreale-site: the fonts and marks of the demo's page
+          submodules: recursive   # nanovg's stb; library/boreale-site: the fonts and marks of the demo's page
       - name: Tool versions
         # tools/versions.env: Emscripten, Playwright, Pillow
         run: grep -E '^[A-Z_]+=' tools/versions.env >> "$GITHUB_ENV"

@@ -14,7 +14,7 @@ versions that can be read from the sources.
 
 | Component | Version | Path | Licence | Copyright |
 |---|---|---|---|---|
-| nanovg | fork (boreale-labs/nanovg `aurore`, 3b186bf) | `library/lib/extern/nanovg` | zlib | 2013 Mikko Mononen |
+| nanovg | fork (boreale-labs/nanovg `aurore`, 5bbdda6) | `library/lib/extern/nanovg` | zlib | 2013 Mikko Mononen |
 | fontstash | fork | `library/lib/extern/nanovg/src/fontstash.h` | zlib | 2009-2013 Mikko Mononen |
 | nanovg's deko3d renderer | fork | `library/lib/extern/nanovg/backends/deko3d` | zlib | 2020 Adubbz, Mikko Mononen |
 | deko3d sample framework | - | `library/lib/extern/nanovg/backends/deko3d/framework` | as switchbrew's deko3d examples (fincs) | fincs |
@@ -22,9 +22,8 @@ versions that can be read from the sources.
 | nanovg's GXM renderer (PS Vita) | - | `library/lib/extern/nanovg/backends/gxm` | zlib | 2024 xfangfang |
 | nanovg's citro3d renderer (New 3DS) | - | `library/lib/extern/nanovg/backends/citro3d`, `library/lib/extern/nanovg/shaders/citro3d` | zlib | 2026 JigSawFr |
 | nanovg's PS4 renderer | - | `library/lib/extern/nanovg/backends/ps4` | zlib | 2023 xfangfang |
-| stb_image | 2.34 | `library/lib/extern/nanovg/src/stb_image.h` | MIT or public domain | 2017 Sean Barrett |
-| stb_truetype | 1.28 (with htcw's streaming option) | `library/lib/extern/nanovg/src/stb_truetype.h` | MIT or public domain | 2017 Sean Barrett |
-| stb_dxt | 1.13 | `library/lib/extern/nanovg/src/stb_dxt.h` | MIT or public domain | 2017 Sean Barrett |
+| stb_image | 2.34 (boreale-labs/stb `aurore`, 6a3bb15) | `library/lib/extern/nanovg/extern/stb/stb_image.h` | MIT or public domain | 2017 Sean Barrett |
+| stb_truetype | 1.28 (with htcw's streaming option, boreale-labs/stb `aurore`, 6a3bb15) | `library/lib/extern/nanovg/extern/stb/stb_truetype.h` | MIT or public domain | 2017 Sean Barrett |
 | Yoga | 3.2.2 | `library/lib/extern/yoga` | MIT | Facebook, Inc. and its affiliates |
 | TinyXML-2 | 11.0.0 | `library/lib/extern/tinyxml2`, `library/include/aurore/extern/tinyxml2` | zlib | Lee Thomason |
 | JSON for Modern C++ | 3.12.0 | `library/include/aurore/extern/nlohmann` | MIT | 2013-2025 Niels Lohmann |
