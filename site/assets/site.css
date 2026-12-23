@@ -39,6 +39,16 @@
 .p-card { fill: var(--p-card); }
 .p-on { fill: var(--p-on); }
 .p-focus { fill: none; stroke: var(--p-on); stroke-width: 2.4; }
+/* What moves: the focus, from card to card, on all the screens at once. */
+:is(.p-first, .p-last, .p-only) { opacity: 0; }
+.scene.live .p-wide { animation: p-wide 12s linear infinite; }
+.scene.live .p-first { animation: p-first 12s linear infinite; }
+.scene.live .p-only { animation: p-only 12s linear infinite; }
+.scene.live .p-last { animation: p-last 12s linear infinite; }
+@keyframes p-wide { 0%, 40% { opacity: 1; } 42%, 98% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes p-first { 0%, 40% { opacity: 0; } 42%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+@keyframes p-last { 0%, 68% { opacity: 0; } 70%, 98% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes p-only { 0%, 40% { opacity: 0; } 42%, 98% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 480px) { .screens::before, .screens::after { aspect-ratio: 800 / 1080; background-image: url("landscape/dawn-phone.webp"); } }
 @media (prefers-color-scheme: light) {
   .screens { --p-ink: #eef3fb; --p-card: rgb(190 214 245 / 0.2); --p-on: #3fe0bd; }
