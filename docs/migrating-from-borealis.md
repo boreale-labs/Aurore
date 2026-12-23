@@ -65,7 +65,7 @@ Most apps build and run unchanged. What to look at after the move:
 | **Pictures** larger than 4096×4096 pixels (or 16384 on a side) are refused before they are decoded | Large backgrounds; scale them down beforehand |
 | **Focus**: a hidden box gives no focus, a destroyed view is forgotten as the focus | Screens that relied on focusing a hidden view |
 
-The README's [*Every change and its API*](../README.md#-what-aurore-adds) lists the rest: new views, styles per state, the inspector, hot reload, the test harness.
+[*Every change and its API*](changes.md) lists the rest: new views, styles per state, the inspector, hot reload, the test harness.
 
 ## 6. The names
 
