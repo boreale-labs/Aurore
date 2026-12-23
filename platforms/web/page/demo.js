@@ -6,17 +6,18 @@
 // demo) in the canvas with the settings of the address, gives it an
 // on-screen pad and the tools under the screen.
 //
-// - The address says the settings: ?simulate=3ds (a console drawn around
+// - The address says the settings: ?look=boreale (a profile: --profile;
+//   Horizon when nothing is asked for), ?simulate=3ds (a console drawn around
 //   the screen, AURORE_SIMULATE), ?theme=winter (a theme folder or file of
 //   the demo's resources, or a preset: -t), ?lang=fr (AURORE_LANG) and
 //   ?variant=light (the page's theme, and the demo's light or dark one:
-//   AURORE_THEME). The side panel changes the first two; **Apply** loads
+//   AURORE_THEME). The side panel changes the first three; **Apply** loads
 //   the page again with them, the demo starting over.
 // - The page is in the consoles' 15 languages (i18n/<code>.json, English
 //   underneath), the browser's unless the address says `lang=`; the header's
 //   language menu is the website's.
-// - Its theme is dark by default; the header chooses Auto (the browser's) or
-//   Light instead, kept for the next visits. The demo reads its own at start:
+// - Its theme is the system's by default, as the website's; the header
+//   chooses Light or Dark instead, kept for the next visits. The demo reads its own at start:
 //   when the page's changes, the page offers to start it again.
 // - <body data-demo> says where it is: loading, running, ready or error
 //   (tools/ci/web_smoke.py waits on it).
@@ -38,12 +39,17 @@ const flag = (code) => [...(FLAGS[code] || '')].map((c) => String.fromCodePoint(
 // The website's folder of each language (tools/site/build_site.py's LANGUAGES).
 const folder = (code) => (code === 'en-US' ? '' : `${code.toLowerCase()}/`);
 const VARIANTS = ['auto', 'light', 'dark'];
-const DEFAULT_VARIANT = 'dark';
+const DEFAULT_VARIANT = 'auto';
 // The consoles of examples/demo/src/simulation.cpp, the desktop's window first.
 const DEVICES = ['desktop', 'switch', 'vita', 'ps4', '3ds', 'phone'];
 const DEVICE_NAMES = { switch: 'Switch', vita: 'PS Vita', ps4: 'PS4', '3ds': 'New 3DS' };
 // The settings the panel changes, as the address names them.
-const FIELDS = ['simulate', 'theme'];
+const FIELDS = ['look', 'simulate', 'theme'];
+// The demo opens in Horizon. A simulated console and a theme show another of
+// its looks: the console's own, and Cadran, which the theme is written for.
+const defaultLook = (values) => (values.get('simulate') || values.get('theme') ? 'boreale' : 'horizon');
+// What to try first, one press each: its texts are try_<id> and try_<id>_text.
+const TRY = { components: { look: 'boreale' }, '3ds': { simulate: '3ds' }, vita: { simulate: 'vita' }, winter: { theme: 'winter' } };
 const REPO = 'boreale-labs/Aurore';
 
 const $ = (id) => document.getElementById(id);
@@ -182,6 +188,8 @@ function showVariant() {
   const effective = effectiveVariant(chosenVariant());
   document.documentElement.dataset.themeChoice = chosenVariant();
   document.documentElement.dataset.theme = effective;
+  // The browser's bar: the top of the sky (simulator.css' --sky-1).
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effective === 'light' ? '#bcd5f2' : '#081020');
   // Started with the other one (Auto following a change of the system's):
   // the demo reads its theme at start, so offer to start it again.
   $('variant-notice').hidden = !started || effective === startVariant;
@@ -208,41 +216,22 @@ function chooseVariant(choice) {
 // folders): its home, and the header's links as on the website.
 // A link to another of Boréale's sites says where the visit comes from, for
 // Umami (workbench's "Mesure d'audience"); the demo is part of aurore.boreale.dev.
-const SITE_TAGS = 'utm_source=aurore&utm_medium=nav';
+const SITE_TAGS = 'utm_source=aurore&utm_medium=footer';
 
 function homeLinks() {
   const home = `../${folder(language)}`;
-  $('home-link').href = home;
-  $('nav-features').href = `${home}#features`;
-  $('nav-docs').href = `${home}docs/getting-started/`;
-  // Boréale's other sites, in the page's language (the same folders).
-  for (const link of document.querySelectorAll('#sites [data-site]')) link.href = `${link.dataset.site}${folder(language)}?${SITE_TAGS}`;
+  $('home-link').href = $('nav-home').href = home;
+  $('nav-docs').href = $('foot-start').href = `${home}docs/getting-started/`;
+  // Boréale's sites, in the page's language (boreale-site's sites.js).
+  BorealeSites.fill($('sites'), { here: 'aurore', language, home });
   // The privacy and legal notice, boreale.dev's, in the same folder.
   $('legal-link').href = `https://boreale.dev/${folder(language)}legal/?${SITE_TAGS}`;
-  $('sites-button').setAttribute('aria-label', `Aurore · ${t('sites_label')}`);
-}
-
-// Boréale's site switcher: the menu of the four sites opens under the name, as
-// on the website (boreale-site's boreale.js). Without
-// popovers (an old browser), the menu stays closed.
-function setUpSites() {
-  const menu = $('sites');
-  const anchor = menu.closest('.switcher');
-  if (!menu.showPopover) return;
-  menu.addEventListener('beforetoggle', (event) => {
-    if (event.newState !== 'open') return;
-    const box = anchor.getBoundingClientRect();
-    const screen = document.documentElement.clientWidth;
-    const width = Math.min(400, screen - 24); // demo.css' width
-    menu.style.top = `${box.bottom + window.scrollY + 6}px`;
-    menu.style.left = `${Math.max(12, Math.min(box.left, screen - width - 12)) + window.scrollX}px`;
-  });
 }
 
 // The header's languages, as on the website: a button with the page's flag
 // and name (its code on a phone), and under it their menu (a popover: the
 // browser closes it on Esc or a click elsewhere, and gives the focus back to
-// the button), each with its flag, the page's marked. Each is a link to
+// the button; boreale-site's boreale.js opens it under the button), each with its flag, the page's marked. Each is a link to
 // this page in it (the address' settings kept), the demo starting again in
 // it; the arrows move through them.
 function setUpLanguages() {
@@ -263,12 +252,6 @@ function setUpLanguages() {
     if (event.newState !== 'open') return;
     // The settings as they are now (the theme): the links follow.
     for (const link of links) link.href = linkFor(values(link.dataset.lang));
-    // Under the button, its right edge on the button's, within the screen.
-    const box = button.getBoundingClientRect();
-    const screen = document.documentElement.clientWidth;
-    const width = Math.min(460, screen - 24); // demo.css' width
-    menu.style.top = `${box.bottom + window.scrollY + 6}px`;
-    menu.style.right = `${Math.max(12, Math.min(screen - box.right, screen - width - 12))}px`;
     requestAnimationFrame(() => inUse().scrollIntoView({ block: 'nearest' }));
   });
   // The arrows: down (or up) on the button opens the menu at the language in
@@ -293,7 +276,6 @@ function setUpLanguages() {
 }
 
 function setUpHeader() {
-  setUpSites();
   setUpLanguages();
   const variant = $('variant-select');
   for (const choice of VARIANTS) variant.append(el('option', { value: choice, text: t(`variant_${choice}`) }));
@@ -323,18 +305,22 @@ async function showBuild() {
 function setUpPanel() {
   const layout = document.querySelector('.layout');
   const toggle = $('panel-toggle');
-  const show = (on) => {
-    layout.classList.toggle('no-panel', !on);
-    toggle.setAttribute('aria-expanded', String(on));
-    try { localStorage.setItem('aurore-panel', on ? '1' : '0'); } catch { /* storage refused */ }
+  const narrow = matchMedia('(max-width: 900px)');
+  const show = (open) => {
+    layout.classList.toggle('with-panel', open);
+    toggle.setAttribute('aria-expanded', String(open));
   };
+  // Closed at first: the demo, not its settings. Left open, it is on the next
+  // visit too, where it is beside the screen (Apply loads the page again).
   let kept = null;
   try { kept = localStorage.getItem('aurore-panel'); } catch { /* storage refused */ }
-  show(kept !== '0');
+  show(kept === '1' && !narrow.matches);
   toggle.addEventListener('click', () => {
-    // Narrow, the panel is under the screen: the button goes there.
-    if (matchMedia('(max-width: 900px)').matches) { $('panel').scrollIntoView({ behavior: 'smooth' }); return; }
-    show(layout.classList.contains('no-panel'));
+    const open = !layout.classList.contains('with-panel');
+    show(open);
+    try { localStorage.setItem('aurore-panel', open ? '1' : '0'); } catch { /* storage refused */ }
+    if (open && narrow.matches) $('panel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (!open) canvas.focus();
   });
 
   // The tabs: the settings, the demo's log.
@@ -361,13 +347,17 @@ function setUpPanel() {
   for (const id of DEVICES) simulate.append(el('option', { value: id === 'desktop' ? '' : id, text: DEVICE_NAMES[id] ?? t(`simulate_${id}`) }));
   for (const name of FIELDS) {
     const field = $(name);
-    field.value = current.get(name) ?? '';
+    field.value = shown(name);
     // One the list does not have (a newer build's): the default, and noted.
     if (current.get(name) && field.value !== current.get(name)) {
-      field.value = '';
+      field.value = name === 'look' ? defaultLook(current) : '';
       log(`${name}=${current.get(name)}: not one of this page's, left out`, true);
     }
-    field.addEventListener('change', markChanges);
+    field.addEventListener('change', () => {
+      // The look follows the console and the theme, unless one was asked for.
+      if (name !== 'look' && !current.get('look')) $('look').value = defaultLook(new URLSearchParams({ simulate: $('simulate').value, theme: $('theme').value }));
+      markChanges();
+    });
   }
   $('apply').addEventListener('click', () => apply(formValues()));
   $('copy').addEventListener('click', async () => {
@@ -375,10 +365,13 @@ function setUpPanel() {
     try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { prompt(t('copy'), link); }
   });
   $('reset').addEventListener('click', () => {
-    for (const name of FIELDS) $(name).value = '';
+    for (const name of FIELDS) $(name).value = name === 'look' ? 'horizon' : '';
     markChanges();
   });
 }
+
+// What a field says for the address the page was opened with.
+const shown = (name) => current.get(name) ?? (name === 'look' ? defaultLook(current) : '');
 
 // The address with the panel's settings in it.
 function formValues() {
@@ -387,14 +380,28 @@ function formValues() {
     const value = $(name).value;
     if (value) values.set(name, value); else values.delete(name);
   }
+  if (values.get('look') === defaultLook(values)) values.delete('look');
   return values;
+}
+
+// What to try first: each a link to this page (the language and the theme
+// kept), the one open marked.
+function buildTry() {
+  $('try').replaceChildren(...Object.entries(TRY).map(([id, settings]) => {
+    const values = new URLSearchParams(current);
+    for (const name of FIELDS) values.delete(name);
+    const open = FIELDS.every((name) => (settings[name] ?? '') === (current.get(name) ?? ''));
+    for (const [name, value] of Object.entries(settings)) values.set(name, value);
+    return el('li', {}, el('a', { href: linkFor(values), 'aria-current': open ? 'true' : false },
+      el('strong', { text: t(`try_${id}`) }), el('small', { text: t(`try_${id}_text`) })));
+  }));
 }
 
 // What the panel changed and Apply would start: shown on the field and the button.
 function markChanges() {
   let changed = false;
   for (const name of FIELDS) {
-    const differs = ($(name).value || '') !== (current.get(name) ?? '');
+    const differs = $(name).value !== shown(name);
     $(`field-${name}`).classList.toggle('changed', differs);
     changed ||= differs;
   }
@@ -481,6 +488,9 @@ function start() {
     args.push('-t', file ? `/app/resources/${file}` : theme.value);
   }
   const simulate = $('simulate').value;
+  // A simulated console wears its platform's own profile.
+  const look = $('look').value;
+  if (look !== 'boreale') args.push('--profile', look);
   log(`settings: ${current.toString() || '(defaults)'}; language ${language}, theme ${startVariant}`);
   showStatus(t('downloading'));
   window.Module = {
@@ -635,16 +645,16 @@ function report(build) {
   el('a', { href: url(lines), target: '_blank', rel: 'noopener' }).click();
 }
 
-// The tools under the screen: in a row where there is room, behind a
-// button on a phone (closed again once one is used).
+// The tools' menu: closed again once one is used, by a click elsewhere or Esc.
 function setUpTools(build) {
   const tools = $('tools');
-  const narrow = matchMedia('(max-width: 600px)');
-  const fit = () => { tools.open = !narrow.matches; };
-  fit();
-  narrow.addEventListener('change', fit);
-  tools.querySelector('.tool-list').addEventListener('click', (e) => {
-    if (narrow.matches && e.target.closest('button')) tools.open = false;
+  const close = () => { tools.open = false; };
+  tools.querySelector('.tool-list').addEventListener('click', (e) => { if (e.target.closest('button') && e.target.id !== 'record') close(); });
+  document.addEventListener('pointerdown', (e) => { if (!tools.contains(e.target)) close(); });
+  tools.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !tools.open) return;
+    close();
+    tools.querySelector('summary').focus();
   });
   $('shot').addEventListener('click', screenshot);
   if (window.MediaRecorder && canvas.captureStream) {
@@ -657,6 +667,7 @@ function setUpTools(build) {
 // ---- Start ------------------------------------------------------------
 
 async function main() {
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   language = consoleLanguage(current.get('lang')) ?? browserLanguage();
   showVariant();
   await loadTexts(language);
@@ -664,6 +675,7 @@ async function main() {
   homeLinks();
   setUpHeader();
   setUpPanel();
+  buildTry();
   setUpPad();
   setUpFullscreen();
   setUpTools(showBuild());

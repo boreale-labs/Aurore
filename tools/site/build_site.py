@@ -349,7 +349,7 @@ def home_title(t):
 
 
 def page(t, lang, to_root, path, title, body, description=None, home=False, structured=(), indexed=True,
-         markdown_url=None):
+         markdown_url=None, lost=""):
     """A whole page: `path` is its place under the language's folder ('' or
     'docs/x/'), `body` what stands under the sky and the rest, or one text
     whose title is taken out of it (opening())."""
@@ -364,7 +364,8 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
         head.append(f'<link rel="alternate" type="text/markdown" href="{markdown_url}">')
     if NOINDEX or not indexed:
         head.append('<meta name="robots" content="noindex">')
-    first_visit = " data-first-visit" if home and lang == "en-US" else ""
+    # The root's 404.html (`lost`, the site's path) sends to its language's.
+    first_visit = " data-first-visit" if home and lang == "en-US" else f' data-lost="{lost}"' if lost else ""
     base = f"{to_root}{boreale.folder(lang)}"
     demo = ("nav_demo", f"{to_root}demo/{demo_query(lang)}") if DEMO_DIR else None
     here = "nav_api" if path.startswith("api/") else "nav_docs" if path.startswith("docs/") else None
@@ -1241,19 +1242,20 @@ def main():
     at_root = urlsplit(SITE_URL).path == "/"
     if at_root:
         write(out, "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n")
-    # 404.html, served at any address: its links start from the site's root,
-    # every language in it, boreale-site's lang.js shows the address', else
-    # the one chosen, else the browser's.
+    # The root's 404.html, the English one, served at any address: its links
+    # start from the site's root, and boreale-site's lang.js sends to the
+    # 404.html of the address' language, else of the one chosen, else of the
+    # browser's.
     root_path = urlsplit(SITE_URL).path
-    blocks = []
     for lang, folder, _, _ in LANGUAGES:
-        tl = Texts(lang)
-        blocks.append(f'<div class="not-found" lang="{boreale.html_lang(lang)}" data-lang="{lang}"{" hidden" if lang != "en-US" else ""}>'
-                      f'<h1>{tl("not_found_title")}</h1><p class="lede">{tl("not_found_text")}</p>'
-                      f'<p class="actions"><a class="button primary" href="{root_path}{f"{folder}/" if folder else ""}">{tl("home")}</a> '
-                      f'<a class="button" href="{root_path}{f"{folder}/" if folder else ""}docs/getting-started/">{tl("docs_title")}</a></p></div>')
-    write(out, "404.html", page(t, "en-US", root_path, "", f"{t.plain('not_found_title')} · Aurore",
-                                ('  <div class="hero hero-inner lost">\n' + "\n".join(blocks) + "\n  </div>", ""), indexed=False))
+        t = Texts(lang)
+        base = f"{folder}/" if folder else ""
+        block = (f'<h1>{t("not_found_title")}</h1><p class="lede">{t("not_found_text")}</p>'
+                 f'<p class="actions"><a class="button primary" href="{root_path}{base}">{t("home")}</a> '
+                 f'<a class="button" href="{root_path}{base}docs/getting-started/">{t("docs_title")}</a></p>')
+        write(out, f"{base}404.html", page(t, lang, root_path, "", f"{t.plain('not_found_title')} · Aurore",
+                                           ('  <div class="hero hero-inner lost">\n' + block + "\n  </div>", ""), indexed=False,
+                                           lost="" if folder else root_path))
     write(out, "manifest.webmanifest", json.dumps({
         "name": "Aurore", "short_name": "Aurore", "start_url": "./", "scope": "./", "display": "browser",
         "background_color": "#0b1424", "theme_color": "#0b1424",
