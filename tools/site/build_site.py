@@ -15,8 +15,8 @@ others each in its folder (/fr/, /de/, /zh-hant/…).
   docs and to the README become the site's pages, any other file of the
   repository links to GitHub, and GitHub's `> [!NOTE]` blocks become callouts.
   Each page is published in Markdown next to it too, listed in llms.txt.
-- The screenshots are the README's (.github/readme/), the preview image and
-  the icon Aurore's own (.github/branding/).
+- The home page's pictures are site/assets/shots/ (tools/site/shots.py), the
+  documentation's the README's (.github/readme/), the preview image and the icon Aurore's own (.github/branding/).
 - SITE_API names a folder holding the API reference tools/site/build_api.py
   built (from Doxygen's XML): it is published in /api/, and the pages
   link to it. Without it, they do not.
@@ -51,7 +51,8 @@ import stack as under_the_hood  # noqa: E402 (tools/ci/stack.py: the versions an
 # audience (Umami), the common texts and assets.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "library", "boreale-site"))
 import boreale_site as boreale  # noqa: E402
-from boreale_site import LANGUAGES, OG_LOCALES, UMAMI_GATEWAY  # noqa: E402
+from boreale_site import LANGUAGES, OG_LOCALES, UMAMI_GATEWAY, landscape  # noqa: E402
+import place  # noqa: E402 (tools/site/place.py: the home page's scene)
 
 REPO_URL = "https://github.com/boreale-labs/Aurore"
 AURORE = boreale.Site("aurore", os.environ.get("SITE_URL"))
@@ -75,88 +76,42 @@ DOCS = [
     ("styles", "guides", "Styles"),
     ("safe-areas", "guides", "Safe areas"),
     ("components", "guides", "Components"),
+    ("profiles", "guides", "Platform profiles"),
     ("xml-attributes", "reference", "XML attributes"),
     ("input", "reference", "Keyboard and mouse"),
     ("fonts", "reference", "Fonts"),
     ("environment", "reference", "Environment variables"),
+    ("hooks", "reference", "Hooks"),
     ("testing", "tools", "Testing"),
     ("inspector", "tools", "Inspector"),
     ("hot_reload", "tools", "Hot reload"),
+    ("reference-bench", "tools", "The pixel bench"),
     ("overlay", "tools", "Overlay (design note)"),
 ]
 GROUPS = ["start", "guides", "reference", "tools"]
-# The gallery, the README's screenshots (.github/readme/<name>.png, 1280x720).
-SHOTS = ["cadran", "sheet", "picker", "checklist", "markdown", "components",
-         "winter", "prism", "aurora", "palettes", "light", "french"]
+# The home page's pictures (site/assets/shots/, drawn by tools/site/shots.py).
+# The demo's library in four looks, each by day and by night: the name, its
+# theme file (None: Cadran, the demo's own).
+LOOKS = [("Cadran", None), ("Winter", "@res/themes/winter/theme.theme"), ("Prism", "@res/themes/prism/theme.theme"),
+         ("Aurora", "@res/themes/aurora/theme.theme")]
+# One screen in the platform profiles (docs/profiles.md): the id, the name.
+SYSTEMS = [("windows", "Windows"), ("gnome", "GNOME"), ("kde", "KDE"), ("android", "Android"), ("boreale", "Cadran")]
 # The demo on each simulated console (docs/platforms.md, Simulated platforms):
-# .github/readme/console-<id>.png, made by capture.sh; the name, the screen
-CONSOLES = [("switch", "Switch", "1280 × 720"), ("vita", "PS Vita", "960 × 544"),
-            ("ps4", "PS4", "1920 × 1080"), ("3ds", "New 3DS", "320 × 240 + 400 × 240"),
+# the id, the name (None: the catalog's), the screen.
+CONSOLES = [("3ds", "New 3DS", "320 × 240 + 400 × 240"), ("ps4", "PS4", "1920 × 1080"),
+            ("switch", "Nintendo Switch", "1280 × 720"), ("vita", "PS Vita", "960 × 544"),
             ("phone", None, "1600 × 720")]
-FEATURES = ["controllers", "layout", "graphics", "components", "themes", "languages", "tools", "toolbox"]
-ADDS = ["themes", "styles", "views", "layout", "text", "focus", "platforms", "speed"]
 PLATFORMS = ["Nintendo Switch", "Android", "iOS", "Windows", "macOS", "Linux", "PS4", "PS Vita", "New 3DS", "Browser"]
-MADE_WITH = [
-    ("PlayGuard", "https://github.com/boreale-labs/PlayGuard", "playguard"),
-    ("Pulka", "https://github.com/boreale-labs/Pulka", "pulka"),
-    ("Moonlight-Switch", "https://github.com/XITRIX/Moonlight-Switch", "moonlight"),
-    ("wiliwili", "https://github.com/xfangfang/wiliwili", "wiliwili"),
-    ("switchfin", "https://github.com/dragonflylee/switchfin", "switchfin"),
-    ("SimpleModDownloader", "https://github.com/PoloNX/SimpleModDownloader", "smd"),
-]
+MADE_WITH = ["playguard", "pulka"]  # boreale-site's sites.json says their names, addresses and status
 # Only the site's own files, no inline script or style (a <meta>: GitHub
 # Pages sends no headers). connect-src: the documentation's search index, and
 # Umami, which counts the audience (boreale-site's UMAMI_WEBSITE).
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
        f"connect-src 'self' {UMAMI_GATEWAY}; manifest-src 'self'; base-uri 'none'; form-action 'none'")
-# Each feature's icon: a line drawing on a 24px grid, in the text's colour.
-ICONS = {
-    "controllers": '<path d="M7 9v4M5 11h4"/><circle cx="15.5" cy="10" r=".8"/><circle cx="17.5" cy="12.5" r=".8"/>'
-                   '<path d="M7.5 6h9a4.5 4.5 0 0 1 4.4 5.5l-1 4.5a2.5 2.5 0 0 1-4.3 1L14 15h-4l-1.6 2a2.5 2.5 0 0 1-4.3-1l-1-4.5A4.5 4.5 0 0 1 7.5 6z"/>',
-    "layout": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M9 12h12"/>',
-    "graphics": '<path d="M4 20c4-1 6-4 7-8s4-7 9-8"/><circle cx="4" cy="20" r="1.5"/><circle cx="20" cy="4" r="1.5"/>'
-                '<path d="M11 12h6"/><circle cx="17" cy="12" r="1"/>',
-    "components": '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>'
-                  '<rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-    "themes": '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/>'
-              '<circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
-    "languages": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/>',
-    "tools": '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
-    "toolbox": '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/>',
-    # The page on borealis' (vs_body()): Cadran's dial, the styles' sliders,
-    # accessibility's figure, the harness' flask, the density's lines.
-    "cadran": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
-    "styles": '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/>'
-              '<circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
-    "a11y": '<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5 12 10l7-1.5M12 10v5M12 15l-3.5 6M12 15l3.5 6"/>',
-    "test": '<path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/>',
-    "density": '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7.5 8h9M7.5 12h9M7.5 16h9"/>',
-}
-
 # The README's sections (GitHub's anchors) and the home page's that say the same.
-README_SECTIONS = {"-features": "features", "-what-aurore-adds": "adds", "-use-it-in-your-project": "start",
-                   "-build-the-demo": "start", "-documentation": "docs", "-made-with-borealis": "made"}
+README_SECTIONS = {"-features": "tools", "-use-it-in-your-project": "start", "-made-with-borealis": "made"}
 
 ROOT = "."
-
-
-# The console's two sides around the hero's screen (site.css's .device): a
-# stick and a cross on the left, the four buttons and a stick on the right;
-# a handheld of our own, no maker's. The same on Boréale's four sites.
-DEVICE_GRIPS = (
-    '<svg class="grip grip-l" viewBox="0 0 140 470" aria-hidden="true">'
-    '<path d="M86 44h20"/><circle class="stick" cx="70" cy="128" r="34"/><circle class="cap" cx="70" cy="128" r="22"/>'
-    '<circle cx="70" cy="262" r="12"/><circle cx="70" cy="330" r="12"/><circle cx="36" cy="296" r="12"/><circle cx="104" cy="296" r="12"/></svg>'
-    '<svg class="grip grip-r" viewBox="0 0 140 470" aria-hidden="true">'
-    '<path d="M34 44h20M44 34v20"/><circle cx="70" cy="92" r="12"/><circle cx="70" cy="160" r="12"/><circle cx="36" cy="126" r="12"/><circle cx="104" cy="126" r="12"/>'
-    '<circle class="stick" cx="70" cy="300" r="34"/><circle class="cap" cx="70" cy="300" r="22"/></svg>')
-
-
-
-
-def icon(name):
-    return (f'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
-            f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>')
 
 
 def read(*parts):
@@ -186,16 +141,6 @@ class Texts:
     def plain(self, key):
         """The text without its markup, for an attribute or a title."""
         return html.unescape(re.sub(r"<[^>]+>", "", self(key)))
-
-
-SUN_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>')
-
-
-def reading_toggle(t):
-    """The documentation on a light ground or on the night (site.js, kept as
-    aurore-reading; reading.js sets it before the first paint)."""
-    return (f'<button class="reading-toggle" type="button" aria-pressed="false" aria-label="{t.plain("reading_light")}">'
-            f'{SUN_ICON}<span>{t("reading_light")}</span></button>')
 
 
 def punctuation(lang, mark):
@@ -332,6 +277,10 @@ def render_doc(page_name, lang, to_root, assets):
     body = re.sub(r"<h1[^>]*>.*?</h1>", "", body, count=1, flags=re.S)
     body = alerts(rewrite_links(body, source, lang, to_root, assets))
     body = highlight_blocks(body)
+    # An anchor of the text's own, for GitHub, where the heading has the same.
+    body = re.sub(r'<p><a id="([^"]+)"></a></p>\n(?=<h\d id="\1")', "", body)
+    # An option in a line of text stays with its hyphen.
+    body = re.sub(r"(?<!<pre>)<code>(-{1,2}\w)", r'<code><span class="nb">\1</span>', body)
     # A wide table scrolls on its own, not the page.
     body = body.replace("<table>", '<div class="table" tabindex="0"><table>').replace("</table>", "</table></div>")
     return title, body, md.toc_tokens
@@ -376,9 +325,31 @@ def json_ld(data):
     return f'<script type="application/ld+json">\n{text}\n</script>\n'
 
 
+def nav(t, lang, to_root):
+    """The header's links, in the home page's order: [(key, address)]."""
+    base = f"{to_root}{boreale.folder(lang)}"
+    links = [("nav_code", f"{base}#code"), ("nav_looks", f"{base}#looks"), ("nav_screens", f"{base}#screens"),
+             ("nav_docs", f"{base}docs/getting-started/")]
+    # The API's link is there when the API reference is built
+    return links + ([("nav_api", f"{to_root}api/")] if API_DIR else [])
+
+
+def opening(body):
+    """A page of the documentation or of the API in two: its title (with the
+    line over it and the one under it, the API's), which stands under the
+    sky, and the rest."""
+    m = re.search(r'(?:<p class="api-eyebrow">(?:(?!</p>).)*</p>\s*)?<h1[^>]*>.*?</h1>(?:\s*<p class="lede">.*?</p>)?', body, re.S)
+    if not m:
+        return "", body
+    head = f'  <section class="hero hero-inner" lang="en">\n    {m.group(0)}\n  </section>'
+    return head, body[:m.start()] + body[m.end():]
+
+
 def page(t, lang, to_root, path, title, body, description=None, home=False, structured=(), indexed=True,
-         markdown_url=None, lost=False, night=False):
-    """A whole page: `path` is its place under the language's folder ('' or 'docs/x/')."""
+         markdown_url=None):
+    """A whole page: `path` is its place under the language's folder ('' or
+    'docs/x/'), `body` what stands under the sky and the rest, or one text
+    whose title is taken out of it (opening())."""
     hl = boreale.html_lang(lang)
     description = description or t.plain("meta_description")
     full_title = title or f"Aurore — {t.plain('hero_title_plain')}"
@@ -392,43 +363,16 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
         head.append('<meta name="robots" content="noindex">')
     first_visit = " data-first-visit" if home and lang == "en-US" else ""
     base = f"{to_root}{boreale.folder(lang)}"
-    # The header's links (boreale-site's chrome): the demo is its call to
-    # action, the API's link is there when the API reference is built.
-    nav_links = [("nav_features", f"{base}#features"), ("nav_docs", f"{base}docs/getting-started/"),
-                 ("nav_borealis", f"{base}borealis/")]
-    if API_DIR:
-        nav_links.append(("nav_api", f"{to_root}api/"))
     demo = ("nav_demo", f"{to_root}demo/{demo_query(lang)}") if DEMO_DIR else None
-    here = "nav_api" if path.startswith("api/") else "nav_borealis" if path == "borealis/" else None
-    # The aurora behind the home page's hero, and the page not found's (body
-    # a pair, then: what stands under the sky, and the rest).
-    # The page on borealis (night) stands under it too, the night going on
-    # down the page as the home page's.
-    aurora = home or lost or night
-    hero = body[0] if aurora else ""
-    main = body[1] if aurora else body
-    # A page of the documentation: once the header is scrolled away, a slim
-    # bar at the top with the way home, the page's name, the search and the
-    # light reading (site.js).
-    doc_bar = ""
-    doc_title = re.search(r'<div class="wrap doc">.*?<h1[^>]*>(.*?)</h1>', main, re.S)
-    if doc_title:
-        doc_bar = (f'<div class="doc-bar" hidden><div class="wrap doc-bar-inner">'
-                   f'<a class="doc-bar-home" href="{base}" aria-label="Aurore"><img src="{to_root}assets/marks/aurore.svg" alt="" width="24" height="24"><span>Aurore</span></a>'
-                   f'<span class="doc-bar-title">{doc_title.group(1)}</span>'
-                   f'<button class="doc-bar-search" type="button" aria-label="{t.plain("search_placeholder")}">'
-                   f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'
-                   f'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>'
-                   f'{reading_toggle(t)}</div></div>\n')
-    footer = AURORE.footer(
-        lang, t.texts, to_root,
+    here = "nav_api" if path.startswith("api/") else "nav_docs" if path.startswith("docs/") else None
+    hero, main = opening(body) if isinstance(body, str) else body
+    footer = landscape.footer(
+        AURORE, lang, t.texts, to_root,
         columns=[(t("docs_title"), [(html.escape(n), f"{base}docs/{p}/") for p, g, n in DOCS if g == "start"]
                   + ([(t("api_title"), f"{to_root}api/")] if API_DIR else [])),
                  (t("footer_project"), [("GitHub", REPO_URL), (t("changelog"), f"{base}changelog/"),
-                                        (t("vs_footer"), f"{base}borealis/"),
-                                        (t("footer_contributing"), f"{REPO_URL}/blob/main/CONTRIBUTING.md"),
-                                        (t("footer_issues"), f"{REPO_URL}/issues/new"),
-                                        (t("footer_upstream"), "https://github.com/xfangfang/borealis")])],
+                                        (t("vs_footer"), f"{base}borealis/"), (t("stack_eyebrow"), f"{base}stack/"),
+                                        (t("footer_issues"), f"{REPO_URL}/issues/new")])],
         about=[t("footer_license")], fine=t("footer_nintendo"))
     umami = "" if NOINDEX else AURORE.audience(to_root) + "\n"
     return f"""<!doctype html>
@@ -440,7 +384,7 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <title>{html.escape(full_title)}</title>
 <meta name="description" content="{html.escape(description)}">
-<meta name="theme-color" content="#0b1424">
+{landscape.theme(to_root if home else None)}
 {chr(10).join(head)}
 <link rel="icon" href="{to_root}assets/marks/aurore.svg" type="image/svg+xml">
 <link rel="icon" href="{to_root}assets/icon.png" type="image/png" sizes="256x256">
@@ -451,9 +395,9 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
 <link rel="preload" href="{to_root}assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <script src="{to_root}assets/reading.js"></script>
 <link rel="stylesheet" href="{to_root}assets/boreale.css">
-<link rel="stylesheet" href="{to_root}assets/chrome.css">
+<link rel="stylesheet" href="{to_root}assets/landscape.css">
 <link rel="stylesheet" href="{to_root}assets/site.css">
-<meta property="og:type" content="website">
+{f'<link rel="stylesheet" href="{to_root}assets/place.css">{chr(10)}' if home else ""}<meta property="og:type" content="website">
 <meta property="og:site_name" content="Aurore">
 <meta property="og:title" content="{html.escape(full_title)}">
 <meta property="og:description" content="{html.escape(description)}">
@@ -469,27 +413,23 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
 <script src="{to_root}assets/chrome.js" defer></script>
 <script src="{to_root}assets/site.js" defer></script>
 {umami}</head>
-<body class="reset-margins" data-copy="{t.plain('copy')}" data-copied="{t.plain('copied')}">
+<body data-copy="{t.plain('copy')}" data-copied="{t.plain('copied')}">
 {AURORE.skip(t.texts)}
-{doc_bar}{AURORE.sky(home=aurora, veils=not lost)}
-  {AURORE.header(lang, t.texts, to_root, path, links=nav_links, cta=demo, github=REPO_URL, current=here, home=base, latest=VERSIONS)}
+{landscape.sky() if home else AURORE.sky()}
+  {landscape.header(AURORE, lang, t.texts, to_root, path, links=nav(t, lang, to_root), cta=demo, github=REPO_URL, current=here, home=base, latest=VERSIONS)}
 {hero}
 </div>
 <main id="main">
 {main}
 </main>
 {footer}
-<dialog class="lightbox" aria-label="{t.plain('screens_title')}">
-  <figure><img alt=""><figcaption></figcaption></figure>
-  <button type="button" class="lightbox-close" aria-label="{t.plain('close')}"></button>
-  <button type="button" class="lightbox-prev" aria-label="{t.plain('previous')}"></button>
-  <button type="button" class="lightbox-next" aria-label="{t.plain('next')}"></button>
-</dialog>
 </body>
 </html>
 """
 
 
+# The home page's first screen and its activity; their three texts are the
+# page's, in its language (hello()), as in the picture beside them.
 HELLO_XML = """<!-- resources/xml/activity/hello.xml -->
 <aurore:AppletFrame>
     <aurore:Box
@@ -500,14 +440,14 @@ HELLO_XML = """<!-- resources/xml/activity/hello.xml -->
         gap="20">
 
         <aurore:Label
-            text="@i18n/hello/welcome"
+            text="{welcome}"
             fontSize="24" />
 
         <aurore:Button
             id="hello_button"
             style="primary"
             width="300"
-            text="Say hello" />
+            text="{say}" />
 
     </aurore:Box>
 </aurore:AppletFrame>"""
@@ -523,7 +463,7 @@ class HelloActivity : public aurore::Activity
     void onContentAvailable() override
     {
         button->registerClickAction([](aurore::View*) {
-            aurore::Application::notify("Hello!");
+            aurore::Application::notify("{said}");
             return true;
         });
     }
@@ -532,14 +472,18 @@ class HelloActivity : public aurore::Activity
     AURORE_BIND(aurore::Button, button, "hello_button");
 };"""
 
-DEMO_SH = """git clone --recursive https://github.com/boreale-labs/aurore.git
-cd aurore
-cmake --preset desktop-glfw
-cmake --build --preset desktop-glfw
-./build/desktop-glfw/aurore_demo"""
+SUBMODULE_SH = """git submodule add -b main \\
+  https://github.com/boreale-labs/aurore.git library/aurore
+git submodule update --init --recursive
+cp -r library/aurore/resources resources"""
 
-SUBMODULE_SH = """git submodule add -b main https://github.com/boreale-labs/aurore.git library/aurore
-git submodule update --init --recursive"""
+LINK_CMAKE = """include(library/aurore/library/cmake/commonOption.cmake)
+include(library/aurore/library/cmake/toolchain.cmake)
+project(my_app)
+
+add_subdirectory(library/aurore/library)
+program_target(my_app "src/main.cpp")
+target_link_libraries(my_app PRIVATE Aurore::aurore)"""
 
 
 def code_block(code, lang, label=None, t=None):
@@ -548,53 +492,130 @@ def code_block(code, lang, label=None, t=None):
             f'</figure>')
 
 
-def editor(t):
-    """The home page's screen in XML and its activity in C++, in an editor's
-    window (two tabs, site.js; both blocks one under the other without
-    script), beside the screen they make, drawn in HTML in Aurore's look:
-    the frame's header with the box's title, the label (its translation,
-    @i18n/hello/welcome) and the "Say hello" button, which shows the
-    activity's "Hello!" (site.js)."""
-    panes = []
-    for key, code, lang, name, path in (("xml", HELLO_XML, "xml", "XML", "resources/xml/activity/hello.xml"),
-                                         ("cpp", HELLO_CPP, "cpp", "C++", "hello_activity.hpp")):
-        panes.append(f'<figure class="code editor-pane" id="code-{key}" data-tab="{name}">'
-                     f'<figcaption><span class="pane-name">{t(f"code_{key}")}</span> <span class="pane-file">{path.replace("/", "/<wbr>")}</span></figcaption>'
-                     f'<pre tabindex="0"><code class="language-{lang}">{highlight(code, lang)}</code></pre></figure>')
-    return f"""    <div class="code-pair">
-      <div class="editor">
-        <div class="editor-bar"><span class="editor-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
-        <div class="editor-panes">
-          {panes[0]}
-          {panes[1]}
+def choice(name, label, options, panes, css):
+    """One of several, chosen by a row of names (radio buttons: the arrows go
+    from one to the next, and it works without script): `options` the names,
+    `panes` what each shows, in the same order (site.css's .choice)."""
+    names = "".join(f'<label><input type="radio" name="{name}"{" checked" if i == 0 else ""}><span>{option}</span></label>'
+                    for i, option in enumerate(options))
+    return (f'<div class="choice {css}">\n      <div class="choice-bar" role="radiogroup" aria-label="{label}">{names}</div>\n'
+            f'      <div class="choice-panes">\n        ' + "\n        ".join(panes) + "\n      </div>\n    </div>")
+
+
+def picture(light, dark, alt, width, height, css=""):
+    """A picture alone, the visitor's theme's (landscape.shot() without its frame)."""
+    source = f'<source media="(prefers-color-scheme: dark)" srcset="{dark}">' if dark else ""
+    return (f'<picture{f" class={css}" if css else ""}>{source}<img src="{light}" alt="{html.escape(alt)}" width="{width}" height="{height}" '
+            f'loading="lazy" decoding="async"></picture>')
+
+
+def shot_size(name):
+    """A picture of site/assets/shots/, its width and height, read from its header (lossy WebP)."""
+    with open(os.path.join(ROOT, "site", "assets", "shots", f"{name}.webp"), "rb") as f:
+        head = f.read(30)
+    return int.from_bytes(head[26:28], "little") & 0x3fff, int.from_bytes(head[28:30], "little") & 0x3fff
+
+
+def hello(code, t):
+    """HELLO_XML or HELLO_CPP with its texts in the page's language."""
+    for text in ("welcome", "say", "said"):
+        code = code.replace(f"{{{text}}}", t.plain(f"shot_hello_{text}"))
+    return code
+
+
+def code_section(t, lang, to_root):
+    """A screen in XML and its activity, beside the screen they draw: a real
+    picture of it, whose button, pressed, shows what the activity answers."""
+    base, shots = f"{to_root}{boreale.folder(lang)}", f"{to_root}assets/shots/hello/{lang}"
+    panes = [f'<pre tabindex="0"><code class="language-{kind}">{highlight(hello(code, t), kind)}</code></pre>'
+             for code, kind in ((HELLO_XML, "xml"), (HELLO_CPP, "cpp"))]
+    size = shot_size(f"hello/{lang}-dark")
+    return f"""  <section class="section" id="code">
+    <div class="section-head">
+      <h2>{t("code_title")}</h2>
+      <p>{t("code_text")}</p>
+    </div>
+    <div class="code-pair">
+      {choice("file", t.plain("nav_code"), [f"{t('code_xml')} <small>XML</small>", f"{t('code_cpp')} <small>C++</small>"], panes, "editor")}
+      <figure class="result">
+        <div class="shot-frame">
+          {picture(f"{shots}-light.webp", f"{shots}-dark.webp", t.plain("code_alt"), *size)}
+          {picture(f"{shots}-light-said.webp", f"{shots}-dark-said.webp", t.plain("shot_hello_said"), *size, css="said")}
         </div>
-      </div>
-      <figure class="preview">
-        <figcaption class="preview-bar">{t("code_result")}</figcaption>
-        <div class="preview-stage">
-          <div class="preview-screen">
-            <p class="preview-head">Hello</p>
-            <div class="preview-body">
-              <p class="preview-label">{t("code_welcome")}</p>
-              <button class="preview-button" type="button" data-notice="Hello!">Say hello</button>
-            </div>
-            <p class="preview-notice" role="status"></p>
-            <p class="preview-foot"><span class="preview-key" aria-hidden="true">B</span> {t("code_back")}</p>
-          </div>
-        </div>
+        <figcaption>{t("code_result")} <button class="button press" type="button" hidden>{t("code_press")}</button></figcaption>
+        <p class="sr" role="status" data-said="{t.plain("shot_hello_said")}"></p>
       </figure>
-    </div>"""
+    </div>
+    <p class="more"><a href="{base}docs/getting-started/#3-a-screen-from-xml-3-minutes">{t("code_link")}</a></p>
+  </section>"""
 
 
-def release_pill(t, base):
-    """The latest release and its date over the home page's title, its notes
-    (PlayGuard's pill); before the first, that the submodule follows main."""
-    found = releases()
-    if not found:
-        return f'<p class="pill-eyebrow"><span>{t("release_pill_none")}</span></p>'
-    version, date, _ = found[0]
-    return (f'<p class="pill-eyebrow"><a href="{base}changelog/#v{version}">v{version} '
-            f'· <time datetime="{date}">{boreale.day(datetime.date.fromisoformat(date), t.lang)}</time></a></p>')
+def looks_section(t, lang, to_root):
+    """The demo's library in several themes."""
+    panes = []
+    for name, _ in LOOKS:
+        shot = f"looks/{lang}-{name.lower()}"
+        panes.append(picture(f"{to_root}assets/shots/{shot}-light.webp", f"{to_root}assets/shots/{shot}-dark.webp",
+                             t.plain("looks_alt").replace("{theme}", name), *shot_size(f"{shot}-light")))
+    return f"""  <section class="section" id="looks">
+    <div class="section-head">
+      <h2>{t("looks_title")}</h2>
+      <p>{t("looks_text")}</p>
+    </div>
+    {choice("look", t.plain("looks_label"), [name for name, _ in LOOKS], panes, "looks")}
+    <p class="more"><a href="{to_root}{boreale.folder(lang)}docs/themes/">{t("looks_link")}</a></p>
+  </section>"""
+
+
+def native_section(t, lang, to_root):
+    """One screen in each platform profile, on a computer and on a phone."""
+    panes = []
+    for key, name in SYSTEMS:
+        at = f"{to_root}assets/shots/native/{lang}-{key}"
+        alt = t.plain("native_alt").replace("{system}", name)
+        panes.append('<div class="pair">'
+                     + picture(f"{at}-light.webp", f"{at}-dark.webp", "", *shot_size(f"native/{lang}-{key}-dark"), css="desk")
+                     + picture(f"{at}-light-phone.webp", f"{at}-dark-phone.webp", alt, *shot_size(f"native/{lang}-{key}-dark-phone"), css="hand")
+                     + "</div>")
+    return f"""  <section class="section" id="native">
+    <div class="section-head">
+      <h2>{t("native_title")}</h2>
+      <p>{t("native_text")}</p>
+      <p class="soon">{t("native_soon")}</p>
+    </div>
+    {choice("system", t.plain("native_label"), [name for _, name in SYSTEMS], panes, "native")}
+    <p class="more"><a href="{to_root}{boreale.folder(lang)}docs/profiles/">{t("native_link")}</a></p>
+  </section>"""
+
+
+def screens_section(t, lang, to_root):
+    """The demo on each simulated console."""
+    items = []
+    for key, name, screen in CONSOLES:
+        label = name or t.plain(f"console_{key}")
+        alt = t.plain("console_alt").replace("{console}", label)
+        items.append(f'      <li class="on-{key}">'
+                     + picture(f"{to_root}assets/shots/consoles/{key}.webp", None, alt, *shot_size(f"consoles/{key}"))
+                     + f'<p><strong>{html.escape(label)}</strong> <span>{screen.replace(" × ", "&nbsp;×&nbsp;")}</span></p></li>')
+    base = f"{to_root}{boreale.folder(lang)}"
+    return f"""  <section class="section" id="screens">
+    <div class="section-head">
+      <h2>{t("screens_title")}</h2>
+      <p>{t("screens_text")}</p>
+    </div>
+    <ul class="consoles">
+{chr(10).join(items)}
+    </ul>
+    <p class="more"><a href="{base}docs/platforms/#simulated-platforms">{t("consoles_link")}</a></p>
+  </section>"""
+
+
+def release_line(t, base):
+    """The latest release and its date, under the home page's buttons."""
+    version, date, _ = releases()[0]
+    text = t("hero_status").replace("{version}", version).replace(
+        "{date}", f'<time datetime="{date}">{boreale.day(datetime.date.fromisoformat(date), t.lang)}</time>')
+    return f'<small><a href="{base}changelog/#v{version}">{text}</a></small>'
 
 
 def demo_audience(page):
@@ -620,30 +641,15 @@ def demo_query(lang):
     return "" if lang == "en-US" else f"?lang={lang}"
 
 
-def hero_actions(t, lang, to_root, base):
+def hero_actions(t, lang, to_root, base, more=""):
+    """The home page's two actions, the same at its opening and at its end."""
+    guide = f"{base}docs/getting-started/"
     if DEMO_DIR:
-        return (f'<a class="button primary" href="{to_root}demo/{demo_query(lang)}">{t("cta_demo")}</a>\n'
-                f'        <a class="button ghost" href="{base}docs/getting-started/">{t("cta_start")}</a>')
-    return (f'<a class="button primary" href="{base}docs/getting-started/">{t("cta_start")}</a>\n'
-            f'        <a class="button ghost" href="{REPO_URL}">{t("cta_github")}</a>')
-
-
-def demo_band(t, lang, to_root):
-    """The home page's invitation to the demo in the browser."""
-    if not DEMO_DIR:
-        return ""
-    return f"""
-  <section class="wrap section" id="demo">
-    <div class="band">
-      <div>
-        <p class="eyebrow">{t("demo_eyebrow")}</p>
-        <h2>{t("demo_band_title")}</h2>
-        <p>{t("demo_band_text")}</p>
-      </div>
-      <a class="button primary" href="{to_root}demo/{demo_query(lang)}">{t("cta_demo")}</a>
-    </div>
-  </section>
-"""
+        buttons = (f'<a class="button primary" href="{to_root}demo/{demo_query(lang)}">{t("cta_demo")}</a>'
+                   f'<a class="button" href="{guide}">{t("cta_start")}</a>')
+    else:
+        buttons = f'<a class="button primary" href="{guide}">{t("cta_start")}</a><a class="button" href="{REPO_URL}">{t("cta_github")}</a>'
+    return f'<div class="actions">{buttons}{more}</div>'
 
 
 # The figures of "Under the hood" (tools/ci/stack.py's), in this order
@@ -659,223 +665,135 @@ def stack_facts():
     return STACK
 
 
-def stack_section(t):
+def stack_body(t):
     """Under the hood: what Aurore is built with and how it is checked, read
     from the repository when the site is built (tools/ci/stack.py)."""
     facts = stack_facts()
-    figures = "\n".join(
-        f'      <li class="stat"><p class="stat-figure"><span class="now">{value.format(**facts["figures"])}</span></p>'
-        f'<p class="stat-text">{t(f"stack_fig_{k}")}</p></li>'
-        for k, value in STACK_FIGURES)
-    versions = "\n".join(
-        f'          <li><span>{t("stack_language") if name == "Language" else html.escape(name)}</span>'
-        f'<code>{html.escape(version)}</code></li>'
+    figures = landscape.facts([(value.format(**facts["figures"]), t(f"stack_fig_{k}")) for k, value in STACK_FIGURES])
+    versions = "".join(
+        f'<li><span>{t("stack_language") if name == "Language" else html.escape(name)}</span> <code>{html.escape(version)}</code></li>'
         for name, version in facts["versions"])
-    checks = "\n".join(f"          <li>{t(f'stack_check_{k}')}</li>" for k in STACK_CHECKS)
-    return f"""  <section class="wrap section" id="stack">
-    <div class="section-head">
-      <p class="eyebrow">{t("stack_eyebrow")}</p>
-      <h2>{t("stack_title")}</h2>
-      <p>{t("stack_text")}</p>
-    </div>
-    <ul class="glance">
-{figures}
-    </ul>
-    <div class="columns stack">
-      <div>
-        <h3>{t("stack_versions")}</h3>
-        <ul class="versions">
-{versions}
-        </ul>
-      </div>
-      <div>
-        <h3>{t("stack_checks")}</h3>
-        <ul class="checks">
-{checks}
-        </ul>
-        <p><a href="{REPO_URL}#-under-the-hood">{t("stack_link")} →</a></p>
-      </div>
-    </div>
+    checks = "".join(f"<li>{t(f'stack_check_{k}')}</li>" for k in STACK_CHECKS)
+    hero = f"""  <section class="hero hero-inner">
+    <h1>{t("stack_title")}</h1>
+    <p class="lede">{t("stack_text")}</p>
+  </section>"""
+    return hero, f"""  <section class="section figures first">
+    {figures}
+  </section>
+  <section class="section split">
+    <h2>{t("stack_versions")}</h2>
+    <ul class="versions">{versions}</ul>
+  </section>
+  <section class="section split">
+    <h2>{t("stack_checks")}</h2>
+    <div><ul class="checks">{checks}</ul>
+    <p class="more"><a href="{REPO_URL}#-under-the-hood">{t("stack_link")}</a></p></div>
   </section>"""
 
 
-def png_size(path):
-    """A PNG's width and height, read from its header"""
-    with open(path, "rb") as f:
-        head = f.read(24)
-    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+def linked(t, key, **addresses):
+    """A text of the catalogs, its {names} the addresses given."""
+    text = t(key)
+    for name, address in addresses.items():
+        text = text.replace("{" + name + "}", address)
+    return text
 
 
-def consoles(t, to_root):
-    items = []
-    for key, name, screen in CONSOLES:
-        label = name or t.plain(f"console_{key}")
-        width, height = png_size(os.path.join(ROOT, ".github", "readme", f"console-{key}.png"))
-        alt = html.escape(t.plain("console_alt").replace("{console}", label))
-        src = f"{to_root}assets/screenshots/console-{key}.png"
-        items.append(f'      <li><a href="{src}" data-caption="{alt}"><img src="{src}" alt="{alt}" width="{width}" height="{height}" loading="lazy"></a>'
-                     f'<p><strong>{html.escape(label)}</strong><span>{screen}</span></p></li>')
-    return "\n".join(items)
+def step(t, key, code="", kind="sh", more=""):
+    return (f'<li><h3>{t(key)}</h3><p>{t(f"{key}_text")}</p>'
+            + (code_block(code, kind) if code else "") + more + "</li>")
+
+
+def made_with(t, lang, to_root):
+    """The apps built with Aurore, as boreale-site's sites.json knows them."""
+    sites = {s["key"]: s for _, group in AURORE.groups for s in group}
+    cards = []
+    for key in MADE_WITH:
+        s = sites[key]
+        soon = f' <small class="soon-mark">{t("sites_soon")}</small>' if s.get("status") == "soon" else ""
+        cards.append(f'<li class="card"><img src="{to_root}assets/marks/{key}.svg" alt="" width="44" height="44" loading="lazy">'
+                     f'<h3><a href="{s["url"]}{boreale.folder(lang)}">{s["name"]}</a>{soon}</h3><p>{t(f"made_{key}")}</p></li>')
+    return "".join(cards)
 
 
 def home_body(t, lang, to_root):
     base = f"{to_root}{boreale.folder(lang)}"
-    platforms = "".join(f"<li>{html.escape(p)}</li>" for p in PLATFORMS)
-    # The Switch 2 is a beta that builds but has never run on a console
-    # (docs/platforms.md): said apart from the platforms that run.
-    switch2 = f'<a class="platforms-note" href="{base}docs/platforms/#nintendo-switch-2-beta">{t("platforms_switch2")}</a>'
-    features = "\n".join(
-        f'      <li class="card">{icon(k)}<h3>{t(f"f_{k}_title")}</h3><p>{t(f"f_{k}_text")}</p></li>'
-        for k in FEATURES)
-    shots = "\n".join(
-        f'      <figure><a href="{to_root}assets/screenshots/{s}.png" data-caption="{t.plain(f"shot_{s}")}">'
-        f'<img src="{to_root}assets/screenshots/{s}.png" alt="{html.escape(t.plain(f"shot_{s}"))}" width="1280" height="720" loading="lazy">'
-        f'</a><figcaption>{t(f"shot_{s}")}</figcaption></figure>'
-        for s in SHOTS)
-    adds = "\n".join(f"        <li>{t(f'add_{k}')}</li>" for k in ADDS)
-    made = "\n".join(f'      <li><a href="{url}">{html.escape(name)}</a><span>{t(f"made_{key}")}</span></li>'
-                     for name, url, key in MADE_WITH)
-    hero = f"""  <section class="wrap hero">
-    <div class="hero-text">
-      {release_pill(t, base)}
-      <p class="eyebrow">{t("hero_eyebrow")}</p>
-      <h1>{t("hero_title")}</h1>
-      <p class="lede">{t("hero_lede")}</p>
-      <div class="actions">
+    docs = f"{base}docs/"
+    hero = f"""  <section class="hero">
+    <h1>{t("hero_h1")}</h1>
+    <p class="lede">{t("hero_text")}</p>
+    {hero_actions(t, lang, to_root, base, release_line(t, base))}
+  </section>
+  {place.scene(t.plain("scene_label"))}"""
+    facts = landscape.facts([(t(f"fact_{k}"), t(f"fact_{k}_text")) for k in ("code", "platforms", "licence")])
+    tools = landscape.rows([
+        (t("f_components_title"), t("f_components_text")),
+        (f'<a href="{docs}inspector/">{t("tool_inspector")}</a>', t("tool_inspector_text")),
+        (f'<a href="{docs}hot_reload/">{t("tool_reload")}</a>', t("tool_reload_text")),
+        (f'<a href="{docs}testing/">{t("tool_tests")}</a>', t("tool_tests_text")),
+        (f'<a href="{docs}hooks/">{t("tool_hooks")}</a>', t("tool_hooks_text")),
+        (t("vs_new_a11y_title"), t("vs_new_a11y_text"))])
+    guide = f'<p class="more"><a href="{docs}getting-started/">{t("step_guide")}</a></p>'
+    ways = landscape.rows([
+        (t("way_template"), linked(t, "way_template_text", template=f"{REPO_URL}/tree/main/examples/template")),
+        (t("way_borealis"), linked(t, "way_borealis_text", migrate=f"{docs}migrating-from-borealis/")),
+        (t("way_demo"), linked(t, "way_demo_text", build=f"{docs}getting-started/#1-build-the-demo-3-minutes"))])
+    questions = "".join(
+        f"<details><summary>{t(f'q_{k}')}</summary><p>"
+        + linked(t, f"q_{k}_text", switch2=f"{docs}platforms/#nintendo-switch-2-beta", vs=f"{base}borealis/") + "</p></details>"
+        for k in ("licence", "console", "switch2", "borealis", "stable"))
+    main = f"""  <section class="section first">
+    {facts}
+  </section>
+
+{code_section(t, lang, to_root)}
+
+{looks_section(t, lang, to_root)}
+
+{native_section(t, lang, to_root)}
+
+{screens_section(t, lang, to_root)}
+
+  <section class="section split" id="tools">
+    <div class="section-head">
+      <h2>{t("tools_title")}</h2>
+      <p class="more"><a href="{base}borealis/">{t("vs_home_link")}</a></p>
+    </div>
+    {tools}
+  </section>
+
+  <section class="section split" id="start">
+    <h2>{t("start_h2")}</h2>
+    <ol class="steps">
+      {step(t, "step_add", SUBMODULE_SH)}
+      {step(t, "step_link", LINK_CMAKE, "cmake")}
+      {step(t, "step_write", more=guide)}
+    </ol>
+  </section>
+  <div class="wrap ways">
+    {ways}
+  </div>
+
+  <section class="section split" id="made">
+    <h2>{t("made_h2")}</h2>
+    <ul class="cards">{made_with(t, lang, to_root)}</ul>
+  </section>
+
+  <section class="section split" id="questions">
+    <h2>{t("questions_title")}</h2>
+    <div class="questions">{questions}</div>
+  </section>
+
+  <div class="ground">
+    <section class="section">
+      <div class="section-head">
+        <h2>{t("close_title")}</h2>
+        <p>{t("close_text")}</p>
         {hero_actions(t, lang, to_root, base)}
       </div>
-    </div>
-    <!-- The demo on a console's screen: a handheld drawn by site.css
-         (.device), leaning towards the text on a wide screen. -->
-    <figure class="hero-shot device">
-      {DEVICE_GRIPS}
-      <a href="{to_root}assets/screenshots/cadran.png" data-caption="{t.plain('shot_cadran')}"><img src="{to_root}assets/screenshots/cadran.png" alt="{html.escape(t.plain('hero_shot_alt'))}" width="1280" height="720"></a>
-    </figure>
-    <div class="platforms">
-      <h2>{t("platforms_label")}</h2>
-      <ul>{platforms}</ul>
-      {switch2}
-    </div>
-  </section>"""
-    main = f"""  <section class="wrap section code-section" id="code">
-    <div class="section-head">
-      <h2>{t("code_title")}</h2>
-      <p>{t("code_text")}</p>
-      <p><a href="{base}docs/getting-started/#3-a-screen-from-xml-3-minutes">{t("code_link")} →</a></p>
-    </div>
-{editor(t)}
-  </section>
-
-{demo_band(t, lang, to_root)}
-  <section class="wrap section" id="features">
-    <div class="section-head">
-      <p class="eyebrow">{t("features_eyebrow")}</p>
-      <h2>{t("features_title")}</h2>
-    </div>
-    <ul class="cards">
-{features}
-    </ul>
-  </section>
-
-  <section class="wrap section cadran" id="cadran">
-    <div class="cadran-text">
-      <p class="eyebrow">{t("cadran_eyebrow")}</p>
-      <h2>{t("cadran_title")}</h2>
-      <p>{t("cadran_text")}</p>
-      <p><a href="{base}docs/cadran/">{t("cadran_link")} →</a></p>
-    </div>
-    <figure>
-      <a href="{to_root}assets/screenshots/winter.png" data-caption="{t.plain('shot_winter')}"><img src="{to_root}assets/screenshots/winter.png" alt="{html.escape(t.plain('shot_winter'))}" width="1280" height="720" loading="lazy"></a>
-    </figure>
-  </section>
-
-  <section class="wrap section" id="screens">
-    <div class="section-head">
-      <p class="eyebrow">{t("screens_eyebrow")}</p>
-      <h2>{t("screens_title")}</h2>
-    </div>
-    <div class="gallery">
-{shots}
-    </div>
-  </section>
-
-  <section class="wrap section" id="consoles">
-    <div class="section-head">
-      <p class="eyebrow">{t("consoles_eyebrow")}</p>
-      <h2>{t("consoles_title")}</h2>
-      <p>{t("consoles_text")}</p>
-      <p><a href="{base}docs/platforms/#simulated-platforms">{t("consoles_link")} →</a></p>
-    </div>
-    <ul class="consoles">
-{consoles(t, to_root)}
-    </ul>
-  </section>
-
-  <section class="wrap section" id="adds">
-    <div class="adds">
-      <div class="section-head">
-        <p class="eyebrow">{t("adds_eyebrow")}</p>
-        <h2>{t("adds_title")}</h2>
-        <p>{t("adds_text")}</p>
-        <p><a href="{REPO_URL}#-what-aurore-adds">{t("adds_link")} →</a></p>
-        <p><a href="{base}borealis/">{t("vs_home_link")} →</a></p>
-      </div>
-      <ul class="checks">
-{adds}
-      </ul>
-    </div>
-  </section>
-
-{stack_section(t)}
-
-  <section class="wrap section" id="start">
-    <div class="section-head">
-      <p class="eyebrow">{t("start_eyebrow")}</p>
-      <h2>{t("start_title")}</h2>
-    </div>
-    <div class="columns">
-      <div>
-        <ol class="steps">
-          <li>{t("start_1")}</li>
-          <li>{t("start_2")}{code_block(SUBMODULE_SH, "sh")}</li>
-          <li>{t("start_3")}</li>
-          <li>{t("start_4")}</li>
-        </ol>
-        <p class="callout tip">{t("start_template")}</p>
-        <p class="callout note">{t("start_borealis")} <a href="{base}docs/migrating-from-borealis/">→</a></p>
-      </div>
-      <div>
-        <h3>{t("demo_title")}</h3>
-        <p class="muted">{t("demo_text")} <a href="{base}docs/platforms/">→</a></p>
-        {code_block(DEMO_SH, "sh")}
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap section" id="made">
-    <div class="section-head">
-      <p class="eyebrow">{t("made_eyebrow")}</p>
-      <h2>{t("made_title")}</h2>
-    </div>
-    <ul class="made">
-{made}
-    </ul>
-  </section>
-
-  <section class="wrap section" id="docs">
-    <div class="section-head">
-      <p class="eyebrow">{t("docs_eyebrow")}</p>
-      <h2>{t("docs_title")}</h2>
-    </div>
-{docs_list(t, lang, to_root, None)}
-  </section>
-
-  <section class="wrap section closing">
-    <div class="promise">
-      <h2>{t("license_title")}</h2>
-      <p>{t("license_text")}</p>
-    </div>
-  </section>"""
+    </section>
+  </div>"""
     return hero, main
 
 
@@ -885,11 +803,8 @@ def home_body(t, lang, to_root):
 # documentation show; the speed figures are the README's, not here.
 
 UPSTREAM_URL = "https://github.com/xfangfang/borealis/tree/wiliwili"
-# The headline differences: (key, borealis', Aurore's).
-VS_GLANCE = [("languages", "4", "15"), ("cpp", "C++17", "C++23"), ("yoga", "Yoga 2", "Yoga 3"), ("platforms", "7", "8")]
-# What borealis has nothing of: (key, icon).
-VS_NEW = [("cadran", "cadran"), ("themes", "themes"), ("styles", "styles"), ("a11y", "a11y"),
-          ("text", "languages"), ("harness", "test"), ("inspector", "tools"), ("density", "density")]
+# What borealis has nothing of.
+VS_NEW = ["cadran", "themes", "styles", "a11y", "text", "harness", "inspector", "density"]
 # What both have, side by side, by theme: (key, borealis', Aurore's); None is
 # the catalogue's vs_<key>_was / vs_<key>_now, a string the same in every language.
 VS_SIDES = [
@@ -901,7 +816,7 @@ VS_SIDES = [
                ("options", "<code>PLATFORM_*</code>, <code>USE_*</code>, <code>BRLS_*</code>", None),
                ("systems", None, None), ("platforms", None, None),
                ("libraries", "Yoga 2.0.0, SDL 2.28.5, tinyxml2 9.0.0, nlohmann/json 3.11, glad 0.1.27",
-                "Yoga 3.2.2, SDL 2.32.10, tinyxml2 11.0.0, nlohmann/json 3.12.0, glad 2.0.8"),
+                "Yoga 3.2.2, SDL 3.4.22 / 2.32.10, tinyxml2 11.0.0, nlohmann/json 3.12.0, glad 2.0.8"),
                ("sounds", None, None), ("links", None, None), ("licence", "Apache 2.0", None)]),
 ]
 VS_FIXES = ["counter", "destroyed", "hidden", "controllers", "recycler", "fonts", "logger", "disabled"]
@@ -926,165 +841,120 @@ VS_MOVE = ["names", "cpp", "licence"]
 VS_PROJECT = ["docs", "ci", "releases", "security", "template", "notices"]
 
 
-def vs_rename_editor(t):
-    """The names an app changes, as a diff in the editor's window."""
+def vs_renames():
+    """The names an app changes, as a diff."""
     lines = []
     for lang, old, new in VS_RENAMES:
         lines.append(f'<span class="del"><span class="sign" aria-hidden="true">−</span>{highlight(old, lang)}</span>')
         lines.append(f'<span class="add"><span class="sign" aria-hidden="true">+</span>{highlight(new, lang)}</span>')
-    return (f'<figure class="vs-diff">\n'
-            f'        <div class="editor-bar"><span class="editor-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
-            f'<span class="vs-diff-name">{t("vs_move_file")}</span></div>\n'
-            f'        <pre class="no-copy" tabindex="0"><code>{"".join(lines)}</code></pre>\n'
-            f'      </figure>')
+    return f'<pre class="diff no-copy" tabindex="0"><code>{"".join(lines)}</code></pre>'
 
 
 def vs_body(t, lang, to_root):
     """The page on what Aurore adds to borealis: (what stands under the sky, the rest)."""
     base = f"{to_root}{boreale.folder(lang)}"
     migrate = f"{base}docs/migrating-from-borealis/"
-    jumps = "".join(f'<li><a href="#{k}">{t(f"vs_jump_{k}")}</a></li>' for k in ("new", "sides", "fixes", "move", "project"))
     lineage = "\n".join(
-        f'        <li class="{cls}"><strong>{name}</strong><span>{t(f"vs_line_{key}")}</span></li>'
-        for cls, key, name in (("node", "origin", "natinusala/borealis"), ("node", "wiliwili", "xfangfang/borealis · wiliwili"),
+        f'      <li class="{css}"><strong>{name}</strong> <span>{t(f"vs_line_{key}")}</span></li>'
+        for css, key, name in (("node", "origin", "natinusala/borealis"), ("node", "wiliwili", "xfangfang/borealis · wiliwili"),
                                ("pick", "forks", t("vs_line_forks_name")), ("pick", "playguard", t("vs_line_playguard_name")),
                                ("node now", "aurore", "boreale-labs/Aurore")))
-    glance = "\n".join(
-        f'      <li class="stat"><p class="stat-figure"><span class="sr">borealis: </span><span class="was">{was}</span>'
-        f'<span class="to" aria-hidden="true">→</span><span class="sr">, Aurore: </span><span class="now">{now}</span></p>'
-        f'<p class="stat-text">{t(f"vs_glance_{k}")}</p></li>'
-        for k, was, now in VS_GLANCE)
-    new = "\n".join(
-        f'      <li class="card">{icon(i)}<h3>{t(f"vs_new_{k}_title")}</h3><p>{t(f"vs_new_{k}_text")}</p></li>'
-        for k, i in VS_NEW)
+    new = landscape.rows([(t(f"vs_new_{k}_title"), t(f"vs_new_{k}_text")) for k in VS_NEW])
     tables = []
     for group, rows in VS_SIDES:
         body = "\n".join(
             f'          <tr><th scope="row">{t(f"vs_{group}_{k}")}</th>'
-            f'<td class="was" data-side="borealis">{was if was is not None else t(f"vs_{group}_{k}_was")}</td>'
+            f'<td data-side="borealis">{was if was is not None else t(f"vs_{group}_{k}_was")}</td>'
             f'<td class="now" data-side="Aurore">{now if now is not None else t(f"vs_{group}_{k}_now")}</td></tr>'
             for k, was, now in rows)
-        tables.append(f"""      <div class="sides">
-        <h3 id="sides-{group}">{t(f"vs_group_{group}")}</h3>
-        <table aria-labelledby="sides-{group}">
-          <thead><tr><td></td><th scope="col">borealis <small>wiliwili</small></th><th scope="col"><span class="now-mark">Aurore</span></th></tr></thead>
-          <tbody>
+        tables.append(f"""    <div class="sides">
+      <h3 id="sides-{group}">{t(f"vs_group_{group}")}</h3>
+      <table aria-labelledby="sides-{group}">
+        <thead><tr><td></td><th scope="col">borealis</th><th scope="col">Aurore</th></tr></thead>
+        <tbody>
 {body}
-          </tbody>
-        </table>
-      </div>""")
-    fixes = "\n".join(f"        <li>{t(f'vs_fix_{k}')}</li>" for k in VS_FIXES)
-    pickers = "".join(f'<li>{h}</li>' if h in VS_NO_PROFILE else f'<li><a href="https://github.com/{h}">{h}</a></li>'
+        </tbody>
+      </table>
+    </div>""")
+    fixes = "".join(f"<li>{t(f'vs_fix_{k}')}</li>" for k in VS_FIXES)
+    pickers = "".join(f"<li>{h}</li>" if h in VS_NO_PROFILE else f'<li><a href="https://github.com/{h}">{h}</a></li>'
                       for h in VS_PICKERS)
-    move = "\n".join(f"          <li>{t(f'vs_move_{k}')}</li>" for k in VS_MOVE)
-    project = "\n".join(f'      <li><h3>{t(f"vs_project_{k}_title")}</h3><p>{t(f"vs_project_{k}_text")}</p></li>'
-                        for k in VS_PROJECT)
-    hero = f"""  <section class="wrap hero vs-hero">
-    <div class="hero-text">
-      <p class="eyebrow">{t("vs_eyebrow")}</p>
-      <h1>{t("vs_title")}</h1>
-      <p class="lede">{t("vs_lede")}</p>
-      <div class="actions">
-        <a class="button primary" href="{migrate}">{t("vs_cta_migrate")}</a>
-        <a class="button ghost" href="{UPSTREAM_URL}">{t("vs_cta_upstream")}</a>
-      </div>
-      <p class="release">{t("vs_compared")}</p>
+    move = "".join(f"<li>{t(f'vs_move_{k}')}</li>" for k in VS_MOVE)
+    project = landscape.rows([(t(f"vs_project_{k}_title"), t(f"vs_project_{k}_text").replace("{guides}", str(len(DOCS))))
+                              for k in VS_PROJECT])
+    hero = f"""  <section class="hero hero-inner">
+    <h1>{t("vs_title")}</h1>
+    <p class="lede">{t("vs_lede")}</p>
+    <div class="actions">
+      <a class="button primary" href="{migrate}">{t("vs_cta_migrate")}</a>
+      <a class="button" href="{UPSTREAM_URL}">{t("vs_cta_upstream")}</a>
     </div>
-    <figure class="lineage">
-      <figcaption class="editor-bar"><span class="editor-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{t("vs_line_caption")}</span></figcaption>
-      <ol>
-{lineage}
-      </ol>
-    </figure>
-    <nav class="platforms vs-jump" aria-label="{t.plain("vs_jump_label")}">
-      <h2>{t("vs_jump_label")}</h2>
-      <ul>{jumps}</ul>
-    </nav>
+    <p class="compared">{t("vs_compared")}</p>
   </section>"""
-    main = f"""  <section class="wrap section" id="glance">
-    <h2 class="sr">{t("vs_glance_title")}</h2>
-    <ul class="glance">
-{glance}
-    </ul>
+    main = f"""  <section class="section split" id="lineage">
+    <h2>{t("vs_line_caption")}</h2>
+    <ol class="lineage">
+{lineage}
+    </ol>
   </section>
 
-  <section class="wrap section" id="new">
+  <section class="section split" id="new">
     <div class="section-head">
-      <p class="eyebrow">{t("vs_new_eyebrow")}</p>
       <h2>{t("vs_new_title")}</h2>
       <p>{t("vs_new_text")}</p>
     </div>
-    <ul class="cards">
-{new}
-    </ul>
+    {new}
   </section>
 
-  <section class="wrap section" id="sides">
+  <section class="section" id="sides">
     <div class="section-head">
-      <p class="eyebrow">{t("vs_sides_eyebrow")}</p>
       <h2>{t("vs_sides_title")}</h2>
       <p>{t("vs_sides_text")}</p>
     </div>
 {chr(10).join(tables)}
   </section>
 
-  <section class="wrap section" id="fixes">
-    <div class="adds">
-      <div class="section-head">
-        <p class="eyebrow">{t("vs_fixes_eyebrow")}</p>
-        <h2>{t("vs_fixes_title")}</h2>
-        <p>{t("vs_fixes_text")}</p>
-      </div>
-      <div class="vs-fixes">
-        <ul class="checks">
-{fixes}
-        </ul>
-        <div class="pickers">
-          <h3>{t("vs_pickers_title")}</h3>
-          <p>{t("vs_pickers_text")}</p>
-          <ul>{pickers}</ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap section" id="move">
-    <div class="vs-move">
-      <div class="section-head">
-        <p class="eyebrow">{t("vs_move_eyebrow")}</p>
-        <h2>{t("vs_move_title")}</h2>
-        <p>{t("vs_move_text")}</p>
-        <ul class="checks">
-{move}
-        </ul>
-        <p><a href="{migrate}">{t("vs_move_link")} →</a></p>
-      </div>
-      {vs_rename_editor(t)}
-    </div>
-  </section>
-
-  <section class="wrap section" id="project">
+  <section class="section split" id="fixes">
     <div class="section-head">
-      <p class="eyebrow">{t("vs_project_eyebrow")}</p>
-      <h2>{t("vs_project_title")}</h2>
+      <h2>{t("vs_fixes_title")}</h2>
+      <p>{t("vs_fixes_text")}</p>
     </div>
-    <ul class="facts">
-{project}
-    </ul>
+    <div>
+      <ul class="checks">{fixes}</ul>
+      <div class="pickers">
+        <h3>{t("vs_pickers_title")}</h3>
+        <p>{t("vs_pickers_text")}</p>
+        <ul>{pickers}</ul>
+      </div>
+    </div>
   </section>
 
-  <section class="wrap section closing">
-    <div class="band">
-      <div>
+  <section class="section split" id="move">
+    <div class="section-head">
+      <h2>{t("vs_move_title")}</h2>
+      <p>{t("vs_move_text")}</p>
+      <p class="more"><a href="{migrate}">{t("vs_move_link")}</a></p>
+    </div>
+    <div>
+      <ul class="checks">{move}</ul>
+      {vs_renames()}
+    </div>
+  </section>
+
+  <section class="section split" id="project">
+    <h2>{t("vs_project_title")}</h2>
+    {project}
+  </section>
+
+  <div class="ground">
+    <section class="section">
+      <div class="section-head">
         <h2>{t("vs_band_title")}</h2>
         <p>{t("vs_band_text")}</p>
+        <div class="actions"><a class="button primary" href="{migrate}">{t("vs_cta_migrate")}</a></div>
       </div>
-      <div class="actions">
-        <a class="button primary" href="{migrate}">{t("vs_cta_migrate")}</a>
-        <a class="button ghost" href="{REPO_URL}#-what-aurore-adds">{t("adds_link")}</a>
-      </div>
-    </div>
-  </section>"""
+    </section>
+  </div>"""
     return hero, main
 
 
@@ -1128,7 +998,6 @@ def doc_body(t, lang, to_root, page_name, assets):
               f'<ol id="doc-results" class="doc-results" hidden></ol></div>')
     return title, description, body, f"""  <div class="wrap doc">
     <nav class="doc-nav" aria-label="{t.plain('docs_title')}">
-      {reading_toggle(t)}
       {search}
       <details class="doc-menu" open><summary>{t("docs_title")}</summary>
 {docs_list(t, lang, to_root, page_name)}
@@ -1154,10 +1023,12 @@ def changelog_body(t, lang):
         parts.append(f'<section class="release-entry"><h2 id="v{version}">{version} '
                      f'<small><time datetime="{date}">{date}</time></small></h2>\n{body}\n'
                      f'<p><a href="{REPO_URL}/releases/tag/v{version}">GitHub · v{version}</a></p></section>')
-    return f"""  <div class="wrap narrow">
-    <article class="prose">
-      <h1>{t("changelog_title")}</h1>
-      <p class="muted">{t("changelog_intro")}</p>
+    hero = f"""  <section class="hero hero-inner">
+    <h1>{t("changelog_title")}</h1>
+    <p class="lede">{t("changelog_intro")} {t("changelog_semver")}</p>
+  </section>"""
+    return hero, f"""  <div class="wrap">
+    <article class="prose releases">
       {note}{chr(10).join(parts)}
       <p class="edit"><a href="{SITE_URL}releases.atom">Atom</a> · <a href="{REPO_URL}/blob/main/CHANGELOG.md">CHANGELOG.md</a></p>
     </article>
@@ -1238,11 +1109,10 @@ def markdown_doc(page_name, assets):
 
 def llms_txt(t, descriptions, full=None):
     """llms.txt (llmstxt.org): what Aurore is and where its documentation is."""
-    lines = ["# Aurore", "", f"> {t.plain('meta_description')}", "", t.plain("hero_lede"), "",
-             f"- {t.plain('cadran_text')}",
-             f"- {t.plain('start_borealis')}",
+    lines = ["# Aurore", "", f"> {t.plain('meta_description')}", "", t.plain("hero_text"), "",
+             f"- {t.plain('q_borealis_text')}",
              "- Built with: " + ", ".join(v if n == "Language" else f"{n} {v}" for n, v in stack_facts()["versions"]),
-             f"- {t.plain('license_text')}",
+             f"- {t.plain('q_licence_text')}",
              f"- Source: {REPO_URL}", ""]
     for group in GROUPS:
         lines += [f"## {t.plain(f'docs_{group}')}", ""]
@@ -1314,7 +1184,7 @@ def main():
     global VERSIONS
     VERSIONS = with_own_version(boreale.latest_versions())
     os.makedirs(out, exist_ok=True)
-    assets = {f"screenshots/{s}.png" for s in SHOTS} | {f"screenshots/console-{c[0]}.png" for c in CONSOLES}
+    assets = set()  # the README's screenshots a page of the documentation shows
     count = 0
     descriptions, full = {}, []
     for lang, folder, _, _ in LANGUAGES:
@@ -1348,12 +1218,15 @@ def main():
                    changelog_body(t, lang)))
         write(out, f"{base}borealis/index.html",
               page(t, lang, to_root + "../", "borealis/", f"{t.plain('vs_page_title')} · Aurore",
-                   vs_body(t, lang, to_root + "../"), description=t.plain("vs_description"), night=True))
-        count += 3
+                   vs_body(t, lang, to_root + "../"), description=t.plain("vs_description")))
+        write(out, f"{base}stack/index.html",
+              page(t, lang, to_root + "../", "stack/", f"{t.plain('stack_eyebrow')} · Aurore", stack_body(t),
+                   description=t.plain("stack_text")))
+        count += 4
     t = Texts("en-US")
     write(out, "llms.txt", llms_txt(t, descriptions))
     write(out, "llms-full.txt", llms_txt(t, descriptions, full))
-    write(out, "sitemap.xml", AURORE.sitemap([""] + ["borealis/"] + [f"docs/{p}/" for p, _, _ in DOCS] + ["changelog/"]))
+    write(out, "sitemap.xml", AURORE.sitemap(["", "borealis/", "stack/"] + [f"docs/{p}/" for p, _, _ in DOCS] + ["changelog/"]))
     write(out, "releases.atom", releases_atom())
     at_root = urlsplit(SITE_URL).path == "/"
     if at_root:
@@ -1366,11 +1239,11 @@ def main():
     for lang, folder, _, _ in LANGUAGES:
         tl = Texts(lang)
         blocks.append(f'<div class="not-found" lang="{boreale.html_lang(lang)}" data-lang="{lang}"{" hidden" if lang != "en-US" else ""}>'
-                      f'<h1>{tl("not_found_title")}</h1><p>{tl("not_found_text")}</p>'
+                      f'<h1>{tl("not_found_title")}</h1><p class="lede">{tl("not_found_text")}</p>'
                       f'<p class="actions"><a class="button primary" href="{root_path}{f"{folder}/" if folder else ""}">{tl("home")}</a> '
-                      f'<a class="button ghost" href="{root_path}{f"{folder}/" if folder else ""}docs/getting-started/">{tl("docs_title")}</a></p></div>')
+                      f'<a class="button" href="{root_path}{f"{folder}/" if folder else ""}docs/getting-started/">{tl("docs_title")}</a></p></div>')
     write(out, "404.html", page(t, "en-US", root_path, "", f"{t.plain('not_found_title')} · Aurore",
-                                ('  <div class="wrap lost">\n' + "\n".join(blocks) + "\n  </div>", ""), indexed=False, lost=True))
+                                ('  <div class="hero hero-inner lost">\n' + "\n".join(blocks) + "\n  </div>", ""), indexed=False))
     write(out, "manifest.webmanifest", json.dumps({
         "name": "Aurore", "short_name": "Aurore", "start_url": "./", "scope": "./", "display": "browser",
         "background_color": "#0b1424", "theme_color": "#0b1424",
@@ -1383,6 +1256,8 @@ def main():
     shutil.rmtree(os.path.join(out, "assets"), ignore_errors=True)
     shutil.copytree(os.path.join(ROOT, "site", "assets"), os.path.join(out, "assets"))
     boreale.copy_assets(Path(out))
+    # The scene's screens open on the landscape: their outline (tools/site/place.py)
+    write(out, "assets/place.css", place.css())
     shutil.copy(os.path.join(ROOT, ".github", "branding", "icon.png"), os.path.join(out, "assets", "icon.png"))
     shutil.copy(os.path.join(ROOT, ".github", "branding", "social-preview.png"),
                 os.path.join(out, "assets", "social-preview.png"))

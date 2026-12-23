@@ -281,6 +281,11 @@ add_subdirectory(host)
 add_executable(aurore-tour tour.cpp)
 target_link_libraries(aurore-tour PRIVATE aurore_demo_views Aurore::test)
 
+# The website's own pictures: the home page's first screen, and one screen on
+# every profile (site/README.md, "The pictures")
+add_executable(aurore-site-shots site_shots.cpp)
+target_link_libraries(aurore-site-shots PRIVATE aurore_demo_views Aurore::test)
+
 # The pixel bench's reference scenes (docs/reference-bench.md): stills and
 # films on a clock driven by hand, for tools/refcompare
 add_executable(aurore-scenes scenes.cpp)

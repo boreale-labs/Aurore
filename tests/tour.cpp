@@ -354,6 +354,8 @@ std::vector<Scene> scenes()
         list.push_back({ "readme-console-" + id, [id](Harness& h)
             {
             demo::simulation::use(id);
+            h.settle();
+            h.tap(aurore::BUTTON_RIGHT); // into the page: the menu folds back
             h.settle(); } });
     }
     return list;

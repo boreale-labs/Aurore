@@ -103,7 +103,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # the site's address (a custom domain, once it has one)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@9d3c4e974edc53c7297cf9b3431b68caa5206058 # main
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@137becf8d257d5d3acaa49fe1028b1cc147a20c5 # main
     with:
       # The site's address, as GitHub Pages serves it; a pull request's build
       # is kept out of search engines (SITE_URL, SITE_NOINDEX).
@@ -127,7 +127,10 @@ jobs:
       # page; the demo, built apart, left out.
       skip: '["demo"]'
       axe_english: true
-      wide: '["", "borealis/", "docs/xml-attributes/", "docs/platforms/", "docs/themes/", "changelog/", "api/", "api/aurore/", "api/aurore/View/", "api/aurore/Application/", "api/ui/"]'
+      browsers: '["chromium", "firefox", "webkit"]'
+      layout_timeout_minutes: 25
+      timeout_minutes: 45
+      wide: '["", "borealis/", "stack/", "docs/xml-attributes/", "docs/platforms/", "docs/themes/", "docs/profiles/", "docs/hooks/", "changelog/", "api/", "api/aurore/", "api/aurore/View/", "api/aurore/Application/", "api/ui/"]'
       pages_artifact: ${{ github.event_name != 'pull_request' }}
       artifact_name: ${{ github.event_name == 'pull_request' && 'site' || '' }}
 
