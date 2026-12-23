@@ -94,8 +94,6 @@ GROUPS = ["start", "guides", "reference", "tools"]
 # theme file (None: Cadran, the demo's own).
 LOOKS = [("Cadran", None), ("Winter", "@res/themes/winter/theme.theme"), ("Prism", "@res/themes/prism/theme.theme"),
          ("Aurora", "@res/themes/aurora/theme.theme")]
-# One screen in the platform profiles (docs/profiles.md): the id, the name.
-SYSTEMS = [("windows", "Windows"), ("gnome", "GNOME"), ("kde", "KDE"), ("android", "Android"), ("boreale", "Cadran")]
 # The demo on each simulated console (docs/platforms.md, Simulated platforms):
 # the id, the name (None: the catalog's), the screen.
 CONSOLES = [("3ds", "New 3DS", "320 × 240 + 400 × 240"), ("ps4", "PS4", "1920 × 1080"),
@@ -328,7 +326,7 @@ def json_ld(data):
 def nav(t, lang, to_root):
     """The header's links, in the home page's order: [(key, address)]."""
     base = f"{to_root}{boreale.folder(lang)}"
-    links = [("nav_code", f"{base}#code"), ("nav_looks", f"{base}#looks"), ("nav_screens", f"{base}#screens"),
+    links = [("nav_screens", f"{base}#screens"), ("nav_code", f"{base}#code"), ("nav_looks", f"{base}#looks"),
              ("nav_docs", f"{base}docs/getting-started/")]
     # The API's link is there when the API reference is built
     return links + ([("nav_api", f"{to_root}api/")] if API_DIR else [])
@@ -429,8 +427,8 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
 """
 
 
-# The home page's first screen and its activity; their three texts are the
-# page's, in its language (hello()), as in the picture beside them.
+# The home page's first screen, its activity and a test of both; their three
+# texts are the page's, in its language (hello()), as in the picture beside them.
 HELLO_XML = """<!-- resources/xml/activity/hello.xml -->
 <aurore:AppletFrame>
     <aurore:Box
@@ -472,6 +470,22 @@ class HelloActivity : public aurore::Activity
   private:
     AURORE_BIND(aurore::Button, button, "hello_button");
 };"""
+
+HELLO_TEST = """// tests/hello_tests.cpp
+AURORE_TEST(says_hello)
+{
+    aurore::test::Harness h;
+    h.push(new HelloActivity());
+
+    AURORE_CHECK(h.hasText("{welcome}"));
+    AURORE_CHECK_EQ(h.focusText(), "{say}");
+
+    h.press(aurore::BUTTON_A);
+    h.step();
+    h.release(aurore::BUTTON_A);
+    h.advance(700); // milliseconds
+    AURORE_CHECK(h.matchesReference("said"));
+}"""
 
 SUBMODULE_SH = """git submodule add -b main \\
   https://github.com/boreale-labs/aurore.git library/aurore
@@ -518,7 +532,7 @@ def shot_size(name):
 
 
 def hello(code, t):
-    """HELLO_XML or HELLO_CPP with its texts in the page's language."""
+    """HELLO_XML, HELLO_CPP or HELLO_TEST with its texts in the page's language."""
     for text in ("welcome", "say", "said"):
         code = code.replace(f"{{{text}}}", t.plain(f"shot_hello_{text}"))
     return code
@@ -534,7 +548,7 @@ def code_section(t, lang, to_root):
     return f"""  <section class="section" id="code">
     <div class="section-head">
       <h2>{t("code_title")}</h2>
-      <p>{t("code_text")}</p>
+      <p>{linked(t, "code_text", reload=f"{base}docs/hot_reload/")}</p>
     </div>
     <div class="code-pair">
       {choice("file", t.plain("nav_code"), [f"{t('code_xml')} <small>XML</small>", f"{t('code_cpp')} <small>C++</small>"], panes, "editor")}
@@ -548,6 +562,18 @@ def code_section(t, lang, to_root):
       </figure>
     </div>
     <p class="more"><a href="{base}docs/getting-started/#3-a-screen-from-xml-3-minutes">{t("code_link")}</a></p>
+  </section>"""
+
+
+def tests_section(t, lang, to_root):
+    """A test of the screen above, as the harness runs it (docs/testing.md)."""
+    return f"""  <section class="section split middle" id="tests">
+    <div class="section-head">
+      <h2>{t("tests_title")}</h2>
+      <p>{t("tests_text")}</p>
+      <p class="more"><a href="{to_root}{boreale.folder(lang)}docs/testing/">{t("tests_link")}</a></p>
+    </div>
+    {code_block(hello(HELLO_TEST, t), "cpp")}
   </section>"""
 
 
@@ -565,40 +591,23 @@ def looks_section(t, lang, to_root):
     </div>
     {choice("look", t.plain("looks_label"), [name for name, _ in LOOKS], panes, "looks")}
     <p class="more"><a href="{to_root}{boreale.folder(lang)}docs/themes/">{t("looks_link")}</a></p>
-  </section>"""
-
-
-def native_section(t, lang, to_root):
-    """One screen in each platform profile, on a computer and on a phone."""
-    panes = []
-    for key, name in SYSTEMS:
-        at = f"{to_root}assets/shots/native/{lang}-{key}"
-        alt = t.plain("native_alt").replace("{system}", name)
-        panes.append('<div class="pair">'
-                     + picture(f"{at}-light.webp", f"{at}-dark.webp", "", *shot_size(f"native/{lang}-{key}-dark"), css="desk")
-                     + picture(f"{at}-light-phone.webp", f"{at}-dark-phone.webp", alt, *shot_size(f"native/{lang}-{key}-dark-phone"), css="hand")
-                     + "</div>")
-    return f"""  <section class="section" id="native">
-    <div class="section-head">
-      <h2>{t("native_title")}</h2>
-      <p>{t("native_text")}</p>
-      <p class="soon">{t("native_soon")}</p>
-    </div>
-    {choice("system", t.plain("native_label"), [name for _, name in SYSTEMS], panes, "native")}
-    <p class="more"><a href="{to_root}{boreale.folder(lang)}docs/profiles/">{t("native_link")}</a></p>
+    <p class="soon">{linked(t, "looks_next", profiles=f"{to_root}{boreale.folder(lang)}docs/profiles/")}</p>
   </section>"""
 
 
 def screens_section(t, lang, to_root):
-    """The demo on each simulated console."""
+    """The demo on each simulated console; each opens it, in the browser, on that console (platforms/web/page/demo.js)."""
     items = []
     for key, name, screen in CONSOLES:
         label = name or t.plain(f"console_{key}")
         alt = t.plain("console_alt").replace("{console}", label)
+        name = html.escape(label)
+        if DEMO_DIR:
+            language = "" if lang == "en-US" else f"&amp;lang={lang}"
+            name = f'<a href="{to_root}demo/?simulate={key}{language}">{name}</a>'
         items.append(f'      <li class="on-{key}">'
                      + picture(f"{to_root}assets/shots/consoles/{key}.webp", None, alt, *shot_size(f"consoles/{key}"))
-                     + f'<p><strong>{html.escape(label)}</strong> <span>{screen.replace(" × ", "&nbsp;×&nbsp;")}</span></p></li>')
-    base = f"{to_root}{boreale.folder(lang)}"
+                     + f'<p><strong>{name}</strong> <span>{screen.replace(" × ", "&nbsp;×&nbsp;")}</span></p></li>')
     return f"""  <section class="section" id="screens">
     <div class="section-head">
       <h2>{t("screens_title")}</h2>
@@ -607,7 +616,6 @@ def screens_section(t, lang, to_root):
     <ul class="consoles swipe">
 {chr(10).join(items)}
     </ul>
-    <p class="more"><a href="{base}docs/platforms/#simulated-platforms">{t("consoles_link")}</a></p>
   </section>"""
 
 
@@ -707,14 +715,17 @@ def step(t, key, code="", kind="sh", more=""):
 
 
 def made_with(t, lang, to_root):
-    """The apps built with Aurore, as boreale-site's sites.json knows them."""
+    """The apps built with Aurore, each with its main screen, as boreale-site's sites.json knows them."""
     sites = {s["key"]: s for _, group in AURORE.groups for s in group}
     cards = []
     for key in MADE_WITH:
         s = sites[key]
         soon = f' <small class="soon-mark">{t("sites_soon")}</small>' if s.get("status") == "soon" else ""
-        cards.append(f'<li class="card"><img src="{to_root}assets/marks/{key}.svg" alt="" width="44" height="44" loading="lazy">'
-                     f'<h3><a href="{s["url"]}{boreale.folder(lang)}">{s["name"]}</a>{soon}</h3><p>{t(f"made_{key}")}</p></li>')
+        shot = f"apps/{lang}-{key}"
+        screen = picture(f"{to_root}assets/shots/{shot}-light.webp", f"{to_root}assets/shots/{shot}-dark.webp",
+                         t.plain("made_alt").replace("{app}", s["name"]), *shot_size(f"{shot}-light"))
+        cards.append(f'<li>{screen}<h3><img src="{to_root}assets/marks/{key}.svg" alt="" width="32" height="32" loading="lazy">'
+                     f'<a href="{s["url"]}{boreale.folder(lang)}">{s["name"]}</a>{soon}</h3><p>{t(f"made_{key}")}</p></li>')
     return "".join(cards)
 
 
@@ -731,8 +742,6 @@ def home_body(t, lang, to_root):
     tools = landscape.rows([
         (t("f_components_title"), t("f_components_text")),
         (f'<a href="{docs}inspector/">{t("tool_inspector")}</a>', t("tool_inspector_text")),
-        (f'<a href="{docs}hot_reload/">{t("tool_reload")}</a>', t("tool_reload_text")),
-        (f'<a href="{docs}testing/">{t("tool_tests")}</a>', t("tool_tests_text")),
         (f'<a href="{docs}hooks/">{t("tool_hooks")}</a>', t("tool_hooks_text")),
         (t("vs_new_a11y_title"), t("vs_new_a11y_text"))], phone="swipe")
     guide = f'<p class="more"><a href="{docs}getting-started/">{t("step_guide")}</a></p>'
@@ -748,13 +757,18 @@ def home_body(t, lang, to_root):
     {facts}
   </section>
 
+{screens_section(t, lang, to_root)}
+
+  <section class="section" id="made">
+    <h2>{t("made_h2")}</h2>
+    <ul class="apps swipe">{made_with(t, lang, to_root)}</ul>
+  </section>
+
 {code_section(t, lang, to_root)}
 
+{tests_section(t, lang, to_root)}
+
 {looks_section(t, lang, to_root)}
-
-{native_section(t, lang, to_root)}
-
-{screens_section(t, lang, to_root)}
 
   <section class="section split" id="tools">
     <div class="section-head">
@@ -775,11 +789,6 @@ def home_body(t, lang, to_root):
   <div class="wrap ways">
     {ways}
   </div>
-
-  <section class="section split" id="made">
-    <h2>{t("made_h2")}</h2>
-    <ul class="cards">{made_with(t, lang, to_root)}</ul>
-  </section>
 
   <section class="section split" id="questions">
     <h2>{t("questions_title")}</h2>

@@ -13,8 +13,9 @@ themes, into site/assets/shots/ as WebP.
   code (HELLO_XML in build_site.py), before and after its button is pressed.
 - looks/<language>-<look>-<theme>.webp: the demo's library in Cadran and in the
   demo's theme folders.
-- native/<language>-<profile>-<theme>.webp, and -phone.webp: one screen in
-  each platform profile, on a computer and on a phone.
+- apps/<language>-<app>-<theme>.webp: PlayGuard's and Pulka's main screens,
+  smaller copies of boreale.dev's (site/assets/shots/ in a checkout of
+  boreale-labs/boreale, --boreale); only drawn again with it.
 - consoles/<console>.webp: the demo on each simulated console, in English (its
   texts are too small to read there).
 
@@ -32,7 +33,7 @@ from pathlib import Path
 from PIL import Image
 
 import build_site
-from build_site import CONSOLES, HELLO_XML, LANGUAGES, LOOKS, SYSTEMS
+from build_site import CONSOLES, HELLO_XML, LANGUAGES, LOOKS, MADE_WITH, boreale as boreale_site
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "site" / "assets" / "shots"
@@ -59,7 +60,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--build", type=Path, default=ROOT / "build" / "tests" / "tests", help="where the two programs are")
     parser.add_argument("--language", help="one language's (en-US, fr…), else all")
-    parser.add_argument("--only", default="hello,looks,native,consoles", help="which of them, with commas")
+    parser.add_argument("--only", default="hello,looks,consoles", help="which of them, with commas")
+    parser.add_argument("--boreale", type=Path, help="a checkout of boreale-labs/boreale, for the apps' screens")
     args = parser.parse_args()
     build, only = args.build.resolve(), set(args.only.split(","))
     languages = [code for code, *_ in LANGUAGES if args.language in (None, code)]
@@ -84,11 +86,12 @@ def main():
             draw([build / "aurore-tour", "--lang", lang, *options, "-o", out, "readme-components"])
             save(out / "readme-components.png", f"looks/{lang}-{name.lower()}-{variant}", 76)
 
-        def native(lang, profile, theme, cut, size, scale):
-            out = tmp / f"native-{lang}-{profile}-{theme}{cut}"
-            draw([build / "aurore-site-shots", "--texts", f"site/i18n/{lang}.json", "--lang", lang, "--theme", theme,
-                  "--profile", profile, "--size", size, "--scale", scale, "-o", out, "settings"])
-            save(out / "settings.png", f"native/{lang}-{profile}-{theme}{cut}")
+        def app(lang, name, theme):
+            shots = args.boreale / "site" / "assets" / "shots" / boreale_site.folder(lang)
+            with Image.open(shots / f"{name}-{theme}.webp") as picture:
+                small = tmp / f"app-{lang}-{name}-{theme}.png"
+                picture.convert("RGB").resize((960, 540), Image.LANCZOS).save(small)
+            save(small, f"apps/{lang}-{name}-{theme}", 80)
 
         def console(name):
             out = tmp / f"console-{name}"
@@ -100,9 +103,8 @@ def main():
                 jobs += [(hello, lang, theme) for theme in ("dark", "light")]
             if "looks" in only:
                 jobs += [(look, lang, name, file, variant) for name, file in LOOKS for variant in ("dark", "light")]
-            if "native" in only:
-                jobs += [(native, lang, profile, theme, cut, size, scale) for profile, _ in SYSTEMS for theme in ("dark", "light")
-                         for cut, size, scale in (("", "1024x590", "1.25"), ("-phone", "440x590", "1.6"))]
+            if args.boreale:
+                jobs += [(app, lang, name, theme) for name in MADE_WITH for theme in ("dark", "light")]
         if "consoles" in only:
             jobs += [(console, name) for name, *_ in CONSOLES]
         with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
