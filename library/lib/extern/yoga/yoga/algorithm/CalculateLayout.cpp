@@ -1103,9 +1103,18 @@ static void justifyMainAxis(
       // If we skipped the flex step, then we can't rely on the measuredDims
       // because they weren't computed. This means we can't call
       // dimensionWithMargin.
+      // Aurore: within the child's min and max, as the flex step would lay it
+      // out (PATCHES.md).
       flexLine.layout.mainDim +=
           child->style().computeMarginForAxis(mainAxis, availableInnerWidth) +
-          childLayout.computedFlexBasis.unwrap();
+          boundAxisWithinMinAndMax(
+              child,
+              direction,
+              mainAxis,
+              childLayout.computedFlexBasis,
+              mainAxisOwnerSize,
+              ownerWidth)
+              .unwrap();
       flexLine.layout.crossDim = availableInnerCrossDim;
     } else {
       // The main dimension is the sum of all the elements dimension plus

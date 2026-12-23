@@ -129,7 +129,8 @@ class RecyclerCell : public Box
 
     /// The height set grows with the text (Application::setTextScale), as a
     /// minimum height: a larger text keeps the cell's padding. DetailCell and
-    /// RadioCell (and the cells made from them) do it.
+    /// RadioCell (and the cells made from them) do it for the height they
+    /// have of their own: another one, set by the screen, stays as it is.
     void growWithText();
 
   private:
@@ -152,6 +153,7 @@ class RecyclerCell : public Box
 
     bool growsWithText = false;
     bool grown         = false;
+    float grownFrom    = 0.0f; ///< the height growWithText() last read, in points (else 0)
     IndexPath indexPath;
     Event<InputType>::Subscription subscription;
 };
