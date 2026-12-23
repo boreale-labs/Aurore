@@ -651,7 +651,7 @@ void skin_screen_of(aurore::View* focus)
         cadran::style_frame(frame, tabs);
         return;
     }
-    if (cadran::mosaic::wanted())
+    if (cadran::mosaic::has_backdrop())
         frame->addView(cadran::mosaic::make_backdrop(), 0);
     cadran::style_header(frame, nullptr, "", false, false);
     add_crumb(frame);
@@ -1142,7 +1142,7 @@ void cadran::style_frame(aurore::AppletFrame* frame, aurore::View* tab_frame)
         return;
     }
     if (frame)
-        frame->addView(mosaic::wanted() ? mosaic::make_backdrop() : make_glow(300.0f, -80.0f, 640.0f, "cadran/glow"), 0);
+        frame->addView(mosaic::has_backdrop() ? mosaic::make_backdrop() : make_glow(300.0f, -80.0f, 640.0f, "cadran/glow"), 0);
     style_header(frame, "check", "", true, true);
     style_rail(tab_frame);
     refresh_pill(); // hidden until a screen says something

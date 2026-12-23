@@ -22,7 +22,7 @@ A user's theme file stacks **above** the profile: the profile sets the form, the
 
 ## Built-in profiles
 
-`boreale` (`library/lib/cadran/profiles/boreale.theme`, GPLv3 as Cadran) is the look of every app that chooses nothing: the neutral profile plus one line, `[components] screens = cadran`, which has [Cadran dress the screens](#who-dresses-the-screens). The reference pictures of the demo are drawn with it. [`mosaique`](#the-mosaic-look-mosaique) is the other one of Cadran, which an app offers.
+`boreale` (`library/lib/cadran/profiles/boreale.theme`, GPLv3 as Cadran) is the look of every app that chooses nothing: the neutral profile plus one line, `[components] screens = cadran`, which has [Cadran dress the screens](#who-dresses-the-screens). The reference pictures of the demo are drawn with it. [`mosaique`](#the-mosaic-look-mosaique) and [`horizon`](#the-horizon-look-horizon) are the other ones of Cadran, which an app offers.
 
 `switch` (`resources/profiles/switch.theme`) is the look the console has had since borealis: every metric of the core's table (`core/style.cpp`) is written in its `[metrics]`, and `[components]` names its forms (`sidebar = list`, `focus = ring`, `hints = footer`). Choosing it changes nothing on a screen at rest, only how it moves ([Motion](#motion-motion)) (`tests/unit/profile_switch_tests.cpp` checks every metric, and a layout drawn with and without it is the same picture). The file is compiled into the library by `library/cmake/AuroreProfiles.cmake`, so every app has the profile whatever resources it ships; a new `resources/profiles/<id>.theme` is built in the same way after CMake runs again. The Switch platform's `getNativeProfile()` returns `switch`.
 
@@ -270,6 +270,28 @@ aurore::Application::setProfileAccent("mosaique", "#4db8ff", "#0a5c99");
 ```
 
 What a palette derives from its `accent` follows: the fills, their ink, the focus' light, the backdrop. Without the second colour the ink is derived too, as near to the accent as reads at 4.5:1. The other profiles are not touched, a user's theme file still goes over it, and `""` takes it back. It works with any profile that writes an `accent`; the keys the profile names itself do not move. `tests/unit/mosaic_tests.cpp` checks the contrasts of both accents and draws the pieces (`tests/references/mosaique_*.png`).
+
+## The horizon look (`horizon`)
+
+`horizon` (`library/lib/cadran/profiles/horizon.theme`, GPLv3 as Cadran) is another appearance an app offers beside `boreale`: the same night and dawn as `mosaique`, and a main screen of a few places where the landscape itself shows the app's data. The shore of a lake is the line of a day, or of a download; what stands on it are the games played, what hangs over it is the present time, and the lake reflects the sky or a game's picture. It inherits `boreale`, not `mosaique`, and changes nothing for the other profiles.
+
+```cpp
+aurore::Application::setUserProfile("horizon"); // the user's "Appearance", before init()
+if (cadran::horizon::wanted())                  // [components] home = horizon
+    show_places();                              // a Landscape, a top_bar(), else the app's TabFrame
+```
+
+The colours, the focus, the light behind the screens Cadran dresses and `ui::pick`'s side sheet follow by themselves, as for `mosaique`. So does the app's own accent (`Application::setProfileAccent("horizon", …)`).
+
+The main screen is the app's to build, from [`cadran/ui/horizon.hpp`](cadran.md) and `mosaic::Landscape`; `aurore-demo --profile horizon` is one (`examples/demo/src/activity/horizon_activity.cpp`). The pieces work under any profile, in its colours.
+
+- `Landscape::set_shore(y)` says where the shore is, on a screen 720 high; `Landscape::down(y)` is that height in the window, to lay out over it. Without any picture, hills are drawn over it: what is written on the line still stands on something, and an app short of memory can leave its pictures out.
+- `Landscape::reflect(picture)` turns one of its pictures upside down under the shore. It is the same texture drawn twice: no second image in memory. A sky that has a lake painted in needs none.
+- `Landscape::set_veil(strength)` keeps the texts readable over any picture. It is of the theme's background: in the light variant it turns a dark picture grey, so give such a picture a strong one (the demo's game page: 0.92).
+- `horizon::top_bar(brand, places, end)` and `horizon::places(names)`: the names in the middle of the screen, L and R at their sides, the one shown on a pill. `bind()` gives them the keys.
+- `horizon::ShoreLine`: the line. `set_range()` for its two ends, `set_parts()` for what is filled, `add_mark()` for what stands on it, `set_light()` for the present time and the way left to the end, `set_ends()` and `set_word()` for the words under it. It takes no focus: a screen says the same in words.
+
+Nothing moves on the screen at rest, so that it costs no frame: only a change is animated (the parts of the line, 320 ms), and it is at once with the motion reduced. `tests/unit/horizon_tests.cpp` draws the demo's three places in both variants (`tests/references/horizon_*.png`), lays them out in the 15 languages at the normal and the large text size, and checks the contrasts.
 
 ## Colours (`[colors]`, `[light]`, `[dark]`)
 
@@ -521,7 +543,7 @@ On Linux, `adwaita` and `breeze` read SVG files from the system, never bundled (
 | Slot | Variants | What changes |
 |---|---|---|
 | `screens` | none (default: the core's), `cadran` | [Who dresses the screens](#who-dresses-the-screens): the core's views as they are, or Cadran's rail, header and cards |
-| `home` | none (default), `mosaic` | Nothing in the core: what the app's main screen is made of, asked with `cadran::mosaic::wanted()` ([The mosaic look](#the-mosaic-look-mosaique)) |
+| `home` | none (default), `mosaic`, `horizon` | Nothing in the core: what the app's main screen is made of, asked with `cadran::mosaic::wanted()` ([The mosaic look](#the-mosaic-look-mosaique)) and `cadran::horizon::wanted()` ([The horizon look](#the-horizon-look-horizon)) |
 | `picker` | none (default), `side` | `ui::pick`'s list of values: Cadran's sheet in the middle of the screen, or cards in a sheet at the right of it |
 | `sidebar` | `list` (default), `rail`, `tabbar` | `TabFrame`'s sidebar: the column of labels (410 wide), a narrow rail of short centered labels (120 wide), or a row of tabs on top (64 high, the active one underlined; no separators); or a platform's own: `navigation-bar`, `tab-bar-bottom`, `navigation-view`, `navigation-sidebar`, `global-drawer` ([Navigation](#navigation)) |
 | `header` | `large-title`, `adwaita`, `breeze`, or nothing | `AppletFrame`'s header: Aurore's, or iOS's bar with a large title under it, or the header bar of GNOME or of KDE ([Navigation](#navigation)) |
@@ -543,7 +565,7 @@ The sidebar, dialog, toast, button and controls are read when the view is built,
 
 | Profiles | `screens` |
 |---|---|
-| `boreale`, `windows`, `macos`, `gnome`, `kde`, `android`, `ios`, `web`, `mosaique` | `cadran` |
+| `boreale`, `windows`, `macos`, `gnome`, `kde`, `android`, `ios`, `web`, `mosaique`, `horizon` | `cadran` |
 | `aurore`, `switch`, `vita`, `3ds`, `ps4` | none: the core's sidebar and header, at the profile's sizes |
 
 A profile that inherits one of the first has it too; `screens = core` takes it away (any other name than `cadran` does). A profile registered without an `inherit` starts from `aurore`: `inherit = builtin:boreale` keeps Cadran's screens. Whatever the profile, the theme's colours, Cadran's among them, and the pieces an app asks for itself (`ui::confirm`, `ui::pick`, `cadran::List`, the kit) stay.

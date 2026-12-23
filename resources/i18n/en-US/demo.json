@@ -369,5 +369,23 @@
         "code": "How it is written",
         "code_lead": "Views in XML or in code, tested without a window.",
         "hot_reload": "On a computer, AURORE_HOT_RELOAD=1 builds the screen again each time one of its XML files, or the theme, is saved."
+    },
+    "horizon": {
+        "today": "Today",
+        "downloads": "Downloads",
+        "games": "Games",
+        "left": "left today",
+        "played": "{} played of {}",
+        "more": "More time",
+        "done": "Done for today",
+        "until": "With {} more, time is up around {}",
+        "bedtime": "bedtime",
+        "installing": "is being installed",
+        "remaining": "About {} left",
+        "pause": "Pause",
+        "line": "Cross the stars, one planet at a time.",
+        "update": "Update",
+        "page": "Its page",
+        "settings": "All settings"
     }
 }

@@ -41,6 +41,13 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 JigSawFr"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
+# The lake of Boréale's sites, cut from library/boreale-site's (tools/gen/make_landscapes.py)
+[[annotations]]
+path = ["resources/img/landscape/night.jpg", "resources/img/landscape/dawn.jpg"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 JigSawFr"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
 # Fonts and pictures made elsewhere
 [[annotations]]
 path = ["resources/font/aurore_text.ttf", "resources/font/aurore_text_bold.ttf", "resources/font/OFL-Inter.txt"]

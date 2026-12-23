@@ -14,7 +14,8 @@ limitations under the License.
 
 Cadran (library/include/aurore/cadran.hpp, library/include/aurore/cadran,
 library/lib/cadran, and the resources it reads: resources/i18n/*/cadran.json,
-resources/img/emoji, resources/font/sora_bold_latin.ttf), the inspector and
+resources/img/emoji, resources/font/sora_bold_latin.ttf), the lake of the demo's
+Horizon screen (resources/img/landscape/night.jpg and dawn.jpg), the inspector and
 hot reload of the core (library/include/aurore/core/inspector.hpp,
 library/lib/core/inspector.cpp, library/include/aurore/core/hot_reload.hpp,
 library/lib/core/hot_reload.cpp) and the demo's Cadran pieces

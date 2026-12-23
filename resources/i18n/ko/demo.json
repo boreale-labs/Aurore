@@ -369,5 +369,23 @@
         "code": "작성 방법",
         "code_lead": "XML이나 코드로 만든 뷰를 창 없이 테스트합니다.",
         "hot_reload": "컴퓨터에서 AURORE_HOT_RELOAD=1을 쓰면 XML 파일이나 테마를 저장할 때마다 화면을 다시 만듭니다."
+    },
+    "horizon": {
+        "today": "오늘",
+        "downloads": "다운로드",
+        "games": "게임",
+        "left": "오늘 남은 시간",
+        "played": "{} 플레이함 / {}",
+        "more": "시간 추가",
+        "done": "오늘은 그만",
+        "until": "{} 더하면 {}쯤 시간이 끝나요",
+        "bedtime": "취침",
+        "installing": "설치 중",
+        "remaining": "약 {} 남음",
+        "pause": "일시 정지",
+        "line": "별들을 건너, 행성 하나씩.",
+        "update": "업데이트",
+        "page": "상세 페이지",
+        "settings": "모든 설정"
     }
 }

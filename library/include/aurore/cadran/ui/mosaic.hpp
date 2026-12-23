@@ -23,6 +23,10 @@ namespace cadran::mosaic
 /// The profile in use has its main screen in tiles (`[components] home = mosaic`).
 bool wanted();
 
+/// The screens Cadran dresses have make_backdrop()'s light behind them: under this
+/// profile, and under `horizon` (cadran/ui/horizon.hpp).
+bool has_backdrop();
+
 /// The font of the look an app may bring, none is built in: a semi-bold of the text's
 /// font for the names and the states ("cadran/strong"). Without it they are in the text's
 /// own semi-bold where it has one (Aurore's font has a single weight).
@@ -34,7 +38,7 @@ bool has_strong_face();
 
 /// The light behind a screen, an absolute view to add first in a frame: the
 /// accent from the top left corner, a violet from the bottom right one. The
-/// screens Cadran dresses have it already when wanted(). Drawn as
+/// screens Cadran dresses have it already when has_backdrop(). Drawn as
 /// cadran::make_glow() is: not with the lighter effects, nor without the glow.
 aurore::View* make_backdrop();
 
@@ -52,12 +56,38 @@ class Landscape : public aurore::Box
     /// setImageFromRGBA() and the like. Gone with clear_pictures().
     aurore::Image* add_picture(float x, float y, float width, float height);
     void clear_pictures();
+    void removeView(aurore::View* view, bool free = true) override;
+    void clearViews(bool free = true) override;
+
+    /// `y` px down a screen of 720, in this window: where the landscape has it, for what
+    /// an app lays out over it.
+    static float down(float y);
+    /// The shore of a lake, `y` px down a screen of 720 (negative: none, as at first): a
+    /// strip of land there; and without any picture hills over it, so that what is drawn
+    /// on the shore still stands on something.
+    void set_shore(float y);
+    /// `picture`, one of these pictures, over the lake: under the shore the same texture
+    /// upside down, `strength` of it, fading into the background. nullptr: none.
+    void reflect(aurore::Image* picture, float strength = 0.6f);
+    /// What is written on the sky reads on any picture: a veil of the background over the
+    /// left of it, `strength` at the edge, gone `width` of the screen further, and others
+    /// along the top and under the shore. 0: none, as at first.
+    void set_veil(float strength, float width = 0.52f);
 
     void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
         aurore::FrameContext* ctx) override;
 
   private:
+    void draw_veil(NVGcontext* vg, float x, float y, float width, float height, aurore::Theme theme);
+    void draw_hills(NVGcontext* vg, float x, float width, float shore, aurore::Theme theme);
+    void draw_shore(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx);
+
     std::vector<aurore::Image*> pictures;
+    aurore::Image* mirrored = nullptr; ///< one of them
+    float mirror            = 0; ///< how much of it
+    float shore             = -1;
+    float veil              = 0;
+    float veiled            = 0; ///< how far across
 };
 
 /// What a state says about itself.
@@ -172,16 +202,24 @@ class Grid : public aurore::Box
 };
 
 /// A small entry under the tiles: an icon, its name, and what there is to say
-/// about it in amber ("to set"; "" for nothing). Focusable: give it a click action.
-aurore::Box* shortcut(const std::string& icon, const std::string& text, const std::string& state = "");
+/// about it in amber ("to set"; "" for nothing), `height` px high. Focusable: give it
+/// a click action.
+aurore::Box* shortcut(const std::string& icon, const std::string& text, const std::string& state = "", float height = 44);
 
 /// Tabs on one line between the L and R keys, a line in the accent under the
-/// one shown. They take no focus: L and R go from one to the next wherever the
+/// one shown, or that one on a pill. They take no focus: L and R go from one to the next wherever the
 /// focus is in the view given to bind(), and a touch on one shows it.
 class Tabs : public aurore::Box
 {
   public:
-    explicit Tabs(const std::vector<std::string>& names, int selected = 0);
+    /// What says which one is shown.
+    enum class Mark
+    {
+        LINE, ///< a line in the accent under it
+        PILL, ///< a pill in the text's ink behind it, its name in the background's
+    };
+
+    explicit Tabs(const std::vector<std::string>& names, int selected = 0, Mark mark = Mark::LINE);
 
     /// L and R, for as long as the focus is in `screen` (a parent of these tabs).
     void bind(aurore::View* screen);
@@ -197,6 +235,10 @@ class Tabs : public aurore::Box
         aurore::FrameContext* ctx) override;
 
   private:
+    const char* ink(bool shown) const;
+    void draw_mark(NVGcontext* vg, float y, float height, aurore::FrameContext* ctx);
+
+    Mark mark;
     std::vector<aurore::Label*> labels;
     aurore::Label* keys[2] = { nullptr, nullptr };
     int current            = 0;

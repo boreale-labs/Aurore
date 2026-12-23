@@ -21,7 +21,7 @@
 #include <aurore.hpp>
 #include <aurore/cadran.hpp>
 
-#include "activity/main_activity.hpp"
+#include "activity/horizon_activity.hpp"
 #include "demo_app.hpp"
 #include "simulation.hpp"
 
@@ -188,7 +188,7 @@ int main(int argc, char* argv[])
     demo::registerViews();
 
     // Create and push the main activity to the stack
-    aurore::Application::pushActivity(new MainActivity());
+    aurore::Application::pushActivity(demo::makeMain());
 
     // Run the app
 #ifdef __EMSCRIPTEN__

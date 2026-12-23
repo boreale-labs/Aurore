@@ -369,5 +369,23 @@
         "code": "Wie es geschrieben ist",
         "code_lead": "Ansichten in XML oder Code, ohne Fenster getestet.",
         "hot_reload": "Am Computer baut AURORE_HOT_RELOAD=1 den Bildschirm neu, sobald eine seiner XML-Dateien oder das Design gespeichert wird."
+    },
+    "horizon": {
+        "today": "Heute",
+        "downloads": "Downloads",
+        "games": "Spiele",
+        "left": "heute noch übrig",
+        "played": "{} von {} gespielt",
+        "more": "Mehr Zeit",
+        "done": "Schluss für heute",
+        "until": "Mit {} mehr ist die Zeit gegen {} um",
+        "bedtime": "Schlafenszeit",
+        "installing": "wird installiert",
+        "remaining": "Noch etwa {}",
+        "pause": "Pause",
+        "line": "Reise durch die Sterne, Planet für Planet.",
+        "update": "Aktualisieren",
+        "page": "Zur Seite",
+        "settings": "Alle Einstellungen"
     }
 }
