@@ -420,8 +420,10 @@ bool SDLPlatform::processEvent(SDL_Event* event)
     }
     else if (event->type == SDL_EVENT_TEXT_INPUT)
     {
-        // For the list around the focus; a text field reads it itself (sdl_ime.cpp)
+        // For the list around the focus, and for a text field, which listens
+        // to the other events (sdl_ime.cpp)
         Application::typeText(event->text.text);
+        this->otherEvent.fire(event);
     }
     else if (event->type == SDL_EVENT_MOUSE_MOTION)
     {
