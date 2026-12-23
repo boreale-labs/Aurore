@@ -577,14 +577,30 @@ namespace
         }
     }
 
-    // The theme files the palette picker offers: the app's own (ui::hooks'
-    // app_themes_dir), Aurore's presets, then the user's (themes_dir).
+    // The theme files there are: the app's own (ui::hooks' app_themes_dir),
+    // Aurore's presets, then the user's (themes_dir).
     std::vector<aurore::ThemeInfo> theme_files()
     {
         std::vector<aurore::ThemeInfo> files;
         add_themes(files, ui::hooks::get().app_themes_dir);
         std::ranges::move(aurore::Theme::builtinThemes(), std::back_inserter(files));
         add_themes(files, ui::hooks::get().themes_dir);
+        return files;
+    }
+
+    bool offered(const aurore::ThemeInfo& info)
+    {
+        const auto& hook = ui::hooks::get().palette_offered;
+        return !hook || info.path == ui::prefs().theme_file || hook(info);
+    }
+
+    // Those the palette picker offers with the look in use (ui::hooks'
+    // palette_offered).
+    std::vector<aurore::ThemeInfo> offered_files()
+    {
+        std::vector<aurore::ThemeInfo> files = theme_files();
+        std::erase_if(files, [](const aurore::ThemeInfo& info)
+            { return !offered(info); });
         return files;
     }
 
@@ -616,8 +632,12 @@ namespace
         const aurore::ThemeInfo info = aurore::Theme::inspect(file);
         if (info.styles(variant))
             return file;
-        if (!info.counterpart.empty() && aurore::Theme::inspect(info.counterpart).styles(variant))
-            return info.counterpart;
+        if (!info.counterpart.empty())
+        {
+            const aurore::ThemeInfo other = aurore::Theme::inspect(info.counterpart);
+            if (other.styles(variant) && offered(other))
+                return info.counterpart;
+        }
         return "";
     }
 
@@ -666,7 +686,7 @@ std::string palette_name()
 
 void pick_palette(std::function<void()> after)
 {
-    const std::vector<aurore::ThemeInfo> files = theme_files();
+    const std::vector<aurore::ThemeInfo> files = offered_files();
     std::vector<std::string> labels = { "cadran/tools/palettes/default"_i18n }, paths = { "" };
     // A palette with one variant switches to it ("" : both, the variant kept).
     std::vector<std::string> only    = { "" };
@@ -704,11 +724,15 @@ void pick_theme(std::function<void()> after)
         const std::string file  = theme == "system" ? ui::prefs().theme_file : palette_for(variant_of(theme));
         details.push_back(file != ui::prefs().theme_file ? name_of(file) : "");
     }
-    // Its colours, after the variants: a picker of their own.
-    labels.push_back("cadran/tools/palette"_i18n);
-    details.push_back(palette_name());
     // As the header's button draws them (view/header_settings.cpp).
-    const std::vector<std::string> icons = { "contrast", "sun", "moon", "sparkle" };
+    std::vector<std::string> icons = { "contrast", "sun", "moon" };
+    // Its colours, after the variants: a picker of their own, when there is a choice.
+    if (!offered_files().empty())
+    {
+        labels.push_back("cadran/tools/palette"_i18n);
+        details.push_back(palette_name());
+        icons.push_back("sparkle");
+    }
     static_assert(std::size(ui::THEMES) == 3, "an icon for each theme");
     pick("cadran/tools/theme"_i18n, labels, index_of(ui::THEMES, ui::prefs().theme), [after](int i)
         {
