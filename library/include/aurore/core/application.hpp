@@ -596,6 +596,13 @@ class Application
      */
     static void drawThemeBackground(NVGcontext* vg, float x, float y, float width, float height, float radius);
 
+    /**
+     * What drawThemeBackground draws, at `alpha` (0 to 1) over what is
+     * already there: a fade into the picture (the foot of a list), which
+     * leaves the picture itself as it is where nothing covers it.
+     */
+    static void blendThemeBackground(NVGcontext* vg, float x, float y, float width, float height, float alpha);
+
     /// The platform's text input (the keyboard shown for an EditTextDialog).
     static ImeManager* getImeManager();
 
@@ -1325,7 +1332,8 @@ class Application
     inline static std::shared_ptr<ThemeImage> themeBackgroundLoading;
     static void loadThemeBackground();
     static void onThemeImageLoaded(const ThemeImage* image);
-    static void drawThemeBackgroundImage(NVGcontext* vg, float x, float y, float width, float height, float radius = 0.0f);
+    static void drawThemeBackgroundImage(NVGcontext* vg, float x, float y, float width, float height, float radius = 0.0f,
+        float imageAlpha = 1.0f, float veilAlpha = 1.0f);
 
     inline static std::unordered_map<std::string, XMLViewCreator> xmlViewsRegister;
 

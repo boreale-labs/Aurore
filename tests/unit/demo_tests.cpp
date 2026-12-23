@@ -688,6 +688,73 @@ AURORE_TEST(theme_picker_follows_a_one_variant_palette)
     AURORE_CHECK(aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK);
 }
 
+// Blended over itself, the picture stays as it is, whatever the alpha: the
+// foot of a list fades into it without a band across it
+AURORE_TEST(theme_background_blends_without_a_band)
+{
+    DemoHarness h;
+    aurore::Application::setReduceMotion(true);
+    AURORE_CHECK(aurore::Theme::loadFile("@res/themes/aurora/theme.theme"));
+    h.step();
+    AURORE_CHECK(themeImagesDecoded());
+    float alpha       = 0.0f;
+    auto subscription = aurore::Application::getOverlayDrawEvent()->subscribe(
+        [&alpha](NVGcontext* vg)
+        {
+            aurore::Application::drawThemeBackground(vg, 100, 100, 400, 300);
+            aurore::Application::blendThemeBackground(vg, 100, 100, 400, 300, alpha);
+        });
+    for (aurore::ThemeVariant variant : { aurore::ThemeVariant::LIGHT, aurore::ThemeVariant::DARK })
+    {
+        aurore::Application::getPlatform()->setThemeVariant(variant);
+        alpha = 0.0f;
+        h.step();
+        AURORE_CHECK(themeImagesDecoded());
+        h.settle();
+        aurore::test::Image plain = h.screenshot().crop(100, 100, 400, 300);
+        for (float a : { 0.25f, 0.5f, 0.75f, 1.0f })
+        {
+            alpha = a;
+            h.step();
+            aurore::test::Image blended = h.screenshot().crop(100, 100, 400, 300);
+            int worst                   = 0;
+            for (size_t i = 0; i < plain.rgba.size(); i++)
+                worst = std::max(worst, std::abs((int)plain.rgba[i] - (int)blended.rgba[i]));
+            AURORE_CHECK(worst <= 2);
+        }
+    }
+    aurore::Application::getOverlayDrawEvent()->unsubscribe(subscription);
+}
+
+// The themes an app comes with: right after Default, before the presets, the
+// user's own after them; one chosen is saved by its path
+AURORE_TEST(palette_picker_lists_the_apps_themes_first)
+{
+    DemoHarness h;
+    const ui::Prefs saved = ui::prefs();
+    auto users            = ui::hooks::get().themes_dir;
+
+    ui::hooks::get().app_themes_dir = []()
+    { return std::string("@res/themes/"); };
+    ui::hooks::get().themes_dir = nullptr;
+    ui::prefs().theme_file      = "";
+    live_prefs::apply_theme();
+    ui::pick_palette();
+    h.settle();
+    h.tap(aurore::BUTTON_DOWN);
+    AURORE_CHECK(h.focusText().find("Aurora") != std::string::npos);
+    h.tap(aurore::BUTTON_A);
+    h.settle();
+    AURORE_CHECK_EQ(ui::prefs().theme_file, std::string("@res/themes/aurora/theme.theme"));
+    AURORE_CHECK_EQ(ui::palette_name(), std::string("Aurora"));
+
+    ui::hooks::get().app_themes_dir = nullptr;
+    ui::hooks::get().themes_dir     = users;
+    ui::prefs()                     = saved;
+    live_prefs::apply_theme();
+    h.settle();
+}
+
 // The system's variant followed as it changes, until the app picks one;
 // "system" in Cadran's settings goes back to it and follows it again
 AURORE_TEST(theme_follows_the_system_until_a_variant_is_chosen)

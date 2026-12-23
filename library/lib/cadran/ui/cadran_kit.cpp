@@ -9,6 +9,7 @@
 #include <yoga/Yoga.h>
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <format>
 #include <map>
@@ -618,7 +619,18 @@ void draw_more_below(NVGcontext* vg, aurore::ScrollingFrame* frame, float x, flo
     if (below <= 1.0f)
         return;
     const float FADE = aurore::dp(32.0f);
-    NVGcolor solid   = aurore::Application::getTheme()[color_key];
+    // Over a theme's picture, into the picture: in its colour, the fade would
+    // be a band across it. Drawn again in slices, each more solid.
+    if (std::strcmp(color_key, "aurore/background") == 0 && aurore::Application::hasThemeBackground())
+    {
+        constexpr int SLICES = 8;
+        const float slice    = FADE / SLICES;
+        for (int i = 0; i < SLICES; i++)
+            aurore::Application::blendThemeBackground(vg, x, y + height - FADE + slice * i, width, slice,
+                frame->getAlpha() * (float)(i + 1) / SLICES);
+        return;
+    }
+    NVGcolor solid = aurore::Application::getTheme()[color_key];
     solid.a *= frame->getAlpha();
     NVGcolor clear  = solid;
     clear.a         = 0.0f;

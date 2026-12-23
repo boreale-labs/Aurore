@@ -132,6 +132,10 @@ struct Hooks
     /// Unset: the system's local date.
     std::function<std::string()> today;
 
+    /// The folder of the themes the app comes with (docs/themes.md), in its
+    /// resources, such as "@res/themes": listed by the theme picker right
+    /// after Default, before Aurore's presets. Unset: none.
+    std::function<std::string()> app_themes_dir;
     /// The folder of the user's own theme files (*.theme, docs/themes.md),
     /// listed by the theme picker after Aurore's presets: the app's, such as
     /// "sdmc:/config/<app>/themes". Unset: the presets only.

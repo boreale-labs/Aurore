@@ -306,9 +306,9 @@ void open_screen(aurore::View* content, const std::string& title);
 /// refresh). language_name / theme_name: the choice saved, as text;
 /// text_size_name, language_name and theme_name their shorter words on a tile
 /// (Preferences). The theme picker ends with the palette's row, which opens
-/// pick_palette: the boards' colours, Aurore's presets (aurore::Theme::
-/// builtinThemes) or the user's theme files (ui::hooks' themes_dir);
-/// palette_name, the one saved (ui::Prefs::theme_file), by its name.
+/// pick_palette: the boards' colours, the app's own themes (ui::hooks'
+/// app_themes_dir), Aurore's presets (aurore::Theme::builtinThemes) or the
+/// user's theme files (themes_dir); palette_name, the one saved (ui::Prefs::theme_file), by its name.
 /// @{
 void pick_language(std::function<void()> after = nullptr);
 void pick_theme(std::function<void()> after = nullptr);

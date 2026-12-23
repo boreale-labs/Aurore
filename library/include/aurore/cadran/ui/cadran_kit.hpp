@@ -199,7 +199,8 @@ void fit_head(aurore::Box* row);
 
 /// Over the foot of a scrolling frame drawn at (x, y, width, height): the
 /// background (`color_key`) fading in over 32 px while there is more below,
-/// so a line cut by the frame's edge reads as "more", not as the end.
+/// so a line cut by the frame's edge reads as "more", not as the end. Over a
+/// theme's picture, the screens' background fades into the picture.
 /// `corner`: the radius of the card whose foot the frame's is (a picker's
 /// list), the fade then inside its rounded corners and its 1 px border.
 void draw_more_below(NVGcontext* vg, aurore::ScrollingFrame* frame, float x, float y, float width, float height,
