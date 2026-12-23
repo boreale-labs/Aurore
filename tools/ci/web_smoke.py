@@ -15,9 +15,12 @@
 #   - ?simulate=3ds&variant=light: a console drawn around the screen, in the
 #     light theme.
 #
-# In each, the first screen is not blank, and a press of the down arrow moves
-# the focus (the screen changes); the header's language menu has the 15
-# languages, and the menu of Boréale's sites opens. The canvas of each is written to
+# The first two open in Horizon, the page's look; the others on the tabs of
+# components. In each, the first screen is not blank, and a press of an arrow
+# (right along Horizon's buttons, down the tabs) moves the focus (the screen
+# changes); the header's language menu has the 15 languages, the things to try
+# first are there, the settings are closed until asked for, and the menu of
+# Boréale's sites opens. The canvas of each is written to
 # <out-dir>/<name>.png, and what the demo logged to <out-dir>/<name>.log.
 #
 #     python3 tools/ci/web_smoke.py build-web/web build-web/smoke
@@ -75,7 +78,7 @@ def differs(a, b):
     return diff.histogram()[255] / (one.width * one.height)
 
 
-def scenario(browser, site, out, name, isolate, query="", title=""):
+def scenario(browser, site, out, name, isolate, query="", title="", key="ArrowRight"):
     server = serve(site, isolate)
     url = f"http://127.0.0.1:{server.server_address[1]}/{query}"
     context = browser.new_context(viewport={"width": 1400, "height": 1000}, locale="en-US")
@@ -104,11 +107,11 @@ def scenario(browser, site, out, name, isolate, query="", title=""):
         if spread(first) < 40:
             raise AssertionError("the first screen is blank")
         canvas.focus()
-        page.keyboard.press("ArrowDown")
+        page.keyboard.press(key)
         page.wait_for_timeout(1000)
         moved = differs(first, canvas.screenshot())
         if moved < 0.002:
-            raise AssertionError(f"the down arrow changed nothing on screen ({moved:.2%} of the pixels)")
+            raise AssertionError(f"{key} changed nothing on screen ({moved:.2%} of the pixels)")
         languages = page.locator("#languages a").count()
         if languages != 15:
             raise AssertionError(f"the language menu has {languages} languages, not 15")
@@ -116,13 +119,22 @@ def scenario(browser, site, out, name, isolate, query="", title=""):
         tag = page.inner_text(".brand .tag")
         if title and tag != title:
             raise AssertionError(f"the header says {tag!r}, not {title!r}: the page is not in its language")
+        # What to try first, under the screen, and the settings, closed until asked for
+        tries = page.locator("#try a").count()
+        if tries != 4:
+            raise AssertionError(f"{tries} things to try first, not 4")
+        if page.is_visible("#panel"):
+            raise AssertionError("the settings are open before being asked for")
+        page.click("#panel-toggle")
+        if not page.is_visible("#panel"):
+            raise AssertionError("the settings' button opens nothing")
         page.click("#sites-button")
         if not page.evaluate("document.getElementById('sites').matches(':popover-open')"):
             raise AssertionError("the menu of Boréale's sites does not open")
         page.keyboard.press("Escape")
         if errors:
             raise AssertionError("the page threw: " + "; ".join(errors))
-        print(f"{name}: started in {took:.1f} s, the down arrow changed {moved:.1%} of the screen")
+        print(f"{name}: started in {took:.1f} s, {key} changed {moved:.1%} of the screen")
         return True
     except Exception as e:  # each scenario says what failed, the others still run
         print(f"{name}: FAILED: {e}", file=sys.stderr)
@@ -149,8 +161,8 @@ def main(args):
         results = [
             scenario(browser, site, out, "isolated", isolate=True),
             scenario(browser, site, out, "service_worker", isolate=False),
-            scenario(browser, site, out, "french_winter", isolate=True, query="?lang=fr&theme=winter", title="Démo"),
-            scenario(browser, site, out, "3ds_light", isolate=True, query="?simulate=3ds&variant=light"),
+            scenario(browser, site, out, "french_winter", isolate=True, query="?lang=fr&theme=winter", title="Démo", key="ArrowDown"),
+            scenario(browser, site, out, "3ds_light", isolate=True, query="?simulate=3ds&variant=light", key="ArrowDown"),
         ]
         browser.close()
     if not all(results):
