@@ -29,6 +29,8 @@ namespace
 const int PAD_A = SDL_GAMEPAD_BUTTON_SOUTH;
 const int PAD_B = SDL_GAMEPAD_BUTTON_EAST;
 const int PAD_X = SDL_GAMEPAD_BUTTON_WEST;
+// A character typed, as an event
+const Uint32 TYPED = SDL_EVENT_TEXT_INPUT;
 
 void initControllers()
 {
@@ -67,6 +69,8 @@ void closeController(SDL_Joystick* joystick)
 const int PAD_A = SDL_CONTROLLER_BUTTON_A;
 const int PAD_B = SDL_CONTROLLER_BUTTON_B;
 const int PAD_X = SDL_CONTROLLER_BUTTON_X;
+// A character typed, as an event
+const Uint32 TYPED = SDL_TEXTINPUT;
 
 void initControllers()
 {
@@ -343,11 +347,11 @@ AURORE_TEST(sdl_typed_text_reaches_the_text_fields)
     std::string typed;
     platform.otherEvent.subscribe([&typed](SDL_Event* event)
         {
-        if (event->type == SDL_EVENT_TEXT_INPUT)
+        if (event->type == TYPED)
             typed += event->text.text; });
 
     SDL_Event event {};
-    event.type = SDL_EVENT_TEXT_INPUT;
+    event.type = TYPED;
 #ifdef __SDL3__
     event.text.text = "a";
 #else
