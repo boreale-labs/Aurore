@@ -2,27 +2,24 @@
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/readme/banner-light.webp">
-  <img src=".github/readme/banner-dark.webp" alt="Aurore: one interface, on every screen" width="100%">
+  <img src=".github/readme/banner-dark.webp" alt="Aurore: a C++ interface library for consoles, phones and desktops" width="760">
 </picture>
-
-### Aurore — A Switch-like interface for your app, on every screen
-
-A C++ library that gives your homebrew the look and feel of a console's own menus.<br>
-Made for the controller, at ease with touch and a mouse.
-
-[![latest release](https://img.shields.io/github/v/release/boreale-labs/Aurore?label=release&color=blue)](https://github.com/boreale-labs/Aurore/releases/latest)
-[![license: GPLv3 · Apache 2.0](https://img.shields.io/badge/license-GPLv3%20%C2%B7%20Apache%202.0-blue.svg)](#license-and-credits)
-
-[**Try&nbsp;it&nbsp;in&nbsp;your&nbsp;browser**](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme) ·
-[**Start&nbsp;in&nbsp;15&nbsp;minutes**](docs/getting-started.md) ·
-[**Documentation**](https://aurore.boreale.dev/?utm_source=github&utm_medium=readme) ·
-[**Coming&nbsp;from&nbsp;borealis?**](docs/migrating-from-borealis.md)
 
 </div>
 
-## Write the screen, not the menus
+# Aurore
 
-The screen is XML, its logic C++. The focus, the buttons' hints at the bottom, touch and mouse come with it.
+A C++23 UI library for controller-driven apps: XML layouts (Yoga), focus navigation, touch and mouse, themes, 15 languages. It started as a fork of [borealis](https://github.com/xfangfang/borealis) and is used by [PlayGuard](https://github.com/boreale-labs/PlayGuard) and [Pulka](https://github.com/boreale-labs/Pulka).
+
+[![latest release](https://img.shields.io/github/v/release/boreale-labs/Aurore?label=release&color=blue)](https://github.com/boreale-labs/Aurore/releases/latest)
+[![CI](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml?query=branch%3Amain)
+[![license: GPLv3 · Apache 2.0](https://img.shields.io/badge/license-GPLv3%20%C2%B7%20Apache%202.0-blue.svg)](#license-and-credits)
+
+[Getting started](docs/getting-started.md) · [Documentation](https://aurore.boreale.dev/?utm_source=github&utm_medium=readme) · [API reference](https://aurore.boreale.dev/api/?utm_source=github&utm_medium=readme) · [Demo in the browser](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme) · [Migrating from borealis](docs/migrating-from-borealis.md)
+
+## Example
+
+Screens are written in XML and handled in C++. Focus, the button hints of the footer, touch and mouse are handled by the library.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/assets/shots/hello/en-US-light.webp">
@@ -43,31 +40,31 @@ button->registerClickAction([](aurore::View*) {
 });
 ```
 
-With [hot reload](docs/hot_reload.md) on, an XML file you save shows at once on your computer, without a rebuild. [The whole screen, step by step](docs/getting-started.md).
+With [hot reload](docs/hot_reload.md) on, a saved XML file is reloaded in the running desktop build. [The whole screen, step by step](docs/getting-started.md).
 
-## One interface, ten platforms
+## Platforms
 
 <img src=".github/readme/screens.webp" alt="The same demo on a phone, a PS4's television, a Switch, a PS Vita and a New 3DS" width="100%">
 
-Nintendo Switch, PS4, PS Vita, New 3DS, Android, iOS, Windows, macOS, Linux and the browser, from a television to 240 lines. The demo simulates each console's screen on your computer, so you can begin without the console. The Switch 2 is in beta, never run on a real one yet. [Platforms](docs/platforms.md)
+Nintendo Switch, PS4, PS Vita, New 3DS, Android, iOS, Windows, macOS, Linux and the browser, with OpenGL, OpenGL ES, deko3d, GXM or SDL_GPU. The desktop build simulates each console's screen (`--simulate`). The Switch 2 is in beta, never run on a real one yet. [Platforms](docs/platforms.md)
 
-## Change the look, not the code
+## Themes
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/readme/looks-light.webp">
   <img src=".github/readme/looks-dark.webp" alt="The demo's game library in four themes: Cadran, Aurora, Winter and Prism" width="100%">
 </picture>
 
-Every colour, corner and picture belongs to a theme. Load another one while the app runs: the screens stay as they are, and the contrast is checked. [Themes](docs/themes.md)
+Colours, radii and pictures come from a theme file, which can be changed at run time; the contrast is checked when it loads. [Themes](docs/themes.md)
 
-## And also
+## Features
 
-- **Ready-made components.** Tabs, recycling lists and grids, settings cells, dialogs, action sheets, toasts, sliders, Markdown.
-- **15 languages**, switched while the app runs, with colour emoji and right-to-left text as options.
-- **Accessible.** A role, a label and a value for every view, high-contrast themes, a text scale, reduced motion.
-- **Tests without a screen.** A harness presses the buttons, reads what is shown and compares screenshots, in your CI too. [Testing](docs/testing.md)
-- **Tools on the running app.** F12 opens the [inspector](docs/inspector.md): the tree of views, the box model, the theme's colours.
-- **Hooks.** Change what the library does, from the focus to the toasts, without a fork. [Hooks](docs/hooks.md)
+- **Components**: tabs, recycling lists and grids, settings cells, dialogs, action sheets, toasts, sliders, Markdown.
+- **Languages**: 15, switched at run time; colour emoji and right-to-left text as options.
+- **Accessibility**: a role, a label and a value for every view, high-contrast themes, a text scale, reduced motion.
+- **Headless tests**: a harness presses the buttons, reads what is shown and compares screenshots. [Testing](docs/testing.md)
+- **Inspector** (F12): the tree of views, the box model, the theme's colours. [Inspector](docs/inspector.md)
+- **Hooks**: an app can replace what the core does (focus, toasts, dialogs…) without a fork. [Hooks](docs/hooks.md)
 
 On `main`, for the next release: [platform profiles](docs/profiles.md), which give one screen the controls of each system.
 
@@ -226,8 +223,6 @@ Also on [aurore.boreale.dev](https://aurore.boreale.dev/?utm_source=github&utm_m
 | [wiliwili](https://github.com/xfangfang/wiliwili) | bilibili client for PC, PS4, PS Vita, Xbox and Nintendo Switch |
 
 ## Contributing
-
-[![CI](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml?query=branch%3Amain)
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) has the build, the tests, the format and the rules for pull requests; [`SECURITY.md`](SECURITY.md) says how to report a vulnerability privately. Where the project is going is in [`ROADMAP.md`](ROADMAP.md), what shipped in [`CHANGELOG.md`](CHANGELOG.md), and how we treat each other in [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). The default branch is `main`; upstream's is `wiliwili`. Picks from upstream and other forks keep their author and their `cherry picked from` line; commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 
