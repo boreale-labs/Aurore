@@ -13,7 +13,7 @@ Aurore's website, on GitHub Pages: <https://aurore.boreale.dev/>. In the console
 - **The demo in a browser** ([web/README.md](../platforms/web/README.md)) in `/demo/`, which the home page and the header offer to try.
 - **The changelog** (`/changelog/`, from `CHANGELOG.md`) and `releases.atom`.
 - **The page not found** (`404.html`, served at any address), in the 15 languages, a `.not-found[data-lang]` block each: boreale-site's `lang.js` shows the address' (`/de/…`), else the one chosen in the header's menu, else the browser's.
-- **For search engines and AI assistants**: absolute links, `sitemap.xml`, schema.org data, the preview image (`.github/branding/social-preview.png`), each page of the documentation in Markdown next to it, listed in [`llms.txt`](https://llmstxt.org) (`llms-full.txt`: all of it in one file).
+- **For search engines and AI assistants**: absolute links, `sitemap.xml`, schema.org data, the preview image in each language (`site/assets/social/`, drawn from the built site by `library/boreale-site/tools/share_images.py`: again when the scene or the title changes), each page of the documentation in Markdown next to it, listed in [`llms.txt`](https://llmstxt.org) (`llms-full.txt`: all of it in one file).
 
 ## How it is made
 

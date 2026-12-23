@@ -335,8 +335,6 @@ pre code { font-size: inherit; }
 .diff .del .sign { color: var(--caution); }
 .diff .add .sign { color: var(--tip); }
 
-.hero-inner .actions { justify-content: flex-start; }
-
 /* ---- The page not found. */
 .lost { min-height: 52svh; align-content: center; }
 [hidden] { display: none !important; }
