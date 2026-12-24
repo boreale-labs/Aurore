@@ -213,14 +213,28 @@ void TabFrame::addTab(std::string label, const std::string& icon, TabViewCreator
             this->keptTabs[index] = newContent;
 
         newContent->registerAction(
-            "hints/back"_i18n, BUTTON_B, [this](View* view) {
-                if (Application::getInputType() == InputType::TOUCH)
-                    this->dismiss();
-                else
+            "hints/back"_i18n, BUTTON_B, [this, newContent](View* view) {
+                // The button gives the tab itself. A finger or the mouse gives what
+                // it touched (the footer's hint, a header's button) and has no
+                // sidebar to go back to: it is the screen's own back. The input
+                // type would not tell: still TOUCH for the first press after a touch.
+                if (view == newContent || !this->goBackAbove(view))
                     Application::giveFocus(this->sidebar);
                 return true;
             },
             false, false, SOUND_BACK); });
+}
+
+bool TabFrame::goBackAbove(View* touched)
+{
+    for (View* above = this; above; above = above->getParent())
+    {
+        const auto actions = above->getActions(); // a copy: an action may free the view
+        for (const auto& action : actions)
+            if (*action == BUTTON_B && action->isAvailable() && action->getActionListener()(touched))
+                return true;
+    }
+    return false;
 }
 
 void TabFrame::draw(NVGcontext* vg, float x, float y, float width, float height, Style style, FrameContext* ctx)
