@@ -194,7 +194,7 @@ void pick_marked(const std::string& title, const std::vector<std::string>& value
 /// switched(): a switch at its end, on or off, instead of the detail. A line
 /// without `run` only closes the sheet. `subtitle`, under the title: what it
 /// is about now; `image`, an NVG image before the title (someone else's,
-/// kept). The first line is selected; none, no sheet.
+/// kept). The first line that is not a DANGER is selected; none, no sheet.
 struct Choice
 {
     enum class Tone

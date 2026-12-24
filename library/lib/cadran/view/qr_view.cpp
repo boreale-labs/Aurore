@@ -62,6 +62,14 @@ void QrView::draw(NVGcontext* vg, float x, float y, float width, float height,
             return;
     }
 
+    // White to the size asked: two codes side by side are as large, however long
+    // their addresses (a longer one has more, smaller modules)
+    const float plate_x = std::round(x + (width - side) / 2), plate_y = std::round(y + (height - side) / 2);
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, plate_x, plate_y, side, side, module * quiet / 2);
+    nvgFillColor(vg, this->a(nvgRGB(255, 255, 255)));
+    nvgFill(vg);
+
     const float code = module * pixels;
     const float left = std::round(x + (width - code) / 2), top = std::round(y + (height - code) / 2);
     nvgBeginPath(vg);

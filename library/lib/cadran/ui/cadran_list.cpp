@@ -724,7 +724,8 @@ void cadran::List::section(aurore::Header* header)
     header->setPaddingTop(0);
     header->setPaddingBottom(0);
     header->setMarginLeft(0); // flush with the cards, as the boards' kickers
-    header->setMarginBottom(aurore::dp(10));
+    // The focus ring stands out of the first row, by up to 9 (Horizon's halo)
+    header->setMarginBottom(aurore::dp(14));
     if (margin_top(header) > 0)
         header->setMarginTop(aurore::dp(26));
     if (!header->getChildren().empty())

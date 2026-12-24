@@ -51,6 +51,13 @@ namespace
     // With a button a notification stays longer: SnackbarDuration.Long, 10 s, for a Short of 4
     constexpr float ACTION_TIME = 2.5f;
 
+    // In the middle of the bottom edge: the variant, or a profile that names none under a look
+    // whose sizes have the toasts at the foot of the screen (Cadran's)
+    bool isCentered()
+    {
+        const std::string& variant = Application::getVariant("toast");
+        return variant == "bottom-center" || (variant.empty() && Application::getStyle().getMetric("aurore/notification/margin_bottom") > 0.0f);
+    }
     bool isSnackbar() { return Application::getVariant("toast") == "snackbar"; }
     bool isPill() { return Application::getVariant("toast") == "bottom-pill"; }
     // WinUI's InfoBar and Kirigami's passive notification: their measures are in core/controls
@@ -167,7 +174,7 @@ void NotificationManager::put(const std::string& text, View* leading, const std:
 
     // The newest on top (default) or, from the bottom edge, at the bottom
     const std::string& stackVariant = Application::getVariant("toast");
-    const bool fromBottom           = stackVariant == "bottom-center" || stackVariant == "bottom-right" || isPill() || isSnackbar();
+    const bool fromBottom           = isCentered() || stackVariant == "bottom-right" || isPill() || isSnackbar();
     if (fromBottom)
         this->addView(notification);
     else
@@ -184,7 +191,7 @@ void NotificationManager::put(const std::string& text, View* leading, const std:
     // stack from the bottom edge up; "top-right", or none, is the core's corner
     const std::string& variant = Application::getVariant("toast");
     const float screenHeight   = (float)Application::ORIGINAL_WINDOW_HEIGHT;
-    this->setAlignItems(isPill() || isSnackbar() ? AlignItems::CENTER : AlignItems::STRETCH);
+    this->setAlignItems(isPill() || isSnackbar() || isCentered() ? AlignItems::CENTER : AlignItems::STRETCH);
     if (isPill() || isSnackbar())
     {
         this->setWidth((float)Application::ORIGINAL_WINDOW_WIDTH);
@@ -193,14 +200,16 @@ void NotificationManager::put(const std::string& text, View* leading, const std:
         this->setHeight(screenHeight - safe.bottom);
         this->setJustifyContent(JustifyContent::FLEX_END);
     }
-    else if (variant == "bottom-center" || variant == "bottom-right")
+    else if (isCentered() || variant == "bottom-right")
     {
         const float margin = std::max(style.getMetric("aurore/notification/margin_right"), 24.0f);
-        const float x      = variant == "bottom-center" ? (Application::ORIGINAL_WINDOW_WIDTH - width) / 2.0f
-                                                        : Application::ORIGINAL_WINDOW_WIDTH - width - margin - safe.right;
+        const float x      = isCentered() ? (Application::ORIGINAL_WINDOW_WIDTH - width) / 2.0f
+                                          : Application::ORIGINAL_WINDOW_WIDTH - width - margin - safe.right;
         this->setTranslationX(x);
         this->setTranslationY(0.0f);
-        this->setHeight(screenHeight - safe.bottom - margin);
+        // Its own margin when the profile says one; else as far from the bottom as from the side
+        const float below = style.getMetric("aurore/notification/margin_bottom");
+        this->setHeight(screenHeight - safe.bottom - (below > 0.0f ? below : margin));
         this->setJustifyContent(JustifyContent::FLEX_END);
     }
     else
@@ -233,7 +242,7 @@ void NotificationManager::put(const std::string& text, View* leading, const std:
     notification->timeoutTimer.addStep(slide, showTime, Motion::curve(MotionRole::TOAST, EasingFunction::quadraticOut));
 
     // Reduced motion: the toast fades in and out where it stays
-    const bool still = Application::getReduceMotion() || stackVariant == "bottom-center"; // a centered toast only fades
+    const bool still = Application::getReduceMotion() || isCentered(); // a centered toast only fades
     notification->timeoutTimer.setTickCallback([notification, slide, still]()
         {
             float position = notification->timeoutTimer.getValue();
@@ -776,7 +785,12 @@ Notification::Notification(const std::string& text, View* leading, const std::op
     float padding = style.getMetric("aurore/notification/padding");
     this->setPadding(padding);
     float width = style.getMetric("aurore/notification/width");
-    this->setWidth(width);
+    // A centered one is as wide as its text, up to there
+    const bool fits = isCentered();
+    if (fits)
+        this->setMaxWidth(width);
+    else
+        this->setWidth(width);
     this->label = new Label();
     this->label->setText(text);
     this->label->setThemeColor("textColor", "aurore/notification/text");
@@ -786,8 +800,13 @@ Notification::Notification(const std::string& text, View* leading, const std::op
         this->setAlignItems(AlignItems::CENTER);
         if (leading)
             this->addView(leading);
-        this->label->setGrow(1.0f);
-        this->label->setWidth(0);
+        if (fits)
+            this->label->setShrink(1.0f);
+        else
+        {
+            this->label->setGrow(1.0f);
+            this->label->setWidth(0);
+        }
     }
     this->addView(label);
     if (action)
