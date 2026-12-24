@@ -537,3 +537,151 @@ int main(int argc, char** argv)
 {
     return aurore::test::runTests(argc, argv);
 }
+
+namespace
+{
+
+// Every profile's own sidebar, as an app gets it, over a screen it must not
+// fall back to by accident (an app's loading screen)
+const char* const SIDEBAR_PROFILES[] = { "boreale", "horizon", "mosaique", "aurore", "switch", "3ds", "vita", "ps4", "windows", "gnome", "kde", "macos", "ios", "android", "web" };
+
+struct Profile
+{
+    explicit Profile(const std::string& id)
+    {
+        aurore::Application::forceProfile(id);
+        aurore::Application::refreshProfile();
+        chosen = aurore::Application::getProfileId() == id;
+        if (!chosen)
+            std::fprintf(stderr, "  no profile %s\n", id.c_str());
+    }
+    ~Profile()
+    {
+        aurore::Application::forceProfile("");
+        aurore::Application::refreshProfile();
+    }
+    bool chosen = false;
+};
+
+struct TabsOverAScreen
+{
+    aurore::Activity* below     = new aurore::Activity(new aurore::Box());
+    aurore::TabFrame* tabs      = makeTabs();
+    aurore::AppletFrame* frame  = new aurore::AppletFrame(tabs);
+    aurore::Activity* tabScreen = new aurore::Activity(frame);
+
+    explicit TabsOverAScreen(Harness& h)
+    {
+        h.push(below);
+        h.push(tabScreen);
+        h.settle();
+    }
+
+    aurore::View* content() { return tabs->getView("content"); }
+
+    static bool within(aurore::View* view, aurore::View* box)
+    {
+        for (; view; view = view->hasParent() ? view->getParent() : nullptr)
+            if (view == box)
+                return true;
+        return false;
+    }
+
+    // The focus in the tab, then a touch on its empty space
+    void touchInTheTab(Harness& h)
+    {
+        aurore::Application::giveFocus(content());
+        h.settle();
+        const aurore::Rect at = content()->getFrame();
+        h.tapAt(at.getMaxX() - 10, at.getMidY());
+        h.settle();
+        AURORE_CHECK(aurore::Application::getInputType() == aurore::InputType::TOUCH);
+        AURORE_CHECK(within(h.focus(), content()));
+    }
+};
+
+aurore::Hint* backHint(aurore::View* view)
+{
+    if (auto* hint = dynamic_cast<aurore::Hint*>(view))
+        if (auto* label = dynamic_cast<aurore::Label*>(hint->getView("hint")); label && label->getFullText() == aurore::getStr("hints/back"))
+            return hint;
+    if (auto* box = dynamic_cast<aurore::Box*>(view))
+        for (aurore::View* child : box->getChildren())
+            if (aurore::Hint* found = backHint(child))
+                return found;
+    return nullptr;
+}
+
+} // namespace
+
+AURORE_TEST(back_pressed_after_a_touch_goes_to_the_sidebar)
+{
+    Harness h;
+    for (const char* id : SIDEBAR_PROFILES)
+    {
+        std::fprintf(stderr, "  %s\n", id);
+        Profile profile(id);
+        AURORE_CHECK(profile.chosen);
+        TabsOverAScreen screen(h);
+        screen.touchInTheTab(h);
+
+        h.tap(aurore::BUTTON_B);
+        h.settle();
+        AURORE_CHECK(h.top() == screen.tabScreen);
+        if (h.top() != screen.tabScreen)
+            continue;
+        AURORE_CHECK(TabsOverAScreen::within(h.focus(), sidebarOf(screen.tabs)));
+
+        // From there, back closes the screen as before
+        h.tap(aurore::BUTTON_B);
+        h.settle();
+        AURORE_CHECK(h.top() == screen.below);
+    }
+}
+
+AURORE_TEST(back_touched_in_a_tab_is_the_screens_back)
+{
+    Harness h;
+    for (const char* id : SIDEBAR_PROFILES)
+    {
+        std::fprintf(stderr, "  %s\n", id);
+        Profile profile(id);
+        AURORE_CHECK(profile.chosen);
+
+        // A main screen with a back of its own (asking before it quits) keeps it
+        int asked = 0;
+        {
+            TabsOverAScreen screen(h);
+            screen.frame->registerAction("Exit", aurore::BUTTON_B, [&asked](aurore::View*)
+                { return ++asked > 0; });
+            screen.touchInTheTab(h);
+            aurore::Hint* hint = backHint(screen.frame);
+            AURORE_CHECK(hint != nullptr);
+            if (hint)
+                h.tapView(hint);
+            h.settle();
+            AURORE_CHECK_EQ(asked, 1);
+            AURORE_CHECK(h.top() == screen.tabScreen);
+        }
+
+        // A page that can be closed is, by the first touch
+        TabsOverAScreen page(h);
+        page.touchInTheTab(h);
+        aurore::Hint* hint = backHint(page.frame);
+        AURORE_CHECK(hint != nullptr);
+        if (hint)
+            h.tapView(hint);
+        h.settle();
+        AURORE_CHECK(h.top() == page.below);
+
+        // And by the button of a bar that has one
+        TabsOverAScreen barred(h);
+        aurore::View* back = barred.frame->getView("aurore/applet_frame/back");
+        if (!back || back->getVisibility() != aurore::Visibility::VISIBLE)
+            continue;
+        barred.touchInTheTab(h);
+        h.tapView(back);
+        h.settle();
+        AURORE_CHECK(h.top() == barred.below);
+    }
+}

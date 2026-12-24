@@ -74,6 +74,9 @@ class TabFrame : public Box
     void placeBar();
     /// The tab shown at its place again once the sidebar changed of form
     void orderContent();
+    /// The back of what holds this frame (the screen's), told what was touched;
+    /// false when nothing there answers
+    bool goBackAbove(View* touched);
 
   protected:
     SafeAreaEdges appliedSafeArea(SafeAreaEdges reach) override;

@@ -570,14 +570,14 @@ bool AppletFrame::canGoBack()
 }
 
 // What the pad's button does on the page itself: the first of the page and
-// what holds it that answers to it
+// what holds it that answers to it, told that this button was touched
 void AppletFrame::goBack()
 {
     for (View* view = contentView ? contentView : this; view; view = view->getParent())
     {
         const auto actions = view->getActions(); // a copy: an action may free the view
         for (const auto& action : actions)
-            if (*action == BUTTON_B && action->isAvailable() && action->getActionListener()(view))
+            if (*action == BUTTON_B && action->isAvailable() && action->getActionListener()(backButton))
                 return;
     }
 }
