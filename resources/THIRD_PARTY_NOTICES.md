@@ -57,7 +57,7 @@ Used from the system when there, not bundled: D-Bus (Linux), fontconfig
 | Material Icons | - | `resources/material` | Apache 2.0 (`resources/material/LICENSE.txt`) | Google |
 | Material Symbols (Outlined, wght 400, cut down to the logical icons of `core/icon_provider` by `tools/gen/make_icon_fonts.py`) | 0.51.0 | `resources/iconfont/material-symbols.ttf` | Apache 2.0 (`resources/iconfont/LICENSE-material-symbols.txt`) | Google |
 | Phosphor Icons (Regular, cut down the same way) | 2.1.2 | `resources/iconfont/phosphor.ttf` | MIT (`resources/iconfont/LICENSE-phosphor.txt`) | 2020-2021 Phosphor Icons |
-| Twemoji | 17.0.3 (fetched by `tools/gen/make_emoji.py`) | `resources/img/emoji` (its black signs made grey) | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2019 Twitter, Inc and other contributors; graphics by jdecked |
+| Twemoji | 17.0.3 (fetched by `tools/gen/make_emoji.py`) | `resources/img/emoji` (its black signs made grey, fewer colours) | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2019 Twitter, Inc and other contributors; graphics by jdecked |
 
 PromptFont by Shinmera (Yukari Hafner), available at https://shinmera.com/promptfont.
 
