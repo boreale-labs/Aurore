@@ -99,5 +99,6 @@ aurore::Application::registerXMLView("LoadingBar", LoadingBar::create);
 | `CadranDigits` (`cadran/view/cadran_digits.hpp`) | Text in the display face (Sora): figures, values |
 | `LoadingBar` (`cadran/view/loading_bar.hpp`) | A progress bar that eases to each value |
 | `QrView` (`cadran/view/qr_view.hpp`) | A QR code of a text |
-| `markdown_view::fill` (`cadran/view/markdown_view.hpp`) | A Markdown text as labels |
+| `markdown_view::fill` (`cadran/view/markdown_view.hpp`) | A Markdown text as labels, its emoji and GitHub's shortcodes (`:rocket:`) drawn |
+| `emoji_label::EmojiLabel` (`cadran/view/emoji_label.hpp`) | An `aurore::Label` that draws the emoji in its text, from `img/emoji/` |
 | `TabBadge`, `VersionBadge`, `HeaderSetting`, `FooterHints` (`cadran/view/`) | The pieces of Cadran's frame, which Cadran installs itself |

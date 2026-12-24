@@ -60,6 +60,9 @@ aurore::Label* label(const std::string& text, float size, const char* color_key 
 /// is none, never two weights): a dialog's title, a code to read out, a figure.
 aurore::Label* display(const std::string& text, float size, const char* color_key = "cadran/text");
 
+/// The face display() draws `text` with, for a label of another kind.
+int displayFont(const std::string& text);
+
 /// An icon of the boards, `size` px square.
 CadranIcon* icon(const char* name, float size, const char* color_key = "cadran/text2");
 

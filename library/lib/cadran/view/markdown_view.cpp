@@ -3,17 +3,15 @@
 
 #include <aurore/cadran/view/markdown_view.hpp>
 
-#include <sys/stat.h>
+#include <memory>
+#include <set>
 #include <string>
-
-#ifdef USE_LIBROMFS
-#include <romfs/romfs.hpp>
-#endif
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/ui/ui.hpp>
 #include <aurore/cadran/util/text.hpp>
+#include <aurore/cadran/view/emoji_label.hpp>
 
 using namespace aurore::literals;
 
@@ -23,44 +21,58 @@ namespace kit = cadran::kit;
 
 namespace
 {
-    // A label that takes the rest of its row and wraps there.
-    aurore::Label* growing(const std::string& text, float size, const char* color_key)
+    // The pictures one text may show: a texture each (72x72, 20 KB), kept as
+    // long as the text is. Past MAX_PICTURES different ones, an emoji is dropped.
+    class PictureSet
     {
-        aurore::Label* l = kit::label(text, size, color_key);
+      public:
+        std::string path(const std::string& icon)
+        {
+            const std::string path = emoji_label::picture(icon);
+            if (path.empty() || (!this->used.contains(path) && this->used.size() >= MAX_PICTURES))
+                return "";
+            this->used.insert(path);
+            return path;
+        }
+
+      private:
+        static constexpr size_t MAX_PICTURES = 128;
+        std::set<std::string> used;
+    };
+    // Shared by the labels made with it, which outlive fill().
+    using Pictures = std::shared_ptr<PictureSet>;
+
+    // A text with its emoji, in the app's font or in `font`.
+    aurore::Label* label(const Pictures& pictures, const std::string& text, float size, const char* color_key, int font = aurore::FONT_INVALID)
+    {
+        auto* l = new emoji_label::EmojiLabel([pictures](const std::string& icon)
+            { return pictures->path(icon); });
+        if (font != aurore::FONT_INVALID)
+            l->setFont(font);
+        l->setText(text);
+        l->setFontSize(size);
+        l->setThemeColor("textColor", color_key);
+        return l;
+    }
+
+    // A label that takes the rest of its row and wraps there.
+    aurore::Label* growing(const Pictures& pictures, const std::string& text, float size, const char* color_key)
+    {
+        aurore::Label* l = label(pictures, text, size, color_key);
         l->setGrow(1.0f);
         l->setShrink(1.0f);
         return l;
     }
 
-    // Whether the resources hold `path` ("img/…").
-    bool asset_exists(const std::string& path)
+    // The emoji `name` as an image `size` wide; null when it has no picture.
+    aurore::Image* icon(const Pictures& pictures, const std::string& name, float size)
     {
-#ifdef USE_LIBROMFS
-        try
-        {
-            return romfs::get(path).valid();
-        }
-        catch (const std::exception&)
-        {
-            return false;
-        }
-#else
-        struct stat st;
-        return stat((std::string(AURORE_RESOURCES) + path).c_str(), &st) == 0 && S_ISREG(st.st_mode);
-#endif
-    }
-
-    // The emoji `hex` from the Twemoji set in img/emoji/, `size` wide; null
-    // when it is not one of them. Only hex digits reach the path.
-    aurore::Image* icon(const std::string& hex, float size)
-    {
-        if (hex.empty() || hex.size() > 6 || hex.find_first_not_of("0123456789abcdef") != std::string::npos)
-            return nullptr;
-        if (!asset_exists("img/emoji/" + hex + ".png"))
+        const std::string path = pictures->path(name);
+        if (path.empty())
             return nullptr;
         auto* image = new aurore::Image();
         image->setScalingType(aurore::ImageScalingType::FIT);
-        image->setImageFromRes("img/emoji/" + hex + ".png");
+        image->setImageFromRes(path);
         image->setWidth(size);
         image->setHeight(size);
         image->setShrink(0.0f);
@@ -69,7 +81,7 @@ namespace
 
     // A heading as the boards': the first two levels in the display face, the
     // third as a kicker (capitals, second ink), the others as a line's text.
-    aurore::View* heading(const markdown::Block& b, bool first)
+    aurore::View* heading(const Pictures& pictures, const markdown::Block& b, bool first)
     {
         const int level = b.level >= 1 && b.level <= 6 ? b.level : 6;
         auto* row       = new aurore::Box(aurore::Axis::ROW);
@@ -79,14 +91,14 @@ namespace
         const float size = level == 1 ? 22 : level == 2 ? 20
             : level == 3                                ? kit::TEXT_KICKER
                                                         : 18;
-        if (aurore::Image* image = icon(b.icon, size + 4))
+        if (aurore::Image* image = icon(pictures, b.icon, size + 4))
         {
             image->setMarginRight(aurore::dp(10));
             row->addView(image);
         }
-        aurore::Label* text = level <= 2 ? kit::display(b.text, size)
-            : level == 3                 ? kit::label(cadran::upper(b.text), size, "cadran/text2")
-                                         : kit::label(b.text, size, "cadran/text");
+        aurore::Label* text = level <= 2 ? label(pictures, b.text, size, "cadran/text", kit::displayFont(b.text))
+            : level == 3                 ? label(pictures, cadran::upper(b.text), size, "cadran/text2")
+                                         : label(pictures, b.text, size, "cadran/text");
         text->setGrow(1.0f);
         text->setShrink(1.0f);
         row->addView(text);
@@ -119,7 +131,7 @@ namespace
         return box;
     }
 
-    aurore::View* item(const markdown::Block& b)
+    aurore::View* item(const Pictures& pictures, const markdown::Block& b)
     {
         auto* row = new aurore::Box(aurore::Axis::ROW);
         row->setAlignItems(aurore::AlignItems::FLEX_START);
@@ -130,18 +142,18 @@ namespace
             marker = checkbox(b.task == 1);
         else if (b.number > 0)
             marker = kit::label(std::to_string(b.number) + ".", 18, "cadran/teal");
-        else if (!(marker = icon(b.icon, 20)))
+        else if (!(marker = icon(pictures, b.icon, 20)))
             marker = kit::label(b.level == 0 ? "•" : "–", 18, "cadran/teal");
         marker->setMinWidth(aurore::dp(22));
         marker->setMarginRight(aurore::dp(10));
         marker->setShrink(0.0f);
         row->addView(marker);
         // A task done reads quieter, as GitHub greys it.
-        row->addView(growing(b.text, 18, b.task == 1 ? "cadran/text3" : "cadran/text"));
+        row->addView(growing(pictures, b.text, 18, b.task == 1 ? "cadran/text3" : "cadran/text"));
         return row;
     }
 
-    aurore::View* code(const markdown::Block& b)
+    aurore::View* code(const Pictures& pictures, const markdown::Block& b)
     {
         auto* box = new aurore::Box(aurore::Axis::COLUMN);
         box->setThemeColor("backgroundColor", "cadran/surf2");
@@ -151,11 +163,11 @@ namespace
         box->setPadding(aurore::dp(12), aurore::dp(18), aurore::dp(12), aurore::dp(18));
         box->setMarginTop(aurore::dp(8));
         box->setMarginBottom(aurore::dp(4));
-        box->addView(kit::label(text::join(b.lines, "\n"), kit::TEXT_BODY, "cadran/text"));
+        box->addView(label(pictures, text::join(b.lines, "\n"), kit::TEXT_BODY, "cadran/text"));
         return box;
     }
 
-    aurore::View* quote(const markdown::Block& b)
+    aurore::View* quote(const Pictures& pictures, const markdown::Block& b)
     {
         // GitHub's alerts: their colour and their title, on the second surface
         // as the boards' notes.
@@ -197,12 +209,12 @@ namespace
             body->addView(t);
         }
         if (!b.text.empty())
-            body->addView(kit::label(b.text, 18, title.empty() ? "cadran/text2" : "cadran/text"));
+            body->addView(label(pictures, b.text, 18, title.empty() ? "cadran/text2" : "cadran/text"));
         row->addView(body);
         return row;
     }
 
-    aurore::View* table(const markdown::Block& b)
+    aurore::View* table(const Pictures& pictures, const markdown::Block& b)
     {
         size_t columns = 0;
         for (const auto& r : b.rows)
@@ -228,7 +240,7 @@ namespace
                 auto* cell             = new aurore::Box(aurore::Axis::ROW);
                 cell->setWidthPercentage(100.0f / (float)columns);
                 cell->setPadding(aurore::dp(8), aurore::dp(14), aurore::dp(8), aurore::dp(14));
-                cell->addView(growing(text, kit::TEXT_BODY, r == 0 ? "cadran/text2" : "cadran/text"));
+                cell->addView(growing(pictures, text, kit::TEXT_BODY, r == 0 ? "cadran/text2" : "cadran/text"));
                 row->addView(cell);
             }
             grid->addView(row);
@@ -239,27 +251,28 @@ namespace
 
 void fill(aurore::Box* box, const std::vector<markdown::Block>& blocks)
 {
-    bool first = true;
+    const auto pictures = std::make_shared<PictureSet>();
+    bool first          = true;
     for (const markdown::Block& b : blocks)
     {
         aurore::View* view = nullptr;
         switch (b.kind)
         {
             case markdown::Block::Heading:
-                view = heading(b, first);
+                view = heading(pictures, b, first);
                 break;
             case markdown::Block::Paragraph:
-                view = kit::label(b.text, 18, "cadran/text");
+                view = label(pictures, b.text, 18, "cadran/text");
                 view->setMarginTop(aurore::dp(8));
                 break;
             case markdown::Block::Item:
-                view = item(b);
+                view = item(pictures, b);
                 break;
             case markdown::Block::Code:
-                view = code(b);
+                view = code(pictures, b);
                 break;
             case markdown::Block::Quote:
-                view = quote(b);
+                view = quote(pictures, b);
                 break;
             case markdown::Block::Rule:
             {
@@ -272,7 +285,7 @@ void fill(aurore::Box* box, const std::vector<markdown::Block>& blocks)
                 break;
             }
             case markdown::Block::Table:
-                view = table(b);
+                view = table(pictures, b);
                 break;
         }
         box->addView(view);

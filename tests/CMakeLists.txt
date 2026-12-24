@@ -70,6 +70,11 @@ add_executable(aurore_label_tests unit/label_tests.cpp)
 target_link_libraries(aurore_label_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_label_tests)
 
+# The emoji of a text are drawn in it, each shortcode with its picture
+add_executable(aurore_emoji_tests unit/emoji_tests.cpp)
+target_link_libraries(aurore_emoji_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_emoji_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
+
 # A box never keeps naming a descendant that was removed or freed
 add_executable(aurore_focus_tests unit/focus_tests.cpp)
 target_link_libraries(aurore_focus_tests PRIVATE Aurore::test)

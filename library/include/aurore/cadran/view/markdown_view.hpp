@@ -5,8 +5,9 @@
 // accent colour (the first two levels over a rule, with their emoji when
 // Twemoji has it), paragraphs, bullet, numbered and task lists (a drawn box,
 // ticked or not), code on a tinted card, quotes and GitHub's alerts with a
-// coloured bar and title, rules, and tables as a grid. Labels only: nothing
-// is opened or run.
+// coloured bar and title, rules, and tables as a grid. The emoji inside a
+// text are drawn there (view/emoji_label.hpp). Labels only: nothing is opened
+// or run.
 #pragma once
 
 #include <vector>
