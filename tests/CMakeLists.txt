@@ -99,6 +99,11 @@ add_executable(aurore_cadran_native_tests unit/cadran_native_tests.cpp)
 target_link_libraries(aurore_cadran_native_tests PRIVATE Aurore::test)
 aurore_add_tests(aurore_cadran_native_tests REFERENCES ${CMAKE_CURRENT_SOURCE_DIR}/references)
 
+# The text size changed while a list is shown: every row type, each platform's look
+add_executable(aurore_text_scale_tests unit/text_scale_tests.cpp)
+target_link_libraries(aurore_text_scale_tests PRIVATE Aurore::test)
+aurore_add_tests(aurore_text_scale_tests)
+
 # The mosaique profile: its tiles, tabs, column, side sheet and colours
 add_executable(aurore_mosaic_tests unit/mosaic_tests.cpp)
 target_link_libraries(aurore_mosaic_tests PRIVATE Aurore::test)

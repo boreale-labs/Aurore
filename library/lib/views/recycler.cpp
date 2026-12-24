@@ -348,6 +348,7 @@ void RecyclerCell::growWithText()
 {
     this->growsWithText = true;
     YGValue height      = YGNodeStyleGetHeight(this->getYGNode());
+    this->grownFrom     = height.unit == YGUnitPoint ? height.value : 0.0f;
     float scale         = Application::getTextScale();
     if (height.unit == YGUnitPoint && scale > 1.0f)
     {
@@ -364,7 +365,10 @@ void RecyclerCell::growWithText()
 void RecyclerCell::onTextScaleChanged()
 {
     Box::onTextScaleChanged();
-    if (this->growsWithText)
+    // A height set since (Cadran's rows) is kept, as it is when the screen is
+    // opened with that text size
+    const YGValue height = YGNodeStyleGetHeight(this->getYGNode());
+    if (this->growsWithText && height.unit == YGUnitPoint && height.value == this->grownFrom)
         this->growWithText();
 }
 
