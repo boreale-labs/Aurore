@@ -33,6 +33,7 @@ static StyleValues styleValues = {
     { "aurore/notification/corner_radius", 0.0f, MetricKind::LENGTH },
     { "aurore/notification/margin_top", 0.0f, MetricKind::LENGTH },
     { "aurore/notification/margin_right", 0.0f, MetricKind::LENGTH },
+    { "aurore/notification/margin_bottom", 0.0f, MetricKind::LENGTH },
     { "aurore/notification/spacing", 0.0f, MetricKind::LENGTH },
 
     // Highlight

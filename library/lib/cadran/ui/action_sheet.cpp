@@ -568,7 +568,12 @@ void pick_actions(const std::string& title, const std::vector<Choice>& choices, 
         l.run    = c.run;
         lines.push_back(std::move(l));
     }
-    open(title, subtitle, image, std::move(lines), 0);
+    // Never on what cannot be undone, when there is something else: A pressed once too
+    // often would do it
+    const auto calm    = std::find_if(lines.begin(), lines.end(), [](const Line& l)
+           { return l.tone != Choice::Tone::DANGER; });
+    const size_t focus = calm == lines.end() ? 0 : (size_t)(calm - lines.begin());
+    open(title, subtitle, image, std::move(lines), focus);
 }
 
 namespace

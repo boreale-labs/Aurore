@@ -65,7 +65,7 @@ This page follows `main`: the [changelog](../CHANGELOG.md) says what each releas
 | Pictures larger than 4096×4096 pixels (or 16384 on a side) refused from their header, before decoding; PNG and JPEG only | `NVG_MAX_IMAGE_PIXELS`, `nvgDecodeImage`, `nvgDecodeImageMem` |
 | A text selected whole in the dialog it is typed in (Ctrl+A, Cmd+A) | `EditTextDialog::selectAll` · `Label::setSelected` |
 | A spinner's own colour | `ProgressSpinner::setColor` |
-| Toasts styled by the theme, with an optional icon | `aurore/notification/background`, `…/text`, `…/corner_radius`, `…/spacing`, `…/margin_top`, `…/margin_right` · `Application::notify(text, leading)` |
+| Toasts styled by the theme, with an optional icon | `aurore/notification/background`, `…/text`, `…/corner_radius`, `…/spacing`, `…/margin_top`, `…/margin_right`, `…/margin_bottom` · `Application::notify(text, leading)` |
 | The footer's clock in hours and minutes | — |
 
 ## Text

@@ -317,6 +317,58 @@ AURORE_TEST(mosaique_tabs_and_column)
     AURORE_CHECK_EQ(changes, 3);
 }
 
+// The first line of a sheet of actions, unless it is one that cannot be undone
+AURORE_TEST(actions_open_on_a_line_that_loses_nothing)
+{
+    using Loss = ui::Choice::Tone;
+    for (const char* profile : { "boreale", "horizon", "mosaique" })
+    {
+        Harness h;
+        Look look(h);
+        aurore::Application::forceProfile(profile);
+        aurore::Application::refreshProfile();
+        guard_home(h);
+        const auto opened_on = [&](std::vector<ui::Choice> choices)
+        {
+            ui::pick_actions("Partie de test", choices);
+            h.settle();
+            const std::string at = h.focusText();
+            h.tap(aurore::BUTTON_B);
+            h.settle();
+            return at;
+        };
+        const ui::Choice erase("Supprimer", [] {}, "trash", "", "", Loss::DANGER);
+        AURORE_CHECK_EQ(opened_on({ { "Ouvrir", [] {} }, erase }), std::string("Ouvrir"));
+        AURORE_CHECK_EQ(opened_on({ erase, { "Ouvrir", [] {} } }), std::string("Ouvrir"));
+        AURORE_CHECK_EQ(opened_on({ erase }), std::string("Supprimer"));
+    }
+}
+
+// Cadran's looks say their news under the page: nothing at the top, and one line of it
+// stays over the footer's hints
+AURORE_TEST(cadran_toasts_are_at_the_foot_of_the_screen)
+{
+    for (const char* profile : { "boreale", "horizon", "mosaique" })
+    {
+        Harness h;
+        Look look(h);
+        aurore::Application::forceProfile(profile);
+        aurore::Application::refreshProfile();
+        guard_home(h);
+        aurore::Application::notify("Appuyez de nouveau sur B pour quitter");
+        h.step(20);
+        const auto& shown = aurore::Application::getNotificationManager()->getChildren();
+        AURORE_CHECK_EQ(shown.size(), (size_t)1);
+        if (shown.size() != 1)
+            continue;
+        const aurore::Rect card = shown[0]->getFrame();
+        AURORE_CHECK(card.getMinY() >= aurore::Application::contentHeight - 73); // the footer's height
+        AURORE_CHECK(card.getMaxY() <= aurore::Application::contentHeight);
+        AURORE_CHECK(card.getWidth() < 560); // no wider than its text
+        AURORE_CHECK(std::abs(card.getMidX() - aurore::Application::contentWidth / 2) < 1);
+    }
+}
+
 // ui::pick() at the side of the screen, and nowhere but under this profile
 AURORE_TEST(mosaique_picks_in_a_side_sheet)
 {

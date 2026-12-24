@@ -312,8 +312,8 @@ AURORE_TEST(focus_variants_draw_differently)
     }
 }
 
-// The core's own look, named: no variant and the variant that is the default
-// draw the same pictures (and are the "before" of the others)
+// The default look, named: no variant and the variant that is the default (a toast's, under
+// Cadran's sizes, is the foot of the screen) draw the same pictures (and are the "before" of the others)
 AURORE_TEST(default_look_is_the_same_with_or_without_the_default_names)
 {
     for (const char* named : { "", "core" })
@@ -322,7 +322,7 @@ AURORE_TEST(default_look_is_the_same_with_or_without_the_default_names)
         if (*named)
         {
             aurore::Application::registerProfile(std::string("schema = 1\ninherit = builtin:boreale\n[profile]\nid = t-core\n[components]\n")
-                + "sidebar = list\ndialog = center\ntoast = top-right\nbutton = rect\nfocus = ring\n");
+                + "sidebar = list\ndialog = center\ntoast = bottom-center\nbutton = rect\nfocus = ring\n");
             aurore::Application::forceProfile("t-core");
             aurore::Application::refreshProfile();
         }

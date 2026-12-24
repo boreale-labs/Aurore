@@ -88,15 +88,18 @@ static std::unordered_map<std::string, float> frame_sizes()
         { "aurore/sidebar/padding_bottom", 10.0f },
         { "aurore/sidebar/padding_left", rail_edge() },
         { "aurore/sidebar/item_height", 52.0f },
-        // The pickers' rows inside their card (cadran_modal), the toasts as
-        // cards under the header
+        // The pickers' rows inside their card (cadran_modal)
         { "aurore/dropdown/listPadding", 14.0f },
         { "aurore/dropdown/listPaddingSides", 20.0f },
-        { "aurore/notification/width", 400.0f },
-        { "aurore/notification/padding", 18.0f },
+        // The toasts as cards at the foot of the screen, over the hints: no button,
+        // no side sheet and nothing of the header under them (margin_bottom puts
+        // them there; the top and right ones are for a profile that asks for it).
+        { "aurore/notification/width", compact ? 400.0f : 560.0f },
+        { "aurore/notification/padding", 14.0f },
         { "aurore/notification/corner_radius", 16.0f },
         { "aurore/notification/margin_top", 96.0f },
         { "aurore/notification/margin_right", 32.0f },
+        { "aurore/notification/margin_bottom", 2.0f },
         { "aurore/notification/spacing", 10.0f },
     };
     if (compact)
