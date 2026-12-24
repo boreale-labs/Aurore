@@ -301,11 +301,18 @@ class View
 
     std::set<std::string> knownAttributes;
 
+  protected:
     /// The XML attributes common to every view, one table for the process
     /// (a handler takes the view): a view's own tables hold only what its
     /// class registers. Looked up after the view's own, which win.
     struct CommonAttributes;
     static const CommonAttributes& commonAttributes();
+    /// From a class's constructor: its own table in the common one's place,
+    /// which holds the common ones too (lib/core/view_attributes.hpp).
+    void shareAttributes(const CommonAttributes& table) { this->sharedAttributes = &table; }
+
+  private:
+    const CommonAttributes* sharedAttributes = nullptr;
     bool hasAutoAttribute(const std::string& name) const;
     bool hasPercentageAttribute(const std::string& name) const;
     bool hasFloatAttribute(const std::string& name) const;

@@ -14,6 +14,8 @@
 #include <aurore/core/util.hpp>
 #include <aurore/views/label.hpp>
 
+#include "../core/view_attributes.hpp"
+
 namespace aurore
 {
 
@@ -257,6 +259,74 @@ void Label::setSelected(bool selected)
     this->invalidate();
 }
 
+const View::CommonAttributes& Label::classAttributes()
+{
+    static const CommonAttributes table = []
+    {
+        CommonAttributes reg = View::commonAttributes();
+
+        // Register XML attributes
+        reg.registerStringXMLAttribute("text", [](View* self, std::string value)
+            { static_cast<Label*>(self)->setText(value); });
+
+        reg.registerFloatXMLAttribute("fontSize", [](View* self, float value)
+            { static_cast<Label*>(self)->setFontSize(value); });
+
+        reg.registerFloatXMLAttribute("fontQuality", [](View* self, float value)
+            { static_cast<Label*>(self)->setFontQuality(value); });
+
+        reg.registerStringXMLAttribute("fontFamily", [](View* self, std::string value)
+            { static_cast<Label*>(self)->setFontFamily(value); });
+
+        reg.registerColorXMLAttribute("textColor", [](View* self, NVGcolor color)
+            { static_cast<Label*>(self)->setTextColor(color); });
+
+        reg.registerFloatXMLAttribute("lineHeight", [](View* self, float value)
+            { static_cast<Label*>(self)->setLineHeight(value); });
+
+        reg.registerFloatXMLAttribute("fontWeight", [](View* self, float value)
+            { static_cast<Label*>(self)->setFontWeight((int)value); });
+
+        reg.registerFloatXMLAttribute("letterSpacing", [](View* self, float value)
+            { static_cast<Label*>(self)->setLetterSpacing(value); });
+
+        // The size, the line height and the weight of a role of the profile's type scale
+        reg.registerStringXMLAttribute("typeRole", [](View* self, std::string value)
+            { static_cast<Label*>(self)->setTypeRole(value); });
+
+        reg.registerBoolXMLAttribute("animated", [](View* self, bool value)
+            { static_cast<Label*>(self)->setAnimated(value); });
+
+        reg.registerBoolXMLAttribute("autoAnimate", [](View* self, bool value)
+            { static_cast<Label*>(self)->setAutoAnimate(value); });
+
+        reg.registerBoolXMLAttribute("singleLine", [](View* self, bool value)
+            { static_cast<Label*>(self)->setSingleLine(value); });
+
+        reg.registerFloatXMLAttribute("cursor", [](View* self, float value)
+            { static_cast<Label*>(self)->setCursor(value); });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "horizontalAlign", HorizontalAlign, static_cast<Label*>(self)->setHorizontalAlign,
+            {
+                { "left", HorizontalAlign::LEFT },
+                { "center", HorizontalAlign::CENTER },
+                { "right", HorizontalAlign::RIGHT },
+            });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "verticalAlign", VerticalAlign, static_cast<Label*>(self)->setVerticalAlign,
+            {
+                { "baseline", VerticalAlign::BASELINE },
+                { "top", VerticalAlign::TOP },
+                { "center", VerticalAlign::CENTER },
+                { "bottom", VerticalAlign::BOTTOM },
+            });
+        return reg;
+    }();
+    return table;
+}
+
 Label::Label()
 {
     Style style = Application::getStyle();
@@ -282,63 +352,7 @@ Label::Label()
     YGNodeStyleSetMaxWidthPercent(this->ygNode, 100);
     YGNodeStyleSetMaxHeightPercent(this->ygNode, 100);
 
-    // Register XML attributes
-    this->registerStringXMLAttribute("text", [this](std::string value)
-        { this->setText(value); });
-
-    this->registerFloatXMLAttribute("fontSize", [this](float value)
-        { this->setFontSize(value); });
-
-    this->registerFloatXMLAttribute("fontQuality", [this](float value)
-        { this->setFontQuality(value); });
-
-    this->registerStringXMLAttribute("fontFamily", [this](std::string value)
-        { this->setFontFamily(value); });
-
-    this->registerColorXMLAttribute("textColor", [this](NVGcolor color)
-        { this->setTextColor(color); });
-
-    this->registerFloatXMLAttribute("lineHeight", [this](float value)
-        { this->setLineHeight(value); });
-
-    this->registerFloatXMLAttribute("fontWeight", [this](float value)
-        { this->setFontWeight((int)value); });
-
-    this->registerFloatXMLAttribute("letterSpacing", [this](float value)
-        { this->setLetterSpacing(value); });
-
-    // The size, the line height and the weight of a role of the profile's type scale
-    this->registerStringXMLAttribute("typeRole", [this](std::string value)
-        { this->setTypeRole(value); });
-
-    this->registerBoolXMLAttribute("animated", [this](bool value)
-        { this->setAnimated(value); });
-
-    this->registerBoolXMLAttribute("autoAnimate", [this](bool value)
-        { this->setAutoAnimate(value); });
-
-    this->registerBoolXMLAttribute("singleLine", [this](bool value)
-        { this->setSingleLine(value); });
-
-    this->registerFloatXMLAttribute("cursor", [this](float value)
-        { this->setCursor(value); });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "horizontalAlign", HorizontalAlign, this->setHorizontalAlign,
-        {
-            { "left", HorizontalAlign::LEFT },
-            { "center", HorizontalAlign::CENTER },
-            { "right", HorizontalAlign::RIGHT },
-        });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "verticalAlign", VerticalAlign, this->setVerticalAlign,
-        {
-            { "baseline", VerticalAlign::BASELINE },
-            { "top", VerticalAlign::TOP },
-            { "center", VerticalAlign::CENTER },
-            { "bottom", VerticalAlign::BOTTOM },
-        });
+    this->shareAttributes(classAttributes());
 }
 
 void Label::setAnimated(bool animated)

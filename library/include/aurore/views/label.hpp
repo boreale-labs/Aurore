@@ -256,6 +256,10 @@ class Label : public View
     bool isSelected() const { return this->selected; }
 
   protected:
+    /// The XML attributes of every view and of this class, one table for the
+    /// process (View::shareAttributes()).
+    static const CommonAttributes& classAttributes();
+
     AccessibilityRole getDefaultAccessibilityRole() override { return AccessibilityRole::LABEL; }
     std::string getDefaultAccessibilityLabel() override { return this->getFullText(); }
 

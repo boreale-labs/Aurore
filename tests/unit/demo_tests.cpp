@@ -2927,6 +2927,58 @@ AURORE_TEST(xml_errors_say_where_and_what_was_meant)
     AURORE_CHECK(tag.find("aurore_tag.xml:2: <aurore:Lable>: Unknown XML tag \"aurore:Lable\"; did you mean \"aurore:Label\"?") != std::string::npos);
 }
 
+// The attributes of Box and Label are in a table of their class: each has its
+// own and every view's, not the other's, and what a view registers wins
+AURORE_TEST(xml_attributes_belong_to_their_class)
+{
+    Harness h;
+    struct Own : aurore::Label
+    {
+        std::string said;
+        Own()
+        {
+            this->registerStringXMLAttribute("text", [this](std::string value)
+                { this->said = value; });
+        }
+    };
+    aurore::Box box;
+    aurore::Label label;
+    Own own;
+    AURORE_CHECK(box.isXMLAttributeValid("axis") && box.isXMLAttributeValid("width") && !box.isXMLAttributeValid("fontSize"));
+    AURORE_CHECK(label.isXMLAttributeValid("fontSize") && label.isXMLAttributeValid("width") && !label.isXMLAttributeValid("axis"));
+    AURORE_CHECK(!aurore::Rectangle().isXMLAttributeValid("axis"));
+
+    AURORE_CHECK(box.applyXMLAttribute("axis", "row") && box.getAxis() == aurore::Axis::ROW);
+    AURORE_CHECK(label.applyXMLAttribute("text", "one") && label.getFullText() == "one");
+    AURORE_CHECK(own.applyXMLAttribute("text", "two") && own.said == "two" && own.getFullText().empty());
+    AURORE_CHECK(own.applyXMLAttribute("fontSize", "31") && own.getFontSize() == 31);
+}
+
+// A clear background, border or line keeps its shape (the focus and the touches
+// follow it) and costs nothing
+AURORE_TEST(what_is_clear_is_not_drawn)
+{
+    Harness h;
+    const auto calls = [&h](NVGcolor color)
+    {
+        auto* box = new aurore::Box();
+        box->setDimensions(400, 200);
+        box->setCornerRadius(16);
+        box->setBackgroundColor(color);
+        box->setBorderColor(color);
+        box->setBorderThickness(2);
+        box->setLineColor(color);
+        box->setLineBottom(1);
+        h.push(new aurore::Activity(box));
+        h.settle();
+        int draws = 0, fill = 0, stroke = 0, text = 0;
+        nvgDebugGetStats(aurore::Application::getNVGContext(), &draws, &fill, &stroke, &text);
+        return draws;
+    };
+    const int clear = calls(nvgRGBA(255, 255, 255, 0));
+    AURORE_CHECK_EQ(calls(nvgRGBA(255, 255, 255, 1)) - clear, 5); // two a fill, one a stroke
+}
+
 AURORE_TEST(reduce_motion_stops_core_animations)
 {
     Harness h;
