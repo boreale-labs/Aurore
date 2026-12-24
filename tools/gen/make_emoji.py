@@ -12,12 +12,17 @@
 #
 # The pictures are the 72x72 PNGs of one release of jdecked/twemoji (the
 # maintained Twemoji), VERSION below: one for each emoji that has a shortcode,
-# without the skin tones, and those already there. SIGNS aside, they are as
-# Twemoji made them. The shortcodes are those of github/gemoji, GEMOJI below.
+# without the skin tones, and those already there. SIGNS aside, they look as
+# Twemoji made them, with fewer colours (QUALITY) to weigh less in the apps.
+#
+#     pip install Pillow==13.0.0.post1 imagequant==1.1.6 pyoxipng==9.1.1
+#
+# The shortcodes are those of github/gemoji, GEMOJI below.
 # Both from jsDelivr, which serves the tags. The output is the same on every
 # run. tools/check/check_notices.py checks the notices name VERSION.
 
 import concurrent.futures
+import io
 import json
 import pathlib
 import re
@@ -26,6 +31,10 @@ import sys
 import urllib.error
 import urllib.request
 import zlib
+
+import imagequant
+import oxipng
+from PIL import Image
 
 VERSION = "17.0.3"
 GEMOJI = "4.1.0"
@@ -39,6 +48,11 @@ TABLE = ROOT / "library" / "include" / "aurore" / "cadran" / "util" / "emoji_cod
 # instead, seen on both. What is black by name or by nature stays black.
 SIGNS = set("1f4b2 1f4de 1f519 1f51a 1f51b 1f51c 1f51d 1f7f0 2122 2660 2663 2714 2716 2795 2796 2797 27b0 3030 a9 ae".split())
 GREY = bytes.fromhex("8899a6")
+
+# Out of 100, as pngquant's: the fewest colours that keep it. At 80 the change
+# cannot be seen at the size of a text (drawn 45 px wide, 99 % of the pixels
+# are under a delta E of 1.9 in the median picture, 6 in the worst).
+QUALITY = 80
 
 HEADER = """\
 // SPDX-FileCopyrightText: 2026 JigSawFr
@@ -99,12 +113,21 @@ def in_grey(png):
     return out
 
 
+def lighter(png):
+    """The PNG with fewer colours, compressed again; as it was when that is no smaller."""
+    few = imagequant.quantize_pil_image(Image.open(io.BytesIO(png)).convert("RGBA"), dithering_level=0.0, max_quality=QUALITY)
+    out = io.BytesIO()
+    few.save(out, "PNG")
+    small = oxipng.optimize_from_memory(out.getvalue(), level=4, strip=oxipng.StripChunks.all())
+    return min(small, png, key=len)
+
+
 def picture(name, qualified):
     # Twemoji keeps fe0f in the names of most joined emoji, not of all
     for candidate in dict.fromkeys((qualified, name)):
         png = fetch(PICTURE_URL.format(version=VERSION, name=candidate))
         if png:
-            (FOLDER / f"{name}.png").write_bytes(in_grey(png) if name in SIGNS else png)
+            (FOLDER / f"{name}.png").write_bytes(lighter(in_grey(png) if name in SIGNS else png))
             return
     sys.exit(f"{name}: not in Twemoji {VERSION}")
 
@@ -122,8 +145,8 @@ def main(names):
         for alias in entry["aliases"]:
             codes[alias] = name
     TABLE.write_text(HEADER.format(gemoji=GEMOJI, rows="\n".join(f'    {{ "{c}", "{codes[c]}" }},' for c in sorted(codes))))
-    with concurrent.futures.ThreadPoolExecutor(16) as pool:
-        list(pool.map(lambda item: picture(*item), wanted.items()))
+    with concurrent.futures.ProcessPoolExecutor() as pool:
+        list(pool.map(picture, wanted.keys(), wanted.values(), chunksize=8))
     print(f"{FOLDER.relative_to(ROOT)}: {len(wanted)} emoji from Twemoji {VERSION}; {len(codes)} shortcodes from gemoji {GEMOJI}")
 
 
