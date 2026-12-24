@@ -14,6 +14,8 @@
 #include <aurore/core/hot_reload.hpp>
 #include <aurore/core/util.hpp>
 
+#include "view_attributes.hpp"
+
 namespace aurore
 {
 
@@ -42,6 +44,99 @@ static YGWrap getYGWrap(Wrap wrap)
     }
 }
 
+const View::CommonAttributes& Box::classAttributes()
+{
+    static const CommonAttributes table = []
+    {
+        CommonAttributes reg = View::commonAttributes();
+
+        // Register XML attributes
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "axis", Axis, static_cast<Box*>(self)->setAxis,
+            {
+                { "row", Axis::ROW },
+                { "column", Axis::COLUMN },
+            });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "flexWrap", Wrap, static_cast<Box*>(self)->setWrap,
+            {
+                { "wrap", Wrap::WRAP },
+                { "noWrap", Wrap::NO_WRAP },
+                { "wrapReverse", Wrap::WRAP_REVERSE },
+            });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "direction", Direction, static_cast<Box*>(self)->setDirection,
+            {
+                { "inherit", Direction::INHERIT },
+                { "leftToRight", Direction::LEFT_TO_RIGHT },
+                { "rightToLeft", Direction::RIGHT_TO_LEFT },
+            });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "justifyContent", JustifyContent, static_cast<Box*>(self)->setJustifyContent,
+            {
+                { "flexStart", JustifyContent::FLEX_START },
+                { "center", JustifyContent::CENTER },
+                { "flexEnd", JustifyContent::FLEX_END },
+                { "spaceBetween", JustifyContent::SPACE_BETWEEN },
+                { "spaceAround", JustifyContent::SPACE_AROUND },
+                { "spaceEvenly", JustifyContent::SPACE_EVENLY },
+            });
+
+        AURORE_COMMON_ENUM_XML_ATTRIBUTE(
+            "alignItems", AlignItems, static_cast<Box*>(self)->setAlignItems,
+            {
+                { "auto", AlignItems::AUTO },
+                { "flexStart", AlignItems::FLEX_START },
+                { "center", AlignItems::CENTER },
+                { "flexEnd", AlignItems::FLEX_END },
+                { "stretch", AlignItems::STRETCH },
+                { "baseline", AlignItems::BASELINE },
+                { "spaceBetween", AlignItems::SPACE_BETWEEN },
+                { "spaceAround", AlignItems::SPACE_AROUND },
+            });
+
+        // Gap
+        reg.registerFloatXMLAttribute("gap", [](View* self, float value)
+            { static_cast<Box*>(self)->setGap(value); });
+
+        reg.registerFloatXMLAttribute("rowGap", [](View* self, float value)
+            { static_cast<Box*>(self)->setRowGap(value); });
+
+        reg.registerFloatXMLAttribute("columnGap", [](View* self, float value)
+            { static_cast<Box*>(self)->setColumnGap(value); });
+
+        // Padding
+        reg.registerFloatXMLAttribute("paddingTop", [](View* self, float value)
+            { static_cast<Box*>(self)->setPaddingTop(value); });
+
+        reg.registerFloatXMLAttribute("paddingRight", [](View* self, float value)
+            { static_cast<Box*>(self)->setPaddingRight(value); });
+
+        reg.registerFloatXMLAttribute("paddingBottom", [](View* self, float value)
+            { static_cast<Box*>(self)->setPaddingBottom(value); });
+
+        reg.registerFloatXMLAttribute("paddingLeft", [](View* self, float value)
+            { static_cast<Box*>(self)->setPaddingLeft(value); });
+
+        reg.registerFloatXMLAttribute("padding", [](View* self, float value)
+            { static_cast<Box*>(self)->setPadding(value); });
+
+        // Safe area: edges joined with |
+        reg.registerStringXMLAttribute("safeArea", [](View* self, std::string value)
+            {
+            SafeAreaEdges edges;
+            if (!parseSafeAreaEdges(value, &edges))
+                View::fatalXML("Illegal value \"" + value + "\" for XML attribute \"safeArea\"; expected edges joined "
+                    "with |: top, right, bottom, left, vertical, horizontal, all, none, or auto alone");
+            static_cast<Box*>(self)->setSafeArea(edges); });
+        return reg;
+    }();
+    return table;
+}
+
 Box::Box(Axis axis)
     : axis(axis)
 {
@@ -49,88 +144,7 @@ Box::Box(Axis axis)
 
     // no need to invalidate if the box is empty and is not attached to any parent
 
-    // Register XML attributes
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "axis", Axis, this->setAxis,
-        {
-            { "row", Axis::ROW },
-            { "column", Axis::COLUMN },
-        });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "flexWrap", Wrap, this->setWrap,
-        {
-            { "wrap", Wrap::WRAP },
-            { "noWrap", Wrap::NO_WRAP },
-            { "wrapReverse", Wrap::WRAP_REVERSE },
-        });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "direction", Direction, this->setDirection,
-        {
-            { "inherit", Direction::INHERIT },
-            { "leftToRight", Direction::LEFT_TO_RIGHT },
-            { "rightToLeft", Direction::RIGHT_TO_LEFT },
-        });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "justifyContent", JustifyContent, this->setJustifyContent,
-        {
-            { "flexStart", JustifyContent::FLEX_START },
-            { "center", JustifyContent::CENTER },
-            { "flexEnd", JustifyContent::FLEX_END },
-            { "spaceBetween", JustifyContent::SPACE_BETWEEN },
-            { "spaceAround", JustifyContent::SPACE_AROUND },
-            { "spaceEvenly", JustifyContent::SPACE_EVENLY },
-        });
-
-    AURORE_REGISTER_ENUM_XML_ATTRIBUTE(
-        "alignItems", AlignItems, this->setAlignItems,
-        {
-            { "auto", AlignItems::AUTO },
-            { "flexStart", AlignItems::FLEX_START },
-            { "center", AlignItems::CENTER },
-            { "flexEnd", AlignItems::FLEX_END },
-            { "stretch", AlignItems::STRETCH },
-            { "baseline", AlignItems::BASELINE },
-            { "spaceBetween", AlignItems::SPACE_BETWEEN },
-            { "spaceAround", AlignItems::SPACE_AROUND },
-        });
-
-    // Gap
-    this->registerFloatXMLAttribute("gap", [this](float value)
-        { this->setGap(value); });
-
-    this->registerFloatXMLAttribute("rowGap", [this](float value)
-        { this->setRowGap(value); });
-
-    this->registerFloatXMLAttribute("columnGap", [this](float value)
-        { this->setColumnGap(value); });
-
-    // Padding
-    this->registerFloatXMLAttribute("paddingTop", [this](float value)
-        { this->setPaddingTop(value); });
-
-    this->registerFloatXMLAttribute("paddingRight", [this](float value)
-        { this->setPaddingRight(value); });
-
-    this->registerFloatXMLAttribute("paddingBottom", [this](float value)
-        { this->setPaddingBottom(value); });
-
-    this->registerFloatXMLAttribute("paddingLeft", [this](float value)
-        { this->setPaddingLeft(value); });
-
-    this->registerFloatXMLAttribute("padding", [this](float value)
-        { this->setPadding(value); });
-
-    // Safe area: edges joined with |
-    this->registerStringXMLAttribute("safeArea", [this](std::string value)
-        {
-        SafeAreaEdges edges;
-        if (!parseSafeAreaEdges(value, &edges))
-            View::fatalXML("Illegal value \"" + value + "\" for XML attribute \"safeArea\"; expected edges joined "
-                "with |: top, right, bottom, left, vertical, horizontal, all, none, or auto alone");
-        this->setSafeArea(edges); });
+    this->shareAttributes(classAttributes());
 }
 
 Box::Box()

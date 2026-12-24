@@ -323,6 +323,10 @@ class Box : public View
     std::unordered_map<std::string, std::pair<std::string, View*>> forwardedAttributes;
 
   protected:
+    /// The XML attributes of every view and of this class, one table for the
+    /// process (View::shareAttributes()).
+    static const CommonAttributes& classAttributes();
+
     /// A focusable box says the texts shown in it (getAccessibilityText).
     std::string getDefaultAccessibilityLabel() override;
 

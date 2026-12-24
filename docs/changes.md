@@ -123,6 +123,8 @@ This page follows `main`: the [changelog](../CHANGELOG.md) says what each releas
 | --- | --- |
 | The same text or size set again is not laid out again | a refresh: 2.1 → 0.13 ms |
 | XML attribute handlers registered the first time one is used | 200 labels built in code: 3–6 → under 1 ms |
+| One table of XML attributes for the process, for every view and for `Box` and `Label` | a cell built: 249 → 105 allocations |
+| A background, border or line whose colour is clear is not drawn | a screen with a menu: 7 to 16% fewer triangles |
 | Cached textures freed once nothing uses them | — |
 | Views queued while the deletion pool drains kept; each recycling list checks its own width | — |
 | Text measures kept per text and style (`nvgTextBounds`, `nvgTextBoxBounds`) | a measure: 2.1 → 0.18 µs; 95% of the demo's answered from the cache |

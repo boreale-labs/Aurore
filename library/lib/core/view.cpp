@@ -32,6 +32,7 @@
 #include <aurore/views/elevated_surface.hpp>
 
 #include "../views/control_paint.hpp"
+#include "view_attributes.hpp"
 
 // Avoid conflicts with macro definitions in windows.h
 #undef RGB
@@ -88,7 +89,8 @@ View::View()
     YGNodeStyleSetHeightAuto(this->ygNode);
 
     // The common XML attributes are not registered here: one table for the
-    // process (commonAttributes()).
+    // process.
+    this->sharedAttributes = &commonAttributes();
 
     // Default values
     Style style = Application::getStyle();
@@ -478,8 +480,12 @@ void View::drawLine(FrameContext* ctx, Rect frame)
     if (this->lineTop <= 0 && this->lineRight <= 0 && this->lineBottom <= 0 && this->lineLeft <= 0)
         return;
 
+    const NVGcolor color = a(this->lineColor);
+    if (color.a <= 0.0f)
+        return;
+
     nvgBeginPath(ctx->vg);
-    nvgFillColor(ctx->vg, a(this->lineColor));
+    nvgFillColor(ctx->vg, color);
 
     if (this->lineTop > 0)
         nvgRect(ctx->vg, frame.getMinX(), frame.getMinY(), frame.size.width, this->lineTop);
@@ -582,8 +588,12 @@ void View::drawWireframe(FrameContext* ctx, Rect frame)
 
 void View::drawBorder(NVGcontext* vg, FrameContext* ctx, Style style, Rect frame)
 {
+    const NVGcolor color = a(this->borderColor);
+    if (color.a <= 0.0f)
+        return;
+
     nvgBeginPath(vg);
-    nvgStrokeColor(vg, a(this->borderColor));
+    nvgStrokeColor(vg, color);
     nvgStrokeWidth(vg, this->borderThickness);
 
     const float inset = this->borderInside ? this->borderThickness / 2 : 0.0f;
@@ -1092,6 +1102,8 @@ void View::drawBackground(NVGcontext* vg, FrameContext* ctx, Style style, Rect f
                 break;
             float backdropHeight  = style["aurore/sidebar/border_height"];
             NVGcolor sidebarColor = theme["aurore/sidebar/background"];
+            if (a(sidebarColor).a <= 0.0f)
+                break;
 
             // Solid color
             nvgBeginPath(vg);
@@ -1143,7 +1155,13 @@ void View::drawBackground(NVGcontext* vg, FrameContext* ctx, Style style, Rect f
         }
         case ViewBackground::SHAPE_COLOR:
         {
-            nvgFillColor(vg, a(this->backgroundColor));
+            // A background can be there for its shape alone (the focus and the
+            // touches take its corners): nothing to draw, but nanovg would
+            // cut and send the shape all the same
+            const NVGcolor color = a(this->backgroundColor);
+            if (color.a <= 0.0f)
+                break;
+            nvgFillColor(vg, color);
             nvgBeginPath(vg);
 
             bool hasRadii = (this->cornerRadii[0] != 0 || this->cornerRadii[1] != 0 || this->cornerRadii[2] != 0 || this->cornerRadii[3] != 0);
@@ -2218,57 +2236,6 @@ static float readXMLFloat(const std::string& text)
     }
 }
 
-/// The XML attributes every view has, built once for the process: a handler
-/// takes the view it applies to, so a view keeps in its own tables only the
-/// attributes its class adds (View::registerXMLAttribute and friends).
-struct View::CommonAttributes
-{
-    std::unordered_map<std::string, std::function<void(View*)>> autoAttributes;
-    std::unordered_map<std::string, std::function<void(View*, float)>> percentageAttributes;
-    std::unordered_map<std::string, std::function<void(View*, float)>> floatAttributes;
-    std::unordered_map<std::string, std::function<void(View*, std::string)>> stringAttributes;
-    std::unordered_map<std::string, std::function<void(View*, NVGcolor)>> colorAttributes;
-    std::unordered_map<std::string, std::function<void(View*, bool)>> boolAttributes;
-    std::unordered_map<std::string, std::function<void(View*, std::string)>> filePathAttributes;
-    std::set<std::string> knownAttributes;
-
-    void registerAutoXMLAttribute(const std::string& name, std::function<void(View*)> handler)
-    {
-        autoAttributes[name] = std::move(handler);
-        knownAttributes.insert(name);
-    }
-    void registerPercentageXMLAttribute(const std::string& name, std::function<void(View*, float)> handler)
-    {
-        percentageAttributes[name] = std::move(handler);
-        knownAttributes.insert(name);
-    }
-    void registerFloatXMLAttribute(const std::string& name, std::function<void(View*, float)> handler)
-    {
-        floatAttributes[name] = std::move(handler);
-        knownAttributes.insert(name);
-    }
-    void registerStringXMLAttribute(const std::string& name, std::function<void(View*, std::string)> handler)
-    {
-        stringAttributes[name] = std::move(handler);
-        knownAttributes.insert(name);
-    }
-    void registerColorXMLAttribute(const std::string& name, std::function<void(View*, NVGcolor)> handler)
-    {
-        colorAttributes[name] = std::move(handler);
-        knownAttributes.insert(name);
-    }
-    void registerBoolXMLAttribute(const std::string& name, std::function<void(View*, bool)> handler)
-    {
-        boolAttributes[name] = std::move(handler);
-        knownAttributes.insert(name);
-    }
-    void registerFilePathXMLAttribute(const std::string& name, std::function<void(View*, std::string)> handler)
-    {
-        filePathAttributes[name] = std::move(handler);
-        knownAttributes.insert(name);
-    }
-};
-
 bool View::applyXMLAttribute(const std::string& name, const std::string& value)
 {
 
@@ -2606,7 +2573,7 @@ bool View::isXMLAttributeValid(std::string attributeName)
     StyleValue probe;
     if (splitStateAttribute(attributeName, &state, &property))
         return this->getStyleProperty(property, &probe);
-    return this->knownAttributes.contains(attributeName) || commonAttributes().knownAttributes.contains(attributeName);
+    return this->knownAttributes.contains(attributeName) || this->sharedAttributes->knownAttributes.contains(attributeName);
 }
 
 // A custom resource (a folder the app's users may change): an error in it is
@@ -2801,17 +2768,6 @@ unsigned View::getMaximumAllowedXMLElements()
 {
     return this->maximumAllowedXMLElements;
 }
-
-// An enum attribute: a string attribute with a table string -> enum (built
-// once). Same formatting as AURORE_REGISTER_ENUM_XML_ATTRIBUTE, for clang-format.
-#define AURORE_COMMON_ENUM_XML_ATTRIBUTE(name, enumType, method, ...) \
-    reg.registerStringXMLAttribute(name, [](View* self, std::string value) {            \
-        static const std::unordered_map<std::string, enumType> enumMap = __VA_ARGS__;    \
-        auto found = enumMap.find(value);                                                \
-        if (found != enumMap.end())                                                      \
-            method(found->second);                                                       \
-        else                                                                             \
-            aurore::View::fatalXML("Illegal value \"" + value + "\" for XML attribute \"" + name + "\"; expected " + aurore::View::listXMLValues(enumMap)); })
 
 const View::CommonAttributes& View::commonAttributes()
 {
@@ -3232,7 +3188,7 @@ Visibility View::getVisibility()
 
 bool View::hasAutoAttribute(const std::string& name) const
 {
-    return this->autoAttributes.contains(name) || commonAttributes().autoAttributes.contains(name);
+    return this->autoAttributes.contains(name) || this->sharedAttributes->autoAttributes.contains(name);
 }
 
 void View::callAutoAttribute(const std::string& name)
@@ -3240,14 +3196,14 @@ void View::callAutoAttribute(const std::string& name)
     auto own = this->autoAttributes.find(name);
     if (own != this->autoAttributes.end())
         return own->second();
-    auto it = commonAttributes().autoAttributes.find(name);
-    if (it != commonAttributes().autoAttributes.end())
+    auto it = this->sharedAttributes->autoAttributes.find(name);
+    if (it != this->sharedAttributes->autoAttributes.end())
         it->second(this);
 }
 
 bool View::hasPercentageAttribute(const std::string& name) const
 {
-    return this->percentageAttributes.contains(name) || commonAttributes().percentageAttributes.contains(name);
+    return this->percentageAttributes.contains(name) || this->sharedAttributes->percentageAttributes.contains(name);
 }
 
 void View::callPercentageAttribute(const std::string& name, float value)
@@ -3255,14 +3211,14 @@ void View::callPercentageAttribute(const std::string& name, float value)
     auto own = this->percentageAttributes.find(name);
     if (own != this->percentageAttributes.end())
         return own->second(value);
-    auto it = commonAttributes().percentageAttributes.find(name);
-    if (it != commonAttributes().percentageAttributes.end())
+    auto it = this->sharedAttributes->percentageAttributes.find(name);
+    if (it != this->sharedAttributes->percentageAttributes.end())
         it->second(this, value);
 }
 
 bool View::hasFloatAttribute(const std::string& name) const
 {
-    return this->floatAttributes.contains(name) || commonAttributes().floatAttributes.contains(name);
+    return this->floatAttributes.contains(name) || this->sharedAttributes->floatAttributes.contains(name);
 }
 
 void View::callFloatAttribute(const std::string& name, float value)
@@ -3270,14 +3226,14 @@ void View::callFloatAttribute(const std::string& name, float value)
     auto own = this->floatAttributes.find(name);
     if (own != this->floatAttributes.end())
         return own->second(value);
-    auto it = commonAttributes().floatAttributes.find(name);
-    if (it != commonAttributes().floatAttributes.end())
+    auto it = this->sharedAttributes->floatAttributes.find(name);
+    if (it != this->sharedAttributes->floatAttributes.end())
         it->second(this, value);
 }
 
 bool View::hasStringAttribute(const std::string& name) const
 {
-    return this->stringAttributes.contains(name) || commonAttributes().stringAttributes.contains(name);
+    return this->stringAttributes.contains(name) || this->sharedAttributes->stringAttributes.contains(name);
 }
 
 void View::callStringAttribute(const std::string& name, std::string value)
@@ -3285,14 +3241,14 @@ void View::callStringAttribute(const std::string& name, std::string value)
     auto own = this->stringAttributes.find(name);
     if (own != this->stringAttributes.end())
         return own->second(value);
-    auto it = commonAttributes().stringAttributes.find(name);
-    if (it != commonAttributes().stringAttributes.end())
+    auto it = this->sharedAttributes->stringAttributes.find(name);
+    if (it != this->sharedAttributes->stringAttributes.end())
         it->second(this, value);
 }
 
 bool View::hasColorAttribute(const std::string& name) const
 {
-    return this->colorAttributes.contains(name) || commonAttributes().colorAttributes.contains(name);
+    return this->colorAttributes.contains(name) || this->sharedAttributes->colorAttributes.contains(name);
 }
 
 void View::callColorAttribute(const std::string& name, NVGcolor value)
@@ -3300,14 +3256,14 @@ void View::callColorAttribute(const std::string& name, NVGcolor value)
     auto own = this->colorAttributes.find(name);
     if (own != this->colorAttributes.end())
         return own->second(value);
-    auto it = commonAttributes().colorAttributes.find(name);
-    if (it != commonAttributes().colorAttributes.end())
+    auto it = this->sharedAttributes->colorAttributes.find(name);
+    if (it != this->sharedAttributes->colorAttributes.end())
         it->second(this, value);
 }
 
 bool View::hasBoolAttribute(const std::string& name) const
 {
-    return this->boolAttributes.contains(name) || commonAttributes().boolAttributes.contains(name);
+    return this->boolAttributes.contains(name) || this->sharedAttributes->boolAttributes.contains(name);
 }
 
 void View::callBoolAttribute(const std::string& name, bool value)
@@ -3315,14 +3271,14 @@ void View::callBoolAttribute(const std::string& name, bool value)
     auto own = this->boolAttributes.find(name);
     if (own != this->boolAttributes.end())
         return own->second(value);
-    auto it = commonAttributes().boolAttributes.find(name);
-    if (it != commonAttributes().boolAttributes.end())
+    auto it = this->sharedAttributes->boolAttributes.find(name);
+    if (it != this->sharedAttributes->boolAttributes.end())
         it->second(this, value);
 }
 
 bool View::hasFilePathAttribute(const std::string& name) const
 {
-    return this->filePathAttributes.contains(name) || commonAttributes().filePathAttributes.contains(name);
+    return this->filePathAttributes.contains(name) || this->sharedAttributes->filePathAttributes.contains(name);
 }
 
 void View::callFilePathAttribute(const std::string& name, std::string value)
@@ -3330,18 +3286,18 @@ void View::callFilePathAttribute(const std::string& name, std::string value)
     auto own = this->filePathAttributes.find(name);
     if (own != this->filePathAttributes.end())
         return own->second(value);
-    auto it = commonAttributes().filePathAttributes.find(name);
-    if (it != commonAttributes().filePathAttributes.end())
+    auto it = this->sharedAttributes->filePathAttributes.find(name);
+    if (it != this->sharedAttributes->filePathAttributes.end())
         it->second(this, value);
 }
 
 void View::printXMLAttributeErrorMessage(tinyxml2::XMLElement* element, std::string name, std::string value)
 {
     ReadingXMLElement reading(element);
-    if (this->knownAttributes.contains(name) || commonAttributes().knownAttributes.contains(name))
+    if (this->knownAttributes.contains(name) || this->sharedAttributes->knownAttributes.contains(name))
         fatalXML("Illegal value \"" + value + "\" for XML attribute \"" + name + "\"");
     std::vector<std::string> known(this->knownAttributes.begin(), this->knownAttributes.end());
-    known.insert(known.end(), commonAttributes().knownAttributes.begin(), commonAttributes().knownAttributes.end());
+    known.insert(known.end(), this->sharedAttributes->knownAttributes.begin(), this->sharedAttributes->knownAttributes.end());
     std::string closest = closestXMLName(name, known);
     fatalXML("Unknown XML attribute \"" + name + "\" (with value \"" + value + "\")" + (closest.empty() ? "" : "; did you mean \"" + closest + "\"?"));
 }

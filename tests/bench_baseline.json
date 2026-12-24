@@ -1,27 +1,27 @@
 {
   "construct_boolean_cell": {
-    "allocations_per_view": 229.00,
-    "us_per_view": 17.12
+    "allocations_per_view": 105.00,
+    "us_per_view": 11.97
   },
   "construct_button": {
-    "allocations_per_view": 151.00,
-    "us_per_view": 9.27
+    "allocations_per_view": 71.00,
+    "us_per_view": 6.16
   },
   "construct_detail_cell": {
-    "allocations_per_view": 223.00,
+    "allocations_per_view": 97.00,
     "us_per_view": 16.65
   },
   "construct_header": {
-    "allocations_per_view": 185.00,
-    "us_per_view": 13.71
+    "allocations_per_view": 101.00,
+    "us_per_view": 9.55
   },
   "construct_radio_cell": {
-    "allocations_per_view": 129.00,
-    "us_per_view": 9.10
+    "allocations_per_view": 63.00,
+    "us_per_view": 6.08
   },
   "idle": {
     "allocations_per_frame": 0.00,
-    "draw_calls_per_frame": 460.00,
+    "draw_calls_per_frame": 427.00,
     "drawn_per_frame": 1.00,
     "layouts_per_frame": 0.00,
     "us_draw": 809.30,
@@ -36,24 +36,24 @@
   },
   "idle_on_demand": {
     "allocations_per_frame": 0.00,
-    "draw_calls_per_frame": 10.01,
+    "draw_calls_per_frame": 8.76,
     "drawn_per_frame": 0.05,
     "layouts_per_frame": 0.00,
     "us_draw": 15.04,
     "us_flush": 294.67,
     "us_input": 0.38,
     "us_layout": 0.00,
-    "us_swap": 2.39,
+    "us_swap": 2.15,
     "us_total": 312.90,
     "us_total_p95": 2290.00,
     "us_update": 0.37,
     "views_laid_out_per_frame": 0.00
   },
   "navigate": {
-    "allocations_per_frame": 230.42,
-    "draw_calls_per_frame": 301.35,
+    "allocations_per_frame": 113.64,
+    "draw_calls_per_frame": 272.62,
     "drawn_per_frame": 1.00,
-    "layouts_per_frame": 6.72,
+    "layouts_per_frame": 6.76,
     "us_draw": 579.01,
     "us_flush": 7752.73,
     "us_input": 31.39,
@@ -62,13 +62,13 @@
     "us_total": 8646.38,
     "us_total_p95": 15586.00,
     "us_update": 186.68,
-    "views_laid_out_per_frame": 62.59
+    "views_laid_out_per_frame": 62.74
   },
   "navigate_press": {
-    "allocations_per_press": 9216.87,
-    "draw_calls_per_press": 12054.00,
-    "layouts_per_press": 269.00,
+    "allocations_per_press": 4545.53,
+    "draw_calls_per_press": 10904.67,
+    "layouts_per_press": 270.33,
     "us_total_per_press": 345855.13,
-    "views_laid_out_per_press": 2503.80
+    "views_laid_out_per_press": 2509.47
   }
 }
