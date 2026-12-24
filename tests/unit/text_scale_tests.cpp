@@ -129,7 +129,8 @@ Screen open(Harness& h, Look look)
     s.activity = new aurore::Activity(page);
     h.push(s.activity);
     h.settle();
-    h.advance(2000); // Cadran's lines have risen into place
+    if (look == Look::CADRAN)
+        h.advance(1000); // its lines rise into place
     return s;
 }
 
@@ -206,7 +207,11 @@ void every_size(const std::string& profile, Look look)
 {
     const char* const looks[] = { "", ", in a card", ", Cadran" };
     const std::string name    = profile + looks[(int)look];
-    Harness h;
+    // A small window over the same 1280 units: the places count, not the pixels
+    aurore::test::Options options;
+    options.width  = 320;
+    options.height = 180;
+    Harness h(options);
     ForcedProfile forced(profile);
     std::vector<std::pair<float, std::vector<Placed>>> opened;
     for (const float size : { 1.0f, 1.25f, 1.5f })
