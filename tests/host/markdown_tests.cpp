@@ -10,10 +10,13 @@
 // (MAX_SOURCE bytes read, at most MAX_BLOCKS blocks…), in linear time, and
 // the fuzzer's invariants on the hostile inputs known.
 #include <chrono>
+#include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "check.h"
 
+#include <aurore/cadran/util/emoji.hpp>
 #include <aurore/cadran/util/markdown.hpp>
 #include <aurore/cadran/util/safe_text.hpp>
 
@@ -91,7 +94,74 @@ static void test_inline()
     CHECK(inline_text("x&#x202E;y&#27;z&#0;") == "xyz&#0;");
     CHECK(inline_text("\\*not emphasis\\* \\[x\\]") == "*not emphasis* [x]");
     CHECK(inline_text("\xF0\x9F\x9A\x80 Features \xE2\x9C\xA8") == "Features"); // 🚀 … ✨
+    CHECK(inline_text(":rocket: Features") == "Features" && inline_text("`:rocket:`") == ":rocket:");
     CHECK(inline_text("[[[[[deep]]]]](u)").find("deep") != std::string::npos);
+}
+
+static void test_emoji()
+{
+    // One emoji, whatever it is made of; its name without the selector and the tone.
+    const auto whole = [](const std::string& s, const char* icon)
+    {
+        const emoji::Found found = emoji::sequence_at(s, 0);
+        return found.length == s.size() && found.icon == icon && emoji::icon_at(s) == icon;
+    };
+    CHECK(whole("\U0001F916", "1f916"));
+    CHECK(whole("\U0001F5BC\uFE0F", "1f5bc")); // 🖼️
+    CHECK(whole("\U0001F1EB\U0001F1F7", "1f1eb-1f1f7")); // 🇫🇷
+    CHECK(whole("1\uFE0F\u20E3", "31-20e3") && whole("#\u20E3", "23-20e3"));
+    CHECK(whole("\U0001F44D\U0001F3FD", "1f44d")); // 👍🏽
+    CHECK(whole("\U0001F468\U0001F3FD\u200D\U0001F4BB", "1f468-200d-1f4bb")); // 👨🏽‍💻
+    CHECK(whole("\U0001F3F3\uFE0F\u200D\U0001F308", "1f3f3-200d-1f308")); // 🏳️‍🌈
+    CHECK(whole("\U0001F926\u200D\u2642\uFE0F", "1f926-200d-2642")); // 🤦‍♂️
+    CHECK(whole("\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F", "1f3f4-e0067-e0062-e0065-e006e-e0067-e007f"));
+    CHECK(whole("\u25B6\uFE0F", "25b6") && whole("\u2139\uFE0F", "2139")); // ▶️ ℹ️
+    // Two flags are two emoji; a joiner with nothing to join is not taken.
+    CHECK(emoji::sequence_at("\U0001F1EB\U0001F1F7\U0001F1E9\U0001F1EA", 0).length == 8);
+    CHECK(emoji::sequence_at("\U0001F680\u200Dx", 0).length == 4);
+    // Text: figures, a sign without its selector, a modifier alone.
+    for (const char* text : { "1", "12", "#4", "*", "\u25B6", "\u2192", "\u00A9", "\uFE0F", "\u20E3", "\u200D", "a", "" })
+        CHECK(!emoji::sequence_at(text, 0).length);
+
+    // Shortcodes: sorted for the search, each found, its emoji read back as its name.
+    for (size_t i = 0; i < std::size(emoji::CODES); i++)
+    {
+        const emoji::Code& code = emoji::CODES[i];
+        CHECK(i == 0 || std::string_view(emoji::CODES[i - 1].name) < code.name);
+        CHECK(emoji::icon_at(std::string(":") + code.name + ":") == code.icon);
+        CHECK(whole(emoji::text_of(code.icon), code.icon));
+    }
+    CHECK(emoji::icon_at(":robot: x") == "1f916" && emoji::icon_at(":+1:") == "1f44d" && emoji::icon_at(":fr:") == "1f1eb-1f1f7");
+    CHECK(emoji::icon_at(":no_such_code:").empty() && emoji::icon_at("::").empty() && emoji::icon_at(":robot").empty());
+    CHECK(emoji::drop(":robot: `:robot:` 12:30:45 :nope: \U0001F680.") == " `:robot:` 12:30:45 :nope: .");
+    CHECK(emoji::drop("1\uFE0F\u20E3 first") == "1 first" && emoji::drop("\u25B6\uFE0F play") == "\u25B6 play");
+
+    const auto text = [](const std::string& md)
+    {
+        const auto b = markdown::parse(md);
+        return b.size() == 1 ? b[0].text : "?";
+    };
+    // In a text they stay, as emoji.
+    CHECK(text(":robot: I have created a release *beep* *boop*") == "\U0001F916 I have created a release beep boop");
+    CHECK(text("Done :tada::rocket: **:bug:** [:link: here](u)") == "Done \U0001F389\U0001F680 \U0001F41B \U0001F517 here");
+    CHECK(text("a :white_check_mark: b \U0001F468\u200D\U0001F4BB c") == "a \u2705 b \U0001F468\u200D\U0001F4BB c");
+    // What only looks like one is left alone, code first.
+    CHECK(text("at 12:30:45, std::top::x, 1:100:5, a:x:b, http://h:80:x") == "at 12:30:45, std::top::x, 1:100:5, a:x:b, http://h:80:x");
+    CHECK(text(":no_such_code: and `:robot:` and \\:robot:") == ":no_such_code: and :robot: and :robot:");
+    const auto fence = markdown::parse("```\n:robot:\n```");
+    CHECK(fence.size() == 1 && fence[0].lines.size() == 1 && fence[0].lines[0] == ":robot:");
+    // A heading and a bullet open on theirs; a task and a number have their own mark.
+    const auto b = markdown::parse("## :rocket: Features\n- :fr: French\n- [x] :bug: fixed\n1. :bug: first\n### \U0001F680\n| :key: | b |\n|---|---|\n> :eyes: look\n");
+    if (CHECK(b.size() == 7))
+    {
+        CHECK(b[0].icon == "1f680" && b[0].text == "Features");
+        CHECK(b[1].icon == "1f1eb-1f1f7" && b[1].text == "French");
+        CHECK(b[2].icon.empty() && b[2].text == "\U0001F41B fixed" && b[3].icon.empty() && b[3].text == "\U0001F41B first");
+        CHECK(b[4].icon.empty() && b[4].text == "\U0001F680");
+        CHECK(b[5].rows[0][0] == "\U0001F511" && b[6].text == "\U0001F440 look");
+    }
+    // Runs of colons, in linear time.
+    CHECK(!markdown::parse(std::string(60000, ':')).empty() && !markdown::parse(":" + std::string(60000, 'a')).empty());
 }
 
 static void test_blocks()
@@ -232,7 +302,7 @@ static void test_linear_time()
     CHECK(blocks == 1);
 
     // Past MAX_SOURCE, the rest is not read: a megabyte of anything is quick
-    for (char c : { '>', '[', '<', '`', '*', '&', '|' })
+    for (char c : { '>', '[', '<', '`', '*', '&', '|', ':' })
         CHECK(milliseconds_to_parse(std::string(1 << 20, c)) < 250);
 }
 
@@ -283,7 +353,7 @@ static void test_hostile_inputs()
         for (const Block& b : blocks)
         {
             CHECK(valid_utf8(b.text) && valid_utf8(b.alert) && valid_utf8(b.icon));
-            CHECK(b.icon.size() <= 8);
+            CHECK(b.icon.size() <= 64);
             if (b.kind == Block::Heading)
                 CHECK(b.level >= 1 && b.level <= 6);
             if (b.kind == Block::Item)
@@ -301,6 +371,7 @@ int main()
 {
     test_safe_text();
     test_inline();
+    test_emoji();
     test_blocks();
     test_bounds();
     test_linear_time();

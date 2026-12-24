@@ -83,7 +83,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     for (const Block& b : blocks)
     {
         FUZZ_ASSERT(utf8(b.text) && utf8(b.alert) && utf8(b.icon));
-        FUZZ_ASSERT(b.icon.size() <= 8);
+        FUZZ_ASSERT(b.icon.size() <= 64);
         if (b.kind == Block::Heading)
             FUZZ_ASSERT(b.level >= 1 && b.level <= 6);
         if (b.kind == Block::Item)

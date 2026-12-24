@@ -150,6 +150,11 @@ namespace
     };
 } // namespace
 
+int displayFont(const std::string& text)
+{
+    return displayFace(text);
+}
+
 aurore::Label* display(const std::string& text, float size, const char* color_key)
 {
     auto* l = new DisplayLabel();

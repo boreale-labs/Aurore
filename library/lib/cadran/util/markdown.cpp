@@ -126,7 +126,8 @@ namespace
     std::string inline_pass(const std::string& s, int depth)
     {
         std::string out;
-        size_t next_gt = s.find('>');
+        size_t next_gt  = s.find('>');
+        size_t code_end = std::string::npos; // where the last shortcode ended
         for (size_t i = 0; i < s.size();)
         {
             const char c = s[i];
@@ -203,6 +204,16 @@ namespace
                     continue;
                 }
             }
+            // :robot: : the emoji itself.
+            if (c == ':')
+            {
+                if (const emoji::Found code = emoji::code_at(s, i, code_end); code.length)
+                {
+                    out += emoji::text_of(code.icon);
+                    code_end = i += code.length;
+                    continue;
+                }
+            }
             // ** __ ~~ and a single * or _ at the edge of a word: emphasis marks.
             if ((c == '*' || c == '_' || c == '~') && i + 1 < s.size() && s[i + 1] == c)
             {
@@ -239,6 +250,24 @@ namespace
             out += c;
         }
         return text::trim_blank(out);
+    }
+
+    // One line's inline Markdown as text, its emoji kept.
+    std::string line_text(const std::string& md)
+    {
+        return squeeze(inline_pass(md, 0));
+    }
+
+    // The emoji `text` opens on, taken out of it; "" when it opens on none, or
+    // holds nothing else (it is then the text).
+    std::string take_icon(std::string& text)
+    {
+        const emoji::Found found = emoji::sequence_at(text, 0);
+        const std::string rest   = text::trim_blank(text.substr(found.length));
+        if (!found.length || rest.empty())
+            return "";
+        text = rest;
+        return found.icon;
     }
 
     bool is_rule(const std::string& t)
@@ -348,12 +377,12 @@ namespace
         void text_block(Block::Kind kind, const std::string& raw, int level = 0)
         {
             Block b;
-            b.kind        = kind;
-            b.level       = level;
-            std::string t = text::trim_blank(raw);
-            b.icon        = kind == Block::Heading || kind == Block::Item ? emoji::icon_at(squeeze(inline_pass(t, 0))) : "";
-            b.text        = inline_text(t);
-            if (b.text.empty() && kind != Block::Item)
+            b.kind  = kind;
+            b.level = level;
+            b.text  = line_text(text::trim_blank(raw));
+            if (kind == Block::Heading)
+                b.icon = take_icon(b.text);
+            if (b.text.empty())
                 return;
             add(std::move(b));
         }
@@ -421,7 +450,7 @@ namespace
                 text_block(Block::Heading, t, 4);
                 return true;
             }
-            if (inline_text(t).empty())
+            if (line_text(t).empty())
             { // a line of tags only
                 open_paragraph = open_item = open_quote = false;
                 return true;
@@ -436,6 +465,7 @@ namespace
                 return false;
             blocks.back().kind  = Block::Heading;
             blocks.back().level = t[0] == '=' ? 1 : 2;
+            blocks.back().icon  = take_icon(blocks.back().text);
             open_paragraph      = false;
             return true;
         }
@@ -490,7 +520,7 @@ namespace
                 }
             if (inside.empty())
                 return true;
-            const std::string text = inline_text(inside);
+            const std::string text = line_text(inside);
             if (open_quote && !blocks.empty())
             {
                 std::string& q = blocks.back().text;
@@ -521,7 +551,7 @@ namespace
                 {
                     if (r.size() >= MAX_COLUMNS)
                         break;
-                    r.push_back(inline_text(c));
+                    r.push_back(line_text(c));
                 }
                 return r;
             };
@@ -556,8 +586,9 @@ namespace
                 b.task = 1;
             if (b.task >= 0)
                 rest = rest.size() > 3 ? rest.substr(4) : "";
-            b.icon = emoji::icon_at(squeeze(inline_pass(rest, 0)));
-            b.text = inline_text(rest);
+            b.text = line_text(rest);
+            if (b.task < 0 && b.number == 0) // the others have their own mark
+                b.icon = take_icon(b.text);
             add(std::move(b));
             open_item = true;
             return true;
@@ -567,7 +598,7 @@ namespace
         // continues the paragraph, on a line of its own.
         void paragraph(const std::string& raw, const std::string& t)
         {
-            const std::string text = inline_text(t);
+            const std::string text = line_text(t);
             if (text.empty())
                 return;
             if (open_item && indent_of(raw) > 0 && !blocks.empty())
@@ -592,7 +623,7 @@ namespace
 
 std::string inline_text(const std::string& md)
 {
-    return squeeze(emoji::drop(inline_pass(md, 0)));
+    return squeeze(emoji::drop(inline_pass(md, 0), false));
 }
 
 namespace
