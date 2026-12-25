@@ -23,6 +23,7 @@
     button.textContent = label;
     button.addEventListener("click", () => {
       navigator.clipboard.writeText(pre.innerText.replace(/\n$/, "")).then(() => {
+        window.borealeCount?.("copy", pre.closest("[id]")?.id);
         button.textContent = done;
         button.classList.add("done");
         setTimeout(() => { button.textContent = label; button.classList.remove("done"); }, 1600);
@@ -91,6 +92,7 @@
         if (score) found.push([score + rank(e, words[words.length - 1]), e]);
       }
       found.sort((a, b) => b[0] - a[0] || (a[1].h || a[1].p).length - (b[1].h || b[1].p).length);
+      input.dataset.audienceFound = found.length;
       list.textContent = "";
       if (!found.length) {
         const p = document.createElement("p");
@@ -155,6 +157,7 @@ for (const pre of document.querySelectorAll(".code-wrap > pre")) {
   let timer = 0;
   button.hidden = false;
   button.addEventListener("click", () => {
+    window.borealeCount?.("press", "example");
     result.classList.add("on");
     status.textContent = status.dataset.said;
     clearTimeout(timer);

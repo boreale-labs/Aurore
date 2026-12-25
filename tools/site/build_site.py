@@ -1003,7 +1003,7 @@ def doc_body(t, lang, to_root, page_name, assets):
         description = description[:177].rsplit(" ", 1)[0] + "…"
     folded = (f'<details class="toc-mobile"><summary>{t("on_this_page")}</summary><ul>{toc_items}</ul></details>\n'
               if toc_items else "")
-    search = (f'<div class="doc-search" hidden><input type="search" placeholder="{t.plain("search_placeholder")}" '
+    search = (f'<div class="doc-search" hidden><input type="search" data-audience="search" placeholder="{t.plain("search_placeholder")}" '
               f'aria-label="{t.plain("search_placeholder")}" aria-controls="doc-results" autocomplete="off" '
               f'spellcheck="false" enterkeyhint="search" data-index="{base}docs/search.json" '
               f'data-none="{t.plain("search_none")}"><kbd class="search-key" aria-hidden="true">/</kbd>'

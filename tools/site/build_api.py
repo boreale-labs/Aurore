@@ -737,7 +737,7 @@ class Builder:
         # slim bar once the header is scrolled away), in the API's.
         body = f"""  <div class="api"><div class="wrap doc">
     <nav class="doc-nav" aria-label="{t.plain('api_title')}">
-      <div class="doc-search" hidden><input type="search" placeholder="Search the API" aria-label="Search the API" aria-controls="doc-results" autocomplete="off" spellcheck="false" enterkeyhint="search" data-index="{to_api}search.json" data-base="{to_api}" data-none="{t.plain('search_none')}"><kbd class="search-key" aria-hidden="true">/</kbd><ol id="doc-results" class="doc-results" hidden></ol></div>
+      <div class="doc-search" hidden><input type="search" data-audience="search" placeholder="Search the API" aria-label="Search the API" aria-controls="doc-results" autocomplete="off" spellcheck="false" enterkeyhint="search" data-index="{to_api}search.json" data-base="{to_api}" data-none="{t.plain('search_none')}"><kbd class="search-key" aria-hidden="true">/</kbd><ol id="doc-results" class="doc-results" hidden></ol></div>
       <details class="doc-menu" open><summary>{t("api_title")}</summary>
 {nav}
       </details>

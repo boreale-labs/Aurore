@@ -280,7 +280,7 @@ function setUpHeader() {
   const variant = $('variant-select');
   for (const choice of VARIANTS) variant.append(el('option', { value: choice, text: t(`variant_${choice}`) }));
   variant.value = chosenVariant();
-  variant.addEventListener('change', () => chooseVariant(variant.value));
+  variant.addEventListener('change', () => { window.borealeCount?.('sim', `theme ${variant.value}`); chooseVariant(variant.value); });
   dark.addEventListener('change', showVariant);
   $('variant-restart').addEventListener('click', () => location.reload());
 }
@@ -392,7 +392,7 @@ function buildTry() {
     for (const name of FIELDS) values.delete(name);
     const open = FIELDS.every((name) => (settings[name] ?? '') === (current.get(name) ?? ''));
     for (const [name, value] of Object.entries(settings)) values.set(name, value);
-    return el('li', {}, el('a', { href: linkFor(values), 'aria-current': open ? 'true' : false },
+    return el('li', {}, el('a', { 'data-audience': `sim:try ${id}`, href: linkFor(values), 'aria-current': open ? 'true' : false },
       el('strong', { text: t(`try_${id}`) }), el('small', { text: t(`try_${id}_text`) })));
   }));
 }
@@ -513,6 +513,7 @@ function start() {
     },
     onRuntimeInitialized() {
       ready = true;
+      countOnce('started');
       document.body.dataset.demo = 'running';
       showStatus(t('starting'));
       // The first frame is drawn after main(): the screen shows then.
@@ -532,7 +533,17 @@ function start() {
 
 // ---- Input ------------------------------------------------------------
 
+// What a visitor does here, counted once by its name (Umami's tracker, on the
+// published demo alone): never the log, nor a value.
+const counted = new Set();
+function countOnce(what) {
+  if (counted.has(what)) return;
+  counted.add(what);
+  window.borealeCount?.('sim', what);
+}
+
 function press(button, down) {
+  if (down) countOnce('played');
   if (ready) window.Module.ccall('aurore_web_button', null, ['number', 'number'], [button, down ? 1 : 0]);
 }
 
@@ -668,6 +679,7 @@ function setUpTools(build) {
 
 async function main() {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  for (const name of ['pointerdown', 'keydown']) canvas.addEventListener(name, (e) => { if (e.isTrusted) countOnce('played'); });
   language = consoleLanguage(current.get('lang')) ?? browserLanguage();
   showVariant();
   await loadTexts(language);
