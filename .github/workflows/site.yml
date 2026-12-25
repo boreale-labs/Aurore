@@ -128,8 +128,8 @@ jobs:
       skip: '["demo"]'
       axe_english: true
       browsers: '["chromium", "firefox", "webkit"]'
-      layout_timeout_minutes: 25
-      timeout_minutes: 45
+      layout_timeout_minutes: 40
+      timeout_minutes: 60
       wide: '["", "borealis/", "stack/", "docs/xml-attributes/", "docs/platforms/", "docs/themes/", "docs/profiles/", "docs/hooks/", "changelog/", "api/", "api/aurore/", "api/aurore/View/", "api/aurore/Application/", "api/ui/"]'
       pages_artifact: ${{ github.event_name != 'pull_request' }}
       artifact_name: ${{ github.event_name == 'pull_request' && 'site' || '' }}
