@@ -15,7 +15,7 @@ A C++23 UI library for controller-driven apps: XML layouts (Yoga), focus navigat
 [![CI](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/boreale-labs/Aurore/actions/workflows/ci.yml?query=branch%3Amain)
 [![license: GPLv3 · Apache 2.0](https://img.shields.io/badge/license-GPLv3%20%C2%B7%20Apache%202.0-blue.svg)](#license-and-credits)
 
-[Getting started](docs/getting-started.md) · [Documentation](https://aurore.boreale.dev/?utm_source=github&utm_medium=readme) · [API reference](https://aurore.boreale.dev/api/?utm_source=github&utm_medium=readme) · [Demo in the browser](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme) · [Migrating from borealis](docs/migrating-from-borealis.md)
+[Getting started](docs/getting-started.md) · [Documentation](https://aurore.boreale.dev/?utm_source=github&utm_medium=readme) · [API reference](https://aurore.boreale.dev/api/?utm_source=github&utm_medium=readme) · [Demo in the browser](https://aurore.boreale.dev/demo/?utm_source=github&utm_medium=readme) · [Migrating from borealis](docs/migrating-from-borealis.md) · [GBAtemp thread](https://gbatemp.net/threads/release-aurore-a-c-ui-library-for-switch-homebrew-and-more-borealis-fork-try-it-in-your-browser.686094/)
 
 ## Example
 
