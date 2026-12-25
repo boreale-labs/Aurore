@@ -36,7 +36,7 @@
      is narrow: the copy button keeps its place at the bar's end. */
   display: block; flex: 0 1 auto; align-self: stretch; min-width: 0; margin-bottom: -1px; padding: 0 14px;
   border-bottom: 2px solid var(--accent); background: var(--code); color: var(--text); text-decoration: none;
-  font: 500 0.8125rem/43px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 500 0.8125rem/2.6875rem var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .api-decl-tab:hover { color: var(--accent); }
 .api-decl .code-wrap { position: relative; }
@@ -124,7 +124,7 @@ code.sig:focus-visible { outline-offset: -2px; }
 .api-params dd, .api-facts dd { margin: 0; color: var(--muted); min-width: 0; }
 .api-params dd > p + p, .api-facts dd > p + p { margin-top: 0.5em; }
 .api-dir { font: 0.875rem var(--mono); color: var(--muted); }
-@media (max-width: 560px) {
+@media (max-width: 35em) {
   .api-params dl, .api-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .api-params dd, .api-facts dd { margin-bottom: 8px; }
 }
@@ -151,7 +151,7 @@ code.sig:focus-visible { outline-offset: -2px; }
 .api-list li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 4px 20px; align-items: baseline; padding: 10px 0; margin: 0 !important; border-bottom: 1px solid var(--line); }
 .api-list a { font-weight: 600; }
 .api-list span { color: var(--muted); font-size: 0.9375rem; }
-@media (max-width: 640px) { .api-list li { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40em) { .api-list li { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- The home page: the API by theme ---- */
 .api-themes { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-top: 28px !important; }
@@ -194,7 +194,7 @@ code.sig:focus-visible { outline-offset: -2px; }
 
 /* A phone: the name's scope on a line of its own, above the name; the
    window's bar without its dots. */
-@media (max-width: 560px) {
+@media (max-width: 35em) {
   .api-scope { display: block; font-size: 0.5em; letter-spacing: 0; margin-bottom: 4px; }
   .api-decl-bar { padding-left: 0; padding-right: 68px; }
   .api-decl-tab { font-size: 0.75rem; }
@@ -204,7 +204,7 @@ code.sig:focus-visible { outline-offset: -2px; }
    commas (never inside a name), each line of a declaration hanging under
    its start; a parameter a line stays so. Code blocks and the declaration's
    window keep their scroll and fade. */
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   code.sig { white-space: pre-wrap; overflow-wrap: normal; word-break: normal; padding-right: 12px; }
   .sig-line { width: auto; padding: 0 0 0 2ch; text-indent: -2ch; }
   .sig-arg { padding-left: 6ch; }

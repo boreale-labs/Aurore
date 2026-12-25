@@ -132,7 +132,7 @@
 // page's title (open in the HTML, for a page read without script).
 (function () {
   const menu = document.querySelector(".doc-menu");
-  if (menu && window.matchMedia("(max-width: 899px)").matches) menu.open = false;
+  if (menu && window.matchMedia("(max-width: 56.1875em)").matches) menu.open = false;
 })();
 
 // A block of code wider than its box: its right edge fades while there is
