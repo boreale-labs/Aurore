@@ -225,11 +225,17 @@ class Tabs : public aurore::Box
     void bind(aurore::View* screen);
     /// Shows the tab `index`, and calls on_change when it is another one.
     void select(int index);
+    /// L (-1) or R (+1), by the pad or by a touch on the key: the tab beside the
+    /// one shown. Past an end nothing changes, unless `wraps`.
+    void step(int by);
     int selected() const { return this->current; }
     void set_name(int index, const std::string& name);
 
     /// Called with the tab shown, after a press or select().
     std::function<void(int)> on_change;
+
+    /// R on the last tab shows the first, L on the first the last.
+    bool wraps = false;
 
     void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
         aurore::FrameContext* ctx) override;

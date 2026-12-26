@@ -294,6 +294,18 @@ AURORE_TEST(mosaique_tabs_and_column)
     AURORE_CHECK_EQ(changes, 2);
     AURORE_CHECK(h.tapView(h.findText("Mises à jour")));
     AURORE_CHECK_EQ(tabs->selected(), 1);
+    // Wrapping, asked for: past the last is the first, before the first the last
+    const int before = changes;
+    tabs->wraps      = true;
+    h.tap(aurore::BUTTON_RB, 2);
+    AURORE_CHECK_EQ(tabs->selected(), 0);
+    h.tap(aurore::BUTTON_LB);
+    AURORE_CHECK_EQ(tabs->selected(), 2);
+    tabs->select(3); // an index of no tab stays refused
+    AURORE_CHECK_EQ(tabs->selected(), 2);
+    tabs->wraps = false;
+    tabs->select(1);
+    changes = before;
 
     // One chosen in each group
     h.tap(aurore::BUTTON_DOWN); // back to the pad, which shows the focus again

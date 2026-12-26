@@ -947,7 +947,7 @@ Tabs::Tabs(const std::vector<std::string>& names, int selected, Mark what)
     {
         this->keys[end] = kit::label(aurore::Hint::getKeyIcon(button), 26, "cadran/text");
         touchable(this->keys[end], [this, end]()
-            { this->select(this->current + (end ? 1 : -1)); })
+            { this->step(end ? 1 : -1); })
             ->setShrink(0);
     };
     key(0, aurore::BUTTON_LB);
@@ -983,8 +983,17 @@ void Tabs::bind(aurore::View* screen)
         screen->registerAction("", step < 0 ? aurore::BUTTON_LB : aurore::BUTTON_RB, [tabs, step](aurore::View*)
             {
             if (const auto alive = tabs.lock())
-                (*alive)->select((*alive)->current + step);
+                (*alive)->step(step);
             return true; }, true, true, aurore::SOUND_FOCUS_CHANGE);
+}
+
+void Tabs::step(int by)
+{
+    const int count = static_cast<int>(this->labels.size());
+    int index       = this->current + by;
+    if (this->wraps && count > 0)
+        index = (index % count + count) % count;
+    this->select(index);
 }
 
 void Tabs::select(int index)
