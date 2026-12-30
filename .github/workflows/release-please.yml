@@ -3,7 +3,8 @@ name: release-please
 # On every push to main, release-please keeps a "chore(main): release X.Y.Z"
 # pull request up to date (CHANGELOG.md, library/include/aurore/version.hpp)
 # from the conventional commits. Merging it creates the vX.Y.Z tag and the
-# GitHub release.
+# GitHub release, as a draft: the assets job attaches its files, then publishes
+# it. Once published, a release takes no other file (immutable releases).
 #
 # By hand on another branch, or with "dry-run", it only writes in the run's
 # summary what it would do with that branch's configuration.
@@ -41,8 +42,8 @@ jobs:
 
   # What the release carries: the template (a minimal app) and the API
   # reference as web pages, their SHA-256 sums and the provenance of both.
-  # Without them the page is still laid out, and Actions › release-page lays
-  # it out again.
+  # Should this job fail, the release stays a draft: "Re-run failed jobs"
+  # attaches them and publishes it.
   assets:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
@@ -75,11 +76,24 @@ jobs:
           subject-path: |
             dist/aurore-template.zip
             dist/aurore-api.zip
-      - name: Attach them to the release
+      - name: Attach them to the release and publish it
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: gh release upload "$TAG" --clobber dist/aurore-template.zip dist/aurore-api.zip dist/SHA256SUMS.txt
+        run: |
+          set -e
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != true ]; then
+            echo "$TAG is published already, its files stay as they are"
+            exit 0
+          fi
+          # --clobber: a re-run replaces its own files.
+          gh release upload "$TAG" --clobber dist/aurore-template.zip dist/aurore-api.zip dist/SHA256SUMS.txt
+          # The latest, unless a newer one came out meanwhile (an old draft published late).
+          newest=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName' \
+            | { cat; echo "$TAG"; } | sort -V | tail -n 1)
+          if [ "$newest" = "$TAG" ]; then latest=true; else latest=false; fi
+          gh release edit "$TAG" --draft=false --latest="$latest"
+          echo "$TAG: published (latest: $latest)" >> "$GITHUB_STEP_SUMMARY"
 
   # The release page, as PlayGuard's: "Aurore X.Y.Z", the figures, the
   # hand-written summary (.github/release-notes/X.Y.Z.md, if there is one),
@@ -116,7 +130,7 @@ jobs:
   # repository_dispatch to boreale-labs/boreale (Contents: read and write on it
   # alone); without it, boreale.dev catches up within a day.
   boreale:
-    needs: release-please
+    needs: [release-please, assets]
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-slim
     timeout-minutes: 5
