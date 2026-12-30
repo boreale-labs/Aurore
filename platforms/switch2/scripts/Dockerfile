@@ -1,8 +1,8 @@
 # The Switch 2's toolchain: devkitPro's Switch image with ounce-devkit's
 # packages (libounce, OunceVK, libkaihen) from its pacman repository, and what
 # that repository does not carry, built from source at pinned commits:
-# drakotools (drakodef, drakomme), drako3d (deko3d's API on the Switch 2's GPU)
-# and uam2 (its shader compiler, which builds Mesa's NAK backend). One image
+# drakotools (drakodef, drakomme), drako3d (deko3d's API on the Switch 2's GPU),
+# libkaihen 1.0.0 (the repository still carries an older one) and uam2 (its shader compiler, which builds Mesa's NAK backend). One image
 # for every Boréale repository that builds for the Switch 2. By hand:
 #   docker build -t ounce-devkit-drako3d switch2/scripts
 # Built by the CI's `switch2` job (Aurore), published by `toolchain-images.yml`,
@@ -84,6 +84,17 @@ RUN set -e && \
     ls $DEVKITPRO/libounce/lib | grep -i drako3d && \
     rm -rf /tmp/drako3d
 
+# libkaihen at kaiHEN 1.0.0, installed over the repository's 20261201.1:
+# plugins built with an older one run on one core, and 1.0.0's headers are what
+# plugins written for it need. To drop once the repository has 1.0.0 or later
+# (dkp-pacman goes on naming the older version meanwhile).
+ARG KAIHEN_COMMIT=fc233a0618d8b3b5e1fbdfd3e2056612798c0f17
+RUN set -e && \
+    git clone -q https://github.com/ouncebrew/kaihen /tmp/kaihen && \
+    git -C /tmp/kaihen checkout -q ${KAIHEN_COMMIT} && \
+    make -C /tmp/kaihen/libkaihen -j"$(nproc)" install && \
+    rm -rf /tmp/kaihen
+
 # uam2, the shader compiler, a host tool: Rust (rustc, bindgen, cbindgen) is
 # installed for this step alone; meson fetches Mesa 26.3.0 (its subproject
 # wrap checks the archive's hash) and the first build compiles its shader
@@ -112,11 +123,13 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local/bin/drakodef /usr/local/bin/drakomme /usr/local/bin/
 COPY --from=build /opt/devkitpro/libounce /opt/devkitpro/libounce
+COPY --from=build /opt/devkitpro/portlibs/switch2 /opt/devkitpro/portlibs/switch2
 COPY --from=build /opt/devkitpro/tools/bin/uam2 /opt/devkitpro/tools/bin/uam2
 
 # What the image carries, in the build log
 RUN dkp-pacman -Q libounce ouncevk libkaihen devkitA64 && \
     ls $DEVKITPRO/libounce/cmake/Switch2.cmake $DEVKITPRO/libounce/lib/*drako3d* && \
+    grep -q "define HEN_PROTOCOL_VERSION 15" $DEVKITPRO/portlibs/switch2/include/kaihen/protocol.h && \
     uam2 --version && command -v drakodef drakomme
 
 WORKDIR /src
