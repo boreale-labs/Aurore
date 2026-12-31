@@ -1,0 +1,32 @@
+SPDX-FileCopyrightText: 2026 kaiHEN contributors
+SPDX-FileCopyrightText: 2026 JigSawFr
+SPDX-License-Identifier: ISC
+
+A patch of libkaihen (kaiHEN 1.0.0), applied by the Dockerfile.
+
+diff --git a/libkaihen/source/plugin_runtime.cpp b/libkaihen/source/plugin_runtime.cpp
+index ac64a33..d0cb96a 100644
+--- a/libkaihen/source/plugin_runtime.cpp
++++ b/libkaihen/source/plugin_runtime.cpp
+@@ -68,7 +68,7 @@ bool isAdoptHandles(const ounce::CmifRequest& request) {
+     const HipcMetadata& meta = request.hipc.meta;
+     return request.valid && meta.type == CmifCommandType_Request &&
+         request.command_id == PluginStartupCommand_AdoptHandles &&
+-        meta.num_copy_handles == 2 && !meta.num_move_handles;
++        meta.num_copy_handles >= 2 && !meta.num_move_handles;
+ }
+ 
+ /// Creates the events and the control session that the AdoptHandles reply
+@@ -116,6 +116,12 @@ Result adoptHandles(void* message, const ounce::CmifRequest& request,
+ 
+     g_received.sm_session = request.hipc.data.copy_handles[0];
+     g_received.fs_root = request.hipc.data.copy_handles[1];
++    // A newer HEN sends more (runtime 3: its own plugin session, as a third).
++    // Nothing here uses them.
++    for (u32 index = 2; index < request.hipc.meta.num_copy_handles; index++) {
++        Handle extra = request.hipc.data.copy_handles[index];
++        closeHandle(&extra);
++    }
+ 
+     // The kernel passes an INVALID_HANDLE in the copy list through unchanged,
+     // so a plugin without a service sends one in the third place.

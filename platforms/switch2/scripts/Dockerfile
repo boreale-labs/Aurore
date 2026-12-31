@@ -88,12 +88,18 @@ RUN set -e && \
 # plugins built with an older one run on one core, and 1.0.0's headers are what
 # plugins written for it need. To drop once the repository has 1.0.0 or later
 # (dkp-pacman goes on naming the older version meanwhile).
+# The patch lets a plugin start under a kaiHEN newer than 1.0.0: its HEN hands a
+# plugin a third handle (plugin runtime 3, on kaiHEN's main since 2026-12-30),
+# which 1.0.0's runtime refuses. To drop once the libkaihen used here takes both
+# two and three handles (kaiHEN's pull request 108) and runs on 1.0.0.
+COPY libkaihen-newer-hen.patch /tmp/
 ARG KAIHEN_COMMIT=fc233a0618d8b3b5e1fbdfd3e2056612798c0f17
 RUN set -e && \
     git clone -q https://github.com/ouncebrew/kaihen /tmp/kaihen && \
     git -C /tmp/kaihen checkout -q ${KAIHEN_COMMIT} && \
+    git -C /tmp/kaihen apply /tmp/libkaihen-newer-hen.patch && \
     make -C /tmp/kaihen/libkaihen -j"$(nproc)" install && \
-    rm -rf /tmp/kaihen
+    rm -rf /tmp/kaihen /tmp/libkaihen-newer-hen.patch
 
 # uam2, the shader compiler, a host tool: Rust (rustc, bindgen, cbindgen) is
 # installed for this step alone; meson fetches Mesa 26.3.0 (its subproject
