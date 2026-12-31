@@ -99,7 +99,7 @@ void TabBadge::draw(NVGcontext* vg, float x, float y, float width, float height,
     nvgFillColor(vg, cadran::kit::color("cadran/amber"));
     nvgFill(vg);
     nvgFontFaceId(vg, aurore::Application::getDefaultFont());
-    nvgFontSize(vg, r * 1.3f);
+    nvgFontSize(vg, r * (n.size() > 1 ? 1.1f : 1.3f)); // "9+" clear of the edge
     nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
     nvgFillColor(vg, aurore::Application::getTheme()["aurore/background"]);
     nvgText(vg, cx, cy + r * 0.06f, n.c_str(), nullptr);
