@@ -174,8 +174,8 @@ jobs:
           name: aurore-ps5
           path: build/title/
 
-  # The Switch demo with devkitA64 r30 (GCC 16.1), which devkitPro published
-  # as packages but not yet as an image: platforms/switch/scripts/Dockerfile puts r30
+  # The Switch demo with devkitA64 r31 (GCC 16.2), which devkitPro published
+  # as packages but not yet as an image: platforms/switch/scripts/Dockerfile puts r31
   # over the image ci-consoles.yml pins, libnx unchanged. Not required until a
   # build has run on a console; GitHub's cache keeps the image while
   # platforms/switch/scripts/ stays the same.
