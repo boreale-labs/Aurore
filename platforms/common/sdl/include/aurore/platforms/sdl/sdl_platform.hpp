@@ -72,7 +72,7 @@ class SDLPlatform : public DesktopPlatform
   private:
     // The safe area read again now and once the system settled (a rotation)
     void safeAreaMayHaveChanged();
-    size_t safeAreaCheck = 0;
+    [[maybe_unused]] size_t safeAreaCheck = 0; // phones and tablets only
 };
 
 } // namespace aurore

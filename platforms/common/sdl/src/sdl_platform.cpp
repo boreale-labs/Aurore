@@ -21,7 +21,7 @@
 // --aurore-accent, else --accent, on the root element; "" when neither is set
 EM_JS(char*, aurore_page_accent, (), {
     const style = getComputedStyle(document.documentElement);
-    const value = (style.getPropertyValue('--aurore-accent') || style.getPropertyValue('--accent') || '').trim();
+    const value = (style.getPropertyValue('--aurore-accent') || style.getPropertyValue("--accent") || "").trim();
     return stringToNewUTF8(value);
 });
 

@@ -1678,7 +1678,7 @@ void Application::frame(bool present)
     Profiler::endPhase(Profiler::Phase::FLUSH);
 
     if (Application::redrawDebug)
-        videoContext->readPixels(&Application::presentedPixels, &Application::presentedWidth, &Application::presentedHeight);
+        (void)videoContext->readPixels(&Application::presentedPixels, &Application::presentedWidth, &Application::presentedHeight);
 
     videoContext->endFrame();
     Profiler::endPhase(Profiler::Phase::SWAP);

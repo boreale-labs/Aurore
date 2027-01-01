@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # SDL3 compiles with precompiled headers, which ccache only reuses when it is told to:
+  # without this every SDL object was compiled again on each run
+  CCACHE_SLOPPINESS: pch_defines,time_macros
+
 jobs:
   ps4:
     if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).ps4 == 'true' }}
@@ -35,8 +40,9 @@ jobs:
           tags: aurore-ps4
           load: true
           cache-from: type=gha,scope=ps4
-          cache-to: type=gha,scope=ps4,mode=max
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=ps4,mode=max' || '' }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ccache
         with:
           path: .ccache
           key: ccache-ps4-${{ github.sha }}
@@ -45,7 +51,7 @@ jobs:
       - name: Build
         run: |
           docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M -e CCACHE_SLOPPINESS \
             aurore-ps4 \
             "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
                 cmake -B build -DAURORE_PLATFORM=PS4 \
@@ -53,6 +59,12 @@ jobs:
                 make -C build -j$(nproc) && ccache --show-stats"
           # The container wrote as root
           sudo chown -R "$(id -u):$(id -g)" build .ccache
+      # Saved outside pull requests only: theirs would push main's out of the 10 GB
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.event_name != 'pull_request' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: .ccache
+          key: ccache-ps4-${{ github.sha }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -87,8 +99,9 @@ jobs:
           tags: aurore-vita-gles2
           load: true
           cache-from: type=gha,scope=psv-gles2
-          cache-to: type=gha,scope=psv-gles2,mode=max
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=psv-gles2,mode=max' || '' }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ccache
         with:
           path: .ccache
           key: ccache-psv-${{ matrix.driver }}-${{ github.sha }}
@@ -98,7 +111,7 @@ jobs:
         if: ${{ matrix.driver == 'gles2' }}
         run: |
           docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M -e CCACHE_SLOPPINESS \
             aurore-vita-gles2 \
             "command -v ccache > /dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache; } && \
              cmake -B build -G Ninja -DAURORE_PLATFORM=PSV -DUSE_SYSTEM_SDL2=ON -DCMAKE_BUILD_TYPE=Release && \
@@ -114,10 +127,16 @@ jobs:
           echo "cmake --build build -- -j$(nproc)" >> build_gxm.sh
           echo "ccache --show-stats" >> build_gxm.sh
           docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M -e CCACHE_SLOPPINESS \
             vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07 sh -C /src/build_gxm.sh
           sudo chown -R "$(id -u):$(id -g)" build .ccache
 
+      # Saved outside pull requests only: theirs would push main's out of the 10 GB
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.event_name != 'pull_request' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: .ccache
+          key: ccache-psv-${{ matrix.driver }}-${{ github.sha }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -151,7 +170,8 @@ jobs:
       # run to the next, as PlayGuard's Switch build
       - name: ccache
         run: apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ccache
         with:
           path: .ccache
           key: ccache-switch-${{ matrix.driver }}-${{ github.sha }}
@@ -175,6 +195,12 @@ jobs:
             test -n "$built" || { echo "::error::$name.dksh was not built"; exit 1; }
             cmp "$built" "library/lib/extern/nanovg/shaders/deko3d/prebuilt/$name.dksh"
           done
+      # Saved outside pull requests only: theirs would push main's out of the 10 GB
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.event_name != 'pull_request' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: .ccache
+          key: ccache-switch-${{ matrix.driver }}-${{ github.sha }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -206,7 +232,8 @@ jobs:
       # ccache in the devkitPro image, as the Switch jobs
       - name: ccache
         run: apt-get update -qq && apt-get install -y -qq --no-install-recommends ccache
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ccache
         with:
           path: .ccache
           key: ccache-3ds-${{ github.sha }}
@@ -216,6 +243,12 @@ jobs:
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=3DS
           cmake --build build -j$(nproc)
           ccache --show-stats
+      # Saved outside pull requests only: theirs would push main's out of the 10 GB
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.event_name != 'pull_request' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: .ccache
+          key: ccache-3ds-${{ github.sha }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

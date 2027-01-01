@@ -60,8 +60,8 @@ jobs:
           submodules: true   # library/boreale-site: build_api.py builds on build_site.py
       - name: Install Doxygen and Python-Markdown
         run: |
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends doxygen python3-markdown zip
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends doxygen python3-markdown zip
       - name: Build the assets
         run: |
           mkdir dist

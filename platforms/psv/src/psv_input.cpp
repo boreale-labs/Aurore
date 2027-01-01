@@ -102,7 +102,7 @@ void PsvInputManager::updateTouchStates(std::vector<RawTouchState>* states)
     SceTouchData touch;
     sceTouchPeek(SCE_TOUCH_PORT_FRONT, &touch, 1);
 
-    for (int i = 0; i < touch.reportNum; i++)
+    for (SceUInt32 i = 0; i < touch.reportNum; i++)
     {
         Point p = convertVitaTouchXY(touch.report[i].x, touch.report[i].y);
         RawTouchState state;

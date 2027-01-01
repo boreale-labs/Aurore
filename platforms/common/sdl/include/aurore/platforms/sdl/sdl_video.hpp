@@ -37,9 +37,9 @@ class SDLVideoContext : public VideoContext
     bool readPixels(std::vector<unsigned char>* rgba, int* width, int* height) override;
 
   private:
-    SDL_Window* window     = nullptr;
-    NVGcontext* nvgContext = nullptr;
-    float displayScale     = 0.0f; // SDL_GetWindowDisplayScale, last seen
+    SDL_Window* window                  = nullptr;
+    NVGcontext* nvgContext              = nullptr;
+    [[maybe_unused]] float displayScale = 0.0f; // SDL_GetWindowDisplayScale, last seen (SDL3 desktops)
 #if defined(AURORE_KWIN_BLUR) && defined(__SDL3__)
     std::unique_ptr<KwinBlur> blur; // with the first material asked for
 #endif

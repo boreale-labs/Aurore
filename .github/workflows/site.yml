@@ -103,7 +103,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # the site's address (a custom domain, once it has one)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@71be2b8c382e64cf1818068003ccda57bb49af79 # main after #80
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@5f76f53d9d2bc9570a9ebdee896290c76b8c238a # main after #85
     with:
       # The site's address, as GitHub Pages serves it; a pull request's build
       # is kept out of search engines (SITE_URL, SITE_NOINDEX).
@@ -128,6 +128,7 @@ jobs:
       skip: '["demo"]'
       axe_english: true
       browsers: '["chromium", "firefox", "webkit"]'
+      shards: 4
       layout_timeout_minutes: 40
       timeout_minutes: 60
       wide: '["", "borealis/", "stack/", "docs/xml-attributes/", "docs/platforms/", "docs/themes/", "docs/profiles/", "docs/hooks/", "changelog/", "api/", "api/aurore/", "api/aurore/View/", "api/aurore/Application/", "api/ui/"]'

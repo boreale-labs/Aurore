@@ -30,7 +30,7 @@ namespace
             return false;
         const int font = aurore::Application::getFont(aurore::FONT_CHINESE_SIMPLIFIED);
         NVGcontext* vg = aurore::Application::getNVGContext();
-        for (const std::string& other : { aurore::FONT_REGULAR, aurore::FONT_CHINESE_SIMPLIFIED_EXT, aurore::FONT_CHINESE_TRADITIONAL,
+        for (const char* other : { aurore::FONT_REGULAR, aurore::FONT_CHINESE_SIMPLIFIED_EXT, aurore::FONT_CHINESE_TRADITIONAL,
                  aurore::FONT_KOREAN_REGULAR, aurore::FONT_SWITCH_ICONS, aurore::FONT_MATERIAL_ICONS,
                  aurore::FONT_EMOJI })
         {

@@ -295,6 +295,7 @@ class Column : public aurore::Box
         int group            = 0;
         bool chosen          = false;
     };
+    using aurore::Box::show;
     void show(Entry& entry);
     std::vector<Entry> entries;
     int group = 0;

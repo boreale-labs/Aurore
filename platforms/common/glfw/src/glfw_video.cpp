@@ -107,6 +107,7 @@ static GLFWmonitor* getCurrentMonitor(GLFWwindow* window)
     return bestmonitor;
 }
 
+#if defined(__APPLE__) || defined(__linux__) || defined(_WIN32)
 static GLFWmonitor* getAvailableMonitor(int index, int x, int y, int w, int h)
 {
     int count;
@@ -125,6 +126,7 @@ static GLFWmonitor* getAvailableMonitor(int index, int x, int y, int w, int h)
         return nullptr;
     return monitor;
 }
+#endif
 
 static void glfwWindowFramebufferSizeCallback(GLFWwindow* window, int width, int height)
 {

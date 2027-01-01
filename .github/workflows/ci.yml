@@ -180,6 +180,9 @@ jobs:
     needs: [ changes, checks, consoles, desktop, mobile, web ]
     runs-on: ubuntu-slim
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Check the results
         env:
@@ -191,3 +194,17 @@ jobs:
           case "$RESULTS" in
             *failure*|*cancelled*) echo "::error::a job failed or was cancelled"; exit 1 ;;
           esac
+      # The whole run on one page: what failed first, then each family and its longest job
+      - name: Checkout
+        if: always()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ci
+      - name: Summary
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > jobs.json
+          python3 -I tools/ci/summary.py run jobs.json --mode "${{ needs.changes.outputs.mode }}" >> "$GITHUB_STEP_SUMMARY"

@@ -67,8 +67,8 @@ jobs:
           submodules: true   # library/boreale-site: build_api.py builds on build_site.py
       - name: Install Doxygen and Python-Markdown
         run: |
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends doxygen python3-markdown
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends doxygen python3-markdown
       # Doxygen fails on a warning (WARN_AS_ERROR in docs/Doxyfile); the
       # pages fail on a name of the home page the headers lost, or on a
       # comment's markup they cannot show. The website (site.yml) publishes

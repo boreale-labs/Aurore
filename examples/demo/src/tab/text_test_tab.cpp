@@ -22,13 +22,13 @@ TextTestTab::TextTestTab()
     registerSliderCell(width, 1.0f, "width", [this](float value)
         {
             value *= 400;
-            label->setWidth(value <= 0.0f ? aurore::View::AUTO : value); return value; });
+            label->setWidth(value <= 0.0f ? aurore::View::AUTO : value); return (int)value; });
 
     registerSliderCell(height, 0.0f, "height", [this](float value)
         {
             value *= 400;
             singleLine->setVisibility(value <= 0.0f ? aurore::Visibility::VISIBLE : aurore::Visibility::GONE);
-            label->setHeight(value <= 0.0f ? aurore::View::AUTO : value); return value; });
+            label->setHeight(value <= 0.0f ? aurore::View::AUTO : value); return (int)value; });
 
     vertical->init("verticalAlign", { "baseline", "top", "center", "bottom" }, 2, [this](int value)
         {

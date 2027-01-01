@@ -801,30 +801,30 @@ enum Sound ScrollingFrame::getFocusSound()
     return Sound::SOUND_NONE;
 }
 
-#define NO_PADDING fatal("Padding is not supported by aurore:ScrollingFrame, please set padding on the content view instead");
+#define AURORE_NO_PADDING fatal("Padding is not supported by aurore:ScrollingFrame, please set padding on the content view instead");
 
 void ScrollingFrame::setPadding(float top, float right, float bottom, float left)
 {
-    NO_PADDING
+    AURORE_NO_PADDING
 }
 
 void ScrollingFrame::setPaddingTop(float top)
 {
-    NO_PADDING
+    AURORE_NO_PADDING
 }
 
 void ScrollingFrame::setPaddingRight(float right)
 {
-    NO_PADDING
+    AURORE_NO_PADDING
 }
 
 void ScrollingFrame::setPaddingBottom(float bottom)
 {
-    NO_PADDING
+    AURORE_NO_PADDING
 }
 
 void ScrollingFrame::setPaddingLeft(float left) {
-    NO_PADDING
+    AURORE_NO_PADDING
 }
 
 View* ScrollingFrame::create()

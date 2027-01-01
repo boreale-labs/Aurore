@@ -18,7 +18,7 @@ namespace aurore
  * What a movement is for. A profile's `[motion]` gives a duration and a curve
  * to each role (`show = 200 bezier(0, 0, 0, 1)`), the way the platform's own
  * design guide does; a role the profile does not name keeps the duration of
- * the style's `aurore/animations/*` metric and the easing it always had, so
+ * the style's `aurore/animations/…` metric and the easing it always had, so
  * the `switch` profile and the neutral one move exactly as before.
  */
 enum class MotionRole

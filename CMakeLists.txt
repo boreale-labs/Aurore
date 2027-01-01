@@ -105,6 +105,8 @@ if (PLATFORM_DESKTOP)
     aurore_app_link_options(${PROJECT_NAME})
 endif ()
 if (PLATFORM_DESKTOP AND MSVC)
+    # The sources are UTF-8, icons written as \u escapes included
+    target_compile_options(${PROJECT_NAME} PRIVATE /utf-8)
     # resource.rc already embeds platforms/windows/resource.manifest: no second one from the linker
     target_link_options(${PROJECT_NAME} PRIVATE /MANIFEST:NO)
     if (NOT WIN32_TERMINAL)
