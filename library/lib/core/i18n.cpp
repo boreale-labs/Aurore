@@ -121,7 +121,7 @@ using CatalogPaths = std::map<std::string, std::vector<std::pair<std::string, bo
 // Adds a file to the catalogs by name, the plain one first
 static void addCatalogFile(CatalogPaths* catalogs, const std::string& path, const std::string& file)
 {
-    bool compressed;
+    bool compressed  = false;
     std::string name = catalogName(file, &compressed);
     if (name.empty())
         return;

@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # SDL3 compiles with precompiled headers, which ccache only reuses when it is told to:
+  # without this every SDL object was compiled again on each run
+  CCACHE_SLOPPINESS: pch_defines,time_macros
+
 jobs:
   windows:
     if: ${{ fromJSON(inputs.plan).code == 'true' }}
@@ -29,21 +34,22 @@ jobs:
     steps:
       - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
-          msystem: mingw64
+          msystem: ucrt64
           cache: false
           release: false
           path-type: inherit
           install: >-
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-cc
-            mingw-w64-x86_64-ccache
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-cc
+            mingw-w64-ucrt-x86_64-ccache
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: recursive
       # MSYS2's ccache, its objects in GitHub's cache from one run to the next
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ccache
         with:
           path: .ccache
           key: ccache-windows-${{ matrix.driver }}-${{ github.sha }}
@@ -86,6 +92,12 @@ jobs:
           kill -0 $pid
           kill $pid || true
           grep -q 'sdlgpu: direct3d12 driver' demo.log
+      # Saved outside pull requests only: theirs would push main's out of the 10 GB
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.event_name != 'pull_request' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: .ccache
+          key: ccache-windows-${{ matrix.driver }}-${{ github.sha }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -109,13 +121,14 @@ jobs:
           submodules: recursive
       - name: Install dependencies
         run: |
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
             libwayland-dev wayland-protocols xorg-dev
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
-          key: ${{ github.job }}-${{ strategy.job-index }}
+          key: linux-${{ matrix.driver }}${{ matrix.ext }}
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
@@ -154,12 +167,12 @@ jobs:
           submodules: recursive
       - name: Install dependencies
         run: |
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
             libwayland-dev wayland-protocols xorg-dev xvfb xdotool dbus
       - name: Install Vulkan and glslang
         if: ${{ matrix.window == 'sdlgpu' }}
-        run: sudo apt install -y --no-install-recommends mesa-vulkan-drivers glslang-tools ninja-build
+        run: sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers glslang-tools ninja-build
       - name: SDL_shadercross cache
         if: ${{ matrix.window == 'sdlgpu' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -175,7 +188,8 @@ jobs:
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
-          key: ${{ github.job }}-${{ strategy.job-index }}
+          key: linux-run-${{ matrix.window }}
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
@@ -232,13 +246,14 @@ jobs:
           submodules: recursive
       - name: Install dependencies
         run: |
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
             libwayland-dev wayland-protocols xorg-dev ninja-build libegl-dev
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
-          key: ${{ github.job }}-${{ strategy.job-index }}
+          key: linux-sdl-tests-${{ matrix.window }}
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
@@ -252,9 +267,14 @@ jobs:
 
   linux-tests:
     if: ${{ fromJSON(inputs.plan).code == 'true' }}
-    name: linux (tests)
+    name: linux (tests, ${{ matrix.shard }}/4)
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # A quarter of the tests each; the checks that are not ctest's are the first's
+        shard: [ 1, 2, 3, 4 ]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -264,19 +284,20 @@ jobs:
       - name: Install dependencies
         run: |
           # EGL and Mesa's software renderer: the harness draws with no display
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
             libwayland-dev wayland-protocols xorg-dev ninja-build \
             libegl-dev libegl1 libegl-mesa0 libgl1-mesa-dri
           # A system font for Chinese, Japanese and Korean, which the library
           # finds with fontconfig (the case cjk_from_the_system_fonts)
-          sudo apt install -y --no-install-recommends fontconfig fonts-wqy-microhei
+          sudo apt-get install -y --no-install-recommends fontconfig fonts-wqy-microhei
           # tools/ci/stack.py reads the workflows
-          sudo apt install -y --no-install-recommends python3-yaml
+          sudo apt-get install -y --no-install-recommends python3-yaml
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
-          key: ${{ github.job }}-${{ strategy.job-index }}
+          key: linux-tests
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
@@ -289,33 +310,47 @@ jobs:
           cmake --preset tests
           cmake --build --preset tests
       - name: Third-party notices
+        if: ${{ matrix.shard == 1 }}
         # Each vendored component and font listed, the versions they say (needs the submodules)
         run: python3 tools/check/check_notices.py
       - name: Platform members initialised
+        if: ${{ matrix.shard == 1 }}
         # A number, a bool or a pointer of a platform class has an initial value (Aurore#145)
         run: python3 tools/check/check_member_init.py
       - name: Pins published
+        if: ${{ matrix.shard == 1 }}
         # Each Playwright and Pillow pin of tools/versions.env exists in the registries that install it (PyPI, and npm for the apps)
         run: python3 tools/check/check_pins.py
       - name: Kept deko3d shaders
+        if: ${{ matrix.shard == 1 }}
         # Each compiled shader kept in shaders/prebuilt/ is of the GLSL next to it
         run: python3 tools/gen/dksh.py
       - name: Under the hood
+        if: ${{ matrix.shard == 1 }}
         # The README's versions and figures, as the repository has them
         run: python3 tools/ci/stack.py --check
       - name: Release page
+        if: ${{ matrix.shard == 1 }}
         # tools/release/release_notes.py lays out a release's notes; the summary of the next release is the one in .github/release-notes
-        run: python3 tests/tools/release_notes_test.py
+        run: |
+          python3 tests/tools/release_notes_test.py
+          python3 tests/tools/ci_summary_test.py
       - name: Test
-        run: ctest --preset tests
-      - name: Bench
+        env:
+          # Four tests at once on the four cores: Mesa draws each on one thread instead of four
+          LP_NUM_THREADS: "1"
+        run: ctest --preset tests -I ${{ matrix.shard }},,4 -j$(nproc) --output-junit "$GITHUB_WORKSPACE/junit.xml"
+      - name: Summary
         if: always()
+        run: python3 tools/ci/summary.py tests junit.xml --shard ${{ matrix.shard }}/4 >> "$GITHUB_STEP_SUMMARY"
+      - name: Bench
+        if: ${{ always() && matrix.shard == 1 }}
         run: ./build/tests/tests/aurore_bench --json bench.json
       - name: Upload screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aurore-test-output
+          name: aurore-test-output-${{ matrix.shard }}
           path: build/tests/tests/test-output
 
   linux-variants:
@@ -336,14 +371,15 @@ jobs:
           submodules: recursive
       - name: Install dependencies
         run: |
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends libdbus-1-dev libxkbcommon-dev \
             libwayland-dev wayland-protocols xorg-dev ninja-build pkg-config \
             libegl-dev libegl1 libegl-mesa0 libgl1-mesa-dri libfreetype-dev libfribidi-dev
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
-          key: ${{ github.job }}-${{ matrix.variant }}
+          key: linux-variants-${{ matrix.variant }}
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Vendored versions
         if: ${{ matrix.variant == 'fetch' }}
         run: python3 tools/check/check_extern_versions.py
@@ -370,18 +406,25 @@ jobs:
           submodules: recursive
       - name: Install dependencies
         run: |
-          sudo apt update -y
-          sudo apt install -y --no-install-recommends clang-22 libclang-rt-22-dev ninja-build \
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends clang-22 libclang-rt-22-dev ninja-build \
             libdbus-1-dev libxkbcommon-dev libwayland-dev wayland-protocols xorg-dev
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fuzz-corpus
           key: fuzz-corpus-${{ github.run_id }}
           restore-keys: fuzz-corpus-
+      - name: Compiler cache
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
+        with:
+          key: linux-fuzz
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         env:
           CC: clang-22
           CXX: clang++-22
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
           cmake -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DAURORE_PLATFORM=DESKTOP \
             -DAURORE_WINDOW=GLFW -DAURORE_LIBROMFS=ON -DAURORE_BUILD_TESTS=ON -DAURORE_BUILD_FUZZERS=ON

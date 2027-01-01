@@ -53,10 +53,10 @@ The build is for Apple silicon and runs from macOS 27, which needs Xcode 27; `-D
 
 ## Windows
 
-With [MSYS2](https://www.msys2.org/), in its *MINGW64* shell:
+With [MSYS2](https://www.msys2.org/), in its *UCRT64* shell, which the CI uses:
 
 ```sh
-pacman -S --needed git mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-cc
+pacman -S --needed git mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-cc
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAURORE_PLATFORM=DESKTOP \
   -DAURORE_WIN32_TERMINAL=OFF -DAURORE_LIBROMFS=ON -DZLIB_USE_STATIC_LIBS=ON
 cmake --build build

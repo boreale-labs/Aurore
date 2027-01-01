@@ -1682,7 +1682,7 @@ void Application::frame(bool present)
 
     videoContext->endFrame();
     Profiler::endPhase(Profiler::Phase::SWAP);
-    postFrameEvent.fire();
+    (void)postFrameEvent.fire(); // nothing to do when nobody listens
 }
 
 // The views drawn over `area` with nothing of theirs drawn over it: the

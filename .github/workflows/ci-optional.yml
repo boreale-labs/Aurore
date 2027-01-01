@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # SDL3 compiles with precompiled headers, which ccache only reuses when it is told to:
+  # without this every SDL object was compiled again on each run
+  CCACHE_SLOPPINESS: pch_defines,time_macros
+
 jobs:
   ios:
     # Suspended while GitHub's macOS runners are short (2026-12-21): runs only
@@ -92,7 +97,8 @@ jobs:
       - name: Compiler cache
         uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
-          key: ${{ github.job }}-${{ strategy.job-index }}
+          key: macos-${{ matrix.name }}
+          save: ${{ github.event_name != 'pull_request' }}
       - name: Build
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
@@ -136,7 +142,7 @@ jobs:
           tags: aurore-ps5
           load: true
           cache-from: type=gha,scope=ps5
-          cache-to: type=gha,scope=ps5,mode=max
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=ps5,mode=max' || '' }}
       - name: Build the demo
         run: |
           docker run --rm -v $(pwd):/src/ aurore-ps5 \
@@ -218,8 +224,9 @@ jobs:
           tags: aurore-devkita64-r30
           load: true
           cache-from: type=gha,scope=devkita64-r30
-          cache-to: type=gha,scope=devkita64-r30,mode=max
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=devkita64-r30,mode=max' || '' }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ccache
         with:
           path: .ccache
           key: ccache-switch-gcc16-${{ github.sha }}
@@ -228,7 +235,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/src" -w /src \
             -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M \
+            -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M -e CCACHE_SLOPPINESS \
             aurore-devkita64-r30 sh -c '
               git config --global --add safe.directory '*' 2> /dev/null
               /opt/devkitpro/devkitA64/bin/aarch64-none-elf-gcc --version | head -1
@@ -237,6 +244,12 @@ jobs:
               ccache --show-stats'
           # The container wrote as root
           sudo chown -R "$(id -u):$(id -g)" build .ccache
+      # Saved outside pull requests only: theirs would push main's out of the 10 GB
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.event_name != 'pull_request' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: .ccache
+          key: ccache-switch-gcc16-${{ github.sha }}
       - name: Upload dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -293,7 +306,7 @@ jobs:
           tags: aurore-switch2
           load: true
           cache-from: type=gha,scope=switch2
-          cache-to: type=gha,scope=switch2,mode=max
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=switch2,mode=max' || '' }}
       - name: Toolchain versions
         run: docker run --rm aurore-switch2 sh -c 'dkp-pacman -Q libounce ouncevk libkaihen devkitA64; uam2 --version'
       - name: Build

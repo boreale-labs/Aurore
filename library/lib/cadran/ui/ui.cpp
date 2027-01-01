@@ -67,8 +67,8 @@ void error(const std::string& what, const std::string& why)
 
 void replace_screen(aurore::Activity* next)
 {
-    const auto none = aurore::TransitionAnimation::NONE;
-    if (!aurore::Application::popActivity(none, [next, none]()
+    constexpr auto none = aurore::TransitionAnimation::NONE;
+    if (!aurore::Application::popActivity(none, [next]()
             { aurore::Application::pushActivity(next, none); }))
         aurore::Application::pushActivity(next, none);
 }

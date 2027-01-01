@@ -607,7 +607,7 @@ namespace
     {
         const std::vector<size_t> shown = filter_rows(d->values, query);
 
-        const auto pick_of = [&d, &shown](const auto& all)
+        const auto pick_of = [&shown](const auto& all)
         {
             std::decay_t<decltype(all)> some;
             for (size_t i : shown)

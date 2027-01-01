@@ -75,6 +75,8 @@ class Notification : public Box
     void addAction(const std::optional<ToastAction>& action);
     void fill(const ToastSpec& spec, const std::string& text, View* leading, const std::optional<ToastAction>& action);
     void dismiss();
+    // The page-leaving dismiss() of View stays reachable, this class having its own
+    void dismiss(std::function<void(void)> cb) override { Box::dismiss(std::move(cb)); }
 };
 
 class NotificationManager : public Box

@@ -116,7 +116,7 @@ namespace
             if (!readAt(file, be32(record + 8), name.data(), length))
                 return "";
             uint16_t count = be16(&name[2]), strings = be16(&name[4]);
-            for (uint16_t j = 0; j < count && 6 + 12 * (j + 1) <= length; j++)
+            for (uint16_t j = 0; j < count && 6u + 12u * (j + 1u) <= length; j++)
             {
                 const unsigned char* entry = &name[6 + 12 * j];
                 uint16_t platform = be16(entry), id = be16(entry + 6), size = be16(entry + 8), at = be16(entry + 10);

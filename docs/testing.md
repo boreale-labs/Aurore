@@ -111,7 +111,7 @@ ctest --test-dir build --output-on-failure
 
 They need `AURORE_LIBROMFS=ON`, which configuring says: their reference screenshots are drawn with the resources built in, and from files the desktop build picks other fonts. With CMake 3.25 or later, `cmake --workflow --preset tests` configures, builds and runs them in `build/tests`.
 
-`tests/unit/demo_tests.cpp`: focus moves through the rail and into a tab, a dialog opens and closes, keyboard and touch, the window resized, redraw on demand and its debug mode, no label cut short on any tab at the largest text size (in German, Russian, French and Japanese), the Welcome, Library and Themes tabs and an action sheet on a small screen (compact width), screenshots against `tests/references/`. CI runs them (`linux (tests)`).
+`tests/unit/demo_tests.cpp`: focus moves through the rail and into a tab, a dialog opens and closes, keyboard and touch, the window resized, redraw on demand and its debug mode, no label cut short on any tab at the largest text size (in German, Russian, French and Japanese), the Welcome, Library and Themes tabs and an action sheet on a small screen (compact width), screenshots against `tests/references/`. CI runs them on four machines (`linux (tests, 1/4)` to `4/4`), a quarter each, four at a time; each run's summary lists what failed and the slowest.
 
 `aurore-tour` (`tests/tour.cpp`) draws every screen of the demo to PNGs the same way, without a window: each tab of the rail and its content a few presses further down, then the screens and dialogs it opens (a game's page, the action sheet, the controller under test…), and prints the labels cut short on each. For looking at the whole demo in one language, theme and size:
 

@@ -15,10 +15,8 @@ extern "C" u32 __nx_applet_exit_mode;
 namespace aurore
 {
 
-static AppletHookCookie applet_hook_cookie;
 static void on_applet_hook(AppletHookType hook, void* arg)
 {
-    SwitchPlatform* platform = (SwitchPlatform*)arg;
     switch (hook)
     {
         case AppletHookType_OnExitRequest:
@@ -43,7 +41,7 @@ static void on_applet_hook(AppletHookType hook, void* arg)
             break;
 #ifdef AURORE_USE_DEKO3D
         case AppletHookType_OnOperationMode:
-            ((SwitchVideoContext*)platform->getVideoContext())->appletCallback(hook);
+            ((SwitchVideoContext*)((SwitchPlatform*)arg)->getVideoContext())->appletCallback(hook);
             break;
 #endif
         default:

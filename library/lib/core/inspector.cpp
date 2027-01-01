@@ -142,7 +142,8 @@ namespace inspector_detail
 
     std::string shortName(View* view)
     {
-        std::string name = typeName(typeid(*view));
+        const View& shown = *view;
+        std::string name  = typeName(typeid(shown));
         if (!view->getId().empty())
             name += " #" + view->getId();
         return name;
@@ -163,7 +164,8 @@ namespace inspector_detail
         std::vector<Activity*> stack = Application::getActivitiesStack();
         for (auto it = stack.rbegin(); it != stack.rend(); ++it)
         {
-            rows.push_back({ nullptr, 0, typeName(typeid(**it)) });
+            const Activity& outer = **it;
+            rows.push_back({ nullptr, 0, typeName(typeid(outer)) });
             if (View* content = (*it)->getContentView())
                 addChildren(content, 1);
         }

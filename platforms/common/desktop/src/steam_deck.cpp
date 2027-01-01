@@ -41,7 +41,8 @@ void runSteamDeckCommand(const std::string& cmd)
     }
     else
     {
-        write(fd, line.c_str(), line.size());
+        if (write(fd, line.c_str(), line.size()) < 0)
+            Logger::warning("Cannot write to steam.pipe");
         close(fd);
     }
 }
@@ -96,8 +97,10 @@ float getSteamDeckBrightness()
     }
     else
     {
-        char brightness[16];
-        read(fd, brightness, sizeof(brightness));
+        // The file ends with no NUL: keep room for one
+        char brightness[16] = {};
+        if (read(fd, brightness, sizeof(brightness) - 1) < 0)
+            Logger::warning("Cannot read the backlight");
         close(fd);
         return atoi(brightness) * 1.0f / STEAM_DECK_MAX_BRIGHTNESS;
     }
@@ -116,7 +119,8 @@ void setSteamDeckBrightness(float value)
     {
         int b                  = value * STEAM_DECK_MAX_BRIGHTNESS;
         std::string brightness = std::to_string(b);
-        write(fd, brightness.c_str(), brightness.size());
+        if (write(fd, brightness.c_str(), brightness.size()) < 0)
+            Logger::warning("Cannot set the backlight");
         close(fd);
     }
 }

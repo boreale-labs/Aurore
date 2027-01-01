@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # SDL3 compiles with precompiled headers, which ccache only reuses when it is told to:
+  # without this every SDL object was compiled again on each run
+  CCACHE_SLOPPINESS: pch_defines,time_macros
+
 jobs:
   gradle-wrapper:
     if: ${{ fromJSON(inputs.plan).code == 'true' && fromJSON(inputs.plan).gradle == 'true' }}
@@ -45,6 +50,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install ninja-build pkg-config
+      # The native code of the four ABIs, from one run to the next: Gradle's CMake
+      # takes the launcher from the environment
+      - name: Compiler cache
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
+        with:
+          key: android-sdl${{ matrix.sdl }}
+          save: ${{ github.event_name != 'pull_request' }}
       # Gradle's distribution and dependencies kept from one run to the next
       # (not setup-gradle: it validates SDL's own wrappers too, which the
       # job above leaves out, and caches through a proprietary provider)
@@ -57,6 +69,9 @@ jobs:
           restore-keys: gradle-
       - name: Build
         id: build
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
           ./tools/build/build_libromfs_generator.sh
           cd platforms/android && ./gradlew assembleDebug -PauroreSdl=${{ matrix.sdl }}

@@ -281,6 +281,8 @@ add_test(NAME aurore_preview
         COMMAND aurore-preview ${PROJECT_SOURCE_DIR}/resources/xml/tabs/layout.xml --theme light --lang fr --size 960x540
                 -o ${CMAKE_CURRENT_BINARY_DIR}/test-output/preview_layout.png)
 set_tests_properties(aurore_bench aurore_preview PROPERTIES TIMEOUT 300)
+# It times the main loop: nothing runs beside it under ctest -j
+set_tests_properties(aurore_bench PROPERTIES RUN_SERIAL TRUE)
 
 # docs/xml-attributes.md as the sources register the attributes
 find_package(Python3 COMPONENTS Interpreter QUIET)
