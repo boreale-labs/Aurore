@@ -41,6 +41,7 @@ bool startsWith(const std::string& data, const std::string& prefix)
     aurore::Logger::error("Fatal error: {}", message);
 #ifdef __PSV__
     sceKernelExitProcess(1);
+    std::abort(); // never reached: the SDK does not say the call does not return
 #else
     throw std::logic_error(message);
 #endif

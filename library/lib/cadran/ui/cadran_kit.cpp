@@ -442,7 +442,7 @@ aurore::Box* qr(const std::string& payload, float side, const std::string& title
     if (width > 0)
         box->setWidth(aurore::dp(width));
     box->addView(new QrView(payload, side));
-    for (const auto& [text, size, key] : { std::tuple<const std::string&, float, const char*> { title, 18, "cadran/text" },
+    for (const auto& [text, size, key] : { std::tuple<const std::string&, float, const char*> { title, 18.0f, "cadran/text" },
              { caption, TEXT_META, "cadran/text3" } })
     {
         if (text.empty())

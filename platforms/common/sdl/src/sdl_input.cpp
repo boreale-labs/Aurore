@@ -720,35 +720,35 @@ void SDLInputManager::updateUnifiedControllerState(ControllerState* state)
     // Add keyboard keys on top of gamepad buttons
     if (Application::isSwapInputKeys())
     {
-        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_KP_ENTER);
-        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_RETURN);
-        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_ESCAPE);
-        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_AC_BACK);
-        state->buttons[BUTTON_A] |= getMouseButtonState(SDL_BUTTON_RIGHT, mouseButtonsAsPad);
+        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_KP_ENTER) != 0;
+        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_RETURN) != 0;
+        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_ESCAPE) != 0;
+        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_AC_BACK) != 0;
+        state->buttons[BUTTON_A] |= getMouseButtonState(SDL_BUTTON_RIGHT, mouseButtonsAsPad) != 0;
     }
     else
     {
-        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_KP_ENTER);
-        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_RETURN);
-        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_ESCAPE);
-        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_AC_BACK);
-        state->buttons[BUTTON_B] |= getMouseButtonState(SDL_BUTTON_RIGHT, mouseButtonsAsPad);
+        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_KP_ENTER) != 0;
+        state->buttons[BUTTON_A] |= getKeyboardKeys(SDL_SCANCODE_RETURN) != 0;
+        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_ESCAPE) != 0;
+        state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_AC_BACK) != 0;
+        state->buttons[BUTTON_B] |= getMouseButtonState(SDL_BUTTON_RIGHT, mouseButtonsAsPad) != 0;
     }
-    state->buttons[BUTTON_X] |= getMouseButtonState(SDL_BUTTON_MIDDLE, mouseButtonsAsPad);
+    state->buttons[BUTTON_X] |= getMouseButtonState(SDL_BUTTON_MIDDLE, mouseButtonsAsPad) != 0;
 #ifdef __WEBOS__
     // The webOS remote's Back key (SDL-webOS's SDL_SCANCODE_WEBOS_BACK, 482),
     // which is not SDL_SCANCODE_AC_BACK
     constexpr auto WEBOS_SCANCODE_BACK = static_cast<SDL_Scancode>(482);
-    state->buttons[Application::isSwapInputKeys() ? BUTTON_A : BUTTON_B] |= getKeyboardKeys(WEBOS_SCANCODE_BACK);
+    state->buttons[Application::isSwapInputKeys() ? BUTTON_A : BUTTON_B] |= getKeyboardKeys(WEBOS_SCANCODE_BACK) != 0;
 #endif
 
     // Android tv remote control
-    state->buttons[BUTTON_X] |= getKeyboardKeys(SDL_SCANCODE_MENU);
+    state->buttons[BUTTON_X] |= getKeyboardKeys(SDL_SCANCODE_MENU) != 0;
 
-    state->buttons[BUTTON_UP] |= getKeyboardKeys(SDL_SCANCODE_UP);
-    state->buttons[BUTTON_RIGHT] |= getKeyboardKeys(SDL_SCANCODE_RIGHT);
-    state->buttons[BUTTON_DOWN] |= getKeyboardKeys(SDL_SCANCODE_DOWN);
-    state->buttons[BUTTON_LEFT] |= getKeyboardKeys(SDL_SCANCODE_LEFT);
+    state->buttons[BUTTON_UP] |= getKeyboardKeys(SDL_SCANCODE_UP) != 0;
+    state->buttons[BUTTON_RIGHT] |= getKeyboardKeys(SDL_SCANCODE_RIGHT) != 0;
+    state->buttons[BUTTON_DOWN] |= getKeyboardKeys(SDL_SCANCODE_DOWN) != 0;
+    state->buttons[BUTTON_LEFT] |= getKeyboardKeys(SDL_SCANCODE_LEFT) != 0;
 
 #ifdef __EMSCRIPTEN__
     for (int i = 0; i < _BUTTON_MAX; i++)

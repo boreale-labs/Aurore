@@ -1678,11 +1678,11 @@ void Application::frame(bool present)
     Profiler::endPhase(Profiler::Phase::FLUSH);
 
     if (Application::redrawDebug)
-        videoContext->readPixels(&Application::presentedPixels, &Application::presentedWidth, &Application::presentedHeight);
+        (void)videoContext->readPixels(&Application::presentedPixels, &Application::presentedWidth, &Application::presentedHeight);
 
     videoContext->endFrame();
     Profiler::endPhase(Profiler::Phase::SWAP);
-    (void)postFrameEvent.fire(); // nothing to do when nobody listens
+    postFrameEvent.fire();
 }
 
 // The views drawn over `area` with nothing of theirs drawn over it: the

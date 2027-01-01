@@ -196,6 +196,7 @@ void SDLImeManager::openInputDialog(
     updateText();
     if (!initialText.empty())
         updateTextCursor();
+#if defined(__SDL3__) || !defined(PS4)
     float scale = Application::windowScale / Application::getPlatform()->getVideoContext()->getScaleFactor();
     // 更新输入法条位置
     dialog->getLayoutEvent()->subscribe([scale](Point p)
@@ -209,6 +210,7 @@ void SDLImeManager::openInputDialog(
             SDL_SetTextInputRect(&rect);
 #endif
         });
+#endif
 
     dialog->getClipboardEvent()->subscribe([this, updateTextAndCursor](const std::string& str)
         {

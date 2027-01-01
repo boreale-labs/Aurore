@@ -224,7 +224,8 @@ void Ps4Platform::openBrowser(std::string url)
     sceUserServiceGetForegroundUser((int*)&param.userId);
 
     std::string launch_uri = std::string { "pswebbrowser:search?url=" } + url;
-    int ret                = sceShellUIUtilLaunchByUri(launch_uri.c_str(), &param);
+    if (sceShellUIUtilLaunchByUri(launch_uri.c_str(), &param) < 0)
+        aurore::Logger::error("ps4: cannot open {}", url);
 }
 
 ImeManager* Ps4Platform::getImeManager()
