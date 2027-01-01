@@ -30,13 +30,12 @@ RUN set -e && \
     mv pvr_modules/*.suprx $target/suprx/ && \
     rm -rf /tmp/*
 
-# SDL2 with OpenGL ES 2 in place of VitaSDK's (sdl2_vitagl, which its other SDL
-# packages keep depending on); makepkg refuses root
+# SDL2 with OpenGL ES 2 in place of VitaSDK's, under the same name (sdl2), so its
+# other SDL packages keep theirs; makepkg refuses root
 ADD sdl2 /vdpm/sdl2
 RUN useradd --create-home builder && \
     chown -R builder:builder /vdpm && \
     su builder -c "cd /vdpm/sdl2 && VITASDK=$VITASDK PATH=$PATH vita-makepkg" && \
-    vdpm pacman -- --remove --nodeps --nodeps --noconfirm sdl2_vitagl && \
     vdpm pacman -- --upgrade --noconfirm /vdpm/sdl2/sdl2-*-vita.pkg.tar.xz && \
     rm -rf /vdpm
 
