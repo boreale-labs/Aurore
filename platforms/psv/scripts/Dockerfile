@@ -2,7 +2,7 @@
 # VIDEO_VITA_PVR. Built by the CI's `psv (gles2)` job; by hand:
 #   docker build -t aurore-vita-gles2 psv/scripts
 # The same VitaSDK as the GXM job (Ubuntu 24.04, GCC 15.2).
-FROM vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07
+FROM vitasdk/vitasdk@sha256:c09e4feba9e481f5c51ed6b1f1de4e6596c183a187aebc65ba3779102cc4290f
 
 # git, wget and bsdtar (for the zips) come with the image
 RUN git config --global --add safe.directory '*'
