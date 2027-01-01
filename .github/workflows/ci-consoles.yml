@@ -128,7 +128,7 @@ jobs:
           echo "ccache --show-stats" >> build_gxm.sh
           docker run --rm -v "$PWD:/src/" -e CMAKE_C_COMPILER_LAUNCHER=ccache -e CMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -e CCACHE_DIR=/src/.ccache -e CCACHE_BASEDIR=/src -e CCACHE_COMPRESS=1 -e CCACHE_MAXSIZE=300M -e CCACHE_SLOPPINESS \
-            vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07 sh -C /src/build_gxm.sh
+            vitasdk/vitasdk@sha256:c09e4feba9e481f5c51ed6b1f1de4e6596c183a187aebc65ba3779102cc4290f sh -C /src/build_gxm.sh
           sudo chown -R "$(id -u):$(id -g)" build .ccache
 
       # Saved outside pull requests only: theirs would push main's out of the 10 GB

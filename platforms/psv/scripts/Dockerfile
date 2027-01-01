@@ -2,7 +2,7 @@
 # VIDEO_VITA_PVR. Built by the CI's `psv (gles2)` job; by hand:
 #   docker build -t aurore-vita-gles2 psv/scripts
 # The same VitaSDK as the GXM job (Ubuntu 24.04, GCC 15.2).
-FROM vitasdk/vitasdk@sha256:61c173463b3d10d71464b6fc591f1fe1018736bf2e321e6852db06612eb05b07
+FROM vitasdk/vitasdk@sha256:c09e4feba9e481f5c51ed6b1f1de4e6596c183a187aebc65ba3779102cc4290f
 
 # git, wget and bsdtar (for the zips) come with the image
 RUN git config --global --add safe.directory '*'
@@ -30,13 +30,12 @@ RUN set -e && \
     mv pvr_modules/*.suprx $target/suprx/ && \
     rm -rf /tmp/*
 
-# SDL2 with OpenGL ES 2 in place of VitaSDK's (sdl2_vitagl, which its other SDL
-# packages keep depending on); makepkg refuses root
+# SDL2 with OpenGL ES 2 in place of VitaSDK's, under the same name (sdl2), so its
+# other SDL packages keep theirs; makepkg refuses root
 ADD sdl2 /vdpm/sdl2
 RUN useradd --create-home builder && \
     chown -R builder:builder /vdpm && \
     su builder -c "cd /vdpm/sdl2 && VITASDK=$VITASDK PATH=$PATH vita-makepkg" && \
-    vdpm pacman -- --remove --nodeps --nodeps --noconfirm sdl2_vitagl && \
     vdpm pacman -- --upgrade --noconfirm /vdpm/sdl2/sdl2-*-vita.pkg.tar.xz && \
     rm -rf /vdpm
 
