@@ -1,5 +1,5 @@
 # Publishes the toolchain images built from this repository's recipes to
-# GitHub's container registry: the Switch demo with devkitA64 r30
+# GitHub's container registry: the Switch demo with devkitA64 r31
 # (platforms/switch/scripts, `aurore-devkita64-r30`), the Switch 2 toolchain
 # (platforms/switch2/scripts, `ounce-devkit-drako3d`, also pinned by digest by
 # the other repositories that build for the Switch 2) and the PS5 toolchain

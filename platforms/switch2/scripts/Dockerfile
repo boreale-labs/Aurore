@@ -105,8 +105,8 @@ RUN set -e && \
 # installed for this step alone; meson fetches Mesa 26.3.0 (its subproject
 # wrap checks the archive's hash) and the first build compiles its shader
 # compiler, which takes several minutes
-ARG RUST_VERSION=1.92.0
-ARG UAM2_COMMIT=57adc81037550ed5c03bf31610fcfe2cc5db74f6
+ARG RUST_VERSION=1.98.1
+ARG UAM2_COMMIT=52555241e19093ba013bf54f9392ac90f6be7849
 RUN set -e && \
     export RUSTUP_HOME=/tmp/rustup CARGO_HOME=/tmp/cargo && \
     export PATH=/tmp/cargo/bin:$PATH && \
