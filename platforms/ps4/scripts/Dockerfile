@@ -2,7 +2,7 @@
 # (libc++, libc++abi, libunwind, compiler-rt's builtins) in place of its
 # LLVM 12, for C++23 and its library. Built by the CI's `ps4` job; by hand:
 #   docker build -t aurore-ps4 ps4/scripts
-FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -22,7 +22,7 @@ RUN echo "[pacbrew]" >> /etc/pacman.conf && \
     pacman -Rdd --noconfirm ps4-openorbis-clang ps4-openorbis-libcxx ps4-openorbis-libfmt ps4-openorbis-tinyxml2 && \
     yes | pacman -Scc
 
-ARG LLVM_VERSION=23.1.4
+ARG LLVM_VERSION=23.1.8
 ARG LLVM_RELEASE=https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}
 ENV OPENORBIS=/opt/pacbrew/ps4/openorbis
 
@@ -30,7 +30,7 @@ ENV OPENORBIS=/opt/pacbrew/ps4/openorbis
 RUN set -e && \
     cd /tmp && \
     curl -fsSL -o llvm.tar.xz $LLVM_RELEASE/LLVM-$LLVM_VERSION-Linux-X64.tar.xz && \
-    echo "25d814fda50d5fb0084b42be09605d8b1595d49d5e2e03a3345d7e112ff6f9f3  llvm.tar.xz" | sha256sum -c - && \
+    echo "086f7f95f2273575072ad9adaabb5336eaa81ea3a9636543c08ef956de4e3d9e  llvm.tar.xz" | sha256sum -c - && \
     mkdir -p /opt/llvm && \
     tar -xJf llvm.tar.xz -C /opt/llvm --strip-components=1 --wildcards \
         '*/bin/clang' '*/bin/clang++' '*/bin/clang-23' '*/bin/lld' '*/bin/ld.lld' \
@@ -47,7 +47,7 @@ COPY build-runtimes.sh libcxx-ps4.patch openorbis-ps4.patch /tmp/ps4/
 RUN set -e && \
     cd /tmp/ps4 && \
     curl -fsSL -o llvm-project.tar.xz $LLVM_RELEASE/llvm-project-$LLVM_VERSION.src.tar.xz && \
-    echo "819ecf7351f1a66f76b2d701d8942faaf5faeb324cb90c9d5b090de142434bb2  llvm-project.tar.xz" | sha256sum -c - && \
+    echo "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433  llvm-project.tar.xz" | sha256sum -c - && \
     tar -xJf llvm-project.tar.xz --strip-components=1 \
         llvm-project-$LLVM_VERSION.src/cmake llvm-project-$LLVM_VERSION.src/compiler-rt \
         llvm-project-$LLVM_VERSION.src/libc llvm-project-$LLVM_VERSION.src/libcxx \
