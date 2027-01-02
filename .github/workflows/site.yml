@@ -108,6 +108,7 @@ jobs:
       # The site's address, as GitHub Pages serves it; a pull request's build
       # is kept out of search engines (SITE_URL, SITE_NOINDEX).
       address: url
+      fetch_depth: 0   # the history dates the sitemap
       apt: python3-markdown python3-yaml doxygen
       download_artifact: demo
       download_path: demo

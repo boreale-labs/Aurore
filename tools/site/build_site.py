@@ -349,6 +349,12 @@ def home_title(t):
     return f"Aurore — {t.plain('hero_title_plain')}"
 
 
+def translations():
+    """{path: the codes of the languages that have the page in their own words}, for the pages shown in English
+    elsewhere: the documentation and the changelog (boreale-site's Site.indexing())."""
+    return {**{f"docs/{p}/": ["en-US"] for p, _, _ in DOCS}, "changelog/": ["en-US"]}
+
+
 def page(t, lang, to_root, path, title, body, description=None, home=False, structured=(), indexed=True,
          markdown_url=None, lost=""):
     """A whole page: `path` is its place under the language's folder ('' or
@@ -360,7 +366,7 @@ def page(t, lang, to_root, path, title, body, description=None, home=False, stru
     url = AURORE.address(lang, path)
     head = []
     if indexed:
-        head.append(AURORE.indexing(lang, path))
+        head.append(AURORE.indexing(lang, path, languages=translations().get(path)))
     if markdown_url:
         head.append(f'<link rel="alternate" type="text/markdown" href="{markdown_url}">')
     if NOINDEX or not indexed:
@@ -1168,6 +1174,15 @@ def releases_atom():
 """
 
 
+def sitemap():
+    """sitemap.xml, each page dated by the last commit that touched its source (a shallow clone dates none)."""
+    docs = {f"docs/{p}/": boreale.changed(ROOT, f"docs/{p}.md") for p, _, _ in DOCS}
+    pages = boreale.changed(ROOT, "site", "tools/site/build_site.py")
+    paths = ["", "borealis/", "stack/", *docs, "changelog/"]
+    dates = {"": pages, "borealis/": pages, "stack/": pages, **docs, "changelog/": boreale.changed(ROOT, "CHANGELOG.md")}
+    return AURORE.sitemap(paths, languages=translations(), lastmod=dates)
+
+
 def redirect_page(to, canonical, lang):
     """A page that sends its visitor on (GitHub Pages has no redirects)."""
     return (f'<!doctype html>\n<html lang="{lang}">\n<meta charset="utf-8">\n<meta name="referrer" content="no-referrer">\n<meta name="robots" content="noindex">\n'
@@ -1238,7 +1253,7 @@ def main():
     t = Texts("en-US")
     write(out, "llms.txt", llms_txt(t, descriptions))
     write(out, "llms-full.txt", llms_txt(t, descriptions, full))
-    write(out, "sitemap.xml", AURORE.sitemap(["", "borealis/", "stack/"] + [f"docs/{p}/" for p, _, _ in DOCS] + ["changelog/"]))
+    write(out, "sitemap.xml", sitemap())
     write(out, "releases.atom", releases_atom())
     at_root = urlsplit(SITE_URL).path == "/"
     if at_root:
