@@ -103,7 +103,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # the site's address (a custom domain, once it has one)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@5f76f53d9d2bc9570a9ebdee896290c76b8c238a # main after #85
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@c59f100da4942ca2b1748bd0e44c6a898990db7c # main after #91
     with:
       # The site's address, as GitHub Pages serves it; a pull request's build
       # is kept out of search engines (SITE_URL, SITE_NOINDEX).
@@ -154,3 +154,13 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # The pages that changed, told to Bing and the engines that share IndexNow
+  # (library/boreale-site's tools/indexnow.py; the build serves its key).
+  indexnow:
+    needs: deploy
+    permissions:
+      contents: read
+    uses: boreale-labs/boreale-site/.github/workflows/indexnow.yml@c59f100da4942ca2b1748bd0e44c6a898990db7c # main after #91
+    with:
+      url: https://aurore.boreale.dev/
