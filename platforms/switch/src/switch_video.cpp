@@ -53,6 +53,12 @@ SwitchVideoContext::SwitchVideoContext()
     CMemPool::Handle cmdmem = this->dataPool->allocate(STATIC_CMD_SIZE);
     cmdbuf.addMemory(cmdmem.getMemBlock(), cmdmem.getOffset(), cmdmem.getSize());
 
+    // The commands recorded again at each theme change have a buffer of their
+    // own, so that it can be cleared without losing the framebuffers' lists
+    this->renderCmdbuf            = dk::CmdBufMaker { device }.create();
+    CMemPool::Handle renderCmdmem = this->dataPool->allocate(STATIC_CMD_SIZE);
+    renderCmdbuf.addMemory(renderCmdmem.getMemBlock(), renderCmdmem.getOffset(), renderCmdmem.getSize());
+
     // Create framebuffer resources
     this->createFramebufferResources();
 
@@ -123,6 +129,15 @@ void SwitchVideoContext::recordStaticCommands()
     // This method should always be called AFTER initializing the theme variant
     // since the static clear command uses the theme background color
 
+    // Recorded again: the memory of the list before is taken back, once the GPU
+    // is done with it. Without this each theme change used a bit more of it,
+    // and deko3d stopped the app (2359-0003, out of memory) when it ran out.
+    if (this->renderCmdlist)
+    {
+        this->queue.waitIdle();
+        this->renderCmdbuf.clear();
+    }
+
     // Initialize state structs with deko3d defaults
     dk::RasterizerState rasterizerState;
     dk::ColorState colorState;
@@ -130,22 +145,22 @@ void SwitchVideoContext::recordStaticCommands()
     dk::BlendState blendState;
 
     // Configure the viewport and scissor
-    this->cmdbuf.setViewports(0, { { 0.0f, 0.0f, this->framebufferWidth, this->framebufferHeight, 0.0f, 1.0f } });
-    this->cmdbuf.setScissors(0, { { 0, 0, static_cast<uint32_t>(this->framebufferWidth), static_cast<uint32_t>(this->framebufferHeight) } });
+    this->renderCmdbuf.setViewports(0, { { 0.0f, 0.0f, this->framebufferWidth, this->framebufferHeight, 0.0f, 1.0f } });
+    this->renderCmdbuf.setScissors(0, { { 0, 0, static_cast<uint32_t>(this->framebufferWidth), static_cast<uint32_t>(this->framebufferHeight) } });
 
     // Clear the color and depth buffers
     Theme theme              = Application::getTheme();
     NVGcolor backgroundColor = theme["aurore/background"];
-    this->cmdbuf.clearColor(0, DkColorMask_RGBA, backgroundColor.r, backgroundColor.g, backgroundColor.b, 1.0f);
+    this->renderCmdbuf.clearColor(0, DkColorMask_RGBA, backgroundColor.r, backgroundColor.g, backgroundColor.b, 1.0f);
 
-    this->cmdbuf.clearDepthStencil(true, 1.0f, 0xFF, 0);
+    this->renderCmdbuf.clearDepthStencil(true, 1.0f, 0xFF, 0);
 
     // Bind required state
-    this->cmdbuf.bindRasterizerState(rasterizerState);
-    this->cmdbuf.bindColorState(colorState);
-    this->cmdbuf.bindColorWriteState(colorWriteState);
+    this->renderCmdbuf.bindRasterizerState(rasterizerState);
+    this->renderCmdbuf.bindColorState(colorState);
+    this->renderCmdbuf.bindColorWriteState(colorWriteState);
 
-    this->renderCmdlist = cmdbuf.finishList();
+    this->renderCmdlist = this->renderCmdbuf.finishList();
 }
 
 void SwitchVideoContext::updateWindowSize()

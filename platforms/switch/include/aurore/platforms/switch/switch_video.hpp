@@ -78,7 +78,8 @@ class SwitchVideoContext : public VideoContext
 
     dk::UniqueDevice device;
     dk::UniqueQueue queue;
-    dk::UniqueCmdBuf cmdbuf;
+    dk::UniqueCmdBuf cmdbuf; // the framebuffers' lists
+    dk::UniqueCmdBuf renderCmdbuf; // renderCmdlist, recorded again at each theme change
     dk::UniqueSwapchain swapchain;
 
     dk::Image depthBuffer;
