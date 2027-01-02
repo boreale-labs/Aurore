@@ -1004,9 +1004,7 @@ def doc_body(t, lang, to_root, page_name, assets):
         f'<a class="{cls}" href="{base}docs/{names[i]}/"><span>{t(label)}</span>{html.escape(DOCS[i][2])}</a>'
         for cls, label, i in (("prev", "previous", at - 1), ("next", "next", at + 1)) if 0 <= i < len(names))
     first = re.search(r"<p>(.*?)</p>", body, re.S)
-    description = plain(first.group(1)) if first else title
-    if len(description) > 180:
-        description = description[:177].rsplit(" ", 1)[0] + "…"
+    description = boreale.summary(plain(first.group(1))) if first else title
     folded = (f'<details class="toc-mobile"><summary>{t("on_this_page")}</summary><ul>{toc_items}</ul></details>\n'
               if toc_items else "")
     search = (f'<div class="doc-search" hidden><input type="search" data-audience="search" placeholder="{t.plain("search_placeholder")}" '
@@ -1242,7 +1240,7 @@ def main():
         write(out, f"{base}docs/search.json", json.dumps(index, ensure_ascii=False, separators=(",", ":")))
         write(out, f"{base}changelog/index.html",
               page(t, lang, to_root + "../", "changelog/", f"{t.plain('changelog_title')} · Aurore",
-                   changelog_body(t, lang)))
+                   changelog_body(t, lang), description=t.plain("changelog_description").replace("{{name}}", "Aurore")))
         write(out, f"{base}borealis/index.html",
               page(t, lang, to_root + "../", "borealis/", f"{t.plain('vs_page_title')} · Aurore",
                    vs_body(t, lang, to_root + "../"), description=t.plain("vs_description")))

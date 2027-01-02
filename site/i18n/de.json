@@ -1,5 +1,5 @@
 {
-  "meta_description": "Aurore ist eine C++23-Oberflächenbibliothek für Controller, Fernseher und Touchscreens: der Look der Nintendo Switch ab Werk, auf Android, iOS, Windows, macOS, Linux, PS4, PS Vita, New 3DS, der Switch und im Browser.",
+  "meta_description": "C++23-UI-Bibliothek für Controller, TV und Touch: der Look der Nintendo Switch ab Werk, auf Android, iOS, Windows, macOS, Linux, Konsolen und im Browser.",
   "nav_docs": "Dokumentation",
   "nav_api": "API",
   "nav_demo": "Ausprobieren",
@@ -42,7 +42,7 @@
   "stack_link": "Woher diese Zahlen stammen",
   "vs_footer": "Aurore und borealis",
   "vs_page_title": "Aurore und borealis",
-  "vs_description": "Alles, was Aurore zu borealis hinzufügt oder daran ändert: die Neuerungen, die Unterschiede im Vergleich, die aus anderen Forks übernommenen Korrekturen und was eine App für den Umstieg ändert.",
+  "vs_description": "Was Aurore gegenüber borealis ergänzt oder ändert: Neuerungen, Unterschiede im Vergleich, Korrekturen aus anderen Forks und was eine App anpassen muss.",
   "vs_title": "Alles, was borealis kann, und was ihm fehlte",
   "vs_lede": "Aurore ist xfangfang/borealis (sein Branch <code>wiliwili</code>), umbenannt und weitergeführt für PlayGuard und Pulka. Seine Views, Plattformen und Treiber bleiben. Hier steht, was dazukommt und was sich geändert hat.",
   "vs_cta_migrate": "Umstieg von borealis",
